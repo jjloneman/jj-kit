@@ -11,10 +11,12 @@ tags:
   - changesets
   - ci
   - consumers
-  - kit-changesets-changelog
-  - kit-eslint-plugin
-  - kit-prettier-config
-  - kit-tsconfig
+  - jj-kit-changesets-changelog
+  - jj-kit-eslint-config
+  - jj-kit-eslint-plugin
+  - jj-kit-git-hooks
+  - jj-kit-prettier-config
+  - jj-kit-tsconfig
   - moratorium
   - node
   - packages
@@ -25,16 +27,20 @@ tags:
   - setup-action
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-28T08:55:15Z }
-verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Consuming the kit
 
-- **As of 2026-11-28,** `kit-changesets-changelog`, `kit-eslint-plugin`,
-  `kit-prettier-config`, `kit-tsconfig` and the `pack-release`,
+- **As of 2026-11-28,** `jj-kit-changesets-changelog`, `jj-kit-eslint-plugin`,
+  `jj-kit-prettier-config`, `jj-kit-tsconfig` and the `pack-release`,
   `require-changeset`, `setup` and `version-or-release` actions are built; no
   other package or action is.
+  - As of 2026-11-28, none is on npm under these names: only
+    `changesets-changelog` was published, as
+    `@jjloneman/kit-changesets-changelog@0.1.0`, before #45 renamed the
+    packages.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -50,11 +56,11 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
 - **Install every package as an exact-pinned dev dependency:**
 
   ```sh
-  pnpm add --save-dev --save-exact @jjloneman/kit-<name>
+  pnpm add --save-dev --save-exact @jjloneman/jj-kit-<name>
   ```
 
-  - `kit-changesets-changelog` is the exception in a workspace whose release job
-    passes `install: root`; see [its section](#kit-changesets-changelog).
+  - `jj-kit-changesets-changelog` is the exception in a workspace whose release
+    job passes `install: root`; see [its section](#jj-kit-changesets-changelog).
 
 ## Dependency moratorium
 
@@ -91,12 +97,12 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
 
 ## Packages
 
-### kit-changesets-changelog
+### jj-kit-changesets-changelog
 
 - **Install it**, then name it in `.changeset/config.json`:
 
   ```json
-  { "changelog": "@jjloneman/kit-changesets-changelog" }
+  { "changelog": "@jjloneman/jj-kit-changesets-changelog" }
   ```
 
   - **In a workspace whose release job passes `setup`'s `install: root`**,
@@ -104,33 +110,36 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
     which it peers on, since that job installs nothing else:
 
     ```sh
-    pnpm add --save-exact -w @jjloneman/kit-changesets-changelog
+    pnpm add --save-exact -w @jjloneman/jj-kit-changesets-changelog
     ```
 
 - **Delete** any copied formatter script and the `changelog` path that loaded
   it.
+- **A repo on `@jjloneman/kit-changesets-changelog`**, its name through 0.1.0,
+  swaps the dependency and the `changelog` entry for the new name, since
+  Renovate doesn't follow a rename.
 - **Run `changeset version` from the repo root**, since the formatter reads git
   from the current directory; the changesets CLI and action already do.
 - **Keep PR titles conventional**, `<type>(<scope>): <gitmoji> <subject>`, since
   each squash commit's subject becomes its changelog line's prefix.
 
-### kit-eslint-config
+### jj-kit-eslint-config
 
 - 🚧 Coming in #10.
 
-### kit-eslint-plugin
+### jj-kit-eslint-plugin
 
 - **Install it**, with ESLint 10.2 or later:
 
   ```sh
-  pnpm add --save-dev --save-exact @jjloneman/kit-eslint-plugin
+  pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   ```
 
 - **Extend its `recommended` config** for the files it should lint, until
-  `kit-eslint-config` (#10) wires it in:
+  `jj-kit-eslint-config` (#10) wires it in:
 
   ```ts
-  import kitPlugin from "@jjloneman/kit-eslint-plugin";
+  import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
   import { defineConfig } from "eslint/config";
 
   export default defineConfig({
@@ -145,23 +154,23 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
   to `jj-kit/no-dotted-jsdoc-param`, since the rule ID's prefix is the plugin's
   namespace.
 
-### kit-git-hooks
+### jj-kit-git-hooks
 
 - 🚧 Coming in #11.
 
-### kit-prettier-config
+### jj-kit-prettier-config
 
 - **Install it with `prettier`**, then delete the repo's own
   `prettier-plugin-sh` and `sh-syntax`, which it brings.
 - **Re-export it** as the repo's `prettier.config.ts`:
 
   ```ts
-  export { default } from "@jjloneman/kit-prettier-config";
+  export { default } from "@jjloneman/jj-kit-prettier-config";
   ```
 
   - A repo with zsh scripts names them instead:
     `export default createZshConfig({ files: ["bin/*"] })`, from
-    `@jjloneman/kit-prettier-config/zsh`.
+    `@jjloneman/jj-kit-prettier-config/zsh`.
 
 - **Keep the repo's own settings by spreading the base**, then adding to its
   `OVERRIDES` and `PLUGINS` exports, since setting `overrides` or `plugins`
@@ -173,7 +182,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
   the kit's ESLint config, or the two fight over key order.
 - **Expect a one-time diff** in a repo that used other `trailingComma` settings.
 
-### kit-tsconfig
+### jj-kit-tsconfig
 
 - **Install it**, with `typescript` 6 and, for `node.json` or `lib.json`,
   `@types/node` at the oldest Node the repo's published code supports.
@@ -183,7 +192,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
 
   ```json
   {
-    "extends": "@jjloneman/kit-tsconfig/node.json",
+    "extends": "@jjloneman/jj-kit-tsconfig/node.json",
     "include": ["src", "*.config.ts"]
   }
   ```
@@ -191,7 +200,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
   - `node.json` for code Node runs under type stripping, `bundler.json` for
     bundled code, and `lib.json` for a published package.
   - **Compose two with an `extends` array**, later ones winning, such as
-    `["@jjloneman/kit-tsconfig/lib.json", "@jjloneman/kit-tsconfig/node.json"]`
+    `["@jjloneman/jj-kit-tsconfig/lib.json", "@jjloneman/jj-kit-tsconfig/node.json"]`
     for a package whose source Node also runs directly, as jj-kit's own configs
     do.
 

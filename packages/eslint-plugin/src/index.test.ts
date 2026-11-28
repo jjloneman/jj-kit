@@ -44,7 +44,7 @@ function reportedRuleIds({
   );
 }
 
-describe("kit-eslint-plugin", () => {
+describe("jj-kit-eslint-plugin", () => {
   test("names itself after the package, under the jj-kit namespace", () => {
     // Given - the plugin's default export
     // When - its meta is read
@@ -52,7 +52,7 @@ describe("kit-eslint-plugin", () => {
 
     // Then - it matches the package and the namespace
     expect(meta).toEqual({
-      name: "@jjloneman/kit-eslint-plugin",
+      name: "@jjloneman/jj-kit-eslint-plugin",
       namespace: "jj-kit",
       version: PACKAGE.version,
     });

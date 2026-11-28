@@ -36,7 +36,7 @@
     "typescript"
   ],
   "license": "MIT",
-  "name": "@jjloneman/kit-tsconfig",
+  "name": "@jjloneman/jj-kit-tsconfig",
   "peerDependencies": {
     "@types/node": "*",
     "typescript": "^6.0.0"

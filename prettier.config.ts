@@ -2,7 +2,7 @@
  * jj-kit's Prettier config: the kit's own base, plus the Markdown wrap only
  * this repo uses.
  *
- * - The base is imported from `kit-prettier-config`'s source by relative
+ * - The base is imported from `jj-kit-prettier-config`'s source by relative
  *   path, as `.changeset/config.json` loads the changelog formatter, so
  *   formatting needs no build first.
  */

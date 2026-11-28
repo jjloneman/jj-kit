@@ -2,7 +2,7 @@
 type: Decision
 title: Why a kit of packages and actions
 description:
-  Shared tooling ships as published `@jjloneman/kit-*` npm packages plus
+  Shared tooling ships as published `@jjloneman/jj-kit-*` npm packages plus
   composite GitHub Actions that each repo depends on and pins; not a template
   repo, whose copies drift, or a central runner, which leaves repos unable to
   run their own checks.
@@ -15,8 +15,8 @@ tags:
   - packages
   - renovate
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-27T23:17:48Z }
-verified: { by: human:jjloneman, at: 2026-11-27T23:26:20Z }
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why a kit of packages and actions
@@ -31,11 +31,11 @@ verified: { by: human:jjloneman, at: 2026-11-27T23:26:20Z }
 
 ## Decision
 
-- **As of 2026-11-25.**
-- **Configs and scripts ship as npm packages** under `@jjloneman/kit-*`, which
-  each repo installs as exact-pinned dev dependencies.
+- **As of 2026-11-25,** with the package names #45 gave them on 2026-11-28.
+- **Configs and scripts ship as npm packages** under `@jjloneman/jj-kit-*`,
+  which each repo installs as exact-pinned dev dependencies.
   - A workspace whose release job installs only the root's `dependencies`,
-    through `setup`'s `install: root`, puts `kit-changesets-changelog` there
+    through `setup`'s `install: root`, puts `jj-kit-changesets-changelog` there
     instead, since that job loads it (#31).
   - **Rejected: a template repo.** Its copies drift the day they're made, which
     is the problem the kit exists to solve.
@@ -75,7 +75,7 @@ verified: { by: human:jjloneman, at: 2026-11-27T23:26:20Z }
   the Prettier config and the git hooks.
   - `ci.yml`'s changeset job and `release.yml` now run the kit's own
     `require-changeset` and `version-or-release` actions (#5).
-  - Every `tsconfig.json` now extends `kit-tsconfig`'s bases (#8).
+  - Every `tsconfig.json` now extends `jj-kit-tsconfig`'s bases (#8).
 
 ## Links
 

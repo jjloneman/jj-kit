@@ -2,7 +2,7 @@
 
 # Copied from okf-tools until the kit ships its own git hooks.
 #
-# - #11 replaces this hook with `@jjloneman/kit-git-hooks`.
+# - #11 replaces this hook with `@jjloneman/jj-kit-git-hooks`.
 
 # Auto-fix + re-stage the files being committed.
 #

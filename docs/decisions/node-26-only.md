@@ -17,8 +17,8 @@ sources:
     resource: https://github.com/actions/setup-node/blob/v7.1.0/docs/advanced-usage.md
     title: actions/setup-node, advanced usage
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-28T04:14:45Z }
-verified: { by: human:jjloneman, at: 2026-11-28T04:15:44Z }
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why the kit supports Node 26 only
@@ -55,8 +55,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:44Z }
     releases stay on Node 26.
   - A consumer that refuses older Node at install, as jj-kit's own `devEngines`
     does, can't run such a job, so it leaves that guard out.
-  - It keeps `@types/node` at its own floor, which `kit-tsconfig` doesn't pin,
-    and lowers that package's `es2025` `target` and `lib` to match (#8).
+  - It keeps `@types/node` at its own floor, which `jj-kit-tsconfig` doesn't
+    pin, and lowers that package's `es2025` `target` and `lib` to match (#8).
 
 ## Why
 

@@ -2,7 +2,7 @@
 type: Decision
 title: How changelog lines are built
 description:
-  "`kit-changesets-changelog` prefixes each changeset's line with the gitmoji
+  "`jj-kit-changesets-changelog` prefixes each changeset's line with the gitmoji
   and scope of the commit that added it, as okf-tools does, and adds one
   `Updated dependencies` line per dependency release; it reads git from the
   current directory, and jj-kit loads its source while consumers load `dist/`."
@@ -14,7 +14,7 @@ tags:
   - dogfooding
   - git
   - gitmoji
-  - kit-changesets-changelog
+  - jj-kit-changesets-changelog
   - node
   - peer-dependencies
   - pull-requests
@@ -33,8 +33,8 @@ sources:
     resource: https://github.com/jjloneman/okf-tools/blob/main/docs/decisions/changelog-formatter.md
     title: okf-tools, How changelog lines are built
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-25T23:18:56Z }
-verified: { by: human:jjloneman, at: 2026-11-26T01:05:37Z }
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # How changelog lines are built
@@ -65,6 +65,13 @@ verified: { by: human:jjloneman, at: 2026-11-26T01:05:37Z }
   - **A commit git fails to read for another reason keeps its hash**, with no
     gitmoji or scope and a warning, since the hash came from the repo's own
     history.
+    - The warning opens with the package's name,
+      `[jj-kit-changesets-changelog]`, written out in the source, and a test
+      pins it.
+      - **Rejected: reading the name from `package.json`,** tabled in #45's
+        review on 2026-11-28: a stale prefix is only cosmetic, a search-based
+        rename finds the line, and the import would add a moving part to source
+        the release job runs unbuilt.
     - **Rejected: okf-tools' rule of dropping the hash on any failure,** which
       would strip valid hashes from every line when git refuses to run, such as
       on a CI checkout it calls dubious ownership.

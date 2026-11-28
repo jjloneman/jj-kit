@@ -1,4 +1,4 @@
-# @jjloneman/kit-tsconfig
+# @jjloneman/jj-kit-tsconfig
 
 - Shared `tsconfig` bases, split by how the code runs, following the TypeScript
   handbook's
@@ -11,7 +11,7 @@
 - TypeScript 6, and `@types/node` for `node.json` and `lib.json`.
 
 ```sh
-pnpm add --save-dev --save-exact @jjloneman/kit-tsconfig
+pnpm add --save-dev --save-exact @jjloneman/jj-kit-tsconfig
 ```
 
 ## 🧩 Bases
@@ -38,7 +38,7 @@ pnpm add --save-dev --save-exact @jjloneman/kit-tsconfig
 
 ```json
 {
-  "extends": "@jjloneman/kit-tsconfig/node.json",
+  "extends": "@jjloneman/jj-kit-tsconfig/node.json",
   "include": ["src", "*.config.ts"]
 }
 ```
@@ -50,8 +50,8 @@ pnpm add --save-dev --save-exact @jjloneman/kit-tsconfig
 ```json
 {
   "extends": [
-    "@jjloneman/kit-tsconfig/lib.json",
-    "@jjloneman/kit-tsconfig/node.json"
+    "@jjloneman/jj-kit-tsconfig/lib.json",
+    "@jjloneman/jj-kit-tsconfig/node.json"
   ],
   "include": ["src"]
 }

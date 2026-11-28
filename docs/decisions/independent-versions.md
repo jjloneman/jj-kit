@@ -9,6 +9,8 @@ tags:
   - changelog
   - changesets
   - git-tags
+  - jj-kit-eslint-config
+  - jj-kit-eslint-plugin
   - packages
   - releases
   - semver
@@ -17,8 +19,8 @@ sources:
     resource: https://github.com/changesets/changesets/blob/main/docs/config-file-options.md
     title: Changesets, config file options
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-25T17:54:10Z }
-verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why each package is versioned on its own
@@ -43,7 +45,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
     version, so a `workspace:*` dependent is released with every release of its
     dependency.
 - **Each release is tagged `<name>@<version>`**, such as
-  `@jjloneman/kit-tsconfig@1.0.0`, not `v<version>`, since several packages
+  `@jjloneman/jj-kit-tsconfig@1.0.0`, not `v<version>`, since several packages
   share one repo.
 
 ## Why
@@ -55,9 +57,9 @@ verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
 ## Consequences
 
 - Each PR that ships a change must name every package it means to release.
-- `kit-eslint-config` depends on `kit-eslint-plugin` as `workspace:*`, so every
-  plugin release also patch-releases `kit-eslint-config`, which pnpm publishes
-  pinned to the new plugin's exact version.
+- `jj-kit-eslint-config` depends on `jj-kit-eslint-plugin` as `workspace:*`, so
+  every plugin release also patch-releases `jj-kit-eslint-config`, which pnpm
+  publishes pinned to the new plugin's exact version.
 
 ## Links
 

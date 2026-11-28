@@ -17,19 +17,19 @@ repo inherits
 - **The problem:** every one of my repos used to copy the same ESLint, Prettier,
   TypeScript, git hook, changelog and CI setup, and the copies drifted.
 - **jj-kit is the one home for all of it:** each piece ships as an npm package
-  under `@jjloneman/kit-*` or as a composite GitHub Action.
+  under `@jjloneman/jj-kit-*` or as a composite GitHub Action.
 - **Each piece is versioned on its own**, so a fix lands once and Renovate
   carries it everywhere.
 
 ## 📖 Table of contents
 
 - [📦 Packages](#-packages)
-  - [kit-changesets-changelog](#kit-changesets-changelog)
-  - [kit-eslint-config](#kit-eslint-config)
-  - [kit-eslint-plugin](#kit-eslint-plugin)
-  - [kit-prettier-config](#kit-prettier-config)
-  - [kit-tsconfig](#kit-tsconfig)
-  - [kit-git-hooks](#kit-git-hooks)
+  - [jj-kit-changesets-changelog](#jj-kit-changesets-changelog)
+  - [jj-kit-eslint-config](#jj-kit-eslint-config)
+  - [jj-kit-eslint-plugin](#jj-kit-eslint-plugin)
+  - [jj-kit-prettier-config](#jj-kit-prettier-config)
+  - [jj-kit-tsconfig](#jj-kit-tsconfig)
+  - [jj-kit-git-hooks](#jj-kit-git-hooks)
 - [🎬 Actions](#-actions)
   - [require-changeset](#require-changeset)
   - [pack-release](#pack-release)
@@ -45,7 +45,7 @@ repo inherits
 - [Consuming the kit](docs/references/consuming.md) shows how to install and
   wire each one.
 
-### kit-changesets-changelog
+### jj-kit-changesets-changelog
 
 - A Changesets changelog formatter that prefixes each line with the gitmoji and
   scope of the commit that added the changeset, which after a squash merge is
@@ -53,12 +53,12 @@ repo inherits
 - Its [README](packages/changesets-changelog/README.md) has the line format, the
   config line and a sample changelog.
 
-### kit-eslint-config
+### jj-kit-eslint-config
 
 - 🚧 Coming in #10: a typed `defineConfig(options)` for flat-config ESLint, with
   typed linting, sorted keys and the kit's own rules.
 
-### kit-eslint-plugin
+### jj-kit-eslint-plugin
 
 - The kit's own ESLint rules, under the `jj-kit/` namespace, with a
   `recommended` config that turns them all on.
@@ -68,7 +68,7 @@ repo inherits
 - Its [README](packages/eslint-plugin/README.md) has the setup and each rule
   with a failing and a fixed example.
 
-### kit-prettier-config
+### jj-kit-prettier-config
 
 - A shared Prettier config, which jj-kit's own `prettier.config.ts` spreads:
   - git hooks formatted as shell, and JSONC free of trailing commas;
@@ -77,13 +77,13 @@ repo inherits
   settings:
 
   ```ts
-  export { default } from "@jjloneman/kit-prettier-config";
+  export { default } from "@jjloneman/jj-kit-prettier-config";
   ```
 
 - Its [README](packages/prettier-config/README.md) has both usages and how to
   add overrides.
 
-### kit-tsconfig
+### jj-kit-tsconfig
 
 - Shared `tsconfig` bases, split by how the code runs, which jj-kit's own
   configs extend:
@@ -98,10 +98,10 @@ repo inherits
 - Its [README](packages/tsconfig/README.md) has what each sets and how to
   compose two.
 
-### kit-git-hooks
+### jj-kit-git-hooks
 
-- 🚧 Coming in #11: `kit-pre-commit` and `kit-pre-push` commands, so each repo's
-  hook is one line.
+- 🚧 Coming in #11: `jj-kit-pre-commit` and `jj-kit-pre-push` commands, so each
+  repo's hook is one line.
 
 ## 🎬 Actions
 
@@ -306,7 +306,7 @@ pnpm check
   - It defines a `lint:package` script,
     `pnpm build && publint && attw --pack --profile esm-only`, which CI's
     `📦 Package` job runs.
-  - A JSON-only package, such as `kit-tsconfig`, has no build config, and its
+  - A JSON-only package, such as `jj-kit-tsconfig`, has no build config, and its
     `lint:package` runs publint alone.
 - Tests run as one Vitest workspace from the root, with a 100% coverage gate
   over `actions/*/src` and `packages/*/src`.

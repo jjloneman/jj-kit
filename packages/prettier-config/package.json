@@ -13,7 +13,7 @@
   "description": "🎨 A shared Prettier config that formats git hooks and keeps JSONC free of trailing commas, plus a variant that parses named files as zsh.",
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
-    "@jjloneman/kit-tsconfig": "workspace:*",
+    "@jjloneman/jj-kit-tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "prettier": "catalog:",
     "publint": "catalog:",
@@ -42,7 +42,7 @@
     "zsh"
   ],
   "license": "MIT",
-  "name": "@jjloneman/kit-prettier-config",
+  "name": "@jjloneman/jj-kit-prettier-config",
   "peerDependencies": {
     "prettier": "^3.6.0"
   },

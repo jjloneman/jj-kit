@@ -1,4 +1,4 @@
-# @jjloneman/kit-changesets-changelog
+# @jjloneman/jj-kit-changesets-changelog
 
 - A [Changesets](https://github.com/changesets/changesets) changelog formatter
   that prefixes each line with the gitmoji and scope of the commit that added
@@ -7,19 +7,20 @@
   PR titles follow `<type>(<scope>): <gitmoji> <subject>` gets a changelog that
   reads like its history.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
+- Named `@jjloneman/kit-changesets-changelog` through 0.1.0.
 
 ## 📦 Install
 
 - Node 26 or later.
 
 ```sh
-pnpm add --save-dev --save-exact @jjloneman/kit-changesets-changelog
+pnpm add --save-dev --save-exact @jjloneman/jj-kit-changesets-changelog
 ```
 
 - Then name it in `.changeset/config.json`:
 
 ```json
-{ "changelog": "@jjloneman/kit-changesets-changelog" }
+{ "changelog": "@jjloneman/jj-kit-changesets-changelog" }
 ```
 
 ## 📝 Lines
@@ -51,7 +52,7 @@ pnpm add --save-dev --save-exact @jjloneman/kit-changesets-changelog
   ### Patch Changes
 
   - Updated dependencies [0a1b2c3]
-    - @jjloneman/kit-eslint-plugin@1.2.0
+    - @jjloneman/jj-kit-eslint-plugin@1.2.0
   ```
 
 ## 🧩 API

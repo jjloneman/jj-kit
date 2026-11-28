@@ -1,7 +1,7 @@
 /*
  * Copied from okf-tools until the kit ships its own ESLint config.
  *
- * - #10 replaces this file with `@jjloneman/kit-eslint-config`.
+ * - #10 replaces this file with `@jjloneman/jj-kit-eslint-config`.
  */
 import type { Linter } from "eslint";
 
@@ -300,7 +300,7 @@ const CONFIG: Linter.Config[] = defineConfig(
    * - `package.json` included: npm and pnpm read its fields by name, so their
    *   order carries no meaning.
    *
-   * - `tsconfig.json`, `kit-tsconfig`'s bases and VS Code's `.vscode/*.json`
+   * - `tsconfig.json`, `jj-kit-tsconfig`'s bases and VS Code's `.vscode/*.json`
    *   are JSONC — their tools read comments in them — so they get the JSONC
    *   preset, which allows them.
    */

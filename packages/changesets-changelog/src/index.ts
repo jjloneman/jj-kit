@@ -84,7 +84,7 @@ export type DependencyUpdate = {
   /**
    * The dependency's package name.
    *
-   * @example `"@jjloneman/kit-eslint-plugin"`
+   * @example `"@jjloneman/jj-kit-eslint-plugin"`
    */
   name: string;
 
@@ -443,7 +443,7 @@ function reportUnreadable({
   hash: string;
 }): CommitLookup {
   console.warn(
-    `[kit-changesets-changelog] couldn't read commit ${hash}, so its ` +
+    `[jj-kit-changesets-changelog] couldn't read commit ${hash}, so its ` +
       `line has no gitmoji or scope: ${describeError(error).trim()}`
   );
 

@@ -2,19 +2,19 @@
 type: Decision
 title: Why git hooks ship as a package
 description:
-  Hook logic ships in `kit-git-hooks` as the `kit-pre-commit` and `kit-pre-push`
-  commands, written in tested TypeScript, so each repo's hook file is one line
-  that runs them; not a shell script copied into every repo.
+  Hook logic ships in `jj-kit-git-hooks` as the `jj-kit-pre-commit` and
+  `jj-kit-pre-push` commands, written in tested TypeScript, so each repo's hook
+  file is one line that runs them; not a shell script copied into every repo.
 tags:
   - git-hooks
-  - kit-git-hooks
+  - jj-kit-git-hooks
   - pre-commit
   - pre-push
   - shell
   - testing
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-25T17:54:10Z }
-verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why git hooks ship as a package
@@ -26,18 +26,21 @@ verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
 
 ## Decision
 
-- **As of 2026-11-25,** as #11 plans it; `kit-git-hooks` isn't built yet.
-- **Hook logic ships as two commands** in `@jjloneman/kit-git-hooks`:
-  - `kit-pre-commit` runs ESLint `--fix` and Prettier `--write` over the staged
-    files, re-stages only the files a tool rewrote, and aborts the commit on an
-    error it can't fix;
-  - `kit-pre-push` runs `pnpm typecheck`, and `pnpm test` too with `--test`.
+- **As of 2026-11-25,** as #11 plans it, under the names #45 gave on 2026-11-28;
+  `jj-kit-git-hooks` isn't built yet.
+- **Hook logic ships as two commands** in `@jjloneman/jj-kit-git-hooks`:
+  - `jj-kit-pre-commit` runs ESLint `--fix` and Prettier `--write` over the
+    staged files, re-stages only the files a tool rewrote, and aborts the commit
+    on an error it can't fix;
+  - `jj-kit-pre-push` runs `pnpm typecheck`, and `pnpm test` too with `--test`.
+- **#45 gave the package and both commands the `jj-kit-` prefix** on 2026-11-28;
+  they were planned as `kit-git-hooks`, `kit-pre-commit` and `kit-pre-push`.
 - **Each repo's hook file is one line**, with `core.hooksPath` set by the
   `prepare` script:
 
   ```sh
   #!/bin/sh
-  exec pnpm exec kit-pre-commit
+  exec pnpm exec jj-kit-pre-commit
   ```
 
   - **Rejected: a shared shell script,** which would still be copied, and can't
@@ -63,5 +66,5 @@ verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
 
 ## Links
 
-- #11, which builds `kit-git-hooks`.
+- #11, which builds `jj-kit-git-hooks`.
 - #3, which records this decision.

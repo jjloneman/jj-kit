@@ -11,7 +11,7 @@ tags:
   - build
   - catalog
   - changesets
-  - kit-changesets-changelog
+  - jj-kit-changesets-changelog
   - monorepo
   - packages
   - pnpm
@@ -23,8 +23,8 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-25T23:18:56Z }
-verified: { by: human:jjloneman, at: 2026-11-26T01:05:37Z }
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # How the monorepo is built
@@ -34,8 +34,8 @@ verified: { by: human:jjloneman, at: 2026-11-26T01:05:37Z }
 
 ## Decision
 
-- **As of 2026-11-25,** from `pnpm-workspace.yaml`, `package.json` and
-  `.changeset/config.json`.
+- **As of 2026-11-25,** with the package names #45 gave them on 2026-11-28, from
+  `pnpm-workspace.yaml`, `package.json` and `.changeset/config.json`.
 - **A plain pnpm workspace:** `packages: [packages/*]` in `pnpm-workspace.yaml`.
   - **Rejected: Nx, Turborepo and Lerna.** No thread records the owner's
     reasons; the drafter's reading is in Why below, for the owner to confirm at
@@ -53,12 +53,12 @@ verified: { by: human:jjloneman, at: 2026-11-26T01:05:37Z }
 - **Versions are exact** (`saveExact: true`), so the lockfile is the only thing
   that moves a dependency.
 - **Each package that builds code builds with its own `tsdown.config.ts`**, into
-  `dist/`; a JSON-only package such as `kit-tsconfig` has none.
-  - As of 2026-11-25, `kit-changesets-changelog` (#4) is the first.
+  `dist/`; a JSON-only package such as `jj-kit-tsconfig` has none.
+  - As of 2026-11-25, `jj-kit-changesets-changelog` (#4) is the first.
 - **Each package checks what it publishes** with a `lint:package` script,
   `pnpm build && publint && attw --pack --profile esm-only`, which CI's
   `📦 Package` job runs wherever it's defined.
-  - A package that ships only JSON, such as `kit-tsconfig`, skips attw (#8).
+  - A package that ships only JSON, such as `jj-kit-tsconfig`, skips attw (#8).
 - **Root scripts run across the workspace** with `pnpm -r --if-present`, and
   `pnpm check` runs lint, format, typecheck, tests with coverage and the package
   checks; only the `🦋 Changeset` check is left to CI.

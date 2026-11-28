@@ -1,4 +1,4 @@
-# @jjloneman/kit-changesets-changelog
+# @jjloneman/jj-kit-changesets-changelog
 
 ## 0.1.0
 

@@ -2,14 +2,15 @@
 type: Decision
 title: How the ESLint plugin is shaped
 description:
-  "`kit-eslint-plugin` registers its rules under the `jj-kit` namespace, set as
-  `meta.namespace` too, exports the plugin as its default and each rule by name,
-  and is loaded from source by jj-kit's own ESLint config; rules that only
+  "`jj-kit-eslint-plugin` registers its rules under the `jj-kit` namespace, set
+  as `meta.namespace` too, exports the plugin as its default and each rule by
+  name, and is loaded from source by jj-kit's own ESLint config; rules that only
   jj-kit uses stay in `eslint-rules/`."
 tags:
   - dogfooding
   - eslint
-  - kit-eslint-plugin
+  - jj-kit-eslint-config
+  - jj-kit-eslint-plugin
   - naming
   - peer-dependencies
 sources:
@@ -22,8 +23,8 @@ sources:
   - id: eslint-configure-plugins
     resource: https://eslint.org/docs/latest/use/configure/plugins#use-plugin-rules
     title: "ESLint docs, Configure Plugins: Use Plugin Rules"
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-28T08:55:15Z }
+status: draft
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
 verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
 ---
 
@@ -64,8 +65,9 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
     - It renames only the rules: `recommended` still registers the plugin as
       `jj-kit`, so a repo that already has another plugin under that key gets
       `Cannot redefine plugin "jj-kit"`, which a test also pins.
-  - **Rejected: `kit`,** shorter, and matching the `kit-` package prefix; the
-    owner chose `jj-kit` on 2026-11-28, since "kit" could mean anything.
+  - **Rejected: `kit`,** shorter, and matching what was then the package prefix,
+    `kit-`; the owner chose `jj-kit` on 2026-11-28, since "kit" could mean
+    anything, and #45 renamed the packages to match.
     - The prefix isn't only in configs and disable comments: ESLint prints the
       rule ID beside every violation, in the CLI, in the editor and as `ruleId`
       in JSON output.
@@ -90,7 +92,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
     dependency for a rule that reads only comment text and needs no type
     information.
 - **jj-kit's `eslint.config.ts` imports `packages/eslint-plugin/src/index.ts`**,
-  as `.changeset/config.json` loads `kit-changesets-changelog`'s source.
+  as `.changeset/config.json` loads `jj-kit-changesets-changelog`'s source.
   - Consumers load the built `dist/`.
   - ESLint's cache identifies a plugin by its `meta` name and version, which
     stay the same while the source changes, so `eslint.config.ts` adds a hash of
@@ -138,8 +140,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
 
 - A repo that adopts the plugin renames every `eslint-disable` comment naming
   `local/no-dotted-jsdoc-param` to `jj-kit/no-dotted-jsdoc-param`.
-- `kit-eslint-config` (#10) depends on the plugin and turns `recommended` on for
-  TypeScript.
+- `jj-kit-eslint-config` (#10) depends on the plugin and turns `recommended` on
+  for TypeScript.
 
 ## Links
 

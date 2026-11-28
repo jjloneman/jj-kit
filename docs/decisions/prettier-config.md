@@ -2,15 +2,15 @@
 type: Decision
 title: What the shared Prettier config holds
 description:
-  "`kit-prettier-config` ships the settings every copy shared, with its plugins
-  as imported modules so pnpm consumers can load them, named `OVERRIDES` and
-  `PLUGINS` exports to add to, and a `createZshConfig` variant; it leaves
+  "`jj-kit-prettier-config` ships the settings every copy shared, with its
+  plugins as imported modules so pnpm consumers can load them, named `OVERRIDES`
+  and `PLUGINS` exports to add to, and a `createZshConfig` variant; it leaves
   `package.json` order to ESLint and Markdown wrap to each repo."
 tags:
   - consumers
   - dogfooding
   - formatting
-  - kit-prettier-config
+  - jj-kit-prettier-config
   - markdown
   - pnpm
   - prettier
@@ -22,8 +22,8 @@ sources:
   - id: prettier-overrides
     resource: https://prettier.io/docs/configuration#configuration-overrides
     title: Prettier docs, Configuration Overrides
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-28T08:36:25Z }
+status: draft
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
 verified: { by: human:jjloneman, at: 2026-11-28T08:51:12Z }
 ---
 
@@ -32,7 +32,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T08:51:12Z }
 - The owner's repos each copied a Prettier config, and the copies had drifted:
   some added `prettier-plugin-packagejson`, some wrapped Markdown, some parsed
   scripts as zsh.
-- `kit-prettier-config` replaces the copies with one package (#7).
+- `jj-kit-prettier-config` replaces the copies with one package (#7).
 
 ## Decision
 

@@ -2,14 +2,14 @@
 type: Decision
 title: How the shared tsconfigs are split
 description:
-  "`kit-tsconfig` ships four bases split by how code runs: `base.json` for the
-  strict checks every project shares, `node.json` for code Node runs under type
-  stripping, `bundler.json` for bundled code and `lib.json` for published
+  "`jj-kit-tsconfig` ships four bases split by how code runs: `base.json` for
+  the strict checks every project shares, `node.json` for code Node runs under
+  type stripping, `bundler.json` for bundled code and `lib.json` for published
   packages, following the TypeScript docs' module templates."
 tags:
   - bundler
   - compiler-options
-  - kit-tsconfig
+  - jj-kit-tsconfig
   - libraries
   - modules
   - node
@@ -22,8 +22,8 @@ sources:
   - id: ts-node-target-mapping
     resource: https://github.com/microsoft/TypeScript/wiki/Node-Target-Mapping
     title: TypeScript wiki, Node Target Mapping
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-27T23:17:48Z }
+status: draft
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
 verified: { by: human:jjloneman, at: 2026-11-27T23:26:20Z }
 ---
 
@@ -122,7 +122,7 @@ verified: { by: human:jjloneman, at: 2026-11-27T23:26:20Z }
 
 ## Links
 
-- #8, which builds `kit-tsconfig`.
+- #8, which builds `jj-kit-tsconfig`.
 - #3, which records this decision.
 
 [^ts-choosing-compiler-options]:

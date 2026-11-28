@@ -12,8 +12,8 @@ okf_version: "0.2"
   Renovate preset updates, and excludes the kit from its own dependency
   moratorium.
 - [The tsconfig bases, option by option](tsconfig-options.md) - Every option
-  `kit-tsconfig`'s four bases set, in the order each file sets it, with why it's
-  there, and what each base leaves out on purpose.
+  `jj-kit-tsconfig`'s four bases set, in the order each file sets it, with why
+  it's there, and what each base leaves out on purpose.
 
 # About this bundle
 
@@ -37,10 +37,13 @@ okf_version: "0.2"
 - `consumers`: Repos that install the kit's packages or use its actions.
 - `dogfooding`: jj-kit using its own packages and actions.
 - `git-tags`: The git tags a release makes.
-- `kit-changesets-changelog`: The `@jjloneman/kit-changesets-changelog` package.
-- `kit-eslint-plugin`: The `@jjloneman/kit-eslint-plugin` package.
-- `kit-prettier-config`: The `@jjloneman/kit-prettier-config` package.
-- `kit-tsconfig`: The `@jjloneman/kit-tsconfig` package.
+- `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
+  package.
+- `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.
+- `jj-kit-eslint-plugin`: The `@jjloneman/jj-kit-eslint-plugin` package.
+- `jj-kit-git-hooks`: The `@jjloneman/jj-kit-git-hooks` package.
+- `jj-kit-prettier-config`: The `@jjloneman/jj-kit-prettier-config` package.
+- `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
 - `layout`: Where things live in the repo.
 - `moratorium`: A repo's minimum release age for new dependency versions.
 - `node`: Node.js versions and features the kit relies on.

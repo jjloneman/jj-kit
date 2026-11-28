@@ -2,7 +2,7 @@
 type: Decision
 title: How the repo and its packages are named
 description:
-  The repo is `jj-kit`, and each package is `@jjloneman/kit-<name>` under the
+  The repo is `jj-kit`, and each package is `@jjloneman/jj-kit-<name>` under the
   owner's existing npm scope, so the packages sort together and Renovate can
   group them by prefix.
 tags:
@@ -11,8 +11,8 @@ tags:
   - npm-scope
   - packages
   - renovate
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-27T07:26:50Z }
+status: draft
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
 verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
 ---
 
@@ -23,17 +23,27 @@ verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
 
 ## Decision
 
-- **As of 2026-11-25.**
+- **As of 2026-11-25,** except the packages' prefix, which is as of 2026-11-28.
 - **The repo is `jj-kit`**, and the root `package.json`, which is private, is
   named `jj-kit` too.
-- **Each package is `@jjloneman/kit-<name>`**, under the owner's existing
-  `@jjloneman` npm scope:
-  - `kit-changesets-changelog`;
-  - `kit-eslint-config`;
-  - `kit-eslint-plugin`;
-  - `kit-git-hooks`;
-  - `kit-prettier-config`;
-  - `kit-tsconfig`.
+- **Each package is `@jjloneman/jj-kit-<name>`**, under the owner's existing
+  `@jjloneman` npm scope, as of 2026-11-28 (#45):
+  - `jj-kit-changesets-changelog`;
+  - `jj-kit-eslint-config`;
+  - `jj-kit-eslint-plugin`;
+  - `jj-kit-git-hooks`;
+  - `jj-kit-prettier-config`;
+  - `jj-kit-tsconfig`.
+- **`jj-kit-git-hooks`' commands take the prefix too:** `jj-kit-pre-commit` and
+  `jj-kit-pre-push`.
+- **Rejected: `@jjloneman/kit-<name>`,** the prefix until #45, since "kit" alone
+  could mean anything, while `jj-kit-` names the repo a package comes from.
+  - As of 2026-11-28, only `@jjloneman/kit-changesets-changelog` was ever
+    published under it, at 0.1.0; it carries on as
+    `@jjloneman/jj-kit-changesets-changelog` from 0.1.1.
+  - The owner deprecates the old name on npm by hand once 0.1.1 publishes; as of
+    2026-11-28 neither has happened.
+  - Tags and changelog lines made under the old prefix stay as history.
 - **Each action is named for what it does**, with no prefix, since its path
   already names the repo: `jjloneman/jj-kit/actions/<name>`.
 - **A package's folder drops the prefix:** `packages/<name>/`, which is also the
@@ -41,9 +51,12 @@ verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
 
 ## Why
 
-- The shared `kit-` prefix sorts the packages together in a `package.json` and
-  on npm.
-- Renovate can group every kit package update by the `@jjloneman/kit-` prefix.
+- The prefix matches the repo's name and the ESLint plugin's `jj-kit/`
+  namespace, so a package's name says where it comes from.
+- The shared `jj-kit-` prefix sorts the packages together in a `package.json`
+  and on npm.
+- Renovate can group every kit package update by the `@jjloneman/jj-kit-`
+  prefix.
 - The existing scope needs no new npm organization, and is already excluded from
   the owner's dependency moratorium as `@jjloneman/*`.
 
@@ -59,3 +72,4 @@ verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
 
 - #1, the roadmap.
 - #3, which records this decision.
+- #45, which renamed the packages from `@jjloneman/kit-<name>`.

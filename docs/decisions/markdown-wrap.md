@@ -11,7 +11,7 @@ tags:
   - changesets
   - formatting
   - frontmatter
-  - kit-prettier-config
+  - jj-kit-prettier-config
   - markdown
   - okf-tools
   - prettier
@@ -21,8 +21,8 @@ sources:
   - id: prettier-prose-wrap
     resource: https://prettier.io/docs/options#prose-wrap
     title: Prettier options, prose wrap
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-28T08:36:25Z }
+status: draft
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
 verified: { by: human:jjloneman, at: 2026-11-28T08:51:12Z }
 ---
 
@@ -80,9 +80,9 @@ verified: { by: human:jjloneman, at: 2026-11-28T08:51:12Z }
 - A footnote too long for its label's line moves to the next line, indented;
   GitHub renders it the same.
 - **As of 2026-11-28, jj-kit keeps this override on top of the shared base**:
-  its `prettier.config.ts` spreads `kit-prettier-config` and adds it, since the
-  owner's repos wrap different Markdown, so the base leaves `proseWrap` out (#7;
-  see [What the shared Prettier config holds](prettier-config.md)).
+  its `prettier.config.ts` spreads `jj-kit-prettier-config` and adds it, since
+  the owner's repos wrap different Markdown, so the base leaves `proseWrap` out
+  (#7; see [What the shared Prettier config holds](prettier-config.md)).
 
 ## Links
 

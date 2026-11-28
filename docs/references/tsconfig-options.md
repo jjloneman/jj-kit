@@ -2,19 +2,19 @@
 type: Reference
 title: The tsconfig bases, option by option
 description:
-  Every option `kit-tsconfig`'s four bases set, in the order each file sets it,
-  with why it's there, and what each base leaves out on purpose.
+  Every option `jj-kit-tsconfig`'s four bases set, in the order each file sets
+  it, with why it's there, and what each base leaves out on purpose.
 tags:
   - consumers
-  - kit-tsconfig
+  - jj-kit-tsconfig
   - node
   - type-stripping
 sources:
   - id: ts-choosing-compiler-options
     resource: https://www.typescriptlang.org/docs/handbook/modules/guides/choosing-compiler-options.html
     title: "TypeScript handbook, Modules: Choosing Compiler Options"
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-28T03:52:19Z }
+status: draft
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
 verified: { by: human:jjloneman, at: 2026-11-28T04:15:44Z }
 ---
 
@@ -29,7 +29,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:44Z }
 - Why the bases are split this way is in
   [How the shared tsconfigs are split](../decisions/tsconfig-split.md); how a
   repo installs and extends them is in
-  [Consuming the kit](consuming.md#kit-tsconfig).
+  [Consuming the kit](consuming.md#jj-kit-tsconfig).
 - The handbook's "Choosing Compiler Options" page[^ts-choosing-compiler-options]
   is cited below as "the handbook".
 

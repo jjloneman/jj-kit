@@ -40,8 +40,8 @@ sources:
   - id: pnpm-action-setup-cache
     resource: https://github.com/pnpm/action-setup/tree/v6.1.1/src
     title: pnpm/action-setup v6.1.1, its cache restore and save
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-27T23:35:16Z }
+status: draft
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
 verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
 ---
 
@@ -181,6 +181,12 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
     resolves from the repo root.
   - The publish path needs a pack and a registry, so a miss only it hits still
     fails at release time.
+  - The fabricated changeset names `@jjloneman/jj-kit-changesets-changelog`
+    outright.
+    - **Rejected: reading the name from its `package.json`,** tabled in #45's
+      review on 2026-11-28: a rename that misses the line fails this required
+      check with "not in the workspace", beside a comment saying what to update,
+      and the lookup would still hardcode the folder's path.
   - **Rejected: `changeset status` in that job**, which needs the base branch's
     history and fails on a package changed without a changeset, so it would test
     the PR rather than the install.

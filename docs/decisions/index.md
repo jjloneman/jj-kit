@@ -9,8 +9,8 @@ okf_version: "0.2"
   specific subject the record covers, each from the bundle's tag vocabulary; not
   a one-line flow list.
 - [How changelog lines are built](changelog-format.md) -
-  `kit-changesets-changelog` prefixes each changeset's line with the gitmoji and
-  scope of the commit that added it, as okf-tools does, and adds one
+  `jj-kit-changesets-changelog` prefixes each changeset's line with the gitmoji
+  and scope of the commit that added it, as okf-tools does, and adds one
   `Updated dependencies` line per dependency release; it reads git from the
   current directory, and jj-kit loads its source while consumers load `dist/`.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
@@ -31,17 +31,17 @@ okf_version: "0.2"
   shared versions live in a pnpm catalog, packages depend on each other as
   `workspace:*`, tsdown builds them and publint plus attw check what they
   publish.
-- [How the ESLint plugin is shaped](eslint-plugin.md) - `kit-eslint-plugin`
+- [How the ESLint plugin is shaped](eslint-plugin.md) - `jj-kit-eslint-plugin`
   registers its rules under the `jj-kit` namespace, set as `meta.namespace` too,
   exports the plugin as its default and each rule by name, and is loaded from
   source by jj-kit's own ESLint config; rules that only jj-kit uses stay in
   `eslint-rules/`.
 - [How the repo and its packages are named](naming.md) - The repo is `jj-kit`,
-  and each package is `@jjloneman/kit-<name>` under the owner's existing npm
+  and each package is `@jjloneman/jj-kit-<name>` under the owner's existing npm
   scope, so the packages sort together and Renovate can group them by prefix.
-- [How the shared tsconfigs are split](tsconfig-split.md) - `kit-tsconfig` ships
-  four bases split by how code runs: `base.json` for the strict checks every
-  project shares, `node.json` for code Node runs under type stripping,
+- [How the shared tsconfigs are split](tsconfig-split.md) - `jj-kit-tsconfig`
+  ships four bases split by how code runs: `base.json` for the strict checks
+  every project shares, `node.json` for code Node runs under type stripping,
   `bundler.json` for bundled code and `lib.json` for published packages,
   following the TypeScript docs' module templates.
 - [What the actions require of a consumer](action-requirements.md) - The kit's
@@ -50,18 +50,18 @@ okf_version: "0.2"
   10.26 or later and `yq` v4; they fail clearly when Node or the Changesets CLI
   is too old or missing, rather than bringing their own.
 - [What the shared Prettier config holds](prettier-config.md) -
-  `kit-prettier-config` ships the settings every copy shared, with its plugins
-  as imported modules so pnpm consumers can load them, named `OVERRIDES` and
-  `PLUGINS` exports to add to, and a `createZshConfig` variant; it leaves
+  `jj-kit-prettier-config` ships the settings every copy shared, with its
+  plugins as imported modules so pnpm consumers can load them, named `OVERRIDES`
+  and `PLUGINS` exports to add to, and a `createZshConfig` variant; it leaves
   `package.json` order to ESLint and Markdown wrap to each repo.
 - [Which token opens the version PR](version-pr-token.md) - The rolling version
   PR is opened with the workflow's own `GITHUB_TOKEN`, so its CI run needs one
   approval click per release and each repo allows GitHub Actions to create pull
   requests; a GitHub App token is a later, separate decision.
 - [Why a kit of packages and actions](why-a-kit.md) - Shared tooling ships as
-  published `@jjloneman/kit-*` npm packages plus composite GitHub Actions that
-  each repo depends on and pins; not a template repo, whose copies drift, or a
-  central runner, which leaves repos unable to run their own checks.
+  published `@jjloneman/jj-kit-*` npm packages plus composite GitHub Actions
+  that each repo depends on and pins; not a template repo, whose copies drift,
+  or a central runner, which leaves repos unable to run their own checks.
 - [Why decisions and references are two OKF bundles](okf-bundles.md) - Why the
   kit works the way it does lives in `docs/decisions/` (`type: Decision`), and
   how it's built and consumed lives in `docs/references/` (`type: Reference`),
@@ -81,9 +81,9 @@ okf_version: "0.2"
   changeset, since `changeset status` alone passes any PR that changes no
   package; a PR that ships nothing adds `pnpm changeset --empty`.
 - [Why git hooks ship as a package](git-hooks-package.md) - Hook logic ships in
-  `kit-git-hooks` as the `kit-pre-commit` and `kit-pre-push` commands, written
-  in tested TypeScript, so each repo's hook file is one line that runs them; not
-  a shell script copied into every repo.
+  `jj-kit-git-hooks` as the `jj-kit-pre-commit` and `jj-kit-pre-push` commands,
+  written in tested TypeScript, so each repo's hook file is one line that runs
+  them; not a shell script copied into every repo.
 - [Why the kit supports Node 26 only](node-26-only.md) - Every package declares
   `engines.node >=26`, and CI runs Node 26 alone with no version matrix; a
   consumer whose own published code supports older Node keeps that support, but
@@ -190,11 +190,13 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `github-app`: A GitHub App and the tokens it issues.
 - `github-token`: The workflow's own `GITHUB_TOKEN`.
 - `gitmoji`: The emoji after a commit subject's colon.
-- `kit-changesets-changelog`: The `@jjloneman/kit-changesets-changelog` package.
-- `kit-eslint-plugin`: The `@jjloneman/kit-eslint-plugin` package.
-- `kit-git-hooks`: The `@jjloneman/kit-git-hooks` package.
-- `kit-prettier-config`: The `@jjloneman/kit-prettier-config` package.
-- `kit-tsconfig`: The `@jjloneman/kit-tsconfig` package.
+- `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
+  package.
+- `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.
+- `jj-kit-eslint-plugin`: The `@jjloneman/jj-kit-eslint-plugin` package.
+- `jj-kit-git-hooks`: The `@jjloneman/jj-kit-git-hooks` package.
+- `jj-kit-prettier-config`: The `@jjloneman/jj-kit-prettier-config` package.
+- `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
 - `libraries`: Published library code and its settings.
 - `markdown`: Markdown files and how they're laid out.
 - `modules`: Module formats and how imports resolve.

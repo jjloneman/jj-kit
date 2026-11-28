@@ -10,10 +10,12 @@ tags:
   - ci
   - dogfooding
   - git-tags
-  - kit-changesets-changelog
-  - kit-eslint-plugin
-  - kit-prettier-config
-  - kit-tsconfig
+  - jj-kit-changesets-changelog
+  - jj-kit-eslint-config
+  - jj-kit-eslint-plugin
+  - jj-kit-git-hooks
+  - jj-kit-prettier-config
+  - jj-kit-tsconfig
   - layout
   - npm
   - packages
@@ -24,27 +26,27 @@ tags:
   - type-stripping
   - version-pr
   - workspace
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-28T08:55:15Z }
+status: draft
+generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
 verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
 ---
 
 # Architecture
 
 - **As of 2026-11-28.** The workspace, CI and release pipeline are in place;
-  `kit-changesets-changelog` (#4) is the first package built, then
-  `kit-tsconfig` (#8), `kit-prettier-config` (#7) and `kit-eslint-plugin` (#9),
-  and `require-changeset` and `version-or-release` (#5), then `setup` (#6), the
-  first actions, with `pack-release` (#23) splitting the release into an
-  unprivileged build and a privileged publish.
+  `jj-kit-changesets-changelog` (#4) is the first package built, then
+  `jj-kit-tsconfig` (#8), `jj-kit-prettier-config` (#7) and
+  `jj-kit-eslint-plugin` (#9), and `require-changeset` and `version-or-release`
+  (#5), then `setup` (#6), the first actions, with `pack-release` (#23)
+  splitting the release into an unprivileged build and a privileged publish.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
 ## Layout
 
-- `packages/<name>/`: one npm package each, `@jjloneman/kit-<name>`, with its
+- `packages/<name>/`: one npm package each, `@jjloneman/jj-kit-<name>`, with its
   own `package.json`, `tsconfig.json` and `CHANGELOG.md`, and a
-  `tsdown.config.ts` unless it ships JSON only, as `kit-tsconfig` does.
+  `tsdown.config.ts` unless it ships JSON only, as `jj-kit-tsconfig` does.
 - `actions/<name>/`: one composite GitHub Action each, referenced as
   `jjloneman/jj-kit/actions/<name>`.
   - Each has a private `package.json` in the workspace, so Changesets versions,
@@ -65,28 +67,28 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
   protecting `main`.
 - Root configs:
   - ESLint, copied from okf-tools until #10 lands; it already loads
-    `kit-eslint-plugin` from source, and `eslint-rules/` keeps the local rules
-    no package ships;
-  - Prettier, which spreads `kit-prettier-config`'s source and adds jj-kit's own
-    Markdown wrap;
+    `jj-kit-eslint-plugin` from source, and `eslint-rules/` keeps the local
+    rules no package ships;
+  - Prettier, which spreads `jj-kit-prettier-config`'s source and adds jj-kit's
+    own Markdown wrap;
   - TypeScript, whose root `tsconfig.json`, like every package's and action's,
-    extends `kit-tsconfig`'s `lib.json` and `node.json`;
+    extends `jj-kit-tsconfig`'s `lib.json` and `node.json`;
   - Vitest, which runs every package's tests as one workspace and has no kit
     package.
 
 ## Packages
 
-| Package                    | What it ships                                                             | Issue |
-| -------------------------- | ------------------------------------------------------------------------- | ----- |
-| `kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope     | #4    |
-| `kit-eslint-config`        | A typed `defineConfig(options)` for flat-config ESLint                    | #10   |
-| `kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`        | #9    |
-| `kit-git-hooks`            | The `kit-pre-commit` and `kit-pre-push` commands                          | #11   |
-| `kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                     | #7    |
-| `kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs | #8    |
+| Package                       | What it ships                                                             | Issue |
+| ----------------------------- | ------------------------------------------------------------------------- | ----- |
+| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope     | #4    |
+| `jj-kit-eslint-config`        | A typed `defineConfig(options)` for flat-config ESLint                    | #10   |
+| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`        | #9    |
+| `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                    | #11   |
+| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                     | #7    |
+| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs | #8    |
 
 - Every package is ESM-only, declares `engines.node: ">=26"`, and builds into
-  `dist/` with tsdown, except `kit-tsconfig`, which ships JSON only.
+  `dist/` with tsdown, except `jj-kit-tsconfig`, which ships JSON only.
 - Tools a package configures, such as ESLint, Prettier and TypeScript, are peer
   dependencies, so the consumer picks the version within the range.
 
@@ -94,11 +96,11 @@ verified: { by: human:jjloneman, at: 2026-11-28T09:02:52Z }
 
 ```mermaid
 graph LR
-  eslint-config["kit-eslint-config"] -->|"workspace:*"| eslint-plugin["kit-eslint-plugin"]
+  eslint-config["jj-kit-eslint-config"] -->|"workspace:*"| eslint-plugin["jj-kit-eslint-plugin"]
 ```
 
-- `kit-eslint-config` depends on `kit-eslint-plugin` as `workspace:*`, published
-  as an exact version.
+- `jj-kit-eslint-config` depends on `jj-kit-eslint-plugin` as `workspace:*`,
+  published as an exact version.
 - No other package depends on another kit package.
 
 ## Actions
@@ -160,7 +162,7 @@ graph TD
 3. **The version PR's CI run waits for approval**, since `GITHUB_TOKEN` opened
    it; the owner approves it, then squash-merges it.
 4. **That merge bumps each package's version and writes its `CHANGELOG.md`.**
-   - Each line comes from `kit-changesets-changelog`, which jj-kit loads from
+   - Each line comes from `jj-kit-changesets-changelog`, which jj-kit loads from
      its source under Node's type stripping, so versioning needs no build.
 5. **The run on the merge builds and packs in the read-only job**, with
    `pnpm build` and `changesets/action/pack`; the release job then publishes

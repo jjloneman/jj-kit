@@ -1,4 +1,4 @@
-# @jjloneman/kit-prettier-config
+# @jjloneman/jj-kit-prettier-config
 
 - A shared [Prettier](https://prettier.io) config, plus a variant that parses
   named files as zsh.
@@ -9,7 +9,7 @@
 - Node 26 or later, and Prettier 3.6 or later.
 
 ```sh
-pnpm add --save-dev --save-exact prettier @jjloneman/kit-prettier-config
+pnpm add --save-dev --save-exact prettier @jjloneman/jj-kit-prettier-config
 ```
 
 - It brings `prettier-plugin-sh` and `sh-syntax` with it, so delete the repo's
@@ -36,7 +36,7 @@ pnpm add --save-dev --save-exact prettier @jjloneman/kit-prettier-config
 - Re-export it from `prettier.config.ts`:
 
   ```ts
-  export { default } from "@jjloneman/kit-prettier-config";
+  export { default } from "@jjloneman/jj-kit-prettier-config";
   ```
 
 ### Add your own overrides and plugins
@@ -47,7 +47,7 @@ pnpm add --save-dev --save-exact prettier @jjloneman/kit-prettier-config
   ```ts
   import type { Config } from "prettier";
 
-  import BASE, { OVERRIDES, PLUGINS } from "@jjloneman/kit-prettier-config";
+  import BASE, { OVERRIDES, PLUGINS } from "@jjloneman/jj-kit-prettier-config";
 
   const CONFIG: Config = {
     ...BASE,
@@ -74,7 +74,7 @@ pnpm add --save-dev --save-exact prettier @jjloneman/kit-prettier-config
   otherwise:
 
   ```ts
-  import { createZshConfig } from "@jjloneman/kit-prettier-config/zsh";
+  import { createZshConfig } from "@jjloneman/jj-kit-prettier-config/zsh";
 
   export default createZshConfig({ files: ["bin/*", "lib/*.zsh"] });
   ```

@@ -9,8 +9,9 @@
   hook, changelog and CI setup every one of their repos inherits instead of
   copying.
   - See [README.md](README.md) and the roadmap, #1.
-- **A public pnpm-workspace monorepo** of npm packages under `@jjloneman/kit-*`,
-  each versioned on its own, plus composite GitHub Actions.
+- **A public pnpm-workspace monorepo** of npm packages under
+  `@jjloneman/jj-kit-*`, each versioned on its own, plus composite GitHub
+  Actions.
 - **It's public**, so nothing here names or links a private repo: not code,
   docs, commits, issues or PRs.
   - Write "a personal project" instead.
@@ -47,22 +48,22 @@
 - `packages/<name>/` — one npm package each, with its own `package.json` and
   `tsconfig.json`, built with its own `tsdown.config.ts` unless it ships JSON
   only.
-  - `changesets-changelog/` — `@jjloneman/kit-changesets-changelog`, the gitmoji
-    changelog formatter, which jj-kit's own `.changeset/config.json` loads from
-    source.
-  - `eslint-plugin/` — `@jjloneman/kit-eslint-plugin`, the kit's own ESLint
+  - `changesets-changelog/` — `@jjloneman/jj-kit-changesets-changelog`, the
+    gitmoji changelog formatter, which jj-kit's own `.changeset/config.json`
+    loads from source.
+  - `eslint-plugin/` — `@jjloneman/jj-kit-eslint-plugin`, the kit's own ESLint
     rules under the `jj-kit/` namespace, which jj-kit's own `eslint.config.ts`
     loads from source.
-  - `prettier-config/` — `@jjloneman/kit-prettier-config`, the base Prettier
+  - `prettier-config/` — `@jjloneman/jj-kit-prettier-config`, the base Prettier
     config and its `./zsh` variant, which jj-kit's own `prettier.config.ts`
     loads from source; its tests format fabricated files through a scratch
     folder's `prettier.config.ts`.
-  - `tsconfig/` — `@jjloneman/kit-tsconfig`, the shared `tsconfig` bases, JSON
-    only, with no build; its tests write fixture projects to a temp folder and
-    run tsc over them.
-  - **Every `tsconfig.json` in jj-kit extends `kit-tsconfig`'s `lib.json` and
+  - `tsconfig/` — `@jjloneman/jj-kit-tsconfig`, the shared `tsconfig` bases,
+    JSON only, with no build; its tests write fixture projects to a temp folder
+    and run tsc over them.
+  - **Every `tsconfig.json` in jj-kit extends `jj-kit-tsconfig`'s `lib.json` and
     `node.json`**, through a `workspace:*` dev dependency, except
-    `kit-tsconfig`'s own, which extends them by relative path.
+    `jj-kit-tsconfig`'s own, which extends them by relative path.
     - `lib.json` brings `isolatedDeclarations`, which enforces the declared
       return types in [Code style](#-code-style); no ESLint rule does.
     - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
@@ -87,7 +88,7 @@
   - `pinned-uses`, which #10 carries into the kit's ESLint config.
 - Root configs:
   - `eslint.config.ts`, copied from okf-tools until #10 replaces it;
-  - `prettier.config.ts`, which spreads `kit-prettier-config`'s base from its
+  - `prettier.config.ts`, which spreads `jj-kit-prettier-config`'s base from its
     `src/` by relative path, so formatting needs no build, and adds jj-kit's own
     Markdown wrap;
   - `tsconfig.json`, which covers the root's own files only;
@@ -154,7 +155,7 @@
   never with a dotted `@param options.key`.
   - An editor shows a property's comment at the call site, but nothing for a
     dotted `@param`.
-  - `jj-kit/no-dotted-jsdoc-param`, from `kit-eslint-plugin`, enforces it.
+  - `jj-kit/no-dotted-jsdoc-param`, from `jj-kit-eslint-plugin`, enforces it.
 
   ```ts
   /**
@@ -386,8 +387,9 @@
 - **Versions are pinned exactly** (`saveExact: true`).
   - A dev dependency more than one package uses lives in the `catalog`.
   - **Except a published package's runtime dependency that another of its
-    dependencies also requires**, such as `kit-prettier-config`'s `sh-syntax`:
-    it takes that dependency's own range, so a consumer installs one copy (see
+    dependencies also requires**, such as `jj-kit-prettier-config`'s
+    `sh-syntax`: it takes that dependency's own range, so a consumer installs
+    one copy (see
     [What the shared Prettier config holds](docs/decisions/prettier-config.md)).
 - **TypeScript stays on 6.0.x** while `typescript-eslint` peers on
   `typescript <6.1.0`.
@@ -412,7 +414,7 @@
     range it depends on.
     - `updateInternalDependencies: patch` only updates that range in a dependent
       that's already being released.
-- **Changelog lines come from `@jjloneman/kit-changesets-changelog`**, loaded
+- **Changelog lines come from `@jjloneman/jj-kit-changesets-changelog`**, loaded
   from `packages/changesets-changelog/src/index.ts` under Node's type stripping,
   so versioning needs no build first.
   - Each line takes the gitmoji and scope of the PR title that added the
@@ -452,6 +454,8 @@
     each issue whose changesets it ships.
     - The only trailer is GitHub's `Co-authored-by: github-actions[bot]`, since
       the bot wrote the PR's changes; no Claude trailer.
+    - The example is #20's own commit, from before #45 renamed the packages, so
+      its bullet has the old `kit-` prefix.
 
     ```text
     chore(release): 🚀 version packages (#20)
@@ -465,7 +469,7 @@
   - The run on that merge builds with `pnpm build` and packs in the plan job,
     then publishes the packed tarballs from the release job.
   - That publishes every package version npm doesn't have yet, and tags each as
-    `<name>@<version>`, such as `@jjloneman/kit-tsconfig@1.0.0`.
+    `<name>@<version>`, such as `@jjloneman/jj-kit-tsconfig@1.0.0`.
   - Each action is tagged the same way, such as `require-changeset@1.0.0`, with
     nothing published.
 - **If a version PR's merge published nothing, a newer push cancelled its run**,

@@ -128,14 +128,14 @@ jobs:
       #   the config, the changelog formatter and the `format` setting even
       #   while only empty changesets are pending.
       #
-      # - That package is `kit-changesets-changelog`, so renaming or removing
+      # - That package is `jj-kit-changesets-changelog`, so renaming or removing
       #   it means updating the changeset here.
       #
       # - The runner discards everything it writes.
       - name: 🦋 Version a fabricated changeset
         run: |
           printf '%s\n' '---' \
-            '"@jjloneman/kit-changesets-changelog": patch' '---' '' \
+            '"@jjloneman/jj-kit-changesets-changelog": patch' '---' '' \
             'Check the narrow release install.' \
             > .changeset/ci-release-install.md
 

@@ -187,7 +187,7 @@ function writeProject({
 }): void {
   const tsconfig = {
     compilerOptions,
-    extends: bases.map((base) => `@jjloneman/kit-tsconfig/${base}`),
+    extends: bases.map((base) => `@jjloneman/jj-kit-tsconfig/${base}`),
     include: ["src"],
   };
   writeFileSync(path.join(root, "tsconfig.json"), JSON.stringify(tsconfig));
@@ -200,10 +200,10 @@ function writeProject({
 // A fresh project per test, ESM like a consumer's, which reaches this package
 // and Node's types by name through its own `node_modules`.
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(path.join(tmpdir(), "kit-tsconfig-")));
+  root = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-tsconfig-")));
   mkdirSync(path.join(root, "src"));
   writeFileSync(path.join(root, "package.json"), '{ "type": "module" }');
-  linkInto({ name: "@jjloneman/kit-tsconfig", target: PACKAGE_DIR });
+  linkInto({ name: "@jjloneman/jj-kit-tsconfig", target: PACKAGE_DIR });
   linkDependency("@types/node");
 });
 

@@ -48,7 +48,7 @@ export type Scratch = {
  */
 export function createScratch(configSource: string): Scratch {
   const root = realpathSync(
-    mkdtempSync(path.join(tmpdir(), "kit-prettier-config-"))
+    mkdtempSync(path.join(tmpdir(), "jj-kit-prettier-config-"))
   );
   const sourceUrl = pathToFileURL(SOURCE_DIR).href;
 

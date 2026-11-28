@@ -1,7 +1,7 @@
 /*
  * A jj-kit rule with no okf-tools original.
  *
- * - #10 carries it into `@jjloneman/kit-eslint-config`, or drops it there in
+ * - #10 carries it into `@jjloneman/jj-kit-eslint-config`, or drops it there in
  *   favor of a workflow auditor.
  */
 import type { Rule } from "eslint";

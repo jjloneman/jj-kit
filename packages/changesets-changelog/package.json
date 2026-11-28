@@ -10,7 +10,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@changesets/types": "7.0.0",
-    "@jjloneman/kit-tsconfig": "workspace:*",
+    "@jjloneman/jj-kit-tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
@@ -38,7 +38,7 @@
     "gitmoji"
   ],
   "license": "MIT",
-  "name": "@jjloneman/kit-changesets-changelog",
+  "name": "@jjloneman/jj-kit-changesets-changelog",
   "peerDependencies": {
     "@changesets/cli": "^3.0.0"
   },

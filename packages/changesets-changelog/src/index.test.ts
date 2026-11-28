@@ -69,7 +69,7 @@ function git(...args: string[]): string {
 // A fresh repo per test, with its own identity and no hooks or signing, so
 // no test depends on the machine's git config or on the subject cache.
 beforeEach(() => {
-  root = realpathSync(mkdtempSync(path.join(tmpdir(), "kit-changelog-")));
+  root = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-changelog-")));
   git("init", "--quiet", "--initial-branch", "main");
   git("config", "user.email", "test@example.com");
   git("config", "user.name", "Test");
@@ -244,8 +244,8 @@ describe("getDependencyReleaseLine", () => {
       { commit: HASH, summary: "c" },
     ];
     const dependenciesUpdated = [
-      { name: "@jjloneman/kit-eslint-plugin", newVersion: "1.2.0" },
-      { name: "@jjloneman/kit-tsconfig", newVersion: "2.0.0" },
+      { name: "@jjloneman/jj-kit-eslint-plugin", newVersion: "1.2.0" },
+      { name: "@jjloneman/jj-kit-tsconfig", newVersion: "2.0.0" },
     ];
 
     // When - asking for the dependency lines
@@ -255,8 +255,8 @@ describe("getDependencyReleaseLine", () => {
     expect(line).toBe(
       [
         "- Updated dependencies [b4fc42d, 0a1b2c3]",
-        "  - @jjloneman/kit-eslint-plugin@1.2.0",
-        "  - @jjloneman/kit-tsconfig@2.0.0",
+        "  - @jjloneman/jj-kit-eslint-plugin@1.2.0",
+        "  - @jjloneman/jj-kit-tsconfig@2.0.0",
       ].join("\n")
     );
   });
@@ -264,8 +264,8 @@ describe("getDependencyReleaseLine", () => {
   test("leaves out a dependency with no new version", () => {
     // Given - one real bump and one `none` release with no new version
     const dependenciesUpdated = [
-      { name: "@jjloneman/kit-eslint-plugin", newVersion: "1.2.0" },
-      { name: "@jjloneman/kit-tsconfig", newVersion: undefined },
+      { name: "@jjloneman/jj-kit-eslint-plugin", newVersion: "1.2.0" },
+      { name: "@jjloneman/jj-kit-tsconfig", newVersion: undefined },
     ];
 
     // When - asking for the dependency lines
@@ -276,13 +276,16 @@ describe("getDependencyReleaseLine", () => {
 
     // Then - only the real bump
     expect(line).toBe(
-      "- Updated dependencies [b4fc42d]\n  - @jjloneman/kit-eslint-plugin@1.2.0"
+      [
+        "- Updated dependencies [b4fc42d]",
+        "  - @jjloneman/jj-kit-eslint-plugin@1.2.0",
+      ].join("\n")
     );
   });
 
   test("returns nothing when no dependency has a new version", () => {
     // Given - only a `none` release
-    const dependenciesUpdated = [{ name: "@jjloneman/kit-tsconfig" }];
+    const dependenciesUpdated = [{ name: "@jjloneman/jj-kit-tsconfig" }];
 
     // When - asking for the dependency lines
     const line = getDependencyReleaseLine(
@@ -297,7 +300,7 @@ describe("getDependencyReleaseLine", () => {
   test("leaves the brackets off when no changeset has a commit", () => {
     // Given - an uncommitted changeset and one bump
     const dependenciesUpdated = [
-      { name: "@jjloneman/kit-eslint-plugin", newVersion: "1.2.0" },
+      { name: "@jjloneman/jj-kit-eslint-plugin", newVersion: "1.2.0" },
     ];
 
     // When - asking for the dependency lines
@@ -308,7 +311,7 @@ describe("getDependencyReleaseLine", () => {
 
     // Then - the line without hashes
     expect(line).toBe(
-      "- Updated dependencies\n  - @jjloneman/kit-eslint-plugin@1.2.0"
+      "- Updated dependencies\n  - @jjloneman/jj-kit-eslint-plugin@1.2.0"
     );
   });
 });
@@ -481,10 +484,12 @@ describe("readCommitSubject", () => {
     // When - reading a commit there
     const lookup = readCommitSubject({ cwd: root, hash: HASH });
 
-    // Then - unreadable, with a warning naming git's error
+    // Then - unreadable, with a warning naming the package and git's error
     expect(lookup).toStrictEqual({ status: "unreadable" });
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining("not a git repository")
+      expect.stringMatching(
+        /^\[jj-kit-changesets-changelog\] .*not a git repository/s
+      )
     );
   });
 });

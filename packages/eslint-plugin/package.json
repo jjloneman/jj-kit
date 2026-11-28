@@ -9,7 +9,7 @@
   "description": "🧹 The kit's own ESLint rules, such as no-dotted-jsdoc-param, under the jj-kit namespace.",
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
-    "@jjloneman/kit-tsconfig": "workspace:*",
+    "@jjloneman/jj-kit-tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "publint": "catalog:",
@@ -39,7 +39,7 @@
     "tsdoc"
   ],
   "license": "MIT",
-  "name": "@jjloneman/kit-eslint-plugin",
+  "name": "@jjloneman/jj-kit-eslint-plugin",
   "peerDependencies": {
     "eslint": "^10.2.0"
   },

@@ -1,4 +1,4 @@
-# @jjloneman/kit-eslint-plugin
+# @jjloneman/jj-kit-eslint-plugin
 
 - The kit's own [ESLint](https://eslint.org) rules, for flat config, under the
   `jj-kit/` namespace.
@@ -10,7 +10,7 @@
   rule's `meta.languages`.
 
 ```sh
-pnpm add --save-dev --save-exact @jjloneman/kit-eslint-plugin
+pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
 ```
 
 ## 🔌 Setup
@@ -24,7 +24,7 @@ pnpm add --save-dev --save-exact @jjloneman/kit-eslint-plugin
     rule.
 
 ```ts
-import kitPlugin from "@jjloneman/kit-eslint-plugin";
+import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
 import { defineConfig } from "eslint/config";
 
 export default defineConfig({
@@ -51,7 +51,7 @@ export default defineConfig({
 - **One rule on its own** is a named export too:
 
 ```ts
-import { NO_DOTTED_JSDOC_PARAM } from "@jjloneman/kit-eslint-plugin";
+import { NO_DOTTED_JSDOC_PARAM } from "@jjloneman/jj-kit-eslint-plugin";
 ```
 
 ## 📏 Rules

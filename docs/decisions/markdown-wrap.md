@@ -21,9 +21,9 @@ sources:
   - id: prettier-prose-wrap
     resource: https://prettier.io/docs/options#prose-wrap
     title: Prettier options, prose wrap
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-28T08:51:12Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # How Markdown is wrapped

@@ -11,9 +11,9 @@ tags:
   - npm-scope
   - packages
   - renovate
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # How the repo and its packages are named

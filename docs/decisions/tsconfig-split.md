@@ -22,9 +22,9 @@ sources:
   - id: ts-node-target-mapping
     resource: https://github.com/microsoft/TypeScript/wiki/Node-Target-Mapping
     title: TypeScript wiki, Node Target Mapping
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-27T23:26:20Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # How the shared tsconfigs are split

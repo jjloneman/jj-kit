@@ -18,9 +18,9 @@ sources:
   - id: changesets-config
     resource: https://github.com/changesets/changesets/blob/main/docs/config-file-options.md
     title: Changesets, config file options
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why each package is versioned on its own

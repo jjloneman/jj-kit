@@ -14,9 +14,9 @@ tags:
   - drift
   - packages
   - renovate
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-27T23:26:20Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why a kit of packages and actions

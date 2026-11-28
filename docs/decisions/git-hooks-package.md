@@ -12,9 +12,9 @@ tags:
   - pre-push
   - shell
   - testing
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why git hooks ship as a package

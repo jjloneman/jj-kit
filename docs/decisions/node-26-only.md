@@ -16,9 +16,9 @@ sources:
   - id: setup-node-version-file
     resource: https://github.com/actions/setup-node/blob/v7.1.0/docs/advanced-usage.md
     title: actions/setup-node, advanced usage
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-28T04:15:44Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why the kit supports Node 26 only

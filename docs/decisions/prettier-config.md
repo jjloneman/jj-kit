@@ -22,9 +22,9 @@ sources:
   - id: prettier-overrides
     resource: https://prettier.io/docs/configuration#configuration-overrides
     title: Prettier docs, Configuration Overrides
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-28T08:51:12Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # What the shared Prettier config holds

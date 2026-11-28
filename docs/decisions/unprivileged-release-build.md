@@ -40,9 +40,9 @@ sources:
   - id: pnpm-action-setup-cache
     resource: https://github.com/pnpm/action-setup/tree/v6.1.1/src
     title: pnpm/action-setup v6.1.1, its cache restore and save
-status: draft
+status: stable
 generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
+verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
 # Why the release builds without write access

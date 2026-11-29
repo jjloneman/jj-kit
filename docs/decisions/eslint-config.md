@@ -35,7 +35,7 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T01:31:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T04:13:02Z }
 ---
 
 # What the shared ESLint config holds
@@ -93,6 +93,15 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T01:31:55Z }
   - **Rejected: `prettier-plugin-packagejson`'s order**, and plain alphabetical
     with no head, as [What the shared Prettier config holds](prettier-config.md)
     records.
+  - **A repo names its own head keys with `packageJsonKeys`**, such as
+    `["name", "version", "private", "description"]`, and the exemptions and
+    nested sort stay; `packageJsonOrder({ keys })`, exported, builds the same
+    options for a repo that wires `jsonc/sort-keys` itself (the owner chose on
+    2026-11-29, on #52).
+    - A repo's own `jsonc/sort-keys` options replace the kit's list rather than
+      adding to it: run on 2026-11-29, a root entry alone stopped the nested
+      sort, and one without the exemption sorted `exports` conditions, which
+      `lint:fix` would move `default` above `types` for.
 - **`jj-kit/pinned-uses` moves into `jj-kit-eslint-plugin`**, which the config
   turns on for GitHub's YAML (see
   [How the ESLint plugin is shaped](eslint-plugin.md)).

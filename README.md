@@ -124,8 +124,20 @@ repo inherits
 
 ### jj-kit-git-hooks
 
-- 🚧 Coming in #11: `jj-kit-pre-commit` and `jj-kit-pre-push` commands, so each
-  repo's hook is one line.
+- The `jj-kit-pre-commit` and `jj-kit-pre-push` commands, which jj-kit's own
+  `.githooks/` run from source, so each repo's hook is one line:
+
+  ```sh
+  #!/bin/sh
+  exec pnpm exec jj-kit-pre-commit
+  ```
+
+- `jj-kit-pre-commit` runs ESLint `--fix` and Prettier `--write` on what's
+  staged, and stages the fixes without sweeping in unstaged work; `--no-eslint`
+  runs Prettier alone.
+- `jj-kit-pre-push` runs `pnpm typecheck`, and `pnpm test` too with `--test`.
+- Its [README](packages/git-hooks/README.md) has the setup, how each kind of
+  staged file is handled, and the known limits.
 
 ## 🎬 Actions
 

@@ -68,6 +68,9 @@
   - `eslint-plugin/` — `@jjloneman/jj-kit-eslint-plugin`, the kit's own ESLint
     rules under the `jj-kit/` namespace, `pinned-uses` included, which
     `jj-kit-eslint-config` and jj-kit's own `eslint.config.ts` load from source.
+  - `git-hooks/` — `@jjloneman/jj-kit-git-hooks`, the `jj-kit-pre-commit` and
+    `jj-kit-pre-push` commands, which jj-kit's own `.githooks/` run from source;
+    its tests run real git, ESLint and Prettier in scratch repos.
   - `prettier-config/` — `@jjloneman/jj-kit-prettier-config`, the base Prettier
     config and its `./zsh` variant, which jj-kit's own `prettier.config.ts`
     loads from source; its tests format fabricated files through a scratch
@@ -81,8 +84,9 @@
     - `lib.json` brings `isolatedDeclarations`, which enforces the declared
       return types in [Code style](#-code-style); no ESLint rule does.
     - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
-      the actions', `changesets-changelog`'s and `prettier-config`'s source
-      unbuilt, and the root's `.ts` configs load from source too.
+      the actions', `changesets-changelog`'s, `git-hooks`' and
+      `prettier-config`'s source unbuilt, and the root's `.ts` configs load from
+      source too.
 - `docs/decisions/` and `docs/references/` — the repo's own OKF bundles (see
   [Design decisions](#-design-decisions)).
 - `.changeset/` — pending changesets (see
@@ -96,7 +100,10 @@
   pins, extended as `github>jjloneman/jj-kit//renovate/actions`.
   - Renovate reads it from `main`, unversioned, so a change to it reaches every
     consumer at once; its PR takes an empty changeset.
-- `.githooks/` — the `pre-commit` and `pre-push` hooks (#11 replaces them).
+- `.githooks/` — the `pre-commit` and `pre-push` hooks, each ending in one
+  `exec node` line that runs `jj-kit-git-hooks`' command from
+  `packages/git-hooks/src/`, found beside the hook, or at the repo root for a
+  copy of the hook elsewhere.
 - Root configs:
   - `eslint.config.ts`, a `createConfig` call on `jj-kit-eslint-config`, which
     also stamps a hash of `jj-kit-eslint-plugin`'s `src/` on its version, so a
@@ -308,9 +315,13 @@
   - it fixes lint and formatting;
   - then runs the typecheck, the tests with coverage and the package checks.
   - It rewrites files, so read the diff after.
-- **`pnpm install` points `core.hooksPath` at `.githooks/`:**
-  - `pre-commit` lints and formats the staged files;
-  - `pre-push` typechecks the project.
+- **`pnpm install` points `core.hooksPath` at `.githooks/`**, whose hooks run
+  `jj-kit-git-hooks`' commands from source:
+  - `pre-commit` runs ESLint `--fix` and Prettier `--write` on the staged files
+    and stages the fixes; a partially staged file is checked and fixed from its
+    staged copy, and its unstaged changes stay out of the commit;
+  - `pre-push` typechecks the working tree, and warns when tracked files have
+    uncommitted changes.
 - Don't bypass the hooks (`--no-verify`) without the owner's approval.
 - **ESLint's typed lint needs every `.ts` file inside a project**, through the
   nearest `tsconfig.json`.

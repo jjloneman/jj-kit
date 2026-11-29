@@ -27,14 +27,15 @@ tags:
   - setup-action
   - version-pr
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T04:13:02Z }
-verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:07:37Z }
+verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 ---
 
 # Consuming the kit
 
 - **As of 2026-11-28,** `jj-kit-changesets-changelog`, `jj-kit-eslint-config`,
-  `jj-kit-eslint-plugin`, `jj-kit-prettier-config`, `jj-kit-tsconfig` and the
+  `jj-kit-eslint-plugin`, `jj-kit-git-hooks`, `jj-kit-prettier-config`,
+  `jj-kit-tsconfig` and the
   `pack-release`, `require-changeset`, `setup` and `version-or-release` actions
   are built; no other package or action is.
   - As of 2026-11-28, none is on npm under these names: only
@@ -196,7 +197,19 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 ### jj-kit-git-hooks
 
-- 🚧 Coming in #11.
+- **Install it**, and keep `prepare` pointing git at `.githooks/`:
+  `git config core.hooksPath .githooks || true`.
+- **Replace each copied hook with one line**, keeping the file executable:
+  - `.githooks/pre-commit`: `exec pnpm exec jj-kit-pre-commit`, with
+    `--no-eslint` in a repo without ESLint;
+  - `.githooks/pre-push`: `exec pnpm exec jj-kit-pre-push "$@"`, with `--test`
+    in a repo that also tested before each push; `"$@"` passes on git's
+    arguments, without which it can't skip a push that only deletes.
+  - Each file keeps its `#!/bin/sh` line.
+- **Keep a hook local** when it holds the repo's own logic, such as one that
+  lints zsh scripts.
+- Its [README](../../packages/git-hooks/README.md) has how each kind of staged
+  file is handled and the known limits.
 
 ### jj-kit-prettier-config
 

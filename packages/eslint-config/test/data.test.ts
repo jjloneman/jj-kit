@@ -1,6 +1,12 @@
 import { describe, expect, test } from "vitest";
 
-import { createConfig, packageJsonOrder } from "../src/index.ts";
+import {
+  createConfig,
+  DEFAULT_GITHUB_YAML_KEYS,
+  githubYamlOrder,
+  keyOrder,
+  packageJsonOrder,
+} from "../src/index.ts";
 import { reportsOf, source } from "./lint.ts";
 
 /** A 40-character commit SHA, fabricated. */
@@ -361,6 +367,113 @@ describe("createConfig's YAML", { timeout: TIMEOUT }, () => {
 
     // Then - the out-of-place key is reported
     expect(reports).toStrictEqual(expected);
+  });
+
+  test.each([
+    {
+      description: "reports a step's id below its if by default",
+      expected: [".github/workflows/ci.yml:5"],
+      githubYamlKeys: undefined,
+    },
+    {
+      description: "takes a repo's own step pins",
+      expected: [],
+      githubYamlKeys: { step: { first: ["name", "if"] } },
+    },
+  ])("$description", async ({ expected, githubYamlKeys }) => {
+    // Given - a step with `id` after `if`
+    const files = {
+      ".github/workflows/ci.yml": source(
+        "jobs:",
+        "  a:",
+        "    steps:",
+        "      - name: s",
+        "        if: true",
+        "        id: s",
+        "        run: echo"
+      ),
+    };
+
+    // When - it's linted, with or without `githubYamlKeys`
+    const reports = await reportsOf({
+      files,
+      options: { githubYamlKeys },
+      ruleId: "yml/sort-keys",
+    });
+
+    // Then - `id` is reported only by default
+    expect(reports).toStrictEqual(expected);
+  });
+
+  test("keeps the other mappings' pins when one is overridden", async () => {
+    // Given - a workflow whose `jobs` comes before `name`
+    const files = {
+      ".github/workflows/ci.yml": source("jobs: {}", "name: x", "on: push"),
+    };
+
+    // When - it's linted with only the step's pins changed
+    const reports = await reportsOf({
+      files,
+      options: { githubYamlKeys: { step: { first: ["name"] } } },
+      ruleId: "yml/sort-keys",
+    });
+
+    // Then - the top level's pins still hold
+    expect(reports).toStrictEqual([".github/workflows/ci.yml:1"]);
+  });
+
+  test("exports the GitHub YAML order the config uses", () => {
+    // Given - the config built with the defaults
+    const config = createConfig({ tsconfigRootDir: import.meta.dirname });
+
+    // When - its GitHub YAML block's options are read
+    const block = config.find(
+      ({ name }) => name === "jj-kit-eslint-config/github-yaml"
+    );
+
+    // Then - they're the helper's, so a repo wiring the rule by hand matches
+    expect(block?.rules?.["yml/sort-keys"]).toStrictEqual([
+      "error",
+      ...githubYamlOrder(),
+    ]);
+  });
+
+  test("changes only the pins an override names", () => {
+    // Given - an override of the top level's `last` alone
+    // When - the helper builds the options
+    const [top, ...rest] = githubYamlOrder({
+      top: { last: ["jobs", "branding"] },
+    });
+
+    // Then - the top keeps its default `first`, and the rest are the defaults
+    expect(top).toStrictEqual(
+      keyOrder({
+        first: DEFAULT_GITHUB_YAML_KEYS.top.first,
+        last: ["jobs", "branding"],
+        pathPattern: "^$",
+      })
+    );
+
+    expect(rest).toStrictEqual(githubYamlOrder().slice(1));
+  });
+
+  test("builds a key order with pinned ends", () => {
+    // Given - keys pinned first and last
+    // When - the helper builds the option
+    const option = keyOrder({ first: ["a"], last: ["z.y"], pathPattern: "^$" });
+
+    // Then - the alphabetical group leaves out the last key, escaped
+    expect(option).toStrictEqual({
+      order: [
+        "a",
+        {
+          keyPattern: String.raw`^(?!(?:z\.y)$)`,
+          order: { caseSensitive: false, type: "asc" },
+        },
+        "z.y",
+      ],
+      pathPattern: "^$",
+    });
   });
 
   test.each([

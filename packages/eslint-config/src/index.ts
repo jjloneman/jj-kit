@@ -28,6 +28,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
   const {
     allowDefaultProject = [],
     booleanPrefixes = DEFAULT_BOOLEAN_PREFIXES,
+    githubYamlKeys = {},
     ignores = [],
     jsoncFiles = [],
     packageJsonKeys = DEFAULT_PACKAGE_JSON_KEYS,
@@ -52,7 +53,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
       tsconfigRootDir,
     }),
     ...jsonConfigs({ jsoncFiles, packageJsonKeys }),
-    ...yamlConfigs(),
+    ...yamlConfigs(githubYamlKeys),
   ];
 
   /*
@@ -88,6 +89,14 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
 
   return defineConfig(configs);
 }
+
+export type { GithubYamlKeys, KeyPins } from "./github-yaml.ts";
+
+export { DEFAULT_GITHUB_YAML_KEYS, githubYamlOrder } from "./github-yaml.ts";
+
+export type { KeyOrder } from "./key-order.ts";
+
+export { keyOrder } from "./key-order.ts";
 
 export type { KitEslintOptions } from "./options.ts";
 

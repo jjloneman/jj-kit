@@ -225,8 +225,10 @@
   - An action: `name`, `description`, then the rest, then `runs`; in `runs`,
     `using` first and `steps` last.
   - An issue form: `name`, `description`, then the rest, then `body`.
-  - The pins live in `jj-kit-eslint-config`'s `src/yaml.ts`, `pnpm lint:fix`
-    applies them, and
+  - A repo changes one mapping's pins with `githubYamlKeys`; the others keep the
+    kit's.
+  - The pins live in `jj-kit-eslint-config`'s `src/github-yaml.ts`,
+    `pnpm lint:fix` applies them, and
     [How GitHub YAML keys are ordered](docs/decisions/github-yaml-order.md)
     gives each key's reason.
 

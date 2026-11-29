@@ -62,17 +62,18 @@ export default defineConfig(
 
 ## ⚙️ Options
 
-| Option                | Default                          | What it does                                                                                 |
-| --------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
-| `tsconfigRootDir`     | required                         | The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it |
-| `allowDefaultProject` | `[]`                             | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                   |
-| `booleanPrefixes`     | 11 auxiliary verbs               | The words a boolean name may open with, such as `is` and `has`                               |
-| `ignores`             | `[]`                             | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                         |
-| `jsoncFiles`          | `[]`                             | Extra `.json` files whose tools read comments, linted as JSONC                               |
-| `packageJsonKeys`     | `name`, `version`, `description` | The keys `package.json` opens with, in order, before the rest alphabetized                   |
-| `sortModulesMainLast` | `[]`                             | Scripts whose `main` function sorts last, above the call that runs it                        |
-| `tsx`                 | `false`                          | Lints `.tsx` files as TypeScript too, test files included                                    |
-| `vitest`              | `false`                          | `true` for `*.test.{ts,mts}` files, or the test files' globs                                 |
+| Option                | Default                          | What it does                                                                                     |
+| --------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `tsconfigRootDir`     | required                         | The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it     |
+| `allowDefaultProject` | `[]`                             | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                       |
+| `booleanPrefixes`     | 11 auxiliary verbs               | The words a boolean name may open with, such as `is` and `has`                                   |
+| `githubYamlKeys`      | the kit's pins                   | GitHub YAML pins to change, by mapping (`top`, `job`, `step`, `runs`); the others keep the kit's |
+| `ignores`             | `[]`                             | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                             |
+| `jsoncFiles`          | `[]`                             | Extra `.json` files whose tools read comments, linted as JSONC                                   |
+| `packageJsonKeys`     | `name`, `version`, `description` | The keys `package.json` opens with, in order, before the rest alphabetized                       |
+| `sortModulesMainLast` | `[]`                             | Scripts whose `main` function sorts last, above the call that runs it                            |
+| `tsx`                 | `false`                          | Lints `.tsx` files as TypeScript too, test files included                                        |
+| `vitest`              | `false`                          | `true` for `*.test.{ts,mts}` files, or the test files' globs                                     |
 
 - `ignores`, `jsoncFiles`, `sortModulesMainLast` and `vitest`'s globs resolve
   against the config file's folder, as ESLint's own `files` do.
@@ -90,6 +91,26 @@ const PACKAGE_JSON = {
     "jsonc/sort-keys": [
       "error",
       ...packageJsonOrder({ keys: ["name", "private"] }),
+    ],
+  },
+};
+```
+
+- **`githubYamlKeys` changes only what it names**:
+  `{ step: { first: ["name", "if"] } }` keeps the step's default `last` and
+  every other mapping's pins. A repo that wires `yml/sort-keys` itself spreads
+  `githubYamlOrder` the same way, and `keyOrder({ first, last })` builds one
+  mapping's option:
+
+```ts
+import { githubYamlOrder } from "@jjloneman/jj-kit-eslint-config";
+
+const GITHUB_YAML = {
+  files: [".github/**/*.{yml,yaml}"],
+  rules: {
+    "yml/sort-keys": [
+      "error",
+      ...githubYamlOrder({ step: { first: ["name", "if"] } }),
     ],
   },
 };

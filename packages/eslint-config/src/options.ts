@@ -1,3 +1,5 @@
+import type { GithubYamlKeys } from "./github-yaml.ts";
+
 /** What a repo passes to `createConfig`; only `tsconfigRootDir` is required. */
 export type KitEslintOptions = {
   /**
@@ -20,6 +22,18 @@ export type KitEslintOptions = {
    * @example `["can", "has", "is", "should"]`
    */
   booleanPrefixes?: readonly string[] | undefined;
+
+  /**
+   * The GitHub YAML pins to change, by mapping: `top`, `job`, `step` or
+   * `runs`; a mapping not named keeps the kit's pins, and every key not
+   * pinned is alphabetized.
+   *
+   * - An entry replaces only what it names: `{ step: { first } }` keeps the
+   *   step's default `last`.
+   *
+   * @example `{ step: { first: ["name", "if"] } }`
+   */
+  githubYamlKeys?: GithubYamlKeys | undefined;
 
   /**
    * Extra paths to leave out of every lint, beside `.gitignore`'s and

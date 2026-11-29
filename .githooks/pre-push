@@ -1,12 +1,22 @@
 #!/bin/sh
 
-# Copied from okf-tools until the kit ships its own git hooks.
+# Runs jj-kit-git-hooks' pre-push command from its source, under Node's type
+# stripping, since its `dist/` isn't built in a fresh clone.
 #
-# - #11 replaces this hook with `@jjloneman/jj-kit-git-hooks`.
+# - The source is found beside this hook, not in the current folder, so a
+#   worktree whose own branch predates the package can still use the hooks a
+#   shared `core.hooksPath` points at.
+#
+# - A copy or link of this hook elsewhere, such as in `.git/hooks/`, falls
+#   back to the main checkout's source, then the current worktree's.
+source="$(dirname "$0")/../packages/git-hooks/src/pre-push.ts"
 
-# Whole-project typecheck before pushing.
-#
-# - Single-file typechecking is unsound — a shared-type edit breaks *dependents*
-#   that a per-file check never revisits — so it runs here, once per push, not
-#   per commit.
-pnpm typecheck
+if [ ! -f "$source" ]; then
+  source="$(git rev-parse --path-format=absolute --git-common-dir)/../packages/git-hooks/src/pre-push.ts"
+fi
+
+if [ ! -f "$source" ]; then
+  source="$(git rev-parse --show-toplevel)/packages/git-hooks/src/pre-push.ts"
+fi
+
+exec node "$source" "$@"

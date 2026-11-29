@@ -1,0 +1,203 @@
+import { describe, expect, test } from "vitest";
+
+import { reportsOf, source } from "./lint.ts";
+
+/** A 40-character commit SHA, fabricated. */
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+
+/** Allows the ESLint run its time, though no case here is typed. */
+const TIMEOUT = 60_000;
+
+/**
+ * Builds a one-job workflow whose one step runs `uses`.
+ *
+ * @param uses - the step's `uses:` value and anything after it on the line.
+ * @returns the workflow's YAML.
+ */
+function workflow(uses: string): string {
+  return source(
+    "name: x",
+    "on: push",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-latest",
+    "    steps:",
+    `      - uses: ${uses}`
+  );
+}
+
+describe("createConfig's JSON", { timeout: TIMEOUT }, () => {
+  /*
+   * The fixtures are JSON text rather than objects passed through
+   * `JSON.stringify`, since `lint:fix` would sort an object literal's keys
+   * into the very order a case is meant to break.
+   */
+  test("sorts JSON keys at every level", async () => {
+    // Given - a JSON file with unsorted keys, at the top and nested
+    const files = {
+      "data.json": source("{", '  "b": 1,', '  "a": { "d": 1, "c": 1 }', "}"),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "jsonc/sort-keys" });
+
+    // Then - both levels are reported, each at its out-of-order key
+    expect(reports).toStrictEqual(["data.json:2", "data.json:3"]);
+  });
+
+  test("accepts package.json in the kit's order", async () => {
+    // Given - name, version and description first, the rest alphabetized,
+    // with conditions and ranges whose order carries meaning
+    const files = {
+      "package.json": source(
+        "{",
+        '  "name": "x",',
+        '  "version": "1.0.0",',
+        '  "description": "d",',
+        '  "author": "a",',
+        '  "exports": {',
+        '    "./zsh": { "types": "./z.d.ts", "default": "./z.js" },',
+        '    ".": "./i.js"',
+        "  },",
+        '  "files": ["src", "!src/*.test.ts", "dist"],',
+        '  "imports": { "#z": "./z.js", "#a": "./a.js" },',
+        '  "publishConfig": {',
+        '    "access": "public",',
+        '    "exports": { ".": { "types": "./d.d.ts", "default": "./d.js" } }',
+        "  },",
+        '  "scripts": { "build": "b", "postbuild": "p", "prebuild": "q" },',
+        '  "typesVersions": { "*": { "z": ["z"], "a": ["a"] } }',
+        "}"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "jsonc/sort-keys" });
+
+    // Then - nothing is reported
+    expect(reports).toStrictEqual([]);
+  });
+
+  test("reports package.json out of the kit's order", async () => {
+    // Given - `author` before `name`, and unsorted nested objects
+    const files = {
+      "package.json": source(
+        "{",
+        '  "author": "a",',
+        '  "name": "x",',
+        '  "publishConfig": { "provenance": true, "access": "public" },',
+        '  "scripts": { "test": "t", "build": "b" }',
+        "}"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "jsonc/sort-keys" });
+
+    // Then - the root and both nested objects are reported
+    expect(reports).toStrictEqual([
+      "package.json:2",
+      "package.json:4",
+      "package.json:5",
+    ]);
+  });
+
+  test.each([
+    {
+      description: "allows comments in tsconfig.json",
+      expected: [],
+      file: "tsconfig.json",
+      jsoncFiles: undefined,
+    },
+    {
+      description: "allows comments in .vscode/*.json",
+      expected: [],
+      file: ".vscode/settings.json",
+      jsoncFiles: undefined,
+    },
+    {
+      description: "reports comments in plain JSON",
+      expected: ["base.json:1"],
+      file: "base.json",
+      jsoncFiles: undefined,
+    },
+    {
+      description: "allows comments in a repo's own JSONC files",
+      expected: [],
+      file: "base.json",
+      jsoncFiles: ["base.json"],
+    },
+  ])("$description", async ({ expected, file, jsoncFiles }) => {
+    // Given - a commented JSON file
+    const files = { [file]: source("// why", "{}") };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      options: { jsoncFiles },
+      ruleId: "jsonc/no-comments",
+    });
+
+    // Then - it's reported only outside the JSONC files
+    expect(reports).toStrictEqual(expected);
+  });
+});
+
+describe("createConfig's YAML", { timeout: TIMEOUT }, () => {
+  test("sorts plain YAML keys alphabetically", async () => {
+    // Given - a YAML file outside GitHub's, with `name` after `jobs`
+    const files = { "config.yml": source("jobs: 1", "name: x") };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "yml/sort-keys" });
+
+    // Then - nothing: alphabetical is its order
+    expect(reports).toStrictEqual([]);
+  });
+
+  test.each([
+    { description: "a workflow", file: ".github/workflows/ci.yml" },
+    { description: "a .yaml config", file: ".github/dependabot.yaml" },
+    { description: "a root action", file: "action.yml" },
+    { description: "a .yaml action", file: "actions/setup/action.yaml" },
+  ])("keeps $description in GitHub's documented order", async ({ file }) => {
+    // Given - GitHub YAML in alphabetical order, `jobs` before `name`
+    const files = { [file]: source("jobs: 1", "name: x", "on: push") };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "yml/sort-keys" });
+
+    // Then - `jobs` is reported, since `name` and `on` belong before it
+    expect(reports).toStrictEqual([`${file}:1`]);
+  });
+
+  test.each([
+    {
+      description: "reports a tag pin in a workflow",
+      expected: [".github/workflows/ci.yml:7"],
+      file: ".github/workflows/ci.yml",
+      uses: "a/b@v1.2.3",
+    },
+    {
+      description: "accepts a SHA pin with its tag",
+      expected: [],
+      file: ".github/workflows/ci.yml",
+      uses: `a/b@${SHA} # v1.2.3`,
+    },
+    {
+      description: "leaves YAML outside GitHub's alone",
+      expected: [],
+      file: "docs/example.yml",
+      uses: "a/b@v1.2.3",
+    },
+  ])("$description", async ({ expected, file, uses }) => {
+    // Given - a workflow step's `uses:`
+    const files = { [file]: workflow(uses) };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "jj-kit/pinned-uses" });
+
+    // Then - only an unpinned one in GitHub's YAML is reported
+    expect(reports).toStrictEqual(expected);
+  });
+});

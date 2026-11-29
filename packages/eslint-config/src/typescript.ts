@@ -1,0 +1,304 @@
+import jsPlugin from "@eslint/js";
+import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
+import stylisticPlugin from "@stylistic/eslint-plugin";
+import perfectionistPlugin from "eslint-plugin-perfectionist";
+import tsdocPlugin from "eslint-plugin-tsdoc";
+import { configs as tsConfigs } from "typescript-eslint";
+
+import type { KitConfig } from "./config.ts";
+
+/** Auxiliary verbs that open a yes/no question, singular and plural. */
+export const DEFAULT_BOOLEAN_PREFIXES: readonly string[] = [
+  "are",
+  "can",
+  "did",
+  "does",
+  "has",
+  "have",
+  "is",
+  "should",
+  "was",
+  "were",
+  "will",
+];
+
+/**
+ * `perfectionist/sort-modules`' default groups, as of 5.14.0, which a custom
+ * group's `groups` list has to restate; a test fails when a bump changes them.
+ */
+export const MODULE_GROUPS: (string | string[])[] = [
+  "declare-enum",
+  "export-enum",
+  "enum",
+  ["declare-interface", "declare-type"],
+  ["export-interface", "export-type"],
+  ["interface", "type"],
+  "declare-class",
+  "class",
+  "export-class",
+  "declare-function",
+  "export-function",
+  "function",
+];
+
+/**
+ * Builds the TypeScript configs: the typed presets and the kit's rules for
+ * every TypeScript file, then `main`-last module sorting for scripts.
+ *
+ * @returns the configs, in the order they apply.
+ */
+export function typescriptConfigs({
+  allowDefaultProject,
+  booleanPrefixes,
+  files,
+  sortModulesMainLast,
+  tsconfigRootDir,
+}: {
+  /** Files no `tsconfig.json` includes, linted in a default project. */
+  allowDefaultProject: readonly string[];
+
+  /** The words a boolean name may open with. */
+  booleanPrefixes: readonly string[];
+
+  /** One glob per TypeScript extension, matching at any depth. */
+  files: string[];
+
+  /** Globs of scripts whose `main` sorts last. */
+  sortModulesMainLast: readonly string[];
+
+  /** The repo's root, which `projectService` resolves projects from. */
+  tsconfigRootDir: string;
+}): KitConfig[] {
+  const configs: KitConfig[] = [
+    /*
+     * TypeScript, with the full typed presets.
+     *
+     * - Every linted file must belong to a project, and the project service
+     *   resolves one only by walking up to the nearest config named exactly
+     *   `tsconfig.json` — so a new top-level directory of `.ts` files must be
+     *   added to that config's `include`, or named in `allowDefaultProject`,
+     *   or linting it errors.
+     *
+     * - Typed rules make a file's verdict depend on the types it imports,
+     *   which `.eslintcache` can't see: a file whose own content is unchanged
+     *   is served from the cache even when an imported type changed underneath
+     *   it. Delete `.eslintcache` when a local result looks impossible.
+     *
+     * - Scoped by `files` through `extends`, so no JS or typed rule ever runs
+     *   against JSON and YAML files.
+     */
+    {
+      extends: [
+        jsPlugin.configs.recommended,
+        tsConfigs.strictTypeChecked,
+        tsConfigs.stylisticTypeChecked,
+        perfectionistPlugin.configs["recommended-alphabetical"],
+
+        // The kit's own rules, such as `jj-kit/no-dotted-jsdoc-param`, which
+        // reports a dotted `@param options.key` no editor tooltip reads.
+        kitPlugin.configs.recommended,
+      ],
+      files,
+      languageOptions: {
+        parserOptions: {
+          projectService: { allowDefaultProject: [...allowDefaultProject] },
+          tsconfigRootDir,
+        },
+      },
+      name: "jj-kit-eslint-config/typescript",
+      plugins: {
+        "@stylistic": stylisticPlugin,
+        tsdoc: tsdocPlugin,
+      },
+      rules: {
+        /*
+         * A blank line before a comment, unless it's the first thing in its
+         * block, object, array, class, type or module.
+         *
+         * - A comment right under another comment continues it, so needs none.
+         *
+         * - A comment before a call's first argument has no `allow…Start`
+         *   option, and Prettier deletes the blank line the rule would add
+         *   after `(`, so such a comment moves above the call.
+         */
+        "@stylistic/lines-around-comment": [
+          "error",
+          {
+            allowArrayStart: true,
+            allowBlockStart: true,
+            allowClassStart: true,
+            allowEnumStart: true,
+            allowInterfaceStart: true,
+            allowModuleStart: true,
+            allowObjectStart: true,
+            allowTypeStart: true,
+            beforeBlockComment: true,
+            beforeLineComment: true,
+          },
+        ],
+
+        // A statement that wraps, such as an `expect(…)` or `vi.mock(…)`,
+        // gets a blank line above and below it; declarations stay grouped.
+        "@stylistic/padding-line-between-statements": [
+          "error",
+          { blankLine: "always", next: "multiline-expression", prev: "*" },
+          { blankLine: "always", next: "*", prev: "multiline-expression" },
+        ],
+
+        // The stylistic preset defaults to `interface`; the kit prefers
+        // `type`.
+        "@typescript-eslint/consistent-type-definitions": ["error", "type"],
+
+        "@typescript-eslint/consistent-type-imports": [
+          "error",
+          { fixStyle: "separate-type-imports", prefer: "type-imports" },
+        ],
+
+        /*
+         * A boolean variable or parameter reads as a question: `isEmpty`,
+         * `hasKey`, `shouldTrim`, and a module-level constant is
+         * `SCREAMING_SNAKE_CASE`.
+         *
+         * - Destructured bindings are exempt, since their name is the source
+         *   object's key and renaming it at the binding site only hides that.
+         *
+         * - An entry with `types` outranks one without, and among the rest the
+         *   one with the most modifiers wins: so each destructured exemption
+         *   has a boolean twin to outrank the boolean entry, a boolean
+         *   constant keeps the `isX` form, and the module-level exemption
+         *   repeats `const` and `global` to outrank the constant entry.
+         *
+         * - A module-level function is a `function` declaration, which this
+         *   rule doesn't reach, rather than an arrow bound to a constant.
+         */
+        "@typescript-eslint/naming-convention": [
+          "error",
+          {
+            format: ["PascalCase"],
+            prefix: [...booleanPrefixes],
+            selector: ["parameter", "variable"],
+            types: ["boolean"],
+          },
+          {
+            format: null,
+            modifiers: ["destructured"],
+            selector: ["parameter", "variable"],
+            types: ["boolean"],
+          },
+          {
+            format: null,
+            modifiers: ["destructured"],
+            selector: ["parameter", "variable"],
+          },
+          {
+            format: null,
+            modifiers: ["const", "destructured", "global"],
+            selector: "variable",
+            types: ["boolean"],
+          },
+          {
+            format: null,
+            modifiers: ["const", "destructured", "global"],
+            selector: "variable",
+          },
+          {
+            format: ["UPPER_CASE"],
+            modifiers: ["const", "global"],
+            selector: "variable",
+          },
+        ],
+
+        // An unused name is kept with a `_` prefix rather than dropped, so a
+        // skipped tuple element or parameter still says what it is.
+        "@typescript-eslint/no-unused-vars": [
+          "error",
+          {
+            argsIgnorePattern: "^_",
+            destructuredArrayIgnorePattern: "^_",
+            varsIgnorePattern: "^_",
+          },
+        ],
+
+        /*
+         * Numbers interpolate safely; the rule's worth is catching
+         * `undefined`, `null`, and `[object Object]` slipping into a string.
+         *
+         * - Without this, every number in a template needs a `String()`
+         *   wrapper that changes nothing: `${count}` reads the same as
+         *   `${String(count)}` and prints the same.
+         */
+        "@typescript-eslint/restrict-template-expressions": [
+          "error",
+          { allowNumber: true },
+        ],
+
+        // A brace-less guard reads fine until a second statement is added to
+        // it, at which point that one runs unconditionally.
+        curly: ["error", "all"],
+
+        // `Boolean(value)` over `!!value`, `Number(value)` over `+value`, and
+        // `String(value)` over `"" + value`; autofixable.
+        "no-implicit-coercion": "error",
+
+        // Rewrite as a named helper whose guards read top to bottom, or a
+        // lookup keyed by the discriminant.
+        "no-nested-ternary": "error",
+
+        "object-shorthand": ["error", "always"],
+
+        // A named group says what it captured; `match[2]` makes the reader
+        // count parentheses.
+        "prefer-named-capture-group": "error",
+
+        "tsdoc/syntax": "error",
+      },
+
+      /*
+       * Every perfectionist rule sorts case-insensitively, so `fallback`
+       * sorts before `Options`.
+       *
+       * - Where an order carries meaning (a `Set`'s iteration order, a module
+       *   read top to bottom), disable the rule on that line with a comment
+       *   saying why, rather than turning it off here.
+       */
+      settings: {
+        perfectionist: { ignoreCase: true },
+      },
+    },
+  ];
+
+  if (sortModulesMainLast.length > 0) {
+    /*
+     * A script reads top to bottom as helpers, then the `main` that uses
+     * them, then the call that runs it.
+     *
+     * - Each glob is narrowed to the TypeScript files, which load the
+     *   perfectionist plugin, so a glob such as `scripts/*` that also matches
+     *   a `.mjs` file doesn't stop ESLint.
+     */
+    configs.push({
+      files: sortModulesMainLast.flatMap((glob) =>
+        files.map((file) => [glob, file])
+      ),
+      name: "jj-kit-eslint-config/main-last",
+      rules: {
+        "perfectionist/sort-modules": [
+          "error",
+          {
+            customGroups: [
+              {
+                elementNamePattern: "^main$",
+                groupName: "entry-point",
+                selector: "function",
+              },
+            ],
+            groups: [...MODULE_GROUPS, "entry-point"],
+            type: "alphabetical",
+          },
+        ],
+      },
+    });
+  }
+
+  return configs;
+}

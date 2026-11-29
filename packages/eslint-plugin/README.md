@@ -16,12 +16,14 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
 ## 🔌 Setup
 
 - **Extend `recommended` beside your own `files`**, which registers the plugin
-  as `jj-kit` and turns every rule on as an error.
+  as `jj-kit` and turns every JavaScript rule on as an error.
   - It sets no `files` of its own, so it lints whatever you name, `.vue` or
     `.svelte` files included.
-  - The rule reads JavaScript only: turned on for a file a language plugin
-    parses, such as Markdown, it stops ESLint with a config error naming the
-    rule.
+  - `no-dotted-jsdoc-param` reads JavaScript only: turned on for a file a
+    language plugin parses, such as Markdown, it stops ESLint with a config
+    error naming the rule.
+  - `pinned-uses` reads YAML, so `recommended` leaves it out; turn it on for
+    GitHub's YAML, as [`jj-kit-eslint-config`](../eslint-config/README.md) does.
 
 ```ts
 import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
@@ -54,11 +56,27 @@ export default defineConfig({
 import { NO_DOTTED_JSDOC_PARAM } from "@jjloneman/jj-kit-eslint-plugin";
 ```
 
+- **`pinned-uses`** goes on beside eslint-plugin-yml, whose flat configs parse
+  `.yml` and `.yaml` files:
+
+```ts
+export default defineConfig({
+  files: [
+    ".github/**/*.{yml,yaml}",
+    "action.{yml,yaml}",
+    "actions/*/action.{yml,yaml}",
+  ],
+  plugins: { "jj-kit": kitPlugin },
+  rules: { "jj-kit/pinned-uses": "error" },
+});
+```
+
 ## 📏 Rules
 
-| Rule                                              | Reports                      | Fixable |
-| ------------------------------------------------- | ---------------------------- | ------- |
-| [`no-dotted-jsdoc-param`](#no-dotted-jsdoc-param) | A dotted TSDoc `@param` name | No      |
+| Rule                                              | Reports                                       | In `recommended` | Fixable |
+| ------------------------------------------------- | --------------------------------------------- | ---------------- | ------- |
+| [`no-dotted-jsdoc-param`](#no-dotted-jsdoc-param) | A dotted TSDoc `@param` name                  | Yes              | No      |
+| [`pinned-uses`](#pinned-uses)                     | A GitHub Actions `uses:` an upstream can move | No               | No      |
 
 ### no-dotted-jsdoc-param
 
@@ -114,4 +132,37 @@ function label({
 }): string {
   return prefix;
 }
+```
+
+### pinned-uses
+
+- **Reports a `uses:` that an upstream could move**, in a workflow or an
+  action's `action.yml`.
+- **It passes three forms:**
+  - a local path inside the repo, such as `./actions/setup` or
+    `./.github/workflows/ci.yml`, with no `.` or `..` segment that could climb
+    out of it;
+  - a container image pinned by digest, `docker://<image>@sha256:<64 hex>`;
+  - a full 40-character commit SHA with its exact tag on the same line, as
+    `# vX.Y.Z`, which Renovate reads to update the pin.
+- **It reads through a YAML anchor or tag**, such as `uses: &checkout …`, and
+  reports an alias, `uses: *checkout`, since it can't follow one to its anchor;
+  write the pinned value where it's used.
+- **Not fixable**: the SHA has to be looked up from the tag, with
+  `gh api repos/<owner>/<repo>/commits/<tag> -q .sha`.
+- It reads YAML through eslint-plugin-yml's `yml/yaml` language, so ESLint stops
+  with a config error if it's turned on for another language.
+
+- ❌ Fails:
+
+```yaml
+steps:
+  - uses: actions/checkout@v7
+```
+
+- ✅ Passes:
+
+```yaml
+steps:
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 ```

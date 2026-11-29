@@ -1,4 +1,7 @@
 {
+  "name": "@jjloneman/jj-kit-eslint-plugin",
+  "version": "0.0.0",
+  "description": "🧹 The kit's own ESLint rules, such as no-dotted-jsdoc-param, under the jj-kit namespace.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -6,12 +9,12 @@
   "bugs": {
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
-  "description": "🧹 The kit's own ESLint rules, such as no-dotted-jsdoc-param, under the jj-kit namespace.",
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "eslint-plugin-yml": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
@@ -21,7 +24,7 @@
     "node": ">=26"
   },
   "exports": {
-    ".": "./dist/index.js",
+    ".": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -39,13 +42,26 @@
     "tsdoc"
   ],
   "license": "MIT",
-  "name": "@jjloneman/jj-kit-eslint-plugin",
   "peerDependencies": {
-    "eslint": "^10.2.0"
+    "eslint": "^10.2.0",
+    "eslint-plugin-yml": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "eslint-plugin-yml": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public",
-    "provenance": true
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "provenance": true,
+    "types": "./dist/index.d.ts"
   },
   "repository": {
     "directory": "packages/eslint-plugin",
@@ -54,11 +70,9 @@
   },
   "scripts": {
     "build": "tsdown",
-    "lint:package": "pnpm build && publint && attw --pack --profile esm-only",
+    "lint:package": "pnpm build && publint && pnpm pack --out node_modules/.pack/package.tgz && attw --profile esm-only node_modules/.pack/package.tgz",
     "typecheck": "tsc"
   },
   "sideEffects": false,
-  "type": "module",
-  "types": "./dist/index.d.ts",
-  "version": "0.0.0"
+  "type": "module"
 }

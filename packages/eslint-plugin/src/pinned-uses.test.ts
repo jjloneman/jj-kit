@@ -1,0 +1,214 @@
+import { Linter, RuleTester } from "eslint";
+import ymlPlugin from "eslint-plugin-yml";
+import { describe, expect, test } from "vitest";
+
+import { PINNED_USES } from "./pinned-uses.ts";
+
+/*
+ * RuleTester calls `describe` and `it` itself, so hand it Vitest's.
+ *
+ * - The cases parse as YAML through eslint-plugin-yml's language, as a repo's
+ *   GitHub YAML does under its flat configs.
+ */
+RuleTester.describe = describe;
+RuleTester.it = test;
+RuleTester.itOnly = test.only;
+
+/** A 40-character commit SHA, fabricated. */
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+
+/** Runs the rule's cases, one Vitest test each, as YAML. */
+const RULE_TESTER = new RuleTester({
+  language: "yml/yaml",
+  plugins: { yml: ymlPlugin },
+});
+
+/**
+ * Builds a one-job workflow whose one step is `step`.
+ *
+ * @param step - the step's text after `- `, such as `uses: a/b@v1`.
+ * @returns the workflow's YAML.
+ */
+function workflow(step: string): string {
+  return [
+    "name: x",
+    "on: push",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-latest",
+    "    steps:",
+    `      - ${step}`,
+    "",
+  ].join("\n");
+}
+
+RULE_TESTER.run("pinned-uses", PINNED_USES, {
+  invalid: [
+    {
+      code: workflow("uses: a/b@v1.2.3"),
+      errors: [{ data: { uses: "a/b@v1.2.3" }, line: 7, messageId: "sha" }],
+      name: "a tag",
+    },
+    {
+      code: workflow("uses: a/b@0123456"),
+      errors: [{ messageId: "sha" }],
+      name: "a short SHA",
+    },
+    {
+      code: workflow("uses: ./../x"),
+      errors: [{ messageId: "sha" }],
+      name: "a local path that climbs out",
+    },
+    {
+      code: workflow("uses: ./a/../b"),
+      errors: [{ messageId: "sha" }],
+      name: "a local path that climbs out partway",
+    },
+    {
+      code: workflow("uses: ./a/./b"),
+      errors: [{ messageId: "sha" }],
+      name: "a local path with a dot segment",
+    },
+    {
+      code: workflow("uses: &co a/b@v1.2.3"),
+      errors: [{ messageId: "sha" }],
+      name: "an anchored tag",
+    },
+    {
+      code: workflow("uses: !!str a/b@v1.2.3"),
+      errors: [{ messageId: "sha" }],
+      name: "a tagged tag pin",
+    },
+    {
+      code: workflow("&k uses: a/b@v1.2.3"),
+      errors: [{ messageId: "sha" }],
+      name: "a tag pin behind an anchored key",
+    },
+    {
+      code: workflow("!!str uses: a/b@v1.2.3"),
+      errors: [{ messageId: "sha" }],
+      name: "a tag pin behind a tagged key",
+    },
+    {
+      code: workflow(`uses: &co a/b@${SHA}`),
+      errors: [{ messageId: "tag" }],
+      name: "an anchored SHA with no comment",
+    },
+    {
+      code: [
+        "steps:",
+        `  - uses: &co a/b@${SHA} # v1.2.3`,
+        "  - uses: *co",
+        "",
+      ].join("\n"),
+      errors: [{ line: 3, messageId: "alias" }],
+      name: "an alias, which the rule can't follow",
+    },
+    {
+      code: workflow("uses: docker://alpine:3"),
+      errors: [{ messageId: "sha" }],
+      name: "an image by tag",
+    },
+    {
+      code: workflow(`uses: a/b@${SHA}`),
+      errors: [{ messageId: "tag" }],
+      name: "a full SHA with no comment",
+    },
+    {
+      code: workflow(`uses: a/b@${SHA} # 1.2.3`),
+      errors: [{ messageId: "tag" }],
+      name: "a full SHA with a tag missing its v",
+    },
+    {
+      code: workflow(`uses: a/b@${SHA} # v1`),
+      errors: [{ messageId: "tag" }],
+      name: "a full SHA with a short tag",
+    },
+    {
+      code: workflow(`uses: a/b@${SHA} # v1.2.3 and more`),
+      errors: [{ messageId: "tag" }],
+      name: "a full SHA with text after its tag",
+    },
+    {
+      code: workflow(`uses: a/b@${SHA}\n        # v1.2.3`),
+      errors: [{ messageId: "tag" }],
+      name: "a full SHA whose tag is on the next line",
+    },
+    {
+      code: workflow("uses: 12"),
+      errors: [{ data: { uses: "12" }, messageId: "sha" }],
+      name: "a number",
+    },
+    {
+      code: workflow("uses: true"),
+      errors: [{ data: { uses: "true" }, messageId: "sha" }],
+      name: "a boolean",
+    },
+    {
+      code: workflow(`uses: "a/b@v1.2.3"`),
+      errors: [{ column: 15, line: 7, messageId: "sha" }],
+      name: "a quoted tag, reported at its opening quote",
+    },
+  ],
+  valid: [
+    {
+      code: workflow(`uses: a/b@${SHA} # v1.2.3`),
+      name: "a full SHA with its tag",
+    },
+    {
+      code: workflow(`uses: a/b@${SHA} # v1.2.3\r\n`),
+      name: "a full SHA with its tag before a CRLF line ending",
+    },
+    {
+      code: `uses: a/b@${SHA} # v1.2.3`,
+      name: "a full SHA with its tag at the end of the file",
+    },
+    {
+      code: workflow(`uses: a/b/pack@${SHA} # v1.2.3`),
+      name: "a sub-action's full SHA with its tag",
+    },
+    { code: workflow("uses: ./actions/setup"), name: "a local path" },
+    {
+      code: workflow("uses: ./.github/workflows/ci.yml"),
+      name: "a local reusable workflow under .github",
+    },
+    {
+      code: workflow("uses: ./.github/actions/setup"),
+      name: "a local action under .github",
+    },
+    {
+      code: workflow(`uses: &co a/b@${SHA} # v1.2.3`),
+      name: "an anchored full SHA with its tag",
+    },
+    { code: workflow("uses: !!str"), name: "a tag that marks nothing" },
+    { code: workflow("uses: &co {}"), name: "an anchored mapping" },
+    {
+      code: workflow(`uses: docker://alpine@sha256:${SHA}${SHA.slice(0, 24)}`),
+      name: "a digest-pinned image",
+    },
+    { code: workflow("run: echo uses"), name: "a step with no uses" },
+    { code: workflow("uses:"), name: "an empty uses" },
+    { code: workflow("uses: [a/b@v1]"), name: "a uses that isn't a scalar" },
+    { code: "? \n: a/b@v1\n", name: "a pair with an empty key" },
+    { code: "!!str : a/b@v1\n", name: "a tag that marks no key" },
+  ],
+});
+
+describe("pinned-uses", () => {
+  test("stops with a config error when turned on for JavaScript", () => {
+    // Given - the rule turned on for a JavaScript file
+    const linter = new Linter();
+    const config = [
+      {
+        plugins: { local: { rules: { "pinned-uses": PINNED_USES } } },
+        rules: { "local/pinned-uses": "error" as const },
+      },
+    ];
+
+    // When - a JavaScript file is linted
+    // Then - ESLint refuses the rule, since it reads YAML only
+    expect(() => linter.verify("const x = 1;", config, "x.js")).toThrow(
+      "local/pinned-uses"
+    );
+  });
+});

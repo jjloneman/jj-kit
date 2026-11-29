@@ -2,8 +2,9 @@
  * Typechecks this package; tsdown builds it.
  *
  * - `lib.json` sets it up for publishing, and `node.json` lets relative imports
- *   name the `.ts` file: jj-kit's `eslint.config.ts` loads `src/index.ts`
- *   directly, and tsdown rewrites the imports when it builds.
+ *   name the `.ts` file: the workspace `exports` name `src/index.ts`, which
+ *   Node and jiti load unbuilt, and tsdown rewrites the imports when it
+ *   builds.
  */
 {
   "extends": [

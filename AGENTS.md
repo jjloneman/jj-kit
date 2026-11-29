@@ -48,12 +48,26 @@
 - `packages/<name>/` — one npm package each, with its own `package.json` and
   `tsconfig.json`, built with its own `tsdown.config.ts` unless it ships JSON
   only.
+  - **A built package that another kit package or a root config imports by name
+    points its `exports` at `src/`**, and `publishConfig` swaps in `dist/` for
+    `exports` and `types` when pnpm packs it, so nothing in the workspace needs
+    a build first.
+    - `publishConfig.exports` replaces the whole object, so it repeats
+      `./package.json`.
+    - Its `lint:package` runs `attw` on a `pnpm pack` tarball, since
+      `attw --pack` runs `npm pack`, which ignores `publishConfig`.
+    - See
+      [What the shared ESLint config holds](docs/decisions/eslint-config.md).
   - `changesets-changelog/` — `@jjloneman/jj-kit-changesets-changelog`, the
     gitmoji changelog formatter, which jj-kit's own `.changeset/config.json`
     loads from source.
+  - `eslint-config/` — `@jjloneman/jj-kit-eslint-config`, the shared flat ESLint
+    config, `createConfig(options)`, which jj-kit's own `eslint.config.ts` loads
+    from source; its tests lint fabricated files in a temp folder with its own
+    `tsconfig.json`.
   - `eslint-plugin/` — `@jjloneman/jj-kit-eslint-plugin`, the kit's own ESLint
-    rules under the `jj-kit/` namespace, which jj-kit's own `eslint.config.ts`
-    loads from source.
+    rules under the `jj-kit/` namespace, `pinned-uses` included, which
+    `jj-kit-eslint-config` and jj-kit's own `eslint.config.ts` load from source.
   - `prettier-config/` — `@jjloneman/jj-kit-prettier-config`, the base Prettier
     config and its `./zsh` variant, which jj-kit's own `prettier.config.ts`
     loads from source; its tests format fabricated files through a scratch
@@ -83,23 +97,24 @@
   - Renovate reads it from `main`, unversioned, so a change to it reaches every
     consumer at once; its PR takes an empty changeset.
 - `.githooks/` — the `pre-commit` and `pre-push` hooks (#11 replaces them).
-- `eslint-rules/` — the local rules no kit package ships, registered as `local/`
-  by `eslint.config.ts`, with their own Vitest project:
-  - `pinned-uses`, which #10 carries into the kit's ESLint config.
 - Root configs:
-  - `eslint.config.ts`, copied from okf-tools until #10 replaces it;
+  - `eslint.config.ts`, a `createConfig` call on `jj-kit-eslint-config`, which
+    also stamps a hash of `jj-kit-eslint-plugin`'s `src/` on its version, so a
+    rule edit invalidates `.eslintcache`;
   - `prettier.config.ts`, which spreads `jj-kit-prettier-config`'s base from its
     `src/` by relative path, so formatting needs no build, and adds jj-kit's own
     Markdown wrap;
   - `tsconfig.json`, which covers the root's own files only;
-  - `vitest.config.ts`, one Vitest project per package and action, plus
-    `eslint-rules/`, which no kit package replaces.
+  - `vitest.config.ts`, one Vitest project per package and action.
 - `pnpm-workspace.yaml` — the workspace, the shared `catalog` of dev dependency
   versions (referenced as `catalog:`), and the
   [moratorium](#-7-day-dependency-moratorium).
 
 ## 🎨 Code style
 
+- **`jj-kit-eslint-config` enforces most of this section**, and `pnpm lint:fix`
+  fixes what it can; its
+  [README](packages/eslint-config/README.md#-what-it-turns-on) lists what's on.
 - **Strict TypeScript:**
   - no `any`;
   - exported functions declare their return type (`isolatedDeclarations`
@@ -179,16 +194,20 @@
 
 ### Key order
 
-- **JSON and YAML keys are alphabetized at every level**, `package.json`
-  included.
+- **JSON and YAML keys are alphabetized at every level.**
   - ESLint's `jsonc/sort-keys` and `yml/sort-keys` enforce it, and
     `pnpm lint:fix` sorts them.
+- **`package.json` opens with `name`, `version` and `description`**, then the
+  rest alphabetized.
+  - `exports`, `imports` and `typesVersions` keep their order at any depth,
+    since the first match wins.
 - **In a YAML list, a blank line separates an item that's an object with more
   than one key from its neighbors**, such as a workflow step with `with:`.
   - Single-key items, such as `- uses: …`, may sit together.
-- **GitHub YAML follows a documented order instead**, in `.github/**/*.yml` and
-  `actions/*/action.yml`.
-  - The orders live in `eslint.config.ts`'s `yml/sort-keys` options, and
+- **GitHub YAML follows a documented order instead**, in
+  `.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
+  `actions/*/action.{yml,yaml}`.
+  - The orders live in `jj-kit-eslint-config`'s `src/yaml.ts`, and
     `pnpm lint:fix` applies them.
   - A workflow's or action's top level: `name`, `description`, `title`,
     `labels`, `on`, `inputs`, `outputs`, `concurrency`, `permissions`, `env`,
@@ -351,10 +370,12 @@
       version they were checked against; re-check a record's claim before moving
       it to the new version.
   - **Two checks enforce it:**
-    - `local/pinned-uses` fails a `uses:` that's neither a local path, a
+    - `jj-kit/pinned-uses` fails a `uses:` that's neither a local path, a
       digest-pinned image nor a full SHA with its `# vX.Y.Z` on the same line;
     - `.github/scripts/check-action-pins.sh`, in `🧹 Lint & format`, fails a SHA
-      that isn't the commit its tag names, which needs the network.
+      that isn't the commit its tag names, which needs the network; it reads
+      each `uses:` through `yq` v4, which GitHub's Ubuntu runners ship, and
+      fails a third-party pin it can't read.
   - See
     [How the actions' own dependencies are pinned](docs/decisions/action-pins.md).
 - **Every job's and every named step's `name` opens with an emoji**, and each

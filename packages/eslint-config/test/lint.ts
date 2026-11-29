@@ -41,7 +41,8 @@ export type Report = {
  *
  * - Nothing checks its shape yet: type-fest's `TsConfigJson` fits it with
  *   `satisfies` (checked 2026-11-29), but would be a dependency for one type,
- *   so jjloneman/safe-fns#190 tracks a zero-dependency one to use instead.
+ *   so a zero-dependency one is tracked in
+ *   https://github.com/jjloneman/safe-fns/issues/190, to use instead.
  */
 const TSCONFIG: string = JSON.stringify({
   compilerOptions: {

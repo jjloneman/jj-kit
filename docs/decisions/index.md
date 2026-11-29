@@ -37,6 +37,11 @@ okf_version: "0.2"
   `recommended` only the rules whose `meta.docs.recommended` is `true`, and is
   loaded from source through its workspace `exports`; `pinned-uses`, which reads
   YAML, joined it from `eslint-rules/`.
+- [How GitHub YAML keys are ordered](github-yaml-order.md) -
+  `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
+  file, except a few keys pinned for a stated reason: identity and the
+  conditions on whether a thing runs first, and its long block last, so nothing
+  hides beneath it.
 - [How the repo and its packages are named](naming.md) - The repo is `jj-kit`,
   and each package is `@jjloneman/jj-kit-<name>` under the owner's existing npm
   scope, so the packages sort together and Renovate can group them by prefix.

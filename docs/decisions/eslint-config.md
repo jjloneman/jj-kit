@@ -35,7 +35,7 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T04:13:02Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
 ---
 
 # What the shared ESLint config holds
@@ -78,7 +78,8 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T04:13:02Z }
         it (the owner chose on 2026-11-28).
   - GitHub's YAML matched as `*.{yml,yaml}`, in `.github/`, a root
     `action.{yml,yaml}` for a repo that is one action, and
-    `actions/*/action.{yml,yaml}`.
+    `actions/*/action.{yml,yaml}`, with its keys ordered as
+    [How GitHub YAML keys are ordered](github-yaml-order.md) records.
   - **Rejected: `eslint-plugin-import-x`**, which older repos use: `nodenext`
     tsc already fails an unresolved import, and perfectionist sorts imports;
     those repos keep it as a block of their own.

@@ -26,8 +26,8 @@ tags:
   - type-stripping
   - version-pr
   - workspace
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:07:37Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -38,7 +38,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   `jj-kit-tsconfig` (#8), `jj-kit-prettier-config` (#7) and
   `jj-kit-eslint-plugin` (#9), and `require-changeset` and `version-or-release`
   (#5), then `setup` (#6), the first actions, with `pack-release` (#23)
-  splitting the release into an unprivileged build and a privileged publish.
+  splitting the release into an unprivileged build and a privileged publish;
+  `jj-kit-git-hooks` (#11) is built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 

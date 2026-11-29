@@ -83,7 +83,8 @@ okf_version: "0.2"
 - [Why git hooks ship as a package](git-hooks-package.md) - Hook logic ships in
   `jj-kit-git-hooks` as the `jj-kit-pre-commit` and `jj-kit-pre-push` commands,
   written in tested TypeScript, so each repo's hook file is one line that runs
-  them; not a shell script copied into every repo.
+  them; a partially staged file is fixed from its staged copy alone, and jj-kit
+  runs the commands from source.
 - [Why the kit supports Node 26 only](node-26-only.md) - Every package declares
   `engines.node >=26`, and CI runs Node 26 alone with no version matrix; a
   consumer whose own published code supports older Node keeps that support, but

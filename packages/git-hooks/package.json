@@ -1,0 +1,75 @@
+{
+  "author": {
+    "name": "JJ Loneman",
+    "url": "https://github.com/jjloneman"
+  },
+  "bin": {
+    "jj-kit-pre-commit": "dist/pre-commit.js",
+    "jj-kit-pre-push": "dist/pre-push.js"
+  },
+  "bugs": {
+    "url": "https://github.com/jjloneman/jj-kit/issues"
+  },
+  "description": "🪝 The jj-kit-pre-commit and jj-kit-pre-push commands, so each repo's git hook is one line.",
+  "devDependencies": {
+    "@arethetypeswrong/cli": "catalog:",
+    "@jjloneman/jj-kit-tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/git-hooks#readme",
+  "keywords": [
+    "eslint",
+    "git-hooks",
+    "pre-commit",
+    "pre-push",
+    "prettier"
+  ],
+  "license": "MIT",
+  "name": "@jjloneman/jj-kit-git-hooks",
+  "peerDependencies": {
+    "eslint": "^10.0.0",
+    "prettier": "^3.0.0"
+  },
+  "peerDependenciesMeta": {
+    "eslint": {
+      "optional": true
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "directory": "packages/git-hooks",
+    "type": "git",
+    "url": "git+https://github.com/jjloneman/jj-kit.git"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint:package": "pnpm build && publint && attw --pack --profile esm-only",
+    "typecheck": "tsc"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "types": "./dist/index.d.ts",
+  "version": "0.0.0"
+}

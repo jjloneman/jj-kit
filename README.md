@@ -60,7 +60,8 @@ repo inherits
     around comments and wrapped statements;
   - sorted JSON and YAML keys, and `package.json` opening with `name`, `version`
     and `description`;
-  - GitHub's YAML in its documented order, with every `uses:` pinned;
+  - GitHub's YAML alphabetized, with identity and conditions first, the long
+    block last, and every `uses:` pinned;
   - Vitest's rules for test files, with `vitest`.
 - Call `createConfig` with the repo's root, then add the repo's own rules after
   it:

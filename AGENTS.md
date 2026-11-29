@@ -208,19 +208,20 @@
 - **In a YAML list, a blank line separates an item that's an object with more
   than one key from its neighbors**, such as a workflow step with `with:`.
   - Single-key items, such as `- uses: …`, may sit together.
-- **GitHub YAML follows a documented order instead**, in
+- **GitHub YAML stays alphabetized too, except a few pinned keys**, in
   `.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
-  `actions/*/action.{yml,yaml}`.
-  - The orders live in `jj-kit-eslint-config`'s `src/yaml.ts`, and
-    `pnpm lint:fix` applies them.
-  - A workflow's or action's top level: `name`, `description`, `title`,
-    `labels`, `on`, `inputs`, `outputs`, `concurrency`, `permissions`, `env`,
-    `defaults`, `jobs`, `runs`.
-  - A job: `name`, `if`, `needs`, `runs-on`, `permissions`, `strategy`,
-    `outputs`, `env`, `steps`.
-  - A step: `name`, `id`, `if`, `uses`, `with`, `env`, `shell`, `run`.
-  - An action's `runs`: `using`, `steps`; a schedule entry: `cron`, `timezone`.
-  - Only keys a list doesn't name are alphabetized, after the named ones.
+  `actions/*/action.{yml,yaml}`: identity and the conditions on whether it runs
+  first, the long block last, so nothing hides beneath it.
+  - A workflow: `name`, `run-name`, `on`, then the rest, then `jobs`.
+  - A job: `name`, `needs`, `if`, then the rest, then `steps`.
+  - A step: `name`, `id`, `if`, then the rest, then `run`.
+  - An action: `name`, `description`, then the rest, then `runs`; in `runs`,
+    `using` first and `steps` last.
+  - An issue form: `name`, `description`, then the rest, then `body`.
+  - The pins live in `jj-kit-eslint-config`'s `src/yaml.ts`, `pnpm lint:fix`
+    applies them, and
+    [How GitHub YAML keys are ordered](docs/decisions/github-yaml-order.md)
+    gives each key's reason.
 
 ## ✍️ Commit conventions
 

@@ -103,6 +103,7 @@ function writeScripts({
       },
     }),
   });
+
   repo.git("add", "package.json");
   repo.git("commit", "--quiet", "--message=scripts");
 }

@@ -32,11 +32,13 @@ let repo: Repo;
 
 beforeEach(() => {
   repo = createRepo();
+
   repo.write({
     filePath: ".githooks/pre-commit",
     isExecutable: true,
     text: `#!/bin/sh\nexec node "${PRE_COMMIT}"\n`,
   });
+
   repo.git("config", "core.hooksPath", ".githooks");
   repo.write({ filePath: "a.js", text: "" });
   repo.git("add", ".");

@@ -27,7 +27,7 @@ tags:
   - setup-action
   - version-pr
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:58:02Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T08:07:36Z }
 verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 ---
 
@@ -150,8 +150,9 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
   ```
 
   - Its [README](../../packages/eslint-config/README.md) has every option:
-    `ignores`, `jsoncFiles`, `packageJsonKeys`, `booleanPrefixes`,
-    `sortModulesMainLast`, `tsx`, `vitest` and `allowDefaultProject`.
+    `ignores`, `jsoncFiles`, `packageJsonKeys`, `githubYamlKeys`,
+    `booleanPrefixes`, `sortModulesMainLast`, `tsx`, `vitest` and
+    `allowDefaultProject`.
   - Keep rules only the repo needs, and drop each block the config now covers.
   - Don't register a plugin the config brings from another copy: ESLint refuses
     two different objects under one key.

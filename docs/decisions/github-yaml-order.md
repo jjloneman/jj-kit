@@ -25,7 +25,7 @@ sources:
     resource: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms
     title: GitHub docs, Syntax for issue forms
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T08:07:36Z }
 ---
 
 # How GitHub YAML keys are ordered
@@ -115,6 +115,20 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
 | `name`, `description`                              | first        | Identity: what the template chooser shows           |
 | `assignees`, `labels`, `projects`, `title`, `type` | alphabetical | What the new issue is stamped with, of equal weight |
 | `body`                                             | last         | Long block: the form's fields                       |
+
+### A repo's own pins
+
+- **`githubYamlKeys` changes one mapping's pins and keeps the rest**, such as
+  `{ step: { first: ["name", "if"] } }`, which also keeps the step's default
+  `last` (the owner chose on 2026-11-29, on #52).
+  - `githubYamlOrder(overrides)`, `DEFAULT_GITHUB_YAML_KEYS` and
+    `keyOrder({ first, last })` are exported for a repo that wires
+    `yml/sort-keys` itself.
+  - A repo's own `yml/sort-keys` options replace the kit's whole list: run on
+    2026-11-29, overriding only the step's pins stopped reporting `jobs` above
+    `name` at the top level.
+  - **Rejected: exports alone**, with no option, which makes every repo that
+    wants a change wire the rule by hand.
 
 ### Every other mapping
 

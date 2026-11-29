@@ -18,9 +18,9 @@ tags:
   - shell
   - testing
   - type-stripping
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:10:26Z }
-verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
+verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 ---
 
 # Why git hooks ship as a package

@@ -9,6 +9,12 @@
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 - Named `@jjloneman/kit-changesets-changelog` through 0.1.0.
 
+## 📖 Table of contents
+
+- [📦 Install](#-install)
+- [📝 Lines](#-lines)
+- [🧩 API](#-api)
+
 ## 📦 Install
 
 - Node 26 or later.

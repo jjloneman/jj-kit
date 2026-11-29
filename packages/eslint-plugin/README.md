@@ -4,6 +4,14 @@
   `jj-kit/` namespace.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
+## 📖 Table of contents
+
+- [📦 Install](#-install)
+- [🔌 Setup](#-setup)
+- [📏 Rules](#-rules)
+  - [no-dotted-jsdoc-param](#no-dotted-jsdoc-param)
+  - [pinned-uses](#pinned-uses)
+
 ## 📦 Install
 
 - Node 26 or later, and ESLint 10.2 or later, the first release that enforces a

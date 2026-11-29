@@ -5,6 +5,13 @@
   kit's own rules.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
+## 📖 Table of contents
+
+- [📦 Install](#-install)
+- [🔌 Setup](#-setup)
+- [⚙️ Options](#️-options)
+- [📏 What it turns on](#-what-it-turns-on)
+
 ## 📦 Install
 
 - Node 26 or later, ESLint 10.4 or later, the first release whose

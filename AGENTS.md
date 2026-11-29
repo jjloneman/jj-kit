@@ -141,6 +141,10 @@
 - **Lexicographic ordering** of everything perfectionist's
   `recommended-alphabetical` preset sorts.
 - **80 columns** for code, comments and Markdown.
+- **Every README has a `## 📖 Table of contents`** right after its intro,
+  linking each `##` and `###` heading.
+  - A heading with an emoji keeps GitHub's anchor exactly, such as `#-install`
+    for `## 📦 Install`; `⚙️` carries an invisible U+FE0F into its anchor.
 - **Markdown is bullets and sub-bullets**, not prose paragraphs.
   - Prettier wraps them at 80 (`proseWrap: "always"`), frontmatter included, so
     write each bullet as one line and let `pnpm format` wrap it.

@@ -4,6 +4,14 @@
   hook is one line.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
+## 📖 Table of contents
+
+- [📦 Install](#-install)
+- [🔌 Setup](#-setup)
+- [🪝 jj-kit-pre-commit](#-jj-kit-pre-commit)
+- [🚀 jj-kit-pre-push](#-jj-kit-pre-push)
+- [🧩 API](#-api)
+
 ## 📦 Install
 
 - Node 26 or later and pnpm, with Prettier 3 installed in the repo, and ESLint

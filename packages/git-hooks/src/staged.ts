@@ -64,7 +64,16 @@ const UTF8: TextDecoder = new TextDecoder("utf-8", {
   ignoreBOM: true,
 });
 
-/** The modes of a regular file; symlinks and submodules are left alone. */
+/**
+ * The modes of a regular file, as git writes them in octal; symlinks and
+ * submodules are left alone.
+ *
+ * - A mode is a 4-bit object type, 3 unused bits and 9 Unix permission bits:
+ *   `100` is a regular file, then `644` (`rw-r--r--`) or `755`
+ *   (`rwxr-xr-x`), the only two permissions git keeps for one.
+ *
+ * - A symlink is `120000` and a submodule `160000`, with no permission bits.
+ */
 const REGULAR_MODES: ReadonlySet<string> = new Set(["100644", "100755"]);
 
 /**

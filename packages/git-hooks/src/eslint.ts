@@ -18,7 +18,7 @@ export type EslintMessage = {
   /** The rule that found it, or `null` for a parsing error. */
   ruleId: null | string;
 
-  /** `2` for an error, `1` for a warning. */
+  /** `1` for a warning, `2` for an error. */
   severity: 1 | 2;
 };
 

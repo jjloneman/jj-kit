@@ -1,6 +1,6 @@
 import jsoncPlugin from "eslint-plugin-jsonc";
 
-import type { KitConfig } from "./config.ts";
+import type { ConfigWithExtends } from "./config.ts";
 
 import { packageJsonOrder } from "./package-json.ts";
 
@@ -26,7 +26,7 @@ export function jsonConfigs({
 
   /** The keys `package.json` opens with, in order. */
   packageJsonKeys: readonly string[];
-}): KitConfig[] {
+}): ConfigWithExtends[] {
   const jsonc = [...JSONC_FILES, ...jsoncFiles];
 
   return [

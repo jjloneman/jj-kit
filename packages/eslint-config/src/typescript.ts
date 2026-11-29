@@ -5,7 +5,7 @@ import perfectionistPlugin from "eslint-plugin-perfectionist";
 import tsdocPlugin from "eslint-plugin-tsdoc";
 import { configs as tsConfigs } from "typescript-eslint";
 
-import type { KitConfig } from "./config.ts";
+import type { ConfigWithExtends } from "./config.ts";
 
 /** Auxiliary verbs that open a yes/no question, singular and plural. */
 export const DEFAULT_BOOLEAN_PREFIXES: readonly string[] = [
@@ -68,8 +68,8 @@ export function typescriptConfigs({
 
   /** The repo's root, which `projectService` resolves projects from. */
   tsconfigRootDir: string;
-}): KitConfig[] {
-  const configs: KitConfig[] = [
+}): ConfigWithExtends[] {
+  const configs: ConfigWithExtends[] = [
     /*
      * TypeScript, with the full typed presets.
      *

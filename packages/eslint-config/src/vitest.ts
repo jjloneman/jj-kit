@@ -1,6 +1,6 @@
 import vitestPlugin from "@vitest/eslint-plugin";
 
-import type { KitConfig } from "./config.ts";
+import type { ConfigWithExtends } from "./config.ts";
 
 /**
  * Builds the Vitest config for test files: `@vitest/eslint-plugin`'s
@@ -9,7 +9,7 @@ import type { KitConfig } from "./config.ts";
  * @param files - the test files' globs.
  * @returns the config.
  */
-export function vitestConfig(files: readonly string[]): KitConfig {
+export function vitestConfig(files: readonly string[]): ConfigWithExtends {
   return {
     extends: [vitestPlugin.configs.recommended],
     files: [...files],

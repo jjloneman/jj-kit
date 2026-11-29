@@ -4,7 +4,7 @@ import { defineConfig, globalIgnores, includeIgnoreFile } from "eslint/config";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
-import type { KitConfig } from "./config.ts";
+import type { ConfigWithExtends } from "./config.ts";
 import type { KitEslintOptions } from "./options.ts";
 
 import { jsonConfigs } from "./json.ts";
@@ -37,7 +37,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
   } = options;
   const extensions = tsx ? ["ts", "mts", "tsx"] : ["ts", "mts"];
   const gitignore = path.join(tsconfigRootDir, ".gitignore");
-  const configs: KitConfig[] = [
+  const configs: ConfigWithExtends[] = [
     // Tracked, but rewritten by pnpm on every install.
     globalIgnores(
       ["pnpm-lock.yaml", ...ignores],

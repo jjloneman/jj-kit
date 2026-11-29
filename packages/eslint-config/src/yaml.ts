@@ -1,7 +1,7 @@
 import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
 import ymlPlugin from "eslint-plugin-yml";
 
-import type { KitConfig } from "./config.ts";
+import type { ConfigWithExtends } from "./config.ts";
 
 import { documentedOrder } from "./key-order.ts";
 
@@ -18,7 +18,7 @@ const GITHUB_YAML_FILES: string[] = [
  *
  * @returns the configs, in the order they apply.
  */
-export function yamlConfigs(): KitConfig[] {
+export function yamlConfigs(): ConfigWithExtends[] {
   return [
     // YAML keys stay alphabetized too; `flat/prettier` defers formatting to
     // Prettier.

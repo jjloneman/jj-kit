@@ -27,7 +27,7 @@ tags:
   - setup-action
   - version-pr
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:07:37Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:58:02Z }
 verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 ---
 
@@ -35,9 +35,8 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 
 - **As of 2026-11-28,** `jj-kit-changesets-changelog`, `jj-kit-eslint-config`,
   `jj-kit-eslint-plugin`, `jj-kit-git-hooks`, `jj-kit-prettier-config`,
-  `jj-kit-tsconfig` and the
-  `pack-release`, `require-changeset`, `setup` and `version-or-release` actions
-  are built; no other package or action is.
+  `jj-kit-tsconfig` and the `pack-release`, `require-changeset`, `setup` and
+  `version-or-release` actions are built; no other package or action is.
   - As of 2026-11-28, none is on npm under these names: only
     `changesets-changelog` was published, as
     `@jjloneman/kit-changesets-changelog@0.1.0`, before #45 renamed the

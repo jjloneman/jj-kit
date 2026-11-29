@@ -26,8 +26,8 @@ tags:
   - type-stripping
   - version-pr
   - workspace
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T01:31:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -36,9 +36,10 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 - **As of 2026-11-28.** The workspace, CI and release pipeline are in place;
   `jj-kit-changesets-changelog` (#4) is the first package built, then
   `jj-kit-tsconfig` (#8), `jj-kit-prettier-config` (#7) and
-  `jj-kit-eslint-plugin` (#9), and `require-changeset` and `version-or-release`
-  (#5), then `setup` (#6), the first actions, with `pack-release` (#23)
-  splitting the release into an unprivileged build and a privileged publish.
+  `jj-kit-eslint-plugin` (#9) and `jj-kit-eslint-config` (#10), and
+  `require-changeset` and `version-or-release` (#5), then `setup` (#6), the
+  first actions, with `pack-release` (#23) splitting the release into an
+  unprivileged build and a privileged publish.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
@@ -66,9 +67,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 - `.github/`: `workflows/ci.yml`, `workflows/release.yml` and the ruleset
   protecting `main`.
 - Root configs:
-  - ESLint, copied from okf-tools until #10 lands; it already loads
-    `jj-kit-eslint-plugin` from source, and `eslint-rules/` keeps the local
-    rules no package ships;
+  - ESLint, a `createConfig` call on `jj-kit-eslint-config`, which loads it and
+    `jj-kit-eslint-plugin` from source through their workspace `exports`;
   - Prettier, which spreads `jj-kit-prettier-config`'s source and adds jj-kit's
     own Markdown wrap;
   - TypeScript, whose root `tsconfig.json`, like every package's and action's,
@@ -81,7 +81,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 | Package                       | What it ships                                                             | Issue |
 | ----------------------------- | ------------------------------------------------------------------------- | ----- |
 | `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope     | #4    |
-| `jj-kit-eslint-config`        | A typed `defineConfig(options)` for flat-config ESLint                    | #10   |
+| `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                    | #10   |
 | `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`        | #9    |
 | `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                    | #11   |
 | `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                     | #7    |
@@ -101,6 +101,11 @@ graph LR
 
 - `jj-kit-eslint-config` depends on `jj-kit-eslint-plugin` as `workspace:*`,
   published as an exact version.
+  - It registers the plugin as `jj-kit`, extends its `recommended` for
+    TypeScript and turns `jj-kit/pinned-uses` on for GitHub's YAML.
+  - In the workspace, both packages' `exports` name their `src/`, and
+    `publishConfig` swaps in `dist/` when pnpm packs them, so jj-kit lints with
+    the source under review and no build.
 - No other package depends on another kit package.
 
 ## Actions

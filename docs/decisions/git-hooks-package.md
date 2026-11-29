@@ -19,7 +19,7 @@ tags:
   - testing
   - type-stripping
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:07:37Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:10:26Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -104,9 +104,9 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   - **Rejected: `pnpm exec eslint` per call,** one more pnpm start each time.
 - **jj-kit's own hooks run the commands from source**, under Node's type
   stripping, found beside the hook as
-  `"$(dirname "$0")/../packages/git-hooks/src/pre-commit.ts"`, or at the repo
-  root when a copy or link of the hook lives elsewhere, such as in
-  `.git/hooks/`.
+  `"$(dirname "$0")/../packages/git-hooks/src/pre-commit.ts"`, or, when a copy
+  or link of the hook lives elsewhere, such as in `.git/hooks/`, in the main
+  checkout, then the current worktree.
   - Not from the current folder, since the Claude desktop app points each
     worktree's `core.hooksPath` at the main checkout's `.githooks/`, and a
     worktree whose branch predates the package has no source of its own.
@@ -149,12 +149,13 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 - A fully staged file whose `.gitattributes` converts line endings on checkout,
   such as `eol=crlf`, is left rewritten on disk with Prettier's line endings,
   since git sees no change to stage, as with the copied hook.
-- #51 tracks two gaps left open: the tool lookup also searches `node_modules`
-  folders above the repo, and anything an ESLint config prints to stdout breaks
-  the partial path's JSON.
+- #51 tracks a gap left open: the tool lookup also searches `node_modules`
+  folders above the repo, and `NODE_PATH`.
+- ESLint's results are read from an output file, not stdout, so a config or
+  parser that prints there can't break them.
 
 ## Links
 
 - #11, which builds `jj-kit-git-hooks`.
 - #3, which records this decision.
-- #51, which closes the two gaps above.
+- #51, which closes the tool-lookup gap above.

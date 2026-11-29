@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { createConfig, packageJsonOrder } from "../src/index.ts";
 import { reportsOf, source } from "./lint.ts";
 
 /** A 40-character commit SHA, fabricated. */
@@ -100,6 +101,76 @@ describe("createConfig's JSON", { timeout: TIMEOUT }, () => {
       "package.json:4",
       "package.json:5",
     ]);
+  });
+
+  test.each([
+    {
+      description: "reports a head the defaults don't name",
+      expected: ["package.json:4"],
+      packageJsonKeys: undefined,
+    },
+    {
+      description: "takes a repo's own head keys",
+      expected: [],
+      packageJsonKeys: ["name", "version", "private", "description"],
+    },
+  ])("$description", async ({ expected, packageJsonKeys }) => {
+    // Given - a manifest that opens with `private` after `version`
+    const files = {
+      "package.json": source(
+        "{",
+        '  "name": "x",',
+        '  "version": "1.0.0",',
+        '  "private": true,',
+        '  "description": "d",',
+        '  "scripts": { "test": "t", "build": "b" }',
+        "}"
+      ),
+    };
+
+    // When - it's linted, with or without `packageJsonKeys`
+    const reports = await reportsOf({
+      files,
+      options: { packageJsonKeys },
+      ruleId: "jsonc/sort-keys",
+    });
+
+    // Then - the head is reported only by default, and the nested sort holds
+    expect(reports).toStrictEqual([...expected, "package.json:6"]);
+  });
+
+  test("exports the package.json order the config uses", () => {
+    // Given - the config built with the defaults
+    const config = createConfig({ tsconfigRootDir: import.meta.dirname });
+
+    // When - its package.json block's options are read
+    const block = config.find(
+      ({ name }) => name === "jj-kit-eslint-config/package-json"
+    );
+
+    // Then - they're the helper's, so a repo wiring the rule by hand matches
+    expect(block?.rules?.["jsonc/sort-keys"]).toStrictEqual([
+      "error",
+      ...packageJsonOrder(),
+    ]);
+  });
+
+  test("builds a custom head with the defaults' exemptions", () => {
+    // Given - a repo's own head keys
+    // When - the helper builds the options
+    const [head, ...rest] = packageJsonOrder({ keys: ["name", "private"] });
+
+    // Then - only the root's head changes
+    expect(head).toStrictEqual({
+      order: [
+        "name",
+        "private",
+        { order: { caseSensitive: false, type: "asc" } },
+      ],
+      pathPattern: "^$",
+    });
+
+    expect(rest).toStrictEqual(packageJsonOrder().slice(1));
   });
 
   test.each([

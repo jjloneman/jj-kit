@@ -39,6 +39,17 @@ export type KitEslintOptions = {
   jsoncFiles?: readonly string[] | undefined;
 
   /**
+   * The keys `package.json` opens with, in order, before every other key
+   * alphabetized; `name`, `version` and `description` by default.
+   *
+   * - `exports`, `imports` and `typesVersions` keep their order, and nested
+   *   objects stay alphabetized, whatever this says.
+   *
+   * @example `["name", "version", "private", "description"]`
+   */
+  packageJsonKeys?: readonly string[] | undefined;
+
+  /**
    * Globs of scripts whose `main` function sorts last in
    * `perfectionist/sort-modules`, just above the call that runs it, rather
    * than among the other functions; none by default.

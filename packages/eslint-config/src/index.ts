@@ -8,6 +8,7 @@ import type { KitConfig } from "./config.ts";
 import type { KitEslintOptions } from "./options.ts";
 
 import { jsonConfigs } from "./json.ts";
+import { DEFAULT_PACKAGE_JSON_KEYS } from "./package-json.ts";
 import { DEFAULT_BOOLEAN_PREFIXES, typescriptConfigs } from "./typescript.ts";
 import { vitestConfig } from "./vitest.ts";
 import { yamlConfigs } from "./yaml.ts";
@@ -28,6 +29,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
     booleanPrefixes = DEFAULT_BOOLEAN_PREFIXES,
     ignores = [],
     jsoncFiles = [],
+    packageJsonKeys = DEFAULT_PACKAGE_JSON_KEYS,
     sortModulesMainLast = [],
     tsconfigRootDir,
     tsx = false,
@@ -48,7 +50,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
       sortModulesMainLast,
       tsconfigRootDir,
     }),
-    ...jsonConfigs(jsoncFiles),
+    ...jsonConfigs({ jsoncFiles, packageJsonKeys }),
     ...yamlConfigs(),
   ];
 
@@ -87,3 +89,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
 }
 
 export type { KitEslintOptions } from "./options.ts";
+
+export type { PackageJsonSortOption } from "./package-json.ts";
+
+export { DEFAULT_PACKAGE_JSON_KEYS, packageJsonOrder } from "./package-json.ts";

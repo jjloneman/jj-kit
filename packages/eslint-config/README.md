@@ -55,19 +55,39 @@ export default defineConfig(
 
 ## ⚙️ Options
 
-| Option                | Default            | What it does                                                                                 |
-| --------------------- | ------------------ | -------------------------------------------------------------------------------------------- |
-| `tsconfigRootDir`     | required           | The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it |
-| `allowDefaultProject` | `[]`               | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                   |
-| `booleanPrefixes`     | 11 auxiliary verbs | The words a boolean name may open with, such as `is` and `has`                               |
-| `ignores`             | `[]`               | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                         |
-| `jsoncFiles`          | `[]`               | Extra `.json` files whose tools read comments, linted as JSONC                               |
-| `sortModulesMainLast` | `[]`               | Scripts whose `main` function sorts last, above the call that runs it                        |
-| `tsx`                 | `false`            | Lints `.tsx` files as TypeScript too, test files included                                    |
-| `vitest`              | `false`            | `true` for `*.test.{ts,mts}` files, or the test files' globs                                 |
+| Option                | Default                          | What it does                                                                                 |
+| --------------------- | -------------------------------- | -------------------------------------------------------------------------------------------- |
+| `tsconfigRootDir`     | required                         | The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it |
+| `allowDefaultProject` | `[]`                             | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                   |
+| `booleanPrefixes`     | 11 auxiliary verbs               | The words a boolean name may open with, such as `is` and `has`                               |
+| `ignores`             | `[]`                             | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                         |
+| `jsoncFiles`          | `[]`                             | Extra `.json` files whose tools read comments, linted as JSONC                               |
+| `packageJsonKeys`     | `name`, `version`, `description` | The keys `package.json` opens with, in order, before the rest alphabetized                   |
+| `sortModulesMainLast` | `[]`                             | Scripts whose `main` function sorts last, above the call that runs it                        |
+| `tsx`                 | `false`                          | Lints `.tsx` files as TypeScript too, test files included                                    |
+| `vitest`              | `false`                          | `true` for `*.test.{ts,mts}` files, or the test files' globs                                 |
 
 - `ignores`, `jsoncFiles`, `sortModulesMainLast` and `vitest`'s globs resolve
   against the config file's folder, as ESLint's own `files` do.
+- **A repo that wires `jsonc/sort-keys` itself** spreads `packageJsonOrder`
+  after the severity, since its own options replace the kit's rather than adding
+  to them; a partial list silently drops the nested sort or sorts `exports`
+  conditions:
+
+```ts
+import { packageJsonOrder } from "@jjloneman/jj-kit-eslint-config";
+
+const PACKAGE_JSON = {
+  files: ["**/package.json"],
+  rules: {
+    "jsonc/sort-keys": [
+      "error",
+      ...packageJsonOrder({ keys: ["name", "private"] }),
+    ],
+  },
+};
+```
+
 - `allowDefaultProject` matches paths relative to `tsconfigRootDir`, takes no
   `**`, and is read once per process: typescript-eslint keeps one project
   service, built from the first config that lints.
@@ -94,9 +114,10 @@ export default defineConfig(
 - **JSON**: keys alphabetized at every level, with comments allowed in
   `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json` and
   `jsoncFiles`.
-- **`package.json`**: `name`, `version` and `description` first, then the rest
-  alphabetized; `exports`, `imports` and `typesVersions` keep their order at any
-  depth, since the first match wins, and arrays are never sorted.
+- **`package.json`**: `name`, `version` and `description` first, or the
+  `packageJsonKeys` a repo names, then the rest alphabetized; `exports`,
+  `imports` and `typesVersions` keep their order at any depth, since the first
+  match wins, and arrays are never sorted.
 - **YAML**: keys alphabetized.
 - **GitHub's YAML** (`.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
   `actions/*/action.{yml,yaml}`):

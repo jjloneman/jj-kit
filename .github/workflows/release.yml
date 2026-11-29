@@ -31,12 +31,12 @@ jobs:
 
     # A dispatch on another branch would version or publish from it.
     if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
     outputs:
       next: ${{ steps.pack.outputs.next }}
       pack-dir-artifact-id: ${{ steps.pack.outputs.pack-dir-artifact-id }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
     steps:
       # The tags let Changesets see what's tagged without `git ls-remote`,
       # which fails without credentials in a private repo.
@@ -61,9 +61,8 @@ jobs:
 
   release:
     name: 🦋 Version PR or publish
-    if: ${{ needs.plan.outputs.next != 'none' }}
     needs: plan
-    runs-on: ubuntu-latest
+    if: ${{ needs.plan.outputs.next != 'none' }}
     permissions:
       contents: write
 
@@ -71,6 +70,7 @@ jobs:
       # token, and the same identity signs the provenance statement.
       id-token: write
       pull-requests: write
+    runs-on: ubuntu-latest
     steps:
       # changesets/action v2 pushes through the API with its own token, so
       # install scripts never see a persisted write token.

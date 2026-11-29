@@ -102,7 +102,9 @@ describe("readCommitSubject when git misbehaves", () => {
       status: "found",
       subject: "feat: ✨ add x",
     });
+
     const [_file, args, options] = vi.mocked(execFileSync).mock.lastCall ?? [];
+
     expect(args).toStrictEqual([
       "log",
       "-1",
@@ -111,6 +113,7 @@ describe("readCommitSubject when git misbehaves", () => {
       "b4fc42d0d5a0e1f2c3b4a5968778695a4b3c2d1e",
       "--",
     ]);
+
     expect(options).toMatchObject({
       env: { GIT_NO_LAZY_FETCH: "1", GIT_TERMINAL_PROMPT: "0" },
       timeout: 10_000,

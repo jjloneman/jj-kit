@@ -1,4 +1,7 @@
 {
+  "name": "@jjloneman/jj-kit-tsconfig",
+  "version": "0.0.0",
+  "description": "🔷 Shared tsconfig bases split by how the code runs: under Node's type stripping, through a bundler, or as a published library.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -6,7 +9,6 @@
   "bugs": {
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
-  "description": "🔷 Shared tsconfig bases split by how the code runs: under Node's type stripping, through a bundler, or as a published library.",
   "devDependencies": {
     "@types/node": "catalog:",
     "publint": "catalog:",
@@ -36,7 +38,6 @@
     "typescript"
   ],
   "license": "MIT",
-  "name": "@jjloneman/jj-kit-tsconfig",
   "peerDependencies": {
     "@types/node": "*",
     "typescript": "^6.0.0"
@@ -59,6 +60,5 @@
     "lint:package": "publint",
     "typecheck": "tsc"
   },
-  "type": "module",
-  "version": "0.0.0"
+  "type": "module"
 }

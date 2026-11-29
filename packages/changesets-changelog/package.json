@@ -1,4 +1,7 @@
 {
+  "name": "@jjloneman/jj-kit-changesets-changelog",
+  "version": "0.1.0",
+  "description": "🦋 A Changesets changelog formatter that prefixes each line with the gitmoji and scope of the commit that added it.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -6,7 +9,6 @@
   "bugs": {
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
-  "description": "🦋 A Changesets changelog formatter that prefixes each line with the gitmoji and scope of the commit that added it.",
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@changesets/types": "7.0.0",
@@ -38,7 +40,6 @@
     "gitmoji"
   ],
   "license": "MIT",
-  "name": "@jjloneman/jj-kit-changesets-changelog",
   "peerDependencies": {
     "@changesets/cli": "^3.0.0"
   },
@@ -58,6 +59,5 @@
   },
   "sideEffects": false,
   "type": "module",
-  "types": "./dist/index.d.ts",
-  "version": "0.1.0"
+  "types": "./dist/index.d.ts"
 }

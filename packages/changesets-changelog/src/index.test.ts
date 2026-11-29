@@ -486,6 +486,7 @@ describe("readCommitSubject", () => {
 
     // Then - unreadable, with a warning naming the package and git's error
     expect(lookup).toStrictEqual({ status: "unreadable" });
+
     expect(warn).toHaveBeenCalledWith(
       expect.stringMatching(
         /^\[jj-kit-changesets-changelog\] .*not a git repository/s

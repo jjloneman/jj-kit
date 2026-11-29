@@ -659,6 +659,7 @@ describe("analyzeRenovateChange", () => {
     // Then - it packed that package once, and one file ships it while the
     // other needs a changeset.
     expect(packFiles.mock.calls).toStrictEqual([["packages/a"]]);
+
     expect(result).toStrictEqual({
       hasOtherChanges: true,
       shippedPackages: ["@acme/a"],

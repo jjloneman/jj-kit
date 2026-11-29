@@ -3,7 +3,7 @@ import ymlPlugin from "eslint-plugin-yml";
 
 import type { ConfigWithExtends } from "./config.ts";
 
-import { documentedOrder } from "./key-order.ts";
+import { keyOrder } from "./key-order.ts";
 
 /** GitHub's YAML: workflows, issue forms, and an action's `action.yml`. */
 const GITHUB_YAML_FILES: string[] = [
@@ -13,8 +13,8 @@ const GITHUB_YAML_FILES: string[] = [
 ];
 
 /**
- * Builds the YAML configs: keys alphabetized, then GitHub's YAML in its
- * documented order with every `uses:` pinned.
+ * Builds the YAML configs: keys alphabetized, then GitHub's YAML with a few
+ * keys pinned first or last and every `uses:` pinned.
  *
  * @returns the configs, in the order they apply.
  */
@@ -35,12 +35,14 @@ export function yamlConfigs(): ConfigWithExtends[] {
     },
 
     /*
-     * GitHub's YAML files read in their documented order instead: a workflow
-     * opens with `name` and `on`, a step with `name` and `uses`, and an issue
-     * form with `name`, `description`, `title`, and `labels`.
+     * GitHub's YAML stays alphabetized too, except a few keys pinned first or
+     * last, each for a reason the record gives key by key: identity first,
+     * then the conditions that decide whether it runs, and the long block
+     * last, so nothing hides beneath it.
      *
-     * - Each mapping lists its well-known keys first, in that order; any
-     *   other key follows, alphabetized.
+     * - See docs/decisions/github-yaml-order.md, "How GitHub YAML keys are
+     *   ordered", in jj-kit:
+     *   https://github.com/jjloneman/jj-kit/blob/main/docs/decisions/github-yaml-order.md
      *
      * - The first `pathPattern` matching a mapping's path wins, so the
      *   alphabetical fallback comes last.
@@ -57,49 +59,36 @@ export function yamlConfigs(): ConfigWithExtends[] {
         "yml/sort-keys": [
           "error",
 
-          // A workflow's or an action's top level.
-          documentedOrder({
-            keys: [
-              "name",
-              "description",
-              "title",
-              "labels",
-              "on",
-              "inputs",
-              "outputs",
-              "concurrency",
-              "permissions",
-              "env",
-              "defaults",
-              "jobs",
-              "runs",
-            ],
+          // A workflow's, an action's or an issue form's top level: its
+          // identity, a workflow's trigger, then its long block last.
+          keyOrder({
+            first: ["name", "run-name", "description", "on"],
+            last: ["jobs", "runs", "body"],
             pathPattern: "^$",
           }),
-          documentedOrder({
-            keys: [
-              "name",
-              "if",
-              "needs",
-              "runs-on",
-              "permissions",
-              "strategy",
-              "outputs",
-              "env",
-              "steps",
-            ],
+
+          // A job: its label, the conditions on whether it runs, then
+          // `steps` last.
+          keyOrder({
+            first: ["name", "needs", "if"],
+            last: ["steps"],
             pathPattern: String.raw`^jobs(?:\.[^.[]+|\[[^\]]+\])$`,
           }),
-          documentedOrder({
-            keys: ["name", "id", "if", "uses", "with", "env", "shell", "run"],
+
+          // A step: its label, its handle, its condition, then `run` last.
+          keyOrder({
+            first: ["name", "id", "if"],
+            last: ["run"],
             pathPattern: String.raw`\.steps\[\d+\]$`,
           }),
-          documentedOrder({ keys: ["using", "steps"], pathPattern: "^runs$" }),
-          documentedOrder({
-            keys: ["cron", "timezone"],
-            pathPattern: String.raw`^on\.schedule\[\d+\]$`,
+
+          // An action's `runs`: what kind it is, then its `steps` last.
+          keyOrder({
+            first: ["using"],
+            last: ["steps"],
+            pathPattern: "^runs$",
           }),
-          documentedOrder({ keys: [], pathPattern: ".*" }),
+          keyOrder({ pathPattern: ".*" }),
         ],
       },
     },

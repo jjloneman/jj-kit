@@ -231,8 +231,8 @@ describe("createConfig's YAML", { timeout: TIMEOUT }, () => {
     { description: "a .yaml config", file: ".github/dependabot.yaml" },
     { description: "a root action", file: "action.yml" },
     { description: "a .yaml action", file: "actions/setup/action.yaml" },
-  ])("keeps $description in GitHub's documented order", async ({ file }) => {
-    // Given - GitHub YAML in alphabetical order, `jobs` before `name`
+  ])("pins $description's identity first", async ({ file }) => {
+    // Given - GitHub YAML in plain alphabetical order, `jobs` before `name`
     const files = { [file]: source("jobs: 1", "name: x", "on: push") };
 
     // When - it's linted
@@ -240,6 +240,127 @@ describe("createConfig's YAML", { timeout: TIMEOUT }, () => {
 
     // Then - `jobs` is reported, since `name` and `on` belong before it
     expect(reports).toStrictEqual([`${file}:1`]);
+  });
+
+  test.each([
+    {
+      description: "a workflow with its trigger first and jobs last",
+      file: ".github/workflows/ci.yml",
+      text: source(
+        "name: x",
+        "run-name: y",
+        "on: push",
+        "concurrency: z",
+        "env: {}",
+        "permissions: {}",
+        "jobs:",
+        "  a:",
+        "    name: a",
+        "    needs: b",
+        "    if: true",
+        "    permissions: {}",
+        "    runs-on: x",
+        "    strategy: {}",
+        "    timeout-minutes: 1",
+        "    steps:",
+        "      - name: s",
+        "        id: s",
+        "        if: true",
+        "        continue-on-error: true",
+        "        env: {}",
+        "        shell: bash",
+        "        run: echo"
+      ),
+    },
+    {
+      description: "an action with runs last",
+      file: "actions/x/action.yml",
+      text: source(
+        "name: x",
+        "description: y",
+        "author: z",
+        "branding: {}",
+        "inputs: {}",
+        "outputs: {}",
+        "runs:",
+        "  using: composite",
+        "  steps: []"
+      ),
+    },
+    {
+      description: "an issue form with body last",
+      file: ".github/ISSUE_TEMPLATE/bug.yml",
+      text: source(
+        "name: x",
+        "description: y",
+        "assignees: []",
+        "labels: []",
+        "title: z",
+        "body: []"
+      ),
+    },
+  ])("accepts $description", async ({ file, text }) => {
+    // Given - GitHub YAML with its pinned keys in place and the rest sorted
+    const files = { [file]: text };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "yml/sort-keys" });
+
+    // Then - nothing is reported
+    expect(reports).toStrictEqual([]);
+  });
+
+  test.each([
+    {
+      description: "a step's run above its env",
+      expected: [".github/workflows/ci.yml:6"],
+      text: source(
+        "jobs:",
+        "  a:",
+        "    steps:",
+        "      - name: s",
+        "        if: true",
+        "        run: echo",
+        "        env: {}"
+      ),
+    },
+    {
+      description: "a step's id below its if",
+      expected: [".github/workflows/ci.yml:5"],
+      text: source(
+        "jobs:",
+        "  a:",
+        "    steps:",
+        "      - name: s",
+        "        if: true",
+        "        id: s"
+      ),
+    },
+    {
+      description: "a job's steps above its runs-on",
+      expected: [".github/workflows/ci.yml:4"],
+      text: source(
+        "jobs:",
+        "  a:",
+        "    name: a",
+        "    steps: []",
+        "    runs-on: x"
+      ),
+    },
+    {
+      description: "a job's if above its needs",
+      expected: [".github/workflows/ci.yml:3"],
+      text: source("jobs:", "  a:", "    if: true", "    needs: b"),
+    },
+  ])("reports $description", async ({ expected, text }) => {
+    // Given - a workflow with one key out of its pinned place
+    const files = { ".github/workflows/ci.yml": text };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "yml/sort-keys" });
+
+    // Then - the out-of-place key is reported
+    expect(reports).toStrictEqual(expected);
   });
 
   test.each([

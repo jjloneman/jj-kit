@@ -1,6 +1,6 @@
 import type { KeyOrder } from "./key-order.ts";
 
-import { ALPHABETICAL, documentedOrder } from "./key-order.ts";
+import { ALPHABETICAL, keyOrder } from "./key-order.ts";
 
 /** The keys a `package.json` opens with by default, in this order. */
 export const DEFAULT_PACKAGE_JSON_KEYS: readonly string[] = [
@@ -60,7 +60,7 @@ export function packageJsonOrder({
   keys?: readonly string[] | undefined;
 } = {}): PackageJsonSortOption[] {
   return [
-    documentedOrder({ keys, pathPattern: "^$" }),
+    keyOrder({ first: keys, pathPattern: "^$" }),
     {
       order: { type: "ignore" },
       pathPattern: String.raw`(?:^|\.)(?:exports|imports|typesVersions)(?:$|[.[])`,

@@ -15,7 +15,8 @@ import { yamlConfigs } from "./yaml.ts";
 
 /**
  * Builds the kit's flat config for a repo: typed TypeScript, sorted JSON and
- * YAML keys, GitHub's YAML in its documented order, and the kit's own rules.
+ * YAML keys, GitHub's YAML with a few keys pinned first or last, and the kit's
+ * own rules.
  *
  * - A repo adds its own rules after it, which win by order:
  *   `defineConfig(createConfig({ tsconfigRootDir }), { rules: { … } })`.

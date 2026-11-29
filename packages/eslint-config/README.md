@@ -1,8 +1,8 @@
 # @jjloneman/jj-kit-eslint-config
 
 - A typed, flat [ESLint](https://eslint.org) config: strict typed TypeScript,
-  sorted JSON and YAML keys, GitHub's YAML in its documented order, and the
-  kit's own rules.
+  sorted JSON and YAML keys, GitHub's YAML with a few keys pinned, and the kit's
+  own rules.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
 ## 📖 Table of contents
@@ -128,7 +128,15 @@ const PACKAGE_JSON = {
 - **YAML**: keys alphabetized.
 - **GitHub's YAML** (`.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
   `actions/*/action.{yml,yaml}`):
-  - keys in their documented order, such as a workflow's `name`, `on` and
-    `jobs`, and a step's `name`, `id`, `if`, `uses` and `with`;
+  - keys alphabetized, except a few pinned for a reason: identity and the
+    conditions on whether it runs first, the long block last;
+    - a workflow: `name`, `run-name`, `on` first, `jobs` last;
+    - a job: `name`, `needs`, `if` first, `steps` last;
+    - a step: `name`, `id`, `if` first, `run` last;
+    - an action: `name`, `description` first, `runs` last, and in `runs`,
+      `using` first, `steps` last;
+    - an issue form: `name`, `description` first, `body` last;
+    - [How GitHub YAML keys are ordered](../../docs/decisions/github-yaml-order.md)
+      gives each key's reason;
   - `jj-kit/pinned-uses`, so every `uses:` is a local path or a full SHA with
     its `# vX.Y.Z` tag.

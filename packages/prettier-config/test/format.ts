@@ -15,7 +15,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { format, resolveConfig } from "prettier";
+import { format, getFileInfo, type Options, resolveConfig } from "prettier";
 
 /** The package's `src/`, which the scratch configs import. */
 const SOURCE_DIR: string = path.resolve(import.meta.dirname, "../src");
@@ -34,6 +34,20 @@ export type Scratch = {
     /** The file's contents. */
     text: string;
   }) => Promise<string>;
+
+  /**
+   * Infers the parser Prettier would pick for the file at `filePath`, holding
+   * `text`, as `prettier --file-info` does.
+   *
+   * @returns the parser's name, or `null` when Prettier would skip the file.
+   */
+  inferParser: (options: {
+    /** The file's path, relative to the scratch folder. */
+    filePath: string;
+
+    /** The file's contents, which a shebang can decide the parser from. */
+    text: string;
+  }) => Promise<null | string>;
 
   /** Removes the scratch folder. */
   remove: () => void;
@@ -59,17 +73,61 @@ export function createScratch(configSource: string): Scratch {
 
   return {
     format: async ({ filePath, text }) => {
-      const absolutePath = path.join(root, filePath);
-      mkdirSync(path.dirname(absolutePath), { recursive: true });
-      writeFileSync(absolutePath, text);
-      const options = await resolveConfig(absolutePath, {
-        editorconfig: false,
+      const { absolutePath, options } = await writeScratchFile({
+        filePath,
+        root,
+        text,
       });
 
       return format(text, { ...options, filepath: absolutePath });
+    },
+    inferParser: async ({ filePath, text }) => {
+      const { absolutePath, options } = await writeScratchFile({
+        filePath,
+        root,
+        text,
+      });
+      const { inferredParser } = await getFileInfo(absolutePath, {
+        plugins: options?.plugins ?? [],
+      });
+
+      return inferredParser;
     },
     remove: () => {
       rmSync(root, { force: true, recursive: true });
     },
   };
+}
+
+/**
+ * Writes a fabricated file into a scratch folder and resolves its config.
+ *
+ * @returns the file's absolute path and the options its config resolves to.
+ */
+async function writeScratchFile({
+  filePath,
+  root,
+  text,
+}: {
+  /** The file's path, relative to `root`. */
+  filePath: string;
+
+  /** The scratch folder. */
+  root: string;
+
+  /** The file's contents. */
+  text: string;
+}): Promise<{
+  /** The file's absolute path. */
+  absolutePath: string;
+
+  /** The options the scratch folder's config resolves to for the file. */
+  options: null | Options;
+}> {
+  const absolutePath = path.join(root, filePath);
+  mkdirSync(path.dirname(absolutePath), { recursive: true });
+  writeFileSync(absolutePath, text);
+  const options = await resolveConfig(absolutePath, { editorconfig: false });
+
+  return { absolutePath, options };
 }

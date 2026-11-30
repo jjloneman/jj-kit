@@ -10,8 +10,9 @@
  *   only erasable syntax and `.ts` import specifiers; consumers load the
  *   built `dist/`, since Node won't strip types under `node_modules`.
  */
-import type { Config } from "prettier";
+import type { Config, Plugin, SupportLanguage } from "prettier";
 
+import path from "node:path";
 import * as SH_PLUGIN from "prettier-plugin-sh";
 
 /**
@@ -100,8 +101,80 @@ export const OVERRIDES: readonly Override[] = Object.freeze(
   ).map((override) => freezeOverride(override))
 );
 
+/**
+ * The `prettier-plugin-sh` languages the base keeps: shell, and the scripts
+ * written in it.
+ *
+ * - The plugin also claims ignore files, `.env`, Dockerfiles and more, which
+ *   its shell printer rewrites or rejects, so the base drops them and Prettier
+ *   skips them as it does any file it can't infer a parser for.
+ *
+ * - A test checks this list against the plugin's own, so a release that adds
+ *   a language fails it.
+ */
+const SHELL_LANGUAGES: ReadonlySet<string> = new Set([
+  "Alpine Abuild",
+  "Gentoo Ebuild",
+  "Gentoo Eclass",
+  "husky",
+  "OpenRC runscript",
+  "Shell",
+]);
+
+/**
+ * Names in the `Shell` language's lists that aren't sh files, which the base
+ * drops from it.
+ *
+ * - `.cshrc`, `cshrc`, `.login` and `login` are csh startup files, which the
+ *   sh parser rejects.
+ *
+ * - `.tmux.conf`, `tmux.conf` and `.tmux` are tmux config, or a tmux
+ *   plugin's script that tmux config also takes, and a `tmux` Markdown
+ *   fence would match `.tmux`.
+ *
+ * - `.cgi` and `.fcgi` scripts are as often Perl or Python as shell.
+ *
+ * - `.flaskenv` is a dotenv file and `.bash_history` a log of commands.
+ *
+ * - `9fs`, `man` and the `rc` interpreter are taken to be Plan 9's rc shell,
+ *   from their names; that's unchecked.
+ */
+const NOT_SHELL_NAMES: ReadonlySet<string> = new Set([
+  ".bash_history",
+  ".cgi",
+  ".cshrc",
+  ".fcgi",
+  ".flaskenv",
+  ".login",
+  ".tmux",
+  ".tmux.conf",
+  "9fs",
+  "cshrc",
+  "login",
+  "man",
+  "rc",
+  "tmux.conf",
+]);
+
+/**
+ * The lists of a language that Prettier matches a file or a Markdown fence's
+ * tag against.
+ */
+const NAME_LISTS: readonly (
+  "aliases" | "extensions" | "filenames" | "interpreters"
+)[] = ["aliases", "extensions", "filenames", "interpreters"];
+
+/**
+ * `prettier-plugin-sh` with only {@link SHELL_LANGUAGES}, less
+ * {@link NOT_SHELL_NAMES}, frozen down to each language's lists.
+ *
+ * - Its parsers, printers and options stay whole, so an override can still
+ *   set `parser: "sh"` or `parser: "dockerfile"` for any file.
+ */
+const SHELL_PLUGIN: Plugin = createShellPlugin();
+
 /** The base's plugins, frozen for the same reason as {@link OVERRIDES}. */
-export const PLUGINS: readonly PluginEntry[] = Object.freeze([SH_PLUGIN]);
+export const PLUGINS: readonly PluginEntry[] = Object.freeze([SHELL_PLUGIN]);
 
 /** The base config, with its own copies of the two frozen lists. */
 const CONFIG: BaseConfig = {
@@ -109,6 +182,53 @@ const CONFIG: BaseConfig = {
   plugins: [...PLUGINS],
   trailingComma: "es5",
 };
+
+/**
+ * Copies a language, leaving out {@link NOT_SHELL_NAMES}.
+ *
+ * - A language matched by `isSupported`, as `husky` is by any file directly
+ *   in `.husky/`, keeps only files with no dot in their name, as Prettier's
+ *   own shebang match does, so a dropped kind of file put there, such as
+ *   `.husky/.gitignore`, stays dropped.
+ *
+ * @param language - the plugin's language to copy.
+ * @returns the frozen copy, whose name lists are frozen too.
+ */
+function copyShellLanguage(language: SupportLanguage): SupportLanguage {
+  const copy: SupportLanguage = { ...language };
+  const { isSupported } = language;
+
+  if (isSupported !== undefined) {
+    copy.isSupported = (options) =>
+      !path.basename(options.filepath).includes(".") && isSupported(options);
+  }
+
+  for (const list of NAME_LISTS) {
+    const names = language[list]?.filter((name) => !NOT_SHELL_NAMES.has(name));
+
+    if (names !== undefined) {
+      Object.freeze(names);
+      copy[list] = names;
+    }
+  }
+
+  return Object.freeze(copy);
+}
+
+/**
+ * Copies `prettier-plugin-sh`, keeping only {@link SHELL_LANGUAGES}.
+ *
+ * @returns the frozen copy, whose `languages` list is frozen too.
+ */
+function createShellPlugin(): Plugin {
+  const languages = SH_PLUGIN.languages
+    .filter((language) => SHELL_LANGUAGES.has(language.name))
+    .map((language) => copyShellLanguage(language));
+
+  Object.freeze(languages);
+
+  return Object.freeze({ ...SH_PLUGIN, languages });
+}
 
 /**
  * Freezes an override, its `files` and its `options`, the objects a consumer

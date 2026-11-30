@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import CONFIG, { OVERRIDES } from "../src/index.ts";
 import { createZshConfig } from "../src/zsh.ts";
+import { DROPPED_FILES } from "./dropped-files.ts";
 import { createScratch, type Scratch } from "./format.ts";
 
 /** A function that uses zsh's parameter expansion flags, which bash rejects. */
@@ -89,4 +90,17 @@ describe("createZshConfig", () => {
     // Then - the zsh override holds the same string
     expect(config.overrides.at(-1)?.files).toBe("bin/*");
   });
+
+  test.each(DROPPED_FILES)(
+    "leaves $description to no parser",
+    async ({ filePath, text }) => {
+      // Given - a file the plugin claims but the base drops
+
+      // When - Prettier infers its parser through the zsh config
+      const parser = await scratch.inferParser({ filePath, text });
+
+      // Then - there is none, as with the base
+      expect(parser).toBeNull();
+    }
+  );
 });

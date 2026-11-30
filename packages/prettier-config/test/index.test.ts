@@ -1,8 +1,43 @@
 import { getSupportInfo } from "prettier";
+import * as SH_PLUGIN from "prettier-plugin-sh";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import CONFIG, { OVERRIDES, PLUGINS } from "../src/index.ts";
+import { DROPPED_FILES } from "./dropped-files.ts";
 import { createScratch, type Scratch } from "./format.ts";
+
+/** The `prettier-plugin-sh` languages the base keeps, which are all shell. */
+const KEPT_LANGUAGES: string[] = [
+  "Alpine Abuild",
+  "Gentoo Ebuild",
+  "Gentoo Eclass",
+  "husky",
+  "OpenRC runscript",
+  "Shell",
+];
+
+/**
+ * The `prettier-plugin-sh` languages the base drops, as of 0.20.2: none is
+ * sh, and the shell printer rewrites or rejects each.
+ */
+const DROPPED_LANGUAGES: string[] = [
+  "CODEOWNERS",
+  "Dockerfile",
+  "dotenv",
+  "Git Attributes",
+  "hosts",
+  "iCalendar",
+  "Ignore List",
+  "Java Properties",
+  "JvmOptions",
+  "nvmrc",
+  "Nushell",
+  "Option List",
+  "pkg-config",
+  "Tcsh",
+  "TextMate Properties",
+  "vCard",
+];
 
 /** A scratch consumer whose config is the base, re-exported. */
 let scratch: Scratch;
@@ -22,6 +57,42 @@ describe("the base config", () => {
       expected: '#!/bin/sh\nif [ "$a" = b ]; then echo hi; fi\n',
       filePath: ".githooks/pre-commit",
       text: '#!/bin/sh\nif [ "$a" = b ];then echo hi;fi\n',
+    },
+    {
+      description: "an extensionless script with a bash shebang is shell",
+      expected: "#!/usr/bin/env bash\nif [ a ]; then echo hi; fi\n",
+      filePath: "bin/run",
+      text: "#!/usr/bin/env bash\nif [ a ];then echo hi;fi\n",
+    },
+    {
+      description: "a `.zshrc` is formatted as shell",
+      expected: "alias ll='ls -l'\n",
+      filePath: ".zshrc",
+      text: "alias   ll='ls -l'\n",
+    },
+    {
+      description: "a Markdown `sh` fence is formatted as shell",
+      expected: "```sh\nif [ a ]; then echo hi; fi\n```\n",
+      filePath: "README.md",
+      text: "```sh\nif [ a ];then echo hi;fi\n```\n",
+    },
+    {
+      description: "a Markdown `gitignore` fence keeps its text",
+      expected: "```gitignore\nfoo;bar   x\n```\n",
+      filePath: "README.md",
+      text: "```gitignore\nfoo;bar   x\n```\n",
+    },
+    {
+      description: "a Markdown `tmux` fence keeps its text",
+      expected: "```tmux\nset -g   mouse on\n```\n",
+      filePath: "README.md",
+      text: "```tmux\nset -g   mouse on\n```\n",
+    },
+    {
+      description: "a husky hook is formatted as shell",
+      expected: "pnpm test\n",
+      filePath: ".husky/pre-commit",
+      text: "pnpm   test\n",
     },
     {
       description:
@@ -133,5 +204,270 @@ describe("the base config", () => {
     expect(CONFIG.plugins).toStrictEqual(PLUGINS);
     expect(Object.isFrozen(OVERRIDES)).toBe(true);
     expect(Object.isFrozen(PLUGINS)).toBe(true);
+  });
+
+  test.each(DROPPED_FILES)(
+    "leaves $description to no parser",
+    async ({ filePath, text }) => {
+      // Given - a file the plugin claims but the base drops
+
+      // When - Prettier infers its parser through the consumer's config
+      const parser = await scratch.inferParser({ filePath, text });
+
+      // Then - there is none, so Prettier skips the file
+      expect(parser).toBeNull();
+    }
+  );
+
+  test("its plugin keeps only the shell languages", async () => {
+    // Given - the plugin's own languages, each sorted into kept or dropped
+    const pluginLanguages = SH_PLUGIN.languages
+      .map((language) => language.name)
+      .toSorted();
+
+    // When - reading the languages Prettier gets from the base's plugins
+    const { languages } = await getSupportInfo({ plugins: [...PLUGINS] });
+    const keptLanguages = languages
+      .filter((language) =>
+        language.parsers.some((parser) => ["dockerfile", "sh"].includes(parser))
+      )
+      .map((language) => language.name)
+      .toSorted();
+
+    // Then - every plugin language is sorted, and only the shell ones load
+    expect(pluginLanguages).toStrictEqual(
+      [...KEPT_LANGUAGES, ...DROPPED_LANGUAGES].toSorted()
+    );
+
+    expect(keptLanguages).toStrictEqual(KEPT_LANGUAGES.toSorted());
+  });
+
+  test("its shell languages match only these files", async () => {
+    // Given - the base's plugins
+
+    // When - reading what each language Prettier gets from them matches
+    const { languages } = await getSupportInfo({ plugins: [...PLUGINS] });
+    const matches = languages
+      .filter((language) => KEPT_LANGUAGES.includes(language.name))
+      .map(({ aliases, extensions, filenames, interpreters, name }) => ({
+        aliases,
+        extensions,
+        filenames,
+        interpreters,
+        name,
+      }));
+
+    // Then - they're the plugin's own, less the names that aren't sh, so a
+    // plugin release that adds one fails here
+    expect(matches).toMatchInlineSnapshot(`
+      [
+        {
+          "aliases": [
+            "abuild",
+            "apkbuild",
+          ],
+          "extensions": undefined,
+          "filenames": [
+            "APKBUILD",
+          ],
+          "interpreters": undefined,
+          "name": "Alpine Abuild",
+        },
+        {
+          "aliases": undefined,
+          "extensions": [
+            ".ebuild",
+          ],
+          "filenames": undefined,
+          "interpreters": undefined,
+          "name": "Gentoo Ebuild",
+        },
+        {
+          "aliases": undefined,
+          "extensions": [
+            ".eclass",
+          ],
+          "filenames": undefined,
+          "interpreters": undefined,
+          "name": "Gentoo Eclass",
+        },
+        {
+          "aliases": [
+            "openrc",
+          ],
+          "extensions": undefined,
+          "filenames": undefined,
+          "interpreters": [
+            "openrc-run",
+          ],
+          "name": "OpenRC runscript",
+        },
+        {
+          "aliases": [
+            "sh",
+            "shell-script",
+            "bash",
+            "zsh",
+            "envrc",
+          ],
+          "extensions": [
+            ".sh",
+            ".bash",
+            ".bats",
+            ".command",
+            ".ksh",
+            ".sbatch",
+            ".sh.in",
+            ".slurm",
+            ".tool",
+            ".trigger",
+            ".zsh",
+            ".zsh-theme",
+          ],
+          "filenames": [
+            ".bash_aliases",
+            ".bash_functions",
+            ".bash_logout",
+            ".bash_profile",
+            ".bashrc",
+            ".envrc",
+            ".kshrc",
+            ".profile",
+            ".xinitrc",
+            ".xsession",
+            ".zlogin",
+            ".zlogout",
+            ".zprofile",
+            ".zshenv",
+            ".zshrc",
+            "PKGBUILD",
+            "bash_aliases",
+            "bash_logout",
+            "bash_profile",
+            "bashrc",
+            "gradlew",
+            "kshrc",
+            "mvnw",
+            "profile",
+            "xinitrc",
+            "xsession",
+            "zlogin",
+            "zlogout",
+            "zprofile",
+            "zshenv",
+            "zshrc",
+          ],
+          "interpreters": [
+            "ash",
+            "bash",
+            "dash",
+            "ksh",
+            "mksh",
+            "pdksh",
+            "sh",
+            "zsh",
+          ],
+          "name": "Shell",
+        },
+        {
+          "aliases": undefined,
+          "extensions": undefined,
+          "filenames": undefined,
+          "interpreters": undefined,
+          "name": "husky",
+        },
+      ]
+    `);
+  });
+
+  test("its plugin still parses a Dockerfile a consumer opts into", async () => {
+    // Given - a consumer that sends Dockerfiles to the plugin's own parser
+    const docker = createScratch(
+      [
+        'import BASE, { OVERRIDES } from "{{src}}/index.ts";',
+        "",
+        "export default {",
+        "  ...BASE,",
+        "  overrides: [",
+        "    ...OVERRIDES,",
+        '    { files: "Dockerfile", options: { parser: "dockerfile" } },',
+        "  ],",
+        "};",
+        "",
+      ].join("\n")
+    );
+
+    // When - Prettier formats a Dockerfile through it
+    let output: string;
+
+    try {
+      output = await docker.format({
+        filePath: "Dockerfile",
+        text: "FROM node:26\nRUN   echo hi\n",
+      });
+    } finally {
+      docker.remove();
+    }
+
+    // Then - the plugin's Dockerfile printer formats it
+    expect(output).toBe("FROM node:26\nRUN echo hi\n");
+  });
+
+  test.each([
+    {
+      description: "a hook directly in `.husky/`",
+      expected: true,
+      filepath: "/repo/.husky/pre-commit",
+    },
+    {
+      description: "a dotted file directly in `.husky/`",
+      expected: false,
+      filepath: "/repo/.husky/.gitignore",
+    },
+    {
+      description: "a hook-named file outside `.husky/`",
+      expected: false,
+      filepath: "/repo/bin/pre-commit",
+    },
+  ])("its husky language takes $description: $expected", (row) => {
+    // Given - the husky language the base's plugin passes on
+    const [plugin] = PLUGINS;
+    const husky =
+      typeof plugin === "object" && !(plugin instanceof URL)
+        ? plugin.languages?.find((language) => language.name === "husky")
+        : undefined;
+
+    // When - asking it whether it supports the file
+    const isSupported = husky?.isSupported?.({ filepath: row.filepath });
+
+    // Then - only a file with no dot, directly in `.husky/`, is husky's
+    expect(isSupported).toBe(row.expected);
+  });
+
+  test("its plugin and that plugin's languages are frozen", () => {
+    // Given - the base's one plugin
+    const [plugin] = PLUGINS;
+
+    // When - checking it, its languages and their name lists
+    const isFrozen =
+      typeof plugin === "object" &&
+      !(plugin instanceof URL) &&
+      Object.isFrozen(plugin) &&
+      Object.isFrozen(plugin.languages) &&
+      (plugin.languages ?? []).every(
+        (language) =>
+          Object.isFrozen(language) &&
+          [
+            language.aliases,
+            language.extensions,
+            language.filenames,
+            language.interpreters,
+          ]
+            .filter((names) => names !== undefined)
+            .every((names) => Object.isFrozen(names))
+      );
+
+    // Then - a consumer can't change them for every other config
+    expect(isFrozen).toBe(true);
   });
 });

@@ -18,17 +18,17 @@ tags:
   - shell
   - testing
   - type-stripping
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:10:26Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T21:47:28Z }
 verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 ---
 
 # Why git hooks ship as a package
 
 - The owner's pre-commit hook was a shell script of about 90 lines, copied into
-  7 repos in 2 versions (#11).
-- jj-kit's own `.githooks/` were copies from okf-tools, with five gaps #2's and
-  #3's reviews left for #11:
+  7 repos in 2 versions ([#11]).
+- jj-kit's own `.githooks/` were copies from okf-tools, with five gaps [#2]'s
+  and [#3]'s reviews left for [#11]:
   - a staged file deleted from disk blocked the commit;
   - a path git C-quotes, such as one holding `"` or a tab, was never re-staged;
   - a backslash or trailing space broke the before-hash lookup, so the file was
@@ -40,14 +40,15 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 
 ## Decision
 
-- **As of 2026-11-28,** as #11 built it.
+- **As of 2026-11-28,** as [#11] built it.
 - **Hook logic ships as two commands** in `@jjloneman/jj-kit-git-hooks`:
   - `jj-kit-pre-commit` runs ESLint `--fix` and Prettier `--write` over the
     staged files, stages the fixes, and aborts the commit on an error it can't
     fix or a tool that fails to run;
   - `jj-kit-pre-push` runs `pnpm typecheck`, and `pnpm test` too with `--test`.
-- **#45 gave the package and both commands the `jj-kit-` prefix** on 2026-11-28;
-  they were planned as `kit-git-hooks`, `kit-pre-commit` and `kit-pre-push`.
+- **[#45] gave the package and both commands the `jj-kit-` prefix** on
+  2026-11-28; they were planned as `kit-git-hooks`, `kit-pre-commit` and
+  `kit-pre-push`.
 - **Each repo's hook file is one line**, with `core.hooksPath` set by the
   `prepare` script:
 
@@ -98,10 +99,24 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk.
 - **ESLint is an optional peer and Prettier a required one**, found in the
-  repo's own install through `createRequire` and run with Node, as `pnpm exec`
-  would find them without another pnpm start per call; repos that don't use pnpm
-  are out of scope.
+  repo's own install and run with Node, as `pnpm exec` would find them without
+  another pnpm start per call; repos that don't use pnpm are out of scope.
   - **Rejected: `pnpm exec eslint` per call,** one more pnpm start each time.
+- **A tool is found only at `<root>/node_modules/<name>`**, read through its
+  links, so a copy in a parent folder, `NODE_PATH` or Node's global folders
+  never runs in place of the "isn't installed" hint ([#51]).
+  - A manifest that isn't there (`ENOENT`, `ENOTDIR`, `EISDIR` or `ELOOP`) means
+    not installed; any other read error, or a manifest that isn't valid JSON, is
+    thrown.
+  - **Rejected: Node's resolver through `createRequire`,** which searches all of
+    those too.
+  - **Rejected: the resolver, accepting only a manifest under
+    `<root>/node_modules`,** since it returns the real path, which pnpm's
+    `enableGlobalVirtualStore` or a linked `node_modules` puts outside the repo,
+    so an installed tool would read as missing (probed on 2026-11-30 with pnpm
+    12.22.0).
+  - **Rejected: `require.resolve` with `paths: [root]`,** which still walks up
+    from `root` and always adds the global folders.
 - **jj-kit's own hooks run the commands from source**, under Node's type
   stripping, found beside the hook as
   `"$(dirname "$0")/../packages/git-hooks/src/pre-commit.ts"`, or, when a copy
@@ -149,13 +164,22 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 - A fully staged file whose `.gitattributes` converts line endings on checkout,
   such as `eol=crlf`, is left rewritten on disk with Prettier's line endings,
   since git sees no change to stage, as with the copied hook.
-- #51 tracks a gap left open: the tool lookup also searches `node_modules`
-  folders above the repo, and `NODE_PATH`.
+- A worktree or submodule without its own install doesn't use the outer
+  checkout's tools, so it needs its own `pnpm install` before a commit.
+- A tool installed only in a workspace sub-package isn't found, since pnpm
+  doesn't hoist it to the root's `node_modules` by default (probed on 2026-11-30
+  with pnpm 12.22.0).
 - ESLint's results are read from an output file, not stdout, so a config or
   parser that prints there can't break them.
 
 ## Links
 
-- #11, which builds `jj-kit-git-hooks`.
-- #3, which records this decision.
-- #51, which closes the tool-lookup gap above.
+- [#11], which builds `jj-kit-git-hooks`.
+- [#3], which records this decision.
+- [#51], which keeps the tool lookup inside the repo.
+
+[#2]: https://github.com/jjloneman/jj-kit/issues/2
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#11]: https://github.com/jjloneman/jj-kit/issues/11
+[#45]: https://github.com/jjloneman/jj-kit/issues/45
+[#51]: https://github.com/jjloneman/jj-kit/issues/51

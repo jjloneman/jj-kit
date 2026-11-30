@@ -27,6 +27,13 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-config eslint jiti typ
   `pnpm-workspace.yaml` until the plugin widens its range:
 
 ```yaml
+# eslint-plugin-tsdoc pins `@typescript-eslint/utils` to `~8.56.0`, whose peer
+# range stops at TypeScript 5 (as of eslint-plugin-tsdoc 0.5.4).
+#
+# - Lifting it to the version jj-kit-eslint-config's typescript-eslint uses
+#   is safe within the 8.x major, and dedupes the two copies.
+#
+# - Drop this once the plugin widens its range.
 overrides:
   eslint-plugin-tsdoc>@typescript-eslint/utils: 8.73.0
 ```
@@ -62,18 +69,18 @@ export default defineConfig(
 
 ## ⚙️ Options
 
-| Option                | Default                          | What it does                                                                                     |
-| --------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------ |
-| `tsconfigRootDir`     | required                         | The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it     |
-| `allowDefaultProject` | `[]`                             | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                       |
-| `booleanPrefixes`     | 11 auxiliary verbs               | The words a boolean name may open with, such as `is` and `has`                                   |
-| `githubYamlKeys`      | the kit's pins                   | GitHub YAML pins to change, by mapping (`top`, `job`, `step`, `runs`); the others keep the kit's |
-| `ignores`             | `[]`                             | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                             |
-| `jsoncFiles`          | `[]`                             | Extra `.json` files whose tools read comments, linted as JSONC                                   |
-| `packageJsonKeys`     | `name`, `version`, `description` | The keys `package.json` opens with, in order, before the rest alphabetized                       |
-| `sortModulesMainLast` | `[]`                             | Scripts whose `main` function sorts last, above the call that runs it                            |
-| `tsx`                 | `false`                          | Lints `.tsx` files as TypeScript too, test files included                                        |
-| `vitest`              | `false`                          | `true` for `*.test.{ts,mts}` files, or the test files' globs                                     |
+| Option                | Default                          | What it does                                                                                               |
+| --------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `tsconfigRootDir`     | none                             | **Required.** The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it |
+| `allowDefaultProject` | `[]`                             | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                                 |
+| `booleanPrefixes`     | 11 auxiliary verbs               | The words a boolean name may open with, such as `is` and `has`                                             |
+| `githubYamlKeys`      | the kit's pins                   | GitHub YAML pins to change, by mapping (`top`, `job`, `step`, `runs`); the others keep the kit's           |
+| `ignores`             | `[]`                             | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                                       |
+| `jsoncFiles`          | `[]`                             | Extra `.json` files whose tools read comments, linted as JSONC                                             |
+| `packageJsonKeys`     | `name`, `version`, `description` | The keys `package.json` opens with, in order, before the rest alphabetized                                 |
+| `sortModulesMainLast` | `[]`                             | Scripts whose `main` function sorts last, above the call that runs it                                      |
+| `tsx`                 | `false`                          | Lints `.tsx` files as TypeScript too, test files included                                                  |
+| `vitest`              | `false`                          | `true` for `*.test.{ts,mts}` files, or the test files' globs                                               |
 
 - `ignores`, `jsoncFiles`, `sortModulesMainLast` and `vitest`'s globs resolve
   against the config file's folder, as ESLint's own `files` do.
@@ -83,9 +90,11 @@ export default defineConfig(
   conditions:
 
 ```ts
+import type { Linter } from "eslint";
+
 import { packageJsonOrder } from "@jjloneman/jj-kit-eslint-config";
 
-const PACKAGE_JSON = {
+const PACKAGE_JSON: Linter.Config = {
   files: ["**/package.json"],
   rules: {
     "jsonc/sort-keys": [
@@ -103,9 +112,11 @@ const PACKAGE_JSON = {
   mapping's option:
 
 ```ts
+import type { Linter } from "eslint";
+
 import { githubYamlOrder } from "@jjloneman/jj-kit-eslint-config";
 
-const GITHUB_YAML = {
+const GITHUB_YAML: Linter.Config = {
   files: [".github/**/*.{yml,yaml}"],
   rules: {
     "yml/sort-keys": [

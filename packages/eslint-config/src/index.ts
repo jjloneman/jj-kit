@@ -37,6 +37,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
     tsx = false,
     vitest = false,
   } = options;
+
   const extensions = tsx ? ["ts", "mts", "tsx"] : ["ts", "mts"];
   const gitignore = path.join(tsconfigRootDir, ".gitignore");
   const configs: ConfigWithExtends[] = [

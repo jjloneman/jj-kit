@@ -146,7 +146,11 @@ const GITHUB_YAML: Linter.Config = {
   - an unused name kept with a `_` prefix, and numbers allowed in template
     strings;
   - a blank line before a comment, unless it's first in its block, and around a
-    statement that wraps.
+    statement that wraps;
+  - imports sorted, with a blank line between groups, where a comment inside a
+    group takes the blank line above it like any other, through
+    `perfectionist/sort-imports`' `newlinesInside: "ignore"`; a repo that sets
+    its own options on that rule repeats it.
 - **Vitest**, with `vitest`: `@vitest/eslint-plugin`'s `recommended`, `test`
   over `it`, `vi.mock(import("./x.ts"), …)` over a string path, and
   `expect(value, message)`.

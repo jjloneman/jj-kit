@@ -4,10 +4,32 @@ import { describe, expect, test } from "vitest";
 import { MODULE_GROUPS } from "../src/typescript.ts";
 import { lintProject, reportsOf, source } from "./lint.ts";
 
+/**
+ * The two rules that once disagreed on a comment inside an import group, and
+ * `null` for a fatal error, which would skip a file's rules unseen.
+ */
+const IMPORT_COMMENT_RULES: (null | string)[] = [
+  "@stylistic/lines-around-comment",
+  "perfectionist/sort-imports",
+  null,
+];
+
 /** Typed linting starts a TypeScript program per test, so allow it time. */
 const TIMEOUT = 60_000;
 
 describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
+  test("restates perfectionist's own sort-imports options", () => {
+    // Given - the options the kit's sort-imports entry restates
+    // When - they're compared with the preset's own entry
+    // Then - they match, so imports sort like every other perfectionist rule
+    expect(
+      perfectionistPlugin.configs["recommended-alphabetical"]
+    ).toHaveProperty(
+      ["rules", "perfectionist/sort-imports"],
+      ["error", { order: "asc", type: "alphabetical" }]
+    );
+  });
+
   test("restates perfectionist's own sort-modules groups", () => {
     // Given - the groups the main-last config restates
     // When - they're compared with the rule's own defaults
@@ -215,6 +237,125 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
         line: 8,
         ruleId: "@stylistic/padding-line-between-statements",
       },
+    ]);
+  });
+
+  test("lets a comment sit inside an import group", async () => {
+    // Given - comments inside import groups, each with a blank line above it
+    const files = {
+      "src/block.ts": source(
+        'import { a } from "alpha";',
+        "",
+        "/* Why bravo. */",
+        'import { b } from "bravo";',
+        "",
+        "export { a, b };"
+      ),
+      "src/hashbang.ts": source(
+        "#!/usr/bin/env node",
+        'import { a } from "alpha";',
+        "",
+        "// Why bravo.",
+        'import { b } from "bravo";',
+        "",
+        "export { a, b };"
+      ),
+      "src/jsdoc.ts": source(
+        'import { a } from "alpha";',
+        "",
+        "/** Why bravo. */",
+        'import { b } from "bravo";',
+        "",
+        "export { a, b };"
+      ),
+      "src/line.ts": source(
+        'import { a } from "alpha";',
+        "",
+        "// Why bravo,",
+        "// over two lines.",
+        'import { b } from "bravo";',
+        'import { c } from "charlie";',
+        "",
+        'import { x } from "./x.ts";',
+        "",
+        "export { a, b, c, x };"
+      ),
+      "src/side-effect.ts": source(
+        'import { a } from "alpha";',
+        "",
+        "// Why the polyfill.",
+        'import "bravo-polyfill";',
+        'import { c } from "charlie";',
+        "",
+        "export { a, c };"
+      ),
+      "src/types.ts": source(
+        'import type { A } from "alpha";',
+        "",
+        "// Why bravo.",
+        'import type { B } from "bravo";',
+        "",
+        "export type { A, B };"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await lintProject({ files });
+
+    // Then - neither import sorting nor comment spacing reports anything
+    expect(
+      reports.filter(({ ruleId }) => IMPORT_COMMENT_RULES.includes(ruleId))
+    ).toStrictEqual([]);
+  });
+
+  test("still sorts and spaces import groups around a comment", async () => {
+    // Given - groups mis-sorted across a comment, run together, or split twice
+    const files = {
+      "src/between.ts": source(
+        'import { a } from "alpha";',
+        "",
+        "// Why the local import.",
+        "",
+        'import { x } from "./x.ts";',
+        "",
+        "export { a, x };"
+      ),
+      "src/gap.ts": source(
+        'import { a } from "alpha";',
+        'import { x } from "./x.ts";',
+        "",
+        "export { a, x };"
+      ),
+      "src/group-order.ts": source(
+        'import { x } from "./x.ts";',
+        "",
+        "// Why alpha.",
+        'import { a } from "alpha";',
+        "",
+        "export { a, x };"
+      ),
+      "src/order.ts": source(
+        'import { c } from "charlie";',
+        "",
+        "// Why alpha.",
+        'import { a } from "alpha";',
+        "",
+        "export { a, c };"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "perfectionist/sort-imports",
+    });
+
+    // Then - each file is reported where its order or spacing breaks
+    expect(reports).toStrictEqual([
+      "src/between.ts:5",
+      "src/gap.ts:2",
+      "src/group-order.ts:4",
+      "src/order.ts:4",
     ]);
   });
 

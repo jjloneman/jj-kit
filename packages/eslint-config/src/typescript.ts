@@ -257,6 +257,25 @@ export function typescriptConfigs({
 
         "object-shorthand": ["error", "always"],
 
+        /*
+         * A comment between two imports of one group takes the blank line
+         * above it that `lines-around-comment` asks for.
+         *
+         * - perfectionist counts every blank line inside a group, comment or
+         *   not, so with its default `newlinesInside: 0` the two rules can't
+         *   both pass, and `--fix` loops between them.
+         *
+         * - Order, group order and the blank line between groups are still
+         *   checked; only a blank line inside a group goes unreported.
+         *
+         * - `partitionByComment` would let a comment split the sort, so a
+         *   mis-sorted pair across it would pass.
+         */
+        "perfectionist/sort-imports": [
+          "error",
+          { newlinesInside: "ignore", order: "asc", type: "alphabetical" },
+        ],
+
         // A named group says what it captured; `match[2]` makes the reader
         // count parentheses.
         "prefer-named-capture-group": "error",

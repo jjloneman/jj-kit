@@ -11,6 +11,7 @@ tags:
   - consumers
   - dogfooding
   - eslint
+  - imports
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
   - modules
@@ -34,8 +35,8 @@ sources:
   - id: jsonc-sort-keys
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T21:39:44Z }
 verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 ---
 
@@ -77,6 +78,36 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
       - **Rejected: turning it off for config files**, where the pattern is
         commonest, which hides the convention where a copied config most needs
         it (the owner chose on 2026-11-28).
+    - **A comment between two imports of one group takes the blank line above it
+      too**, through `perfectionist/sort-imports`' `newlinesInside: "ignore"`
+      ([#56], chosen in its run, which the owner delegated); with its default
+      `0`, perfectionist 5.14.0 counts that blank line as extra spacing inside
+      the group, and `eslint --fix` loops between the two
+      rules[^import-group-comments].
+      - Order, group order and the blank line between groups are still checked;
+        a blank line inside a group with no comment under it passes too, and a
+        re-sort by `--fix` can leave one behind; [#59] weighs a rule for it.
+      - A comment alone between two groups, with a blank line on each side,
+        still fails, since only one blank line may separate groups; it belongs
+        to the group under it.
+      - A repo that sets its own options on `sort-imports` replaces the kit's,
+        so it repeats `newlinesInside: "ignore"`.
+      - **Rejected: `partitionByComment`**, which starts a new sort partition at
+        each comment, so a mis-sorted pair across one passes, and so does a
+        local import above the external group.
+      - **Rejected: `partitionByNewLine`**, which perfectionist allows only with
+        `newlinesBetween: "ignore"`, so the blank line between groups would go
+        unchecked.
+      - **Rejected: an exemption in `lines-around-comment`**, which
+        `@stylistic/eslint-plugin` 6.0.1 lacks: besides the `before…` and
+        `after…` switches, its options are the `allow…Start` and `allow…End`
+        positions, `ignorePattern` on the comment's text,
+        `applyDefaultIgnorePatterns` and `afterHashbangComment`.
+      - **Rejected: `settings.perfectionist.newlinesInside`**, which reaches
+        every perfectionist rule that takes the option, such as `sort-modules`
+        and `sort-exports`, not only imports.
+      - **Rejected: keeping the clash** and documenting a comment above the
+        group, which every consumer would hit with no doc of jj-kit's in sight.
   - **A module is imported once, its types marked inline**, as
     `import { type A, b }`, through `consistent-type-imports`' inline fix style,
     core `no-duplicate-imports` with `allowSeparateTypeImports: false`, which
@@ -228,6 +259,8 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 - [#9], the plugin it registers.
 - [#42], which may narrow `pinned-uses`' files.
 - [#44], the YAML rules it will turn on.
+- [#56], which let a comment sit inside an import group.
+- [#59], a rule for a blank line inside an import group.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -248,6 +281,12 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
     `import {}` for `import { type A }`, and `no-import-type-side-effects`
     rewrites it to `import type { A }`.
 
+[^import-group-comments]:
+    Run on 2026-11-30 over 18 import-comment shapes, before and after
+    `eslint --fix` and Prettier: the old config looped on every comment inside a
+    group, and `partitionByComment: true` passed a local import sorted above the
+    external group across a comment.
+
 [^jsonc-sort-keys]:
     Read in eslint-plugin-jsonc 3.4.2's `parseOptions`, and run on 2026-11-28:
     `pathPattern` and `order` options, with `{ type: "ignore" }` to skip an
@@ -259,3 +298,5 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 [#42]: https://github.com/jjloneman/jj-kit/issues/42
 [#44]: https://github.com/jjloneman/jj-kit/issues/44
 [#52]: https://github.com/jjloneman/jj-kit/pull/52
+[#56]: https://github.com/jjloneman/jj-kit/issues/56
+[#59]: https://github.com/jjloneman/jj-kit/issues/59

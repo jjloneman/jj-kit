@@ -37,12 +37,14 @@ export function resolveToolBin({
   /** The repo root, whose `node_modules` holds the tool. */
   root: string;
 }): string | undefined {
-  // The manifest is read through the repo's own link, not Node's resolver.
-  // - The resolver also searches parent folders, `NODE_PATH` and the global
-  //   folders.
-  //
-  // - It returns the real path, which a global store or a linked
-  //   `node_modules` puts outside the repo.
+  /*
+   * The manifest is read through the repo's own link, not Node's resolver.
+   * - The resolver also searches parent folders, `NODE_PATH` and the global
+   *   folders.
+   *
+   * - It returns the real path, which a global store or a linked
+   *   `node_modules` puts outside the repo.
+   */
   const folder = path.join(root, "node_modules", name);
   const manifest = readManifest(path.join(folder, "package.json"));
 

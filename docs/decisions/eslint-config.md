@@ -4,8 +4,9 @@ title: What the shared ESLint config holds
 description:
   "`jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order and `jj-kit/pinned-uses` for GitHub's YAML; jj-kit lints
-  with its source and the plugin's through workspace `exports` that
+  `description` order, `jj-kit/multi-key-item-spacing` for every YAML file, and
+  `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
+  jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`."
 tags:
   - consumers
@@ -35,8 +36,8 @@ sources:
   - id: jsonc-sort-keys
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T21:39:44Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:52:46Z }
 verified: { by: human:jjloneman, at: 2026-11-30T23:03:22Z }
 ---
 
@@ -250,15 +251,18 @@ verified: { by: human:jjloneman, at: 2026-11-30T23:03:22Z }
   `package.json` reorders.
 - `npm publish` from a package folder would publish `exports` naming `src/`;
   only tarballs pnpm packed are published.
-- [#44]'s YAML rules, a blank line between multi-key list items and an emoji on
-  every job and step name, turn on in this config's GitHub YAML block.
+- [#44]'s YAML rules turn on here: `jj-kit/multi-key-item-spacing` in the YAML
+  block, for every YAML file, since AGENTS.md states it for every YAML list, and
+  `jj-kit/emoji-job-step-names` in the GitHub YAML block, beside `pinned-uses`.
+  - **Rejected: spacing only GitHub's YAML,** since the rule is fixable, so
+    turning it on everywhere costs a consumer one `lint:fix` diff at most.
 
 ## Links
 
 - [#10], the issue that built it.
 - [#9], the plugin it registers.
 - [#42], which may narrow `pinned-uses`' files.
-- [#44], the YAML rules it will turn on.
+- [#44], the YAML rules it turns on.
 - [#56], which let a comment sit inside an import group.
 - [#59], a rule for a blank line inside an import group.
 - [#1], the roadmap.

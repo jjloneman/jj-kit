@@ -58,10 +58,11 @@ repo inherits
 - A typed, flat ESLint config, which jj-kit's own `eslint.config.ts` calls:
   - strict typed TypeScript, with booleans named as questions and blank lines
     around comments and wrapped statements;
-  - sorted JSON and YAML keys, and `package.json` opening with `name`, `version`
-    and `description`;
+  - sorted JSON and YAML keys, a blank line around each multi-key YAML list
+    item, and `package.json` opening with `name`, `version` and `description`;
   - GitHub's YAML alphabetized, with identity and conditions first, the long
-    block last, and every `uses:` pinned;
+    block last, every job and step name opening with an emoji, and every `uses:`
+    pinned;
   - Vitest's rules for test files, with `vitest`.
 - Call `createConfig` with the repo's root, then add the repo's own rules after
   it:
@@ -82,13 +83,20 @@ repo inherits
 ### jj-kit-eslint-plugin
 
 - The kit's own ESLint rules, under the `jj-kit/` namespace, with a
-  `recommended` config that turns them all on.
+  `recommended` config that turns its JavaScript rules on.
 - **`jj-kit/no-dotted-jsdoc-param`** reports a TSDoc `@param options.key`, since
   no editor tooltip reads a dotted param; the doc belongs on the property in the
   type literal.
 - **`jj-kit/pinned-uses`** reports a GitHub Actions `uses:` that isn't a local
   path or a full SHA with its `# vX.Y.Z` tag; it reads YAML, so `recommended`
   leaves it out, and `jj-kit-eslint-config` turns it on for GitHub's YAML.
+- **`jj-kit/multi-key-item-spacing`** wants a blank line around a YAML list item
+  that's a mapping with more than one key, such as a workflow step with `with:`,
+  and adds it with `--fix`; `jj-kit-eslint-config` turns it on for every YAML
+  file.
+- **`jj-kit/emoji-job-step-names`** wants every GitHub Actions job's and named
+  step's `name` to open with an emoji; `jj-kit-eslint-config` turns it on for
+  GitHub's YAML.
 - Its [README](packages/eslint-plugin/README.md) has the setup and each rule
   with a failing and a fixed example.
 

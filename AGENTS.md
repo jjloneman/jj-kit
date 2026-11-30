@@ -236,6 +236,9 @@
 - **In a YAML list, a blank line separates an item that's an object with more
   than one key from its neighbors**, such as a workflow step with `with:`.
   - Single-key items, such as `- uses: …`, may sit together.
+  - `jj-kit/multi-key-item-spacing` enforces it in every YAML file, and
+    `pnpm lint:fix` adds the blank line, except right after a `|+` block scalar,
+    whose value it would change.
 - **GitHub YAML stays alphabetized too, except a few pinned keys**, in
   `.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
   `actions/*/action.{yml,yaml}`: identity and the conditions on whether it runs
@@ -424,6 +427,9 @@
     [How the actions' own dependencies are pinned](docs/decisions/action-pins.md).
 - **Every job's and every named step's `name` opens with an emoji**, and each
   step of the kit's own actions is named.
+  - `jj-kit/emoji-job-step-names` enforces the emoji, a fully-qualified one, so
+    a symbol such as `☁` needs U+FE0F after it, as `☁️`; nothing enforces the
+    naming.
 - **Every job declares its own `permissions`**, under a top-level
   `permissions: {}`.
 - **Every `ci.yml` job is a required check** in

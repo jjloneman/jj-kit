@@ -26,8 +26,8 @@ tags:
   - type-stripping
   - version-pr
   - workspace
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:52:46Z }
 verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 ---
 
@@ -103,7 +103,9 @@ graph LR
 - `jj-kit-eslint-config` depends on `jj-kit-eslint-plugin` as `workspace:*`,
   published as an exact version.
   - It registers the plugin as `jj-kit`, extends its `recommended` for
-    TypeScript and turns `jj-kit/pinned-uses` on for GitHub's YAML.
+    TypeScript, turns `jj-kit/multi-key-item-spacing` on for every YAML file,
+    and `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's
+    YAML.
   - In the workspace, both packages' `exports` name their `src/`, and
     `publishConfig` swaps in `dist/` when pnpm packs them, so jj-kit lints with
     the source under review and no build.

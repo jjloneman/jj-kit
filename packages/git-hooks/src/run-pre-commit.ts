@@ -463,7 +463,8 @@ function preCommit({
  * Finds a tool the run needs in the repo's install.
  *
  * @returns its command's path.
- * @throws when the repo doesn't install it, with what to do instead.
+ * @throws when the repo doesn't install it, with what to do instead, or when
+ *   its manifest can't be read or parsed.
  */
 function requireTool({
   name,
@@ -480,7 +481,9 @@ function requireTool({
   if (bin === undefined) {
     const hint = name === "eslint" ? "; install it, or pass --no-eslint" : "";
 
-    throw new Error(`${name} isn't installed in ${root}${hint}`);
+    throw new Error(
+      `${name} isn't installed in ${path.join(root, "node_modules")}${hint}`
+    );
   }
 
   return bin;

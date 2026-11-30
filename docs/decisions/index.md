@@ -204,6 +204,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `github-app`: A GitHub App and the tokens it issues.
 - `github-token`: The workflow's own `GITHUB_TOKEN`.
 - `gitmoji`: The emoji after a commit subject's colon.
+- `imports`: How imports are sorted, grouped and spaced.
 - `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
   package.
 - `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.

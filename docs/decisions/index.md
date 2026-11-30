@@ -63,9 +63,10 @@ okf_version: "0.2"
   `publishConfig` swaps for `dist/`.
 - [What the shared Prettier config holds](prettier-config.md) -
   `jj-kit-prettier-config` ships the settings every copy shared, with its
-  plugins as imported modules so pnpm consumers can load them, named `OVERRIDES`
-  and `PLUGINS` exports to add to, and a `createZshConfig` variant; it leaves
-  `package.json` order to ESLint and Markdown wrap to each repo.
+  plugins as imported modules so pnpm consumers can load them,
+  `prettier-plugin-sh` kept to shell files, named `OVERRIDES` and `PLUGINS`
+  exports to add to, and a `createZshConfig` variant; it leaves `package.json`
+  order to ESLint and Markdown wrap to each repo.
 - [Which token opens the version PR](version-pr-token.md) - The rolling version
   PR is opened with the workflow's own `GITHUB_TOKEN`, so its CI run needs one
   approval click per release and each repo allows GitHub Actions to create pull

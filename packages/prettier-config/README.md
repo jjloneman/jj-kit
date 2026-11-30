@@ -11,6 +11,7 @@
 - [🚀 Use it](#-use-it)
   - [Add your own overrides and plugins](#add-your-own-overrides-and-plugins)
   - [Zsh scripts](#zsh-scripts)
+  - [Dockerfiles and other non-shell files](#dockerfiles-and-other-non-shell-files)
 - [🚫 Not included](#-not-included)
 
 ## 📦 Install
@@ -32,8 +33,21 @@ pnpm add --save-dev --save-exact prettier @jjloneman/jj-kit-prettier-config
 | `.githooks/!(*.*)`                                                            | `parser: "sh"`          | Git hooks have no extension for Prettier to infer from |
 | Every file Prettier parses as JSONC, such as `*.jsonc` and `*.code-workspace` | `trailingComma: "none"` | Hand-edited JSONC, kept free of trailing commas        |
 
-- **`prettier-plugin-sh` formats shell scripts**, such as `*.sh` and the hooks
-  above, as bash.
+- **`prettier-plugin-sh` formats shell scripts**, such as `*.sh`, `.zshrc`,
+  husky hooks with no dot in their name, an extensionless script with a shell
+  shebang, and the hooks above, as bash.
+  - **It formats nothing else.** The plugin also claims ignore files, `.env`,
+    `.properties`, `CODEOWNERS`, `.gitattributes`, `hosts`, `.nvmrc`,
+    `.node-version`, `.ics`, `.vcf`, pkg-config's `.pc`, `.tm_properties`,
+    `jvm.options`, `mocha.opts`, `.rspec`, Dockerfiles, Nushell and Tcsh, which
+    its shell printer rewrites or rejects; the base drops those, so Prettier
+    skips them like any file it has no parser for.
+  - It also drops the files the plugin counts as shell that aren't sh: csh's
+    `.cshrc` and `.login`, tmux's `.tmux.conf` and `*.tmux`, `.cgi` and `.fcgi`,
+    which are as often Perl or Python, `.flaskenv`, `.bash_history`, and Plan
+    9's `rc` scripts.
+  - Markdown fences follow suit: a `sh` fence is formatted, a `gitignore`,
+    `tmux` or `dockerfile` fence keeps its text.
 - **Plain `.json` files, `tsconfig.json` included, need no override**: Prettier
   parses them with its `json` parser, which never prints trailing commas.
 - **The plugins are imported modules, not names.** Prettier resolves a plugin
@@ -72,6 +86,8 @@ pnpm add --save-dev --save-exact prettier @jjloneman/jj-kit-prettier-config
 
 - **A plugin you install yourself can go by name**, since it's in your own
   `node_modules`.
+  - Not `prettier-plugin-sh` itself: Prettier merges every plugin's languages,
+    so listing it brings back each file type the base drops.
 - **A later override wins** where two match the same file, so put yours after
   `...OVERRIDES`.
 - `OVERRIDES` and `PLUGINS` are frozen, each override down to its `options`; the
@@ -93,6 +109,39 @@ pnpm add --save-dev --save-exact prettier @jjloneman/jj-kit-prettier-config
   - Spread it like the base to add more.
 - **The zsh parser doesn't take every zsh construct**: as of 2026-11-28,
   `sh-syntax` 0.7.0 rejects a multi-variable `for k v in …` loop, for one.
+
+### Dockerfiles and other non-shell files
+
+- **Prettier skips them**: `prettier --write .` passes over them, as does the
+  kit's pre-commit hook.
+- **Naming one on the command line fails** with "No parser could be inferred",
+  so a tool that passes Prettier a list of files, such as lint-staged, needs
+  `--ignore-unknown` in its Prettier command.
+- **To format Dockerfiles anyway, name the plugin's own parser** in an override:
+
+  ```ts
+  import type { Config } from "prettier";
+
+  import BASE, { OVERRIDES } from "@jjloneman/jj-kit-prettier-config";
+
+  const CONFIG: Config = {
+    ...BASE,
+    overrides: [
+      ...OVERRIDES,
+      {
+        files: [
+          "Containerfile",
+          "Dockerfile",
+          "*.containerfile",
+          "*.dockerfile",
+        ],
+        options: { parser: "dockerfile" },
+      },
+    ],
+  };
+
+  export default CONFIG;
+  ```
 
 ## 🚫 Not included
 

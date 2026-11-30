@@ -3,9 +3,10 @@ type: Decision
 title: What the shared Prettier config holds
 description:
   "`jj-kit-prettier-config` ships the settings every copy shared, with its
-  plugins as imported modules so pnpm consumers can load them, named `OVERRIDES`
-  and `PLUGINS` exports to add to, and a `createZshConfig` variant; it leaves
-  `package.json` order to ESLint and Markdown wrap to each repo."
+  plugins as imported modules so pnpm consumers can load them,
+  `prettier-plugin-sh` kept to shell files, named `OVERRIDES` and `PLUGINS`
+  exports to add to, and a `createZshConfig` variant; it leaves `package.json`
+  order to ESLint and Markdown wrap to each repo."
 tags:
   - consumers
   - dogfooding
@@ -13,17 +14,24 @@ tags:
   - jj-kit-prettier-config
   - markdown
   - pnpm
+  - pre-commit
   - prettier
   - shell
 sources:
+  - id: prettier-cli
+    resource: https://prettier.io/docs/cli#--ignore-unknown
+    title: Prettier docs, CLI, --ignore-unknown
+  - id: prettier-plugin-languages
+    resource: https://prettier.io/docs/plugins#languages
+    title: Prettier docs, Plugins, languages
   - id: prettier-plugins
     resource: https://prettier.io/docs/plugins#using-plugins
     title: Prettier docs, Using Plugins
   - id: prettier-overrides
     resource: https://prettier.io/docs/configuration#configuration-overrides
     title: Prettier docs, Configuration Overrides
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T20:35:36Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -32,13 +40,13 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 - The owner's repos each copied a Prettier config, and the copies had drifted:
   some added `prettier-plugin-packagejson`, some wrapped Markdown, some parsed
   scripts as zsh.
-- `jj-kit-prettier-config` replaces the copies with one package (#7).
+- `jj-kit-prettier-config` replaces the copies with one package ([#7]).
 
 ## Decision
 
 - **As of 2026-11-28, the base holds only what every copy shared:**
   - `trailingComma: "es5"`;
-  - `prettier-plugin-sh`;
+  - `prettier-plugin-sh`, kept to shell files (see below);
   - `parser: "sh"` for extensionless files in `.githooks/`;
   - `trailingComma: "none"` for every extension Prettier parses as JSONC, such
     as `*.jsonc` and `*.code-workspace`, checked against Prettier's
@@ -53,6 +61,74 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
     module formatted a hook.
   - **Rejected: names plus `public-hoist-pattern`**, which would push a pnpm
     setting into every consumer.
+- **As of 2026-11-30, the base keeps `prettier-plugin-sh` to its sh-family
+  languages** ([#46]): `Shell`, `Alpine Abuild`, `Gentoo Ebuild`,
+  `Gentoo Eclass`, `OpenRC runscript` and `husky`.
+  - The plugin's 0.20.2 also lists ignore files, `.env`, `.properties`, `.vcf`,
+    `.ics`, `.ical`, `CODEOWNERS`, `.gitattributes`, `hosts`, `.nvmrc`,
+    `.node-version`, `.ackrc`, `.rspec`, `.yardopts`, `mocha.opts`,
+    `jvm.options`, `*.vmoptions`, pkg-config's `.pc` and `.pc.in`,
+    `.tm_properties`, Nushell, Tcsh and Dockerfiles as its languages, and
+    Prettier infers a parser from a plugin's
+    languages[^prettier-plugin-languages].
+  - Formatting those through the shell printer corrupts some: checked by run
+    with Prettier 3.10.1, a `.env.local` line `URL=http://x?a=1&b=2` came out
+    split at the `&`, and a `.csh` file failed to parse.
+  - The base passes on a copy of the plugin with the other languages filtered
+    out, and its parsers, printers and options whole, so an override's
+    `parser: "sh"`, `./zsh`'s included, still works.
+  - A dropped file gets no parser: `prettier --write .` and the kit's pre-commit
+    hook skip it, and naming it on the command line fails unless
+    `--ignore-unknown` is passed[^prettier-cli]; checked by run.
+  - `Shell` keeps its shebang interpreters, so an extensionless script starting
+    `#!/usr/bin/env bash` still formats as shell; checked by run.
+  - A test pins the plugin's whole language list, split into kept and dropped,
+    so a plugin release that adds a language fails until someone sorts it.
+  - **Rejected: keeping Dockerfiles**, which the plugin formats with
+    `@reteps/dockerfmt` rather than the shell printer: it's pre-1.0, it falls
+    back to the shell printer when it fails, and no copy asked for it; a
+    consumer opts in with an override that sets `parser: "dockerfile"`, which a
+    test checks.
+  - **Rejected: `.prettierignore` guidance for consumers**, a list every repo
+    repeats and lets drift from the plugin's.
+  - **Rejected: keeping the plugin whole and documenting it**, since the `.env`
+    run shows it isn't harmless.
+  - **Rejected: filtering on the plugin's `group: "Shell"`**, which takes in
+    Tcsh and leaves out `Shell` and `husky`.
+- **`husky` keeps only files with no dot in their name**, since its
+  `isSupported` claims any file directly in `.husky/`, so a dropped kind of file
+  put there, such as husky 8's `.husky/.gitignore` or a `.husky/.env`, would
+  otherwise still go to the shell printer; checked by run.
+  - A hook such as `.husky/pre-commit` has no dot, and husky 9's
+    `.husky/_/.gitignore` isn't directly in `.husky/`.
+- **Within `Shell`, the base also drops the names that aren't sh**: csh's
+  `.cshrc`, `cshrc`, `.login` and `login`, tmux's `.tmux.conf`, `tmux.conf` and
+  `.tmux`, `.cgi` and `.fcgi`, which are as often Perl or Python, `.flaskenv`, a
+  dotenv file, `.bash_history`, and `9fs`, `man` and the `rc` interpreter, from
+  Plan 9's rc shell.
+  - That they're Plan 9 rc scripts is assumed from their names, not checked;
+    none is a file the kit's repos hold.
+  - `.tmux` goes too, though a tmux plugin's `*.tmux` entry point is a shell
+    script, as TPM's plugin layout has it (unchecked): a tmux config may take
+    the name, and a `tmux` Markdown fence would match it; skipping the plugin
+    script costs less than rewriting a config.
+  - A Perl `.cgi` fails to parse as sh; checked by run.
+  - It filters each kept language's `aliases`, which a fence's tag matches, as
+    well as its extensions, filenames and interpreters, and freezes all four.
+  - A test pins every alias, extension, filename and interpreter the kept
+    languages match, so a plugin release that adds one fails until someone sorts
+    it.
+  - **Rejected: keeping `Shell` whole**, since a `.flaskenv` splits at `&` as a
+    `.env` does, and a `.cshrc` fails to parse; checked by run.
+  - **Rejected: freezing the plugin's `parsers`, `printers` and `options`**:
+    they're the plugin module's own objects, shared with anything else that
+    imports it, so the copy passes them on as they are.
+- **Markdown fences follow the same languages**, since Prettier finds a fence's
+  parser by its language name, alias or extension; checked by run.
+  - A `sh`, `bash` or `zsh` fence is still formatted as shell; a `gitignore`,
+    `dockerfile`, `env` or `tmux` fence keeps its text.
+- **A consumer that also lists `prettier-plugin-sh` by name gets every language
+  back**, since Prettier merges all plugins' languages; the README says not to.
 - **`OVERRIDES` and `PLUGINS` are named exports, frozen down to each override's
   `options`**, and the default export holds its own copies with both fields
   always set.
@@ -84,7 +160,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   `prettier-plugin-packagejson`.
   - The owner chose on 2026-11-28 that ESLint owns it, with `name`, `version`
     and `description` first, then alphabetical, as it already sorts every other
-    JSON and YAML file; #10 carries that order.
+    JSON and YAML file; [#10] carries that order.
   - **Rejected: the plugin in the base.** It reorders jj-kit's manifests into
     sort-package-json's grouped order, which the owner disagrees with and which
     ESLint's sort would fight.
@@ -102,10 +178,18 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   repos that agree, and a repo's own taste stays a few visible lines in its own
   config.
 - Imported plugins are the one form that works under every package manager.
+- A formatter that rewrites a file it doesn't understand is worse than one that
+  skips it, and skipping is what Prettier already does for every other file type
+  it doesn't know.
 
 ## Consequences
 
 - A consumer deletes its own `prettier-plugin-sh` and `sh-syntax`.
+- A consumer whose Prettier formatted its ignore files, `.env` files or
+  Dockerfiles through the plugin stops formatting them; one that wants
+  Dockerfiles back adds the override.
+- A tool that names files to Prettier, such as lint-staged, needs
+  `--ignore-unknown`, or it fails on a staged `.gitignore`.
 - A repo that wants `prettier-plugin-packagejson` installs it and lists it by
   name after `...PLUGINS`; a direct dependency resolves.
 - A bump of `prettier-plugin-sh` that changes its `sh-syntax` range changes the
@@ -114,9 +198,17 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 ## Links
 
-- #7, which added the package.
-- #10, which carries the `package.json` order into the kit's ESLint config.
-- #45, which renames the package to `@jjloneman/jj-kit-prettier-config`.
+- [#7], which added the package.
+- [#10], which carries the `package.json` order into the kit's ESLint config.
+- [#45], which renames the package to `@jjloneman/jj-kit-prettier-config`.
+- [#46], which keeps `prettier-plugin-sh` to shell files.
+
+[^prettier-cli]:
+    The docs say `--ignore-unknown` ignores files that match no parser.
+
+[^prettier-plugin-languages]:
+    The docs describe a plugin's `languages` as the definitions Prettier matches
+    a file's extension, filename or interpreter against.
 
 [^prettier-plugins]:
     Prettier's docs show a config file importing a plugin and listing the
@@ -125,3 +217,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 [^prettier-overrides]:
     The docs describe `overrides` and how `files` match, but not which of two
     matching overrides wins.
+
+[#7]: https://github.com/jjloneman/jj-kit/issues/7
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
+[#45]: https://github.com/jjloneman/jj-kit/issues/45
+[#46]: https://github.com/jjloneman/jj-kit/issues/46

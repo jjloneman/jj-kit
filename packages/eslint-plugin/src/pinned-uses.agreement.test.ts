@@ -49,13 +49,12 @@ type Fixture = {
   yaml: string;
 };
 
-/** What a check says about one fixture. */
-type Verdict =
-  /** It refuses the file as YAML. */
-  | "unparsed"
-
-  /** The lines it rejects a `uses:` on, sorted; empty when it accepts all. */
-  | number[];
+/**
+ * What a check says about one fixture: `unparsed` when it refuses the file as
+ * YAML, or else the lines it rejects a `uses:` on, sorted, and empty when it
+ * accepts every one.
+ */
+type Verdict = "unparsed" | number[];
 
 /** The one SHA the fixtures pin, which the fake `gh` names as `v1.2.3`'s. */
 const SHA = "0123456789abcdef0123456789abcdef01234567";

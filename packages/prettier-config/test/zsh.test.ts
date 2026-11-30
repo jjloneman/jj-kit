@@ -1,10 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import type { Scratch } from "./format.ts";
-
 import CONFIG, { OVERRIDES } from "../src/index.ts";
 import { createZshConfig } from "../src/zsh.ts";
-import { createScratch } from "./format.ts";
+import { createScratch, type Scratch } from "./format.ts";
 
 /** A function that uses zsh's parameter expansion flags, which bash rejects. */
 const ZSH_SCRIPT =

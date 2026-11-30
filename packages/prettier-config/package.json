@@ -1,4 +1,7 @@
 {
+  "name": "@jjloneman/jj-kit-prettier-config",
+  "version": "0.0.0",
+  "description": "🎨 A shared Prettier config that formats git hooks and keeps JSONC free of trailing commas, plus a variant that parses named files as zsh.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -10,7 +13,6 @@
     "prettier-plugin-sh": "0.20.2",
     "sh-syntax": "^0.7.0"
   },
-  "description": "🎨 A shared Prettier config that formats git hooks and keeps JSONC free of trailing commas, plus a variant that parses named files as zsh.",
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
@@ -42,7 +44,6 @@
     "zsh"
   ],
   "license": "MIT",
-  "name": "@jjloneman/jj-kit-prettier-config",
   "peerDependencies": {
     "prettier": "^3.6.0"
   },
@@ -62,6 +63,5 @@
   },
   "sideEffects": false,
   "type": "module",
-  "types": "./dist/index.d.ts",
-  "version": "0.0.0"
+  "types": "./dist/index.d.ts"
 }

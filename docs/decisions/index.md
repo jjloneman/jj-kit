@@ -33,9 +33,15 @@ okf_version: "0.2"
   publish.
 - [How the ESLint plugin is shaped](eslint-plugin.md) - `jj-kit-eslint-plugin`
   registers its rules under the `jj-kit` namespace, set as `meta.namespace` too,
-  exports the plugin as its default and each rule by name, and is loaded from
-  source by jj-kit's own ESLint config; rules that only jj-kit uses stay in
-  `eslint-rules/`.
+  exports the plugin as its default and each rule by name, turns on in
+  `recommended` only the rules whose `meta.docs.recommended` is `true`, and is
+  loaded from source through its workspace `exports`; `pinned-uses`, which reads
+  YAML, joined it from `eslint-rules/`.
+- [How GitHub YAML keys are ordered](github-yaml-order.md) -
+  `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
+  file, except a few keys pinned for a stated reason: identity and the
+  conditions on whether a thing runs first, and its long block last, so nothing
+  hides beneath it.
 - [How the repo and its packages are named](naming.md) - The repo is `jj-kit`,
   and each package is `@jjloneman/jj-kit-<name>` under the owner's existing npm
   scope, so the packages sort together and Renovate can group them by prefix.
@@ -49,6 +55,12 @@ okf_version: "0.2"
   with Node 26, pnpm, `@changesets/cli` 3 or later and, for a Renovate PR, pnpm
   10.26 or later and `yq` v4; they fail clearly when Node or the Changesets CLI
   is too old or missing, rather than bringing their own.
+- [What the shared ESLint config holds](eslint-config.md) -
+  `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
+  shared plus the owner's later rules, `package.json` in `name`, `version`,
+  `description` order and `jj-kit/pinned-uses` for GitHub's YAML; jj-kit lints
+  with its source and the plugin's through workspace `exports` that
+  `publishConfig` swaps for `dist/`.
 - [What the shared Prettier config holds](prettier-config.md) -
   `jj-kit-prettier-config` ships the settings every copy shared, with its
   plugins as imported modules so pnpm consumers can load them, named `OVERRIDES`
@@ -208,6 +220,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `npm-scope`: The `@jjloneman` npm scope.
 - `okf`: The Open Knowledge Format.
 - `okf-tools`: okf-tools and its `okf-verify` command.
+- `package-json`: A `package.json`'s fields and their order.
 - `packages`: The kit's npm packages as a set.
 - `peer-dependencies`: A package's `peerDependencies` and their ranges.
 - `permissions`: Workflow and repo permissions.

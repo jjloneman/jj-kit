@@ -27,6 +27,7 @@ function writeFakeEslint(bin: unknown): void {
   const folder = path.join(scratch, "node_modules", "eslint");
 
   mkdirSync(folder, { recursive: true });
+
   writeFileSync(
     path.join(folder, "package.json"),
     JSON.stringify({ bin, name: "eslint" })

@@ -1,11 +1,13 @@
-import type { Linter } from "eslint";
-
-import { Linter as ESLintLinter } from "eslint";
+import { Linter as ESLintLinter, type Linter } from "eslint";
 import { defineConfig } from "eslint/config";
 import { describe, expect, test } from "vitest";
 
 import PACKAGE from "../package.json" with { type: "json" };
-import KIT_PLUGIN, { NO_DOTTED_JSDOC_PARAM } from "./index.ts";
+import KIT_PLUGIN, {
+  type KitRules,
+  NO_DOTTED_JSDOC_PARAM,
+  PINNED_USES,
+} from "./index.ts";
 
 /** A doc block with one dotted `@param`, the rule's one report. */
 const DOTTED_SOURCE = [
@@ -92,19 +94,36 @@ describe("jj-kit-eslint-plugin", () => {
     expect(ruleIds).toEqual(["jj-kit/no-dotted-jsdoc-param"]);
   });
 
-  test("turns every rule the plugin ships on in recommended", () => {
-    // Given - the plugin's rules and its recommended config
-    const ruleIds = Object.keys(KIT_PLUGIN.rules).map(
-      (rule) => `jj-kit/${rule}`
-    );
+  test("turns every recommended rule on in recommended", () => {
+    // Given - the rules whose meta recommends them
+    const kitRules: KitRules = KIT_PLUGIN.rules;
+    const ruleIds = Object.entries(kitRules)
+      .filter(([_name, rule]) => rule.meta.docs.recommended)
+      .map(([name]) => `jj-kit/${name}`);
 
     // When - recommended's rules are read
     const { rules } = KIT_PLUGIN.configs.recommended;
 
-    // Then - each rule is on as an error
+    // Then - each is on as an error, and no other rule is
     expect(rules).toEqual(
       Object.fromEntries(ruleIds.map((ruleId) => [ruleId, "error"]))
     );
+  });
+
+  test("leaves pinned-uses, a YAML rule, out of recommended", () => {
+    // Given - the plugin's recommended config
+    // When - its rules are read
+    const { rules } = KIT_PLUGIN.configs.recommended;
+
+    // Then - the YAML rule isn't on, so a JavaScript-only extend stays valid
+    expect(rules).not.toHaveProperty("jj-kit/pinned-uses");
+  });
+
+  test("exports pinned-uses by name as the same object", () => {
+    // Given - the named export and the plugin's rule
+    // When - they're compared
+    // Then - they're one object
+    expect(PINNED_USES).toBe(KIT_PLUGIN.rules["pinned-uses"]);
   });
 
   test("lints whatever files the repo extends recommended for", () => {
@@ -121,10 +140,10 @@ describe("jj-kit-eslint-plugin", () => {
     expect(ruleIds).toEqual(["jj-kit/no-dotted-jsdoc-param"]);
   });
 
-  test("declares that the rule lints JavaScript only", () => {
+  test("declares that no-dotted-jsdoc-param lints JavaScript only", () => {
     // Given - the rule's meta
     // When - its languages are read
-    const { languages } = NO_DOTTED_JSDOC_PARAM.meta ?? {};
+    const { languages } = NO_DOTTED_JSDOC_PARAM.meta;
 
     // Then - ESLint refuses it, with a config error, on any other language
     expect(languages).toEqual(["js/js"]);

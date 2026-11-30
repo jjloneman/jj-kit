@@ -1,11 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 
-import type { PackFiles, RenovateChange, Tree } from "./ships.ts";
-
 import {
   analyzeRenovateChange,
   isAnalyzedFile,
   isManifestFile,
+  type PackFiles,
+  type RenovateChange,
+  type Tree,
 } from "./ships.ts";
 
 /** A JSON object to write as a fixture file. */
@@ -659,6 +660,7 @@ describe("analyzeRenovateChange", () => {
     // Then - it packed that package once, and one file ships it while the
     // other needs a changeset.
     expect(packFiles.mock.calls).toStrictEqual([["packages/a"]]);
+
     expect(result).toStrictEqual({
       hasOtherChanges: true,
       shippedPackages: ["@acme/a"],

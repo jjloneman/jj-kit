@@ -1,4 +1,7 @@
 {
+  "name": "setup",
+  "version": "0.1.0",
+  "description": "🧰 A composite GitHub Action that installs pnpm, Node and the frozen-lockfile dependency tree.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -6,15 +9,12 @@
   "bugs": {
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
-  "description": "🧰 A composite GitHub Action that installs pnpm, Node and the frozen-lockfile dependency tree.",
   "homepage": "https://github.com/jjloneman/jj-kit#setup",
   "license": "MIT",
-  "name": "setup",
   "private": true,
   "repository": {
     "directory": "actions/setup",
     "type": "git",
     "url": "git+https://github.com/jjloneman/jj-kit.git"
-  },
-  "version": "0.1.0"
+  }
 }

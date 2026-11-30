@@ -1,12 +1,16 @@
-import type { MockInstance } from "vitest";
-
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  type MockInstance,
+  test,
+  vi,
+} from "vitest";
 
-import type { Repo } from "../test/repo.ts";
-
-import { createRepo } from "../test/repo.ts";
+import { createRepo, type Repo } from "../test/repo.ts";
 import { runPrePush } from "./run-pre-push.ts";
 
 /**
@@ -103,6 +107,7 @@ function writeScripts({
       },
     }),
   });
+
   repo.git("add", "package.json");
   repo.git("commit", "--quiet", "--message=scripts");
 }

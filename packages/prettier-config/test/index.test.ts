@@ -1,10 +1,8 @@
 import { getSupportInfo } from "prettier";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
-import type { Scratch } from "./format.ts";
-
 import CONFIG, { OVERRIDES, PLUGINS } from "../src/index.ts";
-import { createScratch } from "./format.ts";
+import { createScratch, type Scratch } from "./format.ts";
 
 /** A scratch consumer whose config is the base, re-exported. */
 let scratch: Scratch;

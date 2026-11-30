@@ -2,11 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 
-import type { Environment } from "./environment.ts";
-import type { ReleasePlan } from "./release-plan.ts";
-
-import { tempFolder } from "./environment.ts";
-import { parseReleasePlan } from "./release-plan.ts";
+import { type Environment, tempFolder } from "./environment.ts";
+import { parseReleasePlan, type ReleasePlan } from "./release-plan.ts";
 
 /**
  * The oldest `@changesets/cli` major whose config defaults the actions read.

@@ -1,4 +1,7 @@
 {
+  "name": "actions-lib",
+  "version": "0.1.0",
+  "description": "🧰 Code the kit's composite GitHub Actions share, imported by relative path; not an action itself.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -6,7 +9,6 @@
   "bugs": {
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
-  "description": "🧰 Code the kit's composite GitHub Actions share, imported by relative path; not an action itself.",
   "devDependencies": {
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
     "@types/node": "catalog:",
@@ -18,7 +20,6 @@
   },
   "homepage": "https://github.com/jjloneman/jj-kit/tree/main/actions/lib",
   "license": "MIT",
-  "name": "actions-lib",
   "private": true,
   "repository": {
     "directory": "actions/lib",
@@ -28,6 +29,5 @@
   "scripts": {
     "typecheck": "tsc"
   },
-  "type": "module",
-  "version": "0.1.0"
+  "type": "module"
 }

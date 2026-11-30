@@ -27,19 +27,19 @@ tags:
   - setup-action
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:07:37Z }
-verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
+verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 ---
 
 # Consuming the kit
 
-- **As of 2026-11-28,** `jj-kit-changesets-changelog`, `jj-kit-eslint-plugin`,
-  `jj-kit-git-hooks`, `jj-kit-prettier-config`, `jj-kit-tsconfig` and the
-  `pack-release`, `require-changeset`, `setup` and `version-or-release` actions
-  are built; no other package or action is.
+- **As of 2026-11-28,** `jj-kit-changesets-changelog`, `jj-kit-eslint-config`,
+  `jj-kit-eslint-plugin`, `jj-kit-git-hooks`, `jj-kit-prettier-config`,
+  `jj-kit-tsconfig` and the `pack-release`, `require-changeset`, `setup` and
+  `version-or-release` actions are built; no other package or action is.
   - As of 2026-11-28, none is on npm under these names: only
     `changesets-changelog` was published, as
-    `@jjloneman/kit-changesets-changelog@0.1.0`, before #45 renamed the
+    `@jjloneman/kit-changesets-changelog@0.1.0`, before [#45] renamed the
     packages.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
@@ -125,7 +125,44 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 
 ### jj-kit-eslint-config
 
-- 🚧 Coming in #10.
+- **Install it with `eslint`, `jiti` and `typescript`**, ESLint 10.4 or later,
+  then delete the plugins it brings, such as `@eslint/js`, `typescript-eslint`,
+  `eslint-plugin-perfectionist`, `-tsdoc`, `-jsonc` and `-yml`:
+
+  ```sh
+  pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-config eslint jiti typescript
+  ```
+
+- **Lift `eslint-plugin-tsdoc`'s `@typescript-eslint/utils`** with a pnpm
+  `overrides` entry, as jj-kit's own `pnpm-workspace.yaml` does, since its
+  `~8.56.0` range stops at TypeScript 5 (as of `eslint-plugin-tsdoc` 0.5.4).
+- **Replace the copied `eslint.config.ts`** with a `createConfig` call, then the
+  repo's own rules after it:
+
+  ```ts
+  import { createConfig } from "@jjloneman/jj-kit-eslint-config";
+  import { defineConfig } from "eslint/config";
+
+  export default defineConfig(
+    createConfig({ tsconfigRootDir: import.meta.dirname, vitest: true }),
+    { files: ["scripts/**/*.ts"], rules: { "no-console": "off" } }
+  );
+  ```
+
+  - Its [README](../../packages/eslint-config/README.md) has every option:
+    `ignores`, `jsoncFiles`, `packageJsonKeys`, `githubYamlKeys`,
+    `booleanPrefixes`, `sortModulesMainLast`, `tsx`, `vitest` and
+    `allowDefaultProject`.
+  - Keep rules only the repo needs, and drop each block the config now covers.
+  - Don't register a plugin the config brings from another copy: ESLint refuses
+    two different objects under one key.
+
+- **Delete** any copied `eslint-rules/` rule the plugin now ships, such as
+  `no-dotted-jsdoc-param` and `pinned-uses`, with its `local/` registration and
+  tests, and rename `local/` in `eslint-disable` comments to `jj-kit/`.
+- **Expect a one-time `pnpm lint:fix` diff**: every `package.json` reorders to
+  `name`, `version`, `description` first, and a repo new to the strict typed
+  presets gets their findings too.
 
 ### jj-kit-eslint-plugin
 
@@ -135,8 +172,9 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
   pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   ```
 
-- **Extend its `recommended` config** for the files it should lint, until
-  `jj-kit-eslint-config` (#10) wires it in:
+- **A repo on `jj-kit-eslint-config` already has it**, registered and on; the
+  steps below are for a repo that uses the plugin alone.
+- **Extend its `recommended` config** for the files it should lint:
 
   ```ts
   import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
@@ -148,11 +186,14 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
   });
   ```
 
-- **Delete** any copied `eslint-rules/no-dotted-jsdoc-param` rule and its
-  `local/` registration.
+- **Turn `jj-kit/pinned-uses` on for GitHub's YAML** by hand, since
+  `recommended` leaves out a YAML rule; the plugin's
+  [README](../../packages/eslint-plugin/README.md) has the snippet.
+- **Delete** any copied `eslint-rules/no-dotted-jsdoc-param` or `pinned-uses`
+  rule and its `local/` registration.
 - **Rename** any `eslint-disable` comment naming `local/no-dotted-jsdoc-param`
-  to `jj-kit/no-dotted-jsdoc-param`, since the rule ID's prefix is the plugin's
-  namespace.
+  or `local/pinned-uses` to its `jj-kit/` name, since the rule ID's prefix is
+  the plugin's namespace.
 
 ### jj-kit-git-hooks
 
@@ -458,3 +499,5 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
   Actions → General, and has a `🚀 release` label.
 - **Its version PR's CI run waits for an approval click** each release (see
   [Which token opens the version PR](../decisions/version-pr-token.md)).
+
+[#45]: https://github.com/jjloneman/jj-kit/issues/45

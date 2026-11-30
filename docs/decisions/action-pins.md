@@ -39,8 +39,8 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-28T03:38:27Z }
-verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
+verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 ---
 
 # How the actions' own dependencies are pinned
@@ -109,12 +109,32 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
       own, so it's tracked apart from this record.
 
 - **Two checks enforce it:**
-  - the local ESLint rule `local/pinned-uses` fails a `uses:` that's neither a
-    local path, an image pinned by `sha256` digest nor a full SHA with its
-    `# vX.Y.Z` on the same line;
+  - the ESLint rule `jj-kit/pinned-uses`, from `jj-kit-eslint-plugin`, which
+    `jj-kit-eslint-config` turns on for GitHub's YAML ([#10]), fails a `uses:`
+    that's neither a local path, an image pinned by `sha256` digest nor a full
+    SHA with its `# vX.Y.Z` on the same line;
+    - it reads through an anchor or a tag on the key or the value, and reports
+      an alias, which it can't follow to its anchor;
+    - a local path may run through a dot folder, such as
+      `./.github/workflows/ci.yml`, where GitHub keeps reusable workflows, but
+      not through a `.` or `..` segment;
   - `.github/scripts/check-action-pins.sh`, a step of `ci.yml`'s
     `🧹 Lint & format`, asks GitHub for each tag's commit and fails a SHA that
     doesn't match, such as a SHA copied from the wrong tag or repo.
+    - It reads the same tracked files the ESLint rule lints, `.yml` or `.yaml`,
+      and reads each `uses:` through `yq` v4, a real YAML parse, so every form
+      the rule accepts is checked: quoted or tagged keys, values on the next
+      line, flow mappings and CRLF endings, but not text in a `run: |` block.
+    - It fails closed: a third-party pin it can't read, or a file `yq` can't
+      parse, fails the step.
+    - **Rejected: reading pins with bash regexes,** which missed four forms the
+      rule accepts and failed `uses:` text in a `run: |` block, on a 21-case
+      corpus run on 2026-11-28 ([#10]).
+    - **Rejected: a Node script on `yaml-eslint-parser`,** the rule's own
+      parser, which read the corpus as well but adds a root dependency, and
+      couldn't move into a kit action, whose consumers' runners have no
+      `node_modules`; `require-changeset` already reads YAML through the
+      runners' `yq`.
   - **Rejected: a workflow auditor such as zizmor**, for now; it audits much
     more than pins, and adopting it is a CI change of its own.
 
@@ -166,8 +186,9 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
 
 ## Links
 
-- #39, which pinned them.
-- #24, which added the Renovate preset for consumers' pins of the kit's actions.
+- [#39], which pinned them.
+- [#24], which added the Renovate preset for consumers' pins of the kit's
+  actions.
 
 [^github-actions-hardening]:
     For a repo that can't adopt a workflow lockfile, the docs advise pinning an
@@ -204,3 +225,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
     Between March 14 and 15, 2025, version tags were retroactively pointed at a
     malicious commit that dumped secrets from the runner's memory into the logs;
     the advisory counts over 23,000 affected repos.
+
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
+[#24]: https://github.com/jjloneman/jj-kit/issues/24
+[#39]: https://github.com/jjloneman/jj-kit/issues/39

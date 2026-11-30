@@ -1,4 +1,4 @@
-import type { Rule } from "eslint";
+import type { KitRule } from "./kit-rule.ts";
 
 /*
  * `getAllComments` hands back the comment's *value* — its delimiters stripped —
@@ -123,7 +123,7 @@ function findCodeLines(lines: readonly string[]): Set<number> {
  *   type is imported, and re-wrapping prose to the print width — three
  *   judgment calls a fixer would get wrong silently.
  */
-export const NO_DOTTED_JSDOC_PARAM: Rule.RuleModule = {
+export const NO_DOTTED_JSDOC_PARAM: KitRule = {
   /**
    * Builds the rule's listeners for one linted file.
    *
@@ -201,8 +201,10 @@ export const NO_DOTTED_JSDOC_PARAM: Rule.RuleModule = {
       description:
         "disallow a dotted TSDoc `@param` name, which documents an object " +
         "param's key where no editor tooltip will ever read it",
+      recommended: true,
       url: "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#no-dotted-jsdoc-param",
     },
+
     /*
      * The rule reads JavaScript comments, so ESLint refuses to run it on a
      * language plugin's files, such as Markdown's, with a config error rather

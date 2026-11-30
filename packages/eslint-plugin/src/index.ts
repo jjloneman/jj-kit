@@ -1,15 +1,18 @@
-import type { ESLint, Linter, Rule } from "eslint";
+import type { ESLint, Linter } from "eslint";
+
+import type { KitRule } from "./kit-rule.ts";
 
 import PACKAGE from "../package.json" with { type: "json" };
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
+import { PINNED_USES } from "./pinned-uses.ts";
 
 /** The plugin's flat-config shape, with the members it always sets. */
 export type KitPlugin = {
   /** Ready-made configs, each registering the plugin under `jj-kit`. */
   configs: {
     /**
-     * Every rule the kit ships, turned on as an error; read-only, since it's
-     * a getter.
+     * Every rule whose `meta.docs.recommended` is `true`, turned on as an
+     * error; read-only, since it's a getter.
      */
     readonly recommended: Linter.Config;
   };
@@ -31,14 +34,26 @@ export type KitPlugin = {
   };
 
   /** The rules, keyed by their name without the namespace. */
-  rules: {
-    /** Reports a dotted TSDoc `@param options.key`. */
-    "no-dotted-jsdoc-param": Rule.RuleModule;
-  };
+  rules: KitRules;
 } & ESLint.Plugin;
+
+/** The rules, keyed by their name without the namespace. */
+export type KitRules = {
+  /** Reports a dotted TSDoc `@param options.key`. */
+  "no-dotted-jsdoc-param": KitRule;
+
+  /** Reports a GitHub Actions `uses:` not pinned by full SHA and tag. */
+  "pinned-uses": KitRule;
+};
 
 /** The key `recommended` registers the plugin under, and each rule's prefix. */
 const NAMESPACE = "jj-kit";
+
+/** The rules, typed as the kit's own so `recommended` can read their meta. */
+const RULES: KitRules = {
+  "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
+  "pinned-uses": PINNED_USES,
+};
 
 /**
  * The plugin, ready to register under `plugins` or to extend through
@@ -65,13 +80,15 @@ const PLUGIN: KitPlugin = {
     namespace: NAMESPACE,
     version: PACKAGE.version,
   },
-  rules: { "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM },
+  rules: RULES,
 };
 
 /*
- * Every rule the plugin ships, on as an error.
+ * Every rule the plugin recommends, on as an error.
  *
- * - Built from `PLUGIN.rules`, so a new rule is on the day it's added.
+ * - Built from `RULES`, so a new rule is on the day it's added unless
+ *   its `meta.docs.recommended` says otherwise, as `pinned-uses`' does: it
+ *   reads YAML, which no repo extends this config for.
  *
  * - No `files`, as in ESLint's own plugin docs and typescript-eslint's
  *   rules: the repo scopes it with `extends` beside its own `files`, which
@@ -82,13 +99,17 @@ const RECOMMENDED: Linter.Config = {
   name: `${NAMESPACE}/recommended`,
   plugins: { [NAMESPACE]: PLUGIN },
   rules: Object.fromEntries(
-    Object.keys(PLUGIN.rules).map((rule): [string, Linter.RuleEntry] => [
-      `${NAMESPACE}/${rule}`,
-      "error",
-    ])
+    Object.entries(RULES)
+      .filter(([_name, rule]) => rule.meta.docs.recommended)
+      .map(([name]): [string, Linter.RuleEntry] => [
+        `${NAMESPACE}/${name}`,
+        "error",
+      ])
   ),
 };
 
-export { NO_DOTTED_JSDOC_PARAM };
+export type { KitRule } from "./kit-rule.ts";
+
+export { NO_DOTTED_JSDOC_PARAM, PINNED_USES };
 
 export default PLUGIN;

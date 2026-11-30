@@ -1,0 +1,261 @@
+---
+type: Decision
+title: What the shared ESLint config holds
+description:
+  "`jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
+  shared plus the owner's later rules, `package.json` in `name`, `version`,
+  `description` order and `jj-kit/pinned-uses` for GitHub's YAML; jj-kit lints
+  with its source and the plugin's through workspace `exports` that
+  `publishConfig` swaps for `dist/`."
+tags:
+  - consumers
+  - dogfooding
+  - eslint
+  - jj-kit-eslint-config
+  - jj-kit-eslint-plugin
+  - modules
+  - package-json
+  - peer-dependencies
+  - pnpm
+  - testing
+  - typescript
+  - workspace
+  - yaml
+sources:
+  - id: pnpm-publishconfig
+    resource: https://pnpm.io/package_json#publishconfig
+    title: pnpm docs, package.json publishConfig
+  - id: tseslint-project-service
+    resource: https://typescript-eslint.io/packages/parser#projectservice
+    title: typescript-eslint docs, Parser projectService
+  - id: github-reuse-workflows
+    resource: https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows
+    title: GitHub docs, Reuse workflows
+  - id: jsonc-sort-keys
+    resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
+    title: eslint-plugin-jsonc docs, jsonc/sort-keys
+status: stable
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
+verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
+---
+
+# What the shared ESLint config holds
+
+- The owner's repos each copied okf-tools' `eslint.config.ts`, and jj-kit ran on
+  a copy too, headed with the issue that would replace it.
+- `jj-kit-eslint-config` replaces the copies with one package ([#10]).
+
+## Decision
+
+- **As of 2026-11-28, the package exports `createConfig(options)`**, which
+  returns a flattened `Linter.Config[]`, and its `KitEslintOptions` type.
+  - A repo passes it to `eslint/config`'s `defineConfig` with its own config
+    objects after it, which win by order.
+  - **Rejected: `defineConfig`**, which the issue first named to match
+    `eslint/config`, since a consumer calls both in the same file and would
+    alias one; `createConfig` matches `jj-kit-prettier-config`'s
+    `createZshConfig` (the owner chose on 2026-11-28).
+  - **Rejected: a default export**, which every consumer renames anyway.
+- **It holds the copy's rules, plus the ones the owner deferred to it:**
+  - typed TypeScript, perfectionist, `tsdoc/syntax` and the plugin's
+    `recommended`, with the copy's comments on why each rule is on;
+  - booleans named as questions, with destructured booleans exempt through a
+    `types: ["boolean"]` twin of each destructured entry, since an entry with
+    `types` outranks one without;
+  - `no-unused-vars` with `^_` ignore patterns, on for every TypeScript file;
+  - `@stylistic/lines-around-comment`, a blank line before a comment unless it's
+    first in its block, and `@stylistic/padding-line-between-statements` around
+    a statement that wraps, both from `@stylistic/eslint-plugin` 6.0.1;
+    - **Rejected: core ESLint's `padding-line-between-statements`**, deprecated
+      since ESLint 8.53 in favor of `@stylistic`'s.
+    - A comment before a call's first argument can't pass: the rule has no
+      `allow…Start` option there, and Prettier 3.10.1 deletes the blank line it
+      would add after `(` (run on 2026-11-28), so such a comment moves above the
+      call.
+      - **Rejected: dropping `lines-around-comment`**, which leaves the
+        convention unenforced everywhere for one rare position.
+      - **Rejected: turning it off for config files**, where the pattern is
+        commonest, which hides the convention where a copied config most needs
+        it (the owner chose on 2026-11-28).
+  - **A module is imported once, its types marked inline**, as
+    `import { type A, b }`, through `consistent-type-imports`' inline fix style,
+    core `no-duplicate-imports` with `allowSeparateTypeImports: false`, which
+    reports a separate `import type` beside a value import, and
+    `no-import-type-side-effects`, which keeps an import of types alone as
+    `import type { A }` (the owner chose on 2026-11-30, on [#52]);
+    - `import { type A }` alone leaves an `import {}` that still loads the
+      module under `verbatimModuleSyntax`[^tseslint-type-side-effects].
+    - **Rejected: separate `import type` lines**, the copy's style, which
+      imports one module twice.
+    - **Rejected: allowing both**, which leaves the style to each file.
+  - GitHub's YAML matched as `*.{yml,yaml}`, in `.github/`, a root
+    `action.{yml,yaml}` for a repo that is one action, and
+    `actions/*/action.{yml,yaml}`, with its keys ordered as
+    [How GitHub YAML keys are ordered](github-yaml-order.md) records.
+  - **Rejected: `eslint-plugin-import-x`**, which older repos use: `nodenext`
+    tsc already fails an unresolved import, and perfectionist sorts imports;
+    those repos keep it as a block of their own.
+- **`package.json` opens with `name`, `version` and `description`, then the rest
+  alphabetized**, through `jsonc/sort-keys`' `pathPattern` options, the shape
+  `yml/sort-keys` takes[^jsonc-sort-keys].
+  - `exports`, `imports` and `typesVersions` take `order: { type: "ignore" }` at
+    any depth, `publishConfig.exports` included, since the first matching
+    condition, range or pattern wins; arrays are never sorted.
+  - `scripts` stays alphabetical: npm and pnpm find a `pre` or `post` hook by
+    its name.
+  - **Rejected: `prettier-plugin-packagejson`'s order**, and plain alphabetical
+    with no head, as [What the shared Prettier config holds](prettier-config.md)
+    records.
+  - **A repo names its own head keys with `packageJsonKeys`**, such as
+    `["name", "version", "private", "description"]`, and the exemptions and
+    nested sort stay; `packageJsonOrder({ keys })`, exported, builds the same
+    options for a repo that wires `jsonc/sort-keys` itself (the owner chose on
+    2026-11-29, on [#52]).
+    - A repo's own `jsonc/sort-keys` options replace the kit's list rather than
+      adding to it: run on 2026-11-29, a root entry alone stopped the nested
+      sort, and one without the exemption sorted `exports` conditions, which
+      `lint:fix` would move `default` above `types` for.
+- **`jj-kit/pinned-uses` moves into `jj-kit-eslint-plugin`**, which the config
+  turns on for GitHub's YAML (see
+  [How the ESLint plugin is shaped](eslint-plugin.md)).
+  - **Rejected: keeping it in jj-kit's `eslint-rules/`** until [#42] settles
+    whether workflows go back to tags, since every consumer pins actions by SHA
+    already; [#42] narrows its files if they do.
+  - **Rejected: zizmor in its place**, a second tool in every repo's CI and
+    outside the editor.
+  - It accepts a local path through a dot folder, such as
+    `./.github/workflows/ci.yml`, since GitHub keeps reusable workflows
+    there[^github-reuse-workflows], and reads through a YAML anchor or tag; it
+    reports an alias, which it can't follow.
+    - **Rejected: skipping aliases**, which would let an unpinned value hide
+      behind one (the owner chose on 2026-11-28).
+- **The options are what the copies change today**, each documented on
+  `KitEslintOptions` with an `@example`:
+  - `tsconfigRootDir`, required;
+  - `ignores`, `jsoncFiles`, `booleanPrefixes` and `sortModulesMainLast`, the
+    `entry-point` custom group three of the owner's repos define;
+  - `tsx`, which widens every TypeScript glob at once, test files included;
+  - `vitest`, `true` or globs, with `@vitest/eslint-plugin` 1.6.28's
+    `recommended`, `test` over `it`, `prefer-import-in-mock` and `valid-expect`
+    allowing Vitest's `expect(value, message)`;
+  - `allowDefaultProject`, for loose files no `tsconfig.json` includes, passed
+    to typescript-eslint's project service[^tseslint-project-service].
+    - typescript-eslint 8.73.0 keeps one project service per process, built from
+      the first lint's options (read in typescript-estree's
+      `createParseSettings.js`), so the option is fixed per process, and its
+      test runs in a test file of its own.
+  - **Rejected: a reserved `react` option**, which the issue first put in the
+    type: an option that does nothing compiles and lints nothing extra, and
+    adding it later is a minor release.
+  - **Kept in this release: `vitest`**, which the issue allowed splitting off;
+    jj-kit's own tests dogfood it.
+  - **`@vitest/eslint-plugin` is a regular dependency, imported statically,**
+    even with `vitest` off (the owner chose on 2026-11-28).
+    - As of 2026-11-28 it adds 37 to 48 ms after the config's other plugins
+      load, against a 5.98 s uncached `eslint .` of jj-kit; its 240 ms cold load
+      is mostly `@typescript-eslint/utils`, which `typescript-eslint` loads
+      anyway, and its dependencies are already installed through it.
+    - **Rejected: a separate `./vitest` entry,** with the plugin as an optional
+      peer: a breaking change that makes each repo pass `tsx` and its test globs
+      itself, and gives up the kit's exact pin on the plugin.
+    - **Rejected: an async `createConfig`** that imports presets only when
+      they're on: every repo writes `await` for about 40 ms, though ESLint
+      10.15.0 and jiti 2.7.0 load a top-level `await` config fine.
+    - **Rejected: a lazy `require()`,** which loads the plugin's CommonJS build,
+      a different object from its ESM one, so a repo that imports the plugin too
+      gets `Cannot redefine plugin "vitest"`.
+    - **Revisit when a preset brings dependencies the config doesn't already
+      have**, such as a React preset's `eslint-plugin-react-hooks` and
+      `eslint-plugin-jsx-a11y`; it can arrive as a separate entry or an async
+      factory without changing `vitest`.
+- **A repo with no `.gitignore` skips `includeIgnoreFile`**, which would throw
+  on the missing file.
+- **`.gitignore`'s patterns resolve from its own folder**, through
+  `includeIgnoreFile`'s `gitignoreResolution`, as git reads them, rather than
+  from the config file's folder; a test anchors `/ignored.json` in a subfolder.
+  - The option is in `@eslint/config-helpers` 0.6.0 and later, which ESLint
+    10.4.0 requires (read in each version's `dist/esm/index.js` and ESLint's
+    `package.json` on unpkg on 2026-11-28).
+- **`eslint` `^10.4.0` and `typescript` `>=6.0.0 <6.1.0` are peers.**
+  - 10.4.0 is the first release whose `eslint/config` exports
+    `includeIgnoreFile` (read `lib/config-api.js` at 10.3.0 and 10.4.0).
+  - **Rejected: `^10`**, which the issue first wrote.
+- **Each plugin it configures is a dependency, exact-pinned**, and
+  `jj-kit-eslint-plugin` is `workspace:*`, published as an exact version.
+- **jj-kit lints with the config's and the plugin's source, through their
+  workspace `exports`.**
+  - Each package's `exports` point at `./src/index.ts`, and `publishConfig`
+    swaps in `dist/` for `exports` and `types` when pnpm packs
+    it[^pnpm-publishconfig]; `changeset pack` packs with pnpm in a pnpm
+    workspace (read in `@changesets/cli` 3.0.3's `getPublishTool`).
+  - Node 26 runs the `.ts` source unbuilt, since it resolves the workspace
+    symlink to a real path outside `node_modules`, and jiti, which loads
+    `eslint.config.ts`, keeps one module per real path, so the root and the
+    config share one plugin object.
+  - `lint:package` runs `attw` on a `pnpm pack` tarball, since `attw --pack`
+    runs `npm pack`, which ignores `publishConfig`.
+  - **Rejected: linting from `dist/`**, already rejected in
+    [How the ESLint plugin is shaped](eslint-plugin.md).
+  - **Rejected: a custom export condition for the source**, which Node needs
+    passed with `--conditions`, which an editor's ESLint server doesn't do.
+  - **Rejected: bundling the plugin into the config**, which hands a consumer
+    that also registers the plugin two objects under `jj-kit`.
+  - **Rejected: tsconfig `paths`**, which fixes types but not Node or jiti.
+- **Its tests lint fabricated files through ESLint's API** in a temp folder
+  whose `tsconfig.json` sets `types: []` and includes only `src/`, so they need
+  no `node_modules`.
+
+## Why
+
+- One package ends the drift between copies, and the options name exactly what
+  each repo changed, so a repo's own taste stays a few visible lines.
+- Linting with the source keeps jj-kit's lint on the code under review, with no
+  build before `pnpm lint`, a hook or CI.
+
+## Consequences
+
+- A consumer installs the config with `eslint`, `jiti` and `typescript`, adds
+  the `eslint-plugin-tsdoc` override, and gets a one-time `lint:fix` diff: every
+  `package.json` reorders.
+- `npm publish` from a package folder would publish `exports` naming `src/`;
+  only tarballs pnpm packed are published.
+- [#44]'s YAML rules, a blank line between multi-key list items and an emoji on
+  every job and step name, turn on in this config's GitHub YAML block.
+
+## Links
+
+- [#10], the issue that built it.
+- [#9], the plugin it registers.
+- [#42], which may narrow `pinned-uses`' files.
+- [#44], the YAML rules it will turn on.
+- [#1], the roadmap.
+
+[^pnpm-publishconfig]:
+    Run on 2026-11-28: pnpm 12.22.0's `pnpm pack` wrote `publishConfig`'s
+    `exports` and `types` into the packed manifest, in place of the workspace's.
+
+[^tseslint-project-service]:
+    Read in typescript-eslint 8.73.0's code: a glob matches a path relative to
+    `tsconfigRootDir`, a glob with `**` or a bare `*` throws, and more than 8
+    matched files throws.
+
+[^github-reuse-workflows]:
+    The docs say "you locate reusable workflows in the `.github/workflows`
+    directory of a repository" (read on 2026-11-28).
+
+[^tseslint-type-side-effects]:
+    Run on 2026-11-30: under `verbatimModuleSyntax`, TypeScript 6.0.3 emits
+    `import {}` for `import { type A }`, and `no-import-type-side-effects`
+    rewrites it to `import type { A }`.
+
+[^jsonc-sort-keys]:
+    Read in eslint-plugin-jsonc 3.4.2's `parseOptions`, and run on 2026-11-28:
+    `pathPattern` and `order` options, with `{ type: "ignore" }` to skip an
+    object, the same shape as eslint-plugin-yml's `yml/sort-keys`.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#9]: https://github.com/jjloneman/jj-kit/issues/9
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
+[#42]: https://github.com/jjloneman/jj-kit/issues/42
+[#44]: https://github.com/jjloneman/jj-kit/issues/44
+[#52]: https://github.com/jjloneman/jj-kit/pull/52

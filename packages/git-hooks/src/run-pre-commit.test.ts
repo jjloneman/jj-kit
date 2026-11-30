@@ -1,13 +1,17 @@
-import type { MockInstance } from "vitest";
-
 import { execFileSync } from "node:child_process";
 import { symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  type MockInstance,
+  test,
+  vi,
+} from "vitest";
 
-import type { Repo } from "../test/repo.ts";
-
-import { createRepo } from "../test/repo.ts";
+import { createRepo, type Repo } from "../test/repo.ts";
 import { runPreCommit } from "./run-pre-commit.ts";
 
 /** A file that Prettier reformats and `prefer-const` fixes. */
@@ -98,10 +102,12 @@ export const parsers = Object.fromEntries(Object.keys(actions).map((kind) => [ki
 export const printers = { x: { print: () => "" } };
 `,
   });
+
   repo.write({
     filePath: "prettier.config.mjs",
     text: 'export default { plugins: ["./plugin.mjs"] };\n',
   });
+
   repo.git("add", "plugin.mjs", "prettier.config.mjs");
   repo.git("commit", "--quiet", "--message=plugin");
 }
@@ -280,6 +286,7 @@ describe("runPreCommit", () => {
     repo.git("commit", "--quiet", "--message=base");
     repo.write({ filePath: "run.js", isExecutable: true, text: MESSY });
     repo.git("add", "run.js");
+
     repo.write({
       filePath: "run.js",
       isExecutable: true,
@@ -483,6 +490,7 @@ describe("runPreCommit", () => {
       filePath: "eslint.config.mjs",
       text: 'console.log("a banner");\nexport default [];\n',
     });
+
     repo.git("add", "eslint.config.mjs");
     repo.git("commit", "--quiet", "--message=banner");
     stagePartially({ filePath: "b.js", staged: CLEAN });
@@ -716,6 +724,7 @@ describe("runPreCommit", () => {
     // Given - a clean file checked out with CRLF endings, partially staged
     repo.write({ filePath: ".gitattributes", text: "*.js text eol=crlf\n" });
     repo.git("add", ".gitattributes");
+
     stagePartially({
       filePath: "a.js",
       staged: CLEAN.replaceAll("\n", "\r\n"),
@@ -970,18 +979,22 @@ describe("runPreCommit", () => {
     repo.write({ filePath: "a.js", text: CLEAN });
     repo.git("add", "a.js");
     repo.git("commit", "--quiet", "--message=clean");
+
     repo.write({
       filePath: "a.js",
       text: CLEAN.replace("const x", "const  x"),
     });
+
     repo.git("add", "a.js");
 
     // When - the hook runs on each
     const fullStatus = preCommit();
+
     repo.write({
       filePath: "a.js",
       text: CLEAN.replace("const x", "const  x"),
     });
+
     repo.git("add", "a.js");
     repo.write({ filePath: "a.js", text: `${CLEAN}// unstaged\n` });
     const partialStatus = preCommit();

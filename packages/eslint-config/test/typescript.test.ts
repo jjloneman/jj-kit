@@ -1,0 +1,353 @@
+import perfectionistPlugin from "eslint-plugin-perfectionist";
+import { describe, expect, test } from "vitest";
+
+import { MODULE_GROUPS } from "../src/typescript.ts";
+import { lintProject, reportsOf, source } from "./lint.ts";
+
+/** Typed linting starts a TypeScript program per test, so allow it time. */
+const TIMEOUT = 60_000;
+
+describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
+  test("restates perfectionist's own sort-modules groups", () => {
+    // Given - the groups the main-last config restates
+    // When - they're compared with the rule's own defaults
+    // Then - they match, so main-last scripts sort like every other file
+    expect(perfectionistPlugin).toHaveProperty(
+      ["rules", "sort-modules", "defaultOptions", 0, "groups"],
+      MODULE_GROUPS
+    );
+  });
+
+  test("lints a clean file with no messages", async () => {
+    // Given - a file that follows every rule
+    const files = {
+      "src/clean.ts": source(
+        "/**",
+        " * Doubles a number.",
+        " *",
+        " * @param value - the number to double.",
+        " * @returns twice the number.",
+        " */",
+        "export function double(value: number): number {",
+        "  return value * 2;",
+        "}"
+      ),
+    };
+
+    // When - it's linted with the defaults
+    const reports = await lintProject({ files });
+
+    // Then - nothing is reported
+    expect(reports).toStrictEqual([]);
+  });
+
+  test("names booleans as questions, but not destructured ones", async () => {
+    // Given - a boolean local without a prefix, and destructured booleans
+    const files = {
+      "src/naming.ts": source(
+        "declare const PROPS: { isShown: boolean; visible: boolean };",
+        "",
+        "const { visible } = PROPS;",
+        "",
+        "export function render({ enabled }: { enabled: boolean }): boolean {",
+        "  const { isShown } = PROPS;",
+        "  const ok = enabled && isShown && visible;",
+        "",
+        "  return ok;",
+        "}"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "@typescript-eslint/naming-convention",
+    });
+
+    // Then - only the plain local is reported
+    expect(reports).toStrictEqual(["src/naming.ts:7"]);
+  });
+
+  test.each([
+    {
+      description: "a separate type import beside a value import",
+      importLines: [
+        'import type { Shape } from "./shape.ts";',
+        "",
+        'import { SQUARE } from "./shape.ts";',
+      ],
+      ruleId: "no-duplicate-imports",
+    },
+    {
+      description: "an import of inline types alone",
+      importLines: ['import { type Shape } from "./shape.ts";'],
+      ruleId: "@typescript-eslint/no-import-type-side-effects",
+    },
+  ])("reports $description", async ({ importLines, ruleId }) => {
+    // Given - a module of a type and a value, and a file importing it
+    const files = {
+      "src/shape.ts": source(
+        "/** A shape's name. */",
+        "export type Shape = string;",
+        "",
+        "/** The square's name. */",
+        'export const SQUARE: Shape = "square";'
+      ),
+      "src/use.ts": source(
+        ...importLines,
+        "",
+        "/** The shape drawn first. */",
+        'export const FIRST: Shape = "circle";'
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId });
+
+    // Then - the import is reported
+    expect(reports).toStrictEqual([`src/use.ts:${String(importLines.length)}`]);
+  });
+
+  test("imports a type and a value of one module once", async () => {
+    // Given - a type and a value imported together, the type inline
+    const files = {
+      "src/shape.ts": source(
+        "/** A shape's name. */",
+        "export type Shape = string;",
+        "",
+        "/** The square's name. */",
+        'export const SQUARE: Shape = "square";'
+      ),
+      "src/use.ts": source(
+        'import { type Shape, SQUARE } from "./shape.ts";',
+        "",
+        "/** The shapes drawn, in order. */",
+        "export const SHAPES: Shape[] = [SQUARE];"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await lintProject({ files });
+
+    // Then - nothing is reported
+    expect(reports).toStrictEqual([]);
+  });
+
+  test("takes a repo's own boolean prefixes", async () => {
+    // Given - a boolean named with `did`, which the repo's list leaves out
+    const files = {
+      "src/prefix.ts": source(
+        "export function check(didRun: boolean): boolean {",
+        "  return didRun;",
+        "}"
+      ),
+    };
+
+    // When - it's linted with only `has` and `is`
+    const reports = await reportsOf({
+      files,
+      options: { booleanPrefixes: ["has", "is"] },
+      ruleId: "@typescript-eslint/naming-convention",
+    });
+
+    // Then - the parameter is reported
+    expect(reports).toStrictEqual(["src/prefix.ts:1"]);
+  });
+
+  test("keeps an unused name that opens with an underscore", async () => {
+    // Given - an unused tuple element, parameter and variable, each `_`-named
+    const files = {
+      "src/unused.ts": source(
+        "export function second(_first: number, pair: number[]): number {",
+        "  const [_skipped, kept = 0] = pair;",
+        "  const _unused = 1;",
+        "",
+        "  return kept;",
+        "}"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "@typescript-eslint/no-unused-vars",
+    });
+
+    // Then - none is reported
+    expect(reports).toStrictEqual([]);
+  });
+
+  test("wants blank lines around comments and wrapped statements", async () => {
+    // Given - a comment and a wrapped call, each right after a statement
+    const files = {
+      "src/padding.ts": source(
+        "export function total(values: number[]): number {",
+        "  const first = values[0] ?? 0;",
+        "  // Then the rest.",
+        "  const rest = values.slice(1);",
+        "  rest.forEach((value) => {",
+        "    console.info(value);",
+        "  });",
+        "  return first + rest.length;",
+        "}"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await lintProject({ files });
+
+    // Then - the comment and the wrapped call are both reported
+    expect(
+      reports.filter(({ ruleId }) => ruleId?.startsWith("@stylistic/"))
+    ).toStrictEqual([
+      {
+        file: "src/padding.ts",
+        line: 3,
+        ruleId: "@stylistic/lines-around-comment",
+      },
+      {
+        file: "src/padding.ts",
+        line: 5,
+        ruleId: "@stylistic/padding-line-between-statements",
+      },
+      {
+        file: "src/padding.ts",
+        line: 8,
+        ruleId: "@stylistic/padding-line-between-statements",
+      },
+    ]);
+  });
+
+  test("turns the kit's plugin and perfectionist on", async () => {
+    // Given - a dotted @param and an object with unsorted keys
+    const files = {
+      "src/kit.ts": source(
+        "/**",
+        " * Builds a label.",
+        " *",
+        " * @param options.text - the label's text.",
+        " * @returns the label.",
+        " */",
+        "export function label(options: { text: string }): object {",
+        "  return { text: options.text, kind: 1 };",
+        "}"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await lintProject({ files });
+
+    // Then - both are reported, beside TSDoc's own syntax error
+    expect(reports.map(({ ruleId }) => ruleId)).toStrictEqual([
+      "jj-kit/no-dotted-jsdoc-param",
+      "tsdoc/syntax",
+      "perfectionist/sort-objects",
+    ]);
+  });
+
+  test.each([
+    { description: "skips .tsx files by default", expected: [], tsx: false },
+    {
+      description: "lints .tsx files with tsx on",
+      expected: ["src/view.tsx:1"],
+      tsx: true,
+    },
+  ])("$description", async ({ expected, tsx }) => {
+    // Given - a `.tsx` file with a brace-less `if`
+    const files = {
+      "src/view.tsx": source(
+        "if (Math.random() > 1) console.info(<b />);",
+        "",
+        "export {};"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      options: { tsx },
+      ruleId: "curly",
+    });
+
+    // Then - it's reported only when tsx is on
+    expect(reports).toStrictEqual(expected);
+  });
+
+  test.each([
+    {
+      description: "sorts main among functions by default",
+      expected: ["src/script.ts:7"],
+      sortModulesMainLast: undefined,
+    },
+    {
+      description: "sorts main last in a named script",
+      expected: [],
+      sortModulesMainLast: ["src/script.ts"],
+    },
+  ])("$description", async ({ expected, sortModulesMainLast }) => {
+    // Given - a script whose `main` comes after `run`, then the call
+    const files = {
+      "src/script.ts": source(
+        "/** Runs the step. */",
+        "function run(): void {",
+        '  console.info("ran");',
+        "}",
+        "",
+        "/** Runs the script. */",
+        "function main(): void {",
+        "  run();",
+        "}",
+        "",
+        "main();"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      options: { sortModulesMainLast },
+      ruleId: "perfectionist/sort-modules",
+    });
+
+    // Then - `main` is out of order only without the option
+    expect(reports).toStrictEqual(expected);
+  });
+
+  test("narrows a main-last glob to TypeScript files", async () => {
+    // Given - a glob that also matches a `.mjs` file beside the script
+    const files = {
+      "src/build.mjs": source("export const X = 1;"),
+      "src/script.ts": source(
+        "/** Runs the script. */",
+        "function main(): void {",
+        '  console.info("ran");',
+        "}",
+        "",
+        "main();"
+      ),
+    };
+
+    // When - it's linted with `src/*` as a main-last glob
+    const reports = await reportsOf({
+      files,
+      options: { sortModulesMainLast: ["src/*"] },
+      ruleId: "perfectionist/sort-modules",
+    });
+
+    // Then - ESLint lints rather than stopping on the `.mjs` file
+    expect(reports).toStrictEqual([]);
+  });
+
+  test("stops on a file no tsconfig.json includes", async () => {
+    // Given - a `.ts` file outside the tsconfig's `src/`
+    const files = { "loose.ts": source("export const ONE = 1;") };
+
+    // When - it's linted with no `allowDefaultProject`
+    const reports = await lintProject({ files });
+
+    // Then - it's a fatal project error, with no rule ID
+    expect(reports).toStrictEqual([
+      { file: "loose.ts", line: undefined, ruleId: null },
+    ]);
+  });
+});

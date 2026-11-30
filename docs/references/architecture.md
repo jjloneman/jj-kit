@@ -27,19 +27,20 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T03:07:37Z }
-verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
+verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 ---
 
 # Architecture
 
 - **As of 2026-11-28.** The workspace, CI and release pipeline are in place;
-  `jj-kit-changesets-changelog` (#4) is the first package built, then
-  `jj-kit-tsconfig` (#8), `jj-kit-prettier-config` (#7) and
-  `jj-kit-eslint-plugin` (#9), and `require-changeset` and `version-or-release`
-  (#5), then `setup` (#6), the first actions, with `pack-release` (#23)
-  splitting the release into an unprivileged build and a privileged publish;
-  `jj-kit-git-hooks` (#11) is built too.
+  `jj-kit-changesets-changelog` ([#4]) is the first package built, then
+  `jj-kit-tsconfig` ([#8]), `jj-kit-prettier-config` ([#7]) and
+  `jj-kit-eslint-plugin` ([#9]) and `jj-kit-eslint-config` ([#10]), and
+  `require-changeset` and `version-or-release` ([#5]), then `setup` ([#6]), the
+  first actions, with `pack-release` ([#23]) splitting the release into an
+  unprivileged build and a privileged publish; `jj-kit-git-hooks` ([#11]) is
+  built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
@@ -67,9 +68,8 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 - `.github/`: `workflows/ci.yml`, `workflows/release.yml` and the ruleset
   protecting `main`.
 - Root configs:
-  - ESLint, copied from okf-tools until #10 lands; it already loads
-    `jj-kit-eslint-plugin` from source, and `eslint-rules/` keeps the local
-    rules no package ships;
+  - ESLint, a `createConfig` call on `jj-kit-eslint-config`, which loads it and
+    `jj-kit-eslint-plugin` from source through their workspace `exports`;
   - Prettier, which spreads `jj-kit-prettier-config`'s source and adds jj-kit's
     own Markdown wrap;
   - TypeScript, whose root `tsconfig.json`, like every package's and action's,
@@ -81,12 +81,12 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
 
 | Package                       | What it ships                                                             | Issue |
 | ----------------------------- | ------------------------------------------------------------------------- | ----- |
-| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope     | #4    |
-| `jj-kit-eslint-config`        | A typed `defineConfig(options)` for flat-config ESLint                    | #10   |
-| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`        | #9    |
-| `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                    | #11   |
-| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                     | #7    |
-| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs | #8    |
+| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope     | [#4]  |
+| `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                    | [#10] |
+| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`        | [#9]  |
+| `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                    | [#11] |
+| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                     | [#7]  |
+| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs | [#8]  |
 
 - Every package is ESM-only, declares `engines.node: ">=26"`, and builds into
   `dist/` with tsdown, except `jj-kit-tsconfig`, which ships JSON only.
@@ -102,16 +102,21 @@ graph LR
 
 - `jj-kit-eslint-config` depends on `jj-kit-eslint-plugin` as `workspace:*`,
   published as an exact version.
+  - It registers the plugin as `jj-kit`, extends its `recommended` for
+    TypeScript and turns `jj-kit/pinned-uses` on for GitHub's YAML.
+  - In the workspace, both packages' `exports` name their `src/`, and
+    `publishConfig` swaps in `dist/` when pnpm packs them, so jj-kit lints with
+    the source under review and no build.
 - No other package depends on another kit package.
 
 ## Actions
 
-| Action               | What it does                                                                                                    | Issue   |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- | ------- |
-| `pack-release`       | Decides whether a release run versions, publishes or does nothing, and builds and packs it without write access | #23     |
-| `require-changeset`  | Fails a PR that adds no changeset; skips the version PR and Renovate PRs that ship nothing                      | #5      |
-| `setup`              | Installs pnpm, Node and the frozen-lockfile dependency tree                                                     | #6      |
-| `version-or-release` | Opens the rolling version PR, labeling and assigning it, or publishes what `pack-release` packed                | #5, #23 |
+| Action               | What it does                                                                                                    | Issue       |
+| -------------------- | --------------------------------------------------------------------------------------------------------------- | ----------- |
+| `pack-release`       | Decides whether a release run versions, publishes or does nothing, and builds and packs it without write access | [#23]       |
+| `require-changeset`  | Fails a PR that adds no changeset; skips the version PR and Renovate PRs that ship nothing                      | [#5]        |
+| `setup`              | Installs pnpm, Node and the frozen-lockfile dependency tree                                                     | [#6]        |
+| `version-or-release` | Opens the rolling version PR, labeling and assigning it, or publishes what `pack-release` packed                | [#5], [#23] |
 
 ## CI
 
@@ -175,3 +180,13 @@ graph TD
 - Empty changesets never release; a run with only empty ones pending opens no
   version PR, and instead publishes anything npm doesn't have yet (see
   [Why empty changesets don't block a publish](../decisions/publish-past-empty-changesets.md)).
+
+[#4]: https://github.com/jjloneman/jj-kit/issues/4
+[#5]: https://github.com/jjloneman/jj-kit/issues/5
+[#6]: https://github.com/jjloneman/jj-kit/issues/6
+[#7]: https://github.com/jjloneman/jj-kit/issues/7
+[#8]: https://github.com/jjloneman/jj-kit/issues/8
+[#9]: https://github.com/jjloneman/jj-kit/issues/9
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
+[#11]: https://github.com/jjloneman/jj-kit/issues/11
+[#23]: https://github.com/jjloneman/jj-kit/issues/23

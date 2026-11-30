@@ -55,8 +55,29 @@ repo inherits
 
 ### jj-kit-eslint-config
 
-- 🚧 Coming in #10: a typed `defineConfig(options)` for flat-config ESLint, with
-  typed linting, sorted keys and the kit's own rules.
+- A typed, flat ESLint config, which jj-kit's own `eslint.config.ts` calls:
+  - strict typed TypeScript, with booleans named as questions and blank lines
+    around comments and wrapped statements;
+  - sorted JSON and YAML keys, and `package.json` opening with `name`, `version`
+    and `description`;
+  - GitHub's YAML alphabetized, with identity and conditions first, the long
+    block last, and every `uses:` pinned;
+  - Vitest's rules for test files, with `vitest`.
+- Call `createConfig` with the repo's root, then add the repo's own rules after
+  it:
+
+  ```ts
+  import { createConfig } from "@jjloneman/jj-kit-eslint-config";
+  import { defineConfig } from "eslint/config";
+
+  export default defineConfig(
+    createConfig({ tsconfigRootDir: import.meta.dirname, vitest: true }),
+    { files: ["scripts/**/*.ts"], rules: { "no-console": "off" } }
+  );
+  ```
+
+- Its [README](packages/eslint-config/README.md) has every option and its
+  default.
 
 ### jj-kit-eslint-plugin
 
@@ -65,6 +86,9 @@ repo inherits
 - **`jj-kit/no-dotted-jsdoc-param`** reports a TSDoc `@param options.key`, since
   no editor tooltip reads a dotted param; the doc belongs on the property in the
   type literal.
+- **`jj-kit/pinned-uses`** reports a GitHub Actions `uses:` that isn't a local
+  path or a full SHA with its `# vX.Y.Z` tag; it reads YAML, so `recommended`
+  leaves it out, and `jj-kit-eslint-config` turns it on for GitHub's YAML.
 - Its [README](packages/eslint-plugin/README.md) has the setup and each rule
   with a failing and a fixed example.
 

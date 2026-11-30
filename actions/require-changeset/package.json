@@ -1,4 +1,7 @@
 {
+  "name": "require-changeset",
+  "version": "0.1.0",
+  "description": "🦋 A composite GitHub Action that fails a pull request adding no changeset, skipping the version PR and Renovate PRs that ship nothing.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -9,7 +12,6 @@
   "dependencies": {
     "actions-lib": "workspace:*"
   },
-  "description": "🦋 A composite GitHub Action that fails a pull request adding no changeset, skipping the version PR and Renovate PRs that ship nothing.",
   "devDependencies": {
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
     "@types/node": "catalog:",
@@ -21,7 +23,6 @@
   },
   "homepage": "https://github.com/jjloneman/jj-kit#require-changeset",
   "license": "MIT",
-  "name": "require-changeset",
   "private": true,
   "repository": {
     "directory": "actions/require-changeset",
@@ -31,6 +32,5 @@
   "scripts": {
     "typecheck": "tsc"
   },
-  "type": "module",
-  "version": "0.1.0"
+  "type": "module"
 }

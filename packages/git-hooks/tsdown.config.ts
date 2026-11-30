@@ -1,6 +1,4 @@
-import type { UserConfig } from "tsdown";
-
-import { defineConfig } from "tsdown";
+import { defineConfig, type UserConfig } from "tsdown";
 
 /*
  * ESM only, for Node 26, with one entry per command plus the library.

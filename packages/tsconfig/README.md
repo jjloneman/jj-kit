@@ -6,6 +6,12 @@
   templates.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
+## 📖 Table of contents
+
+- [📦 Install](#-install)
+- [🧩 Bases](#-bases)
+- [🔧 Use](#-use)
+
 ## 📦 Install
 
 - TypeScript 6, and `@types/node` for `node.json` and `lib.json`.

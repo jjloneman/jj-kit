@@ -23,9 +23,6 @@
      * - `packages/` and `actions/` are left out on purpose: each package's and
      *   action's own `tsconfig.json` is the nearest one for its files.
      */
-    "*.config.ts",
-
-    // Local ESLint rules, imported by eslint.config.ts.
-    "eslint-rules"
+    "*.config.ts"
   ]
 }

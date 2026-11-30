@@ -1,4 +1,7 @@
 {
+  "name": "pack-release",
+  "version": "0.1.0",
+  "description": "📦 A composite GitHub Action that decides whether a release run opens the version PR or publishes, and builds and packs the release without write access.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -9,7 +12,6 @@
   "dependencies": {
     "actions-lib": "workspace:*"
   },
-  "description": "📦 A composite GitHub Action that decides whether a release run opens the version PR or publishes, and builds and packs the release without write access.",
   "devDependencies": {
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
     "@types/node": "catalog:",
@@ -21,7 +23,6 @@
   },
   "homepage": "https://github.com/jjloneman/jj-kit#pack-release",
   "license": "MIT",
-  "name": "pack-release",
   "private": true,
   "repository": {
     "directory": "actions/pack-release",
@@ -31,6 +32,5 @@
   "scripts": {
     "typecheck": "tsc"
   },
-  "type": "module",
-  "version": "0.1.0"
+  "type": "module"
 }

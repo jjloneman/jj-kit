@@ -4,6 +4,15 @@
   named files as zsh.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
+## 📖 Table of contents
+
+- [📦 Install](#-install)
+- [🧩 What it sets](#-what-it-sets)
+- [🚀 Use it](#-use-it)
+  - [Add your own overrides and plugins](#add-your-own-overrides-and-plugins)
+  - [Zsh scripts](#zsh-scripts)
+- [🚫 Not included](#-not-included)
+
 ## 📦 Install
 
 - Node 26 or later, and Prettier 3.6 or later.

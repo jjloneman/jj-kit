@@ -1,4 +1,7 @@
 {
+  "name": "version-or-release",
+  "version": "0.2.0",
+  "description": "🦋 A composite GitHub Action that keeps the rolling Changesets version PR open, labeled and assigned, or publishes the release pack-release packed once it merges.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
@@ -6,15 +9,12 @@
   "bugs": {
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
-  "description": "🦋 A composite GitHub Action that keeps the rolling Changesets version PR open, labeled and assigned, or publishes the release pack-release packed once it merges.",
   "homepage": "https://github.com/jjloneman/jj-kit#version-or-release",
   "license": "MIT",
-  "name": "version-or-release",
   "private": true,
   "repository": {
     "directory": "actions/version-or-release",
     "type": "git",
     "url": "git+https://github.com/jjloneman/jj-kit.git"
-  },
-  "version": "0.2.0"
+  }
 }

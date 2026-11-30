@@ -1,0 +1,174 @@
+# @jjloneman/jj-kit-eslint-config
+
+- A typed, flat [ESLint](https://eslint.org) config: strict typed TypeScript,
+  sorted JSON and YAML keys, GitHub's YAML with a few keys pinned, and the kit's
+  own rules.
+- Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
+
+## 📖 Table of contents
+
+- [📦 Install](#-install)
+- [🔌 Setup](#-setup)
+- [⚙️ Options](#️-options)
+- [📏 What it turns on](#-what-it-turns-on)
+
+## 📦 Install
+
+- Node 26 or later, ESLint 10.4 or later, the first release whose
+  `eslint/config` exports `includeIgnoreFile`, and TypeScript 6.0.
+- `jiti`, which ESLint needs to load an `eslint.config.ts`.
+
+```sh
+pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-config eslint jiti typescript
+```
+
+- **`eslint-plugin-tsdoc` pins `@typescript-eslint/utils` to `~8.56.0`**, whose
+  peer range stops at TypeScript 5, as of 0.5.4; lift it in
+  `pnpm-workspace.yaml` until the plugin widens its range:
+
+```yaml
+# eslint-plugin-tsdoc pins `@typescript-eslint/utils` to `~8.56.0`, whose peer
+# range stops at TypeScript 5 (as of eslint-plugin-tsdoc 0.5.4).
+#
+# - Lifting it to the version jj-kit-eslint-config's typescript-eslint uses
+#   is safe within the 8.x major, and dedupes the two copies.
+#
+# - Drop this once the plugin widens its range.
+overrides:
+  eslint-plugin-tsdoc>@typescript-eslint/utils: 8.73.0
+```
+
+## 🔌 Setup
+
+- **Call `createConfig` with the repo's root** in `eslint.config.ts`, and add
+  the repo's own config objects after it, which win by order:
+
+```ts
+import { createConfig } from "@jjloneman/jj-kit-eslint-config";
+import { defineConfig } from "eslint/config";
+
+export default defineConfig(
+  createConfig({ tsconfigRootDir: import.meta.dirname, vitest: true }),
+  { files: ["scripts/**/*.ts"], rules: { "no-console": "off" } }
+);
+```
+
+- **Don't register a plugin the config already brings**, such as `perfectionist`
+  or `jj-kit`, from another copy: ESLint refuses two different objects under one
+  key.
+  - Turning one of its rules off, or on with other options, needs no plugin
+    entry.
+- **Every linted `.ts` file must belong to a project**: the project service
+  walks up to the nearest config named exactly `tsconfig.json`, so add a new
+  folder to its `include`, or name a loose file in `allowDefaultProject`.
+- **Put a comment above a call, not before its first argument**:
+  `lines-around-comment` wants a blank line above a comment, and Prettier
+  deletes one after `(`, so `lint:fix` and `format` would undo each other.
+- **Lint uncached in CI**: `.eslintcache` keys a file by its own content, so a
+  typed rule's verdict goes stale when only an imported type changed.
+
+## ⚙️ Options
+
+| Option                | Default                          | What it does                                                                                               |
+| --------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `tsconfigRootDir`     | none                             | **Required.** The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it |
+| `allowDefaultProject` | `[]`                             | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                                 |
+| `booleanPrefixes`     | 11 auxiliary verbs               | The words a boolean name may open with, such as `is` and `has`                                             |
+| `githubYamlKeys`      | the kit's pins                   | GitHub YAML pins to change, by mapping (`top`, `job`, `step`, `runs`); the others keep the kit's           |
+| `ignores`             | `[]`                             | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                                       |
+| `jsoncFiles`          | `[]`                             | Extra `.json` files whose tools read comments, linted as JSONC                                             |
+| `packageJsonKeys`     | `name`, `version`, `description` | The keys `package.json` opens with, in order, before the rest alphabetized                                 |
+| `sortModulesMainLast` | `[]`                             | Scripts whose `main` function sorts last, above the call that runs it                                      |
+| `tsx`                 | `false`                          | Lints `.tsx` files as TypeScript too, test files included                                                  |
+| `vitest`              | `false`                          | `true` for `*.test.{ts,mts}` files, or the test files' globs                                               |
+
+- `ignores`, `jsoncFiles`, `sortModulesMainLast` and `vitest`'s globs resolve
+  against the config file's folder, as ESLint's own `files` do.
+- **A repo that wires `jsonc/sort-keys` itself** spreads `packageJsonOrder`
+  after the severity, since its own options replace the kit's rather than adding
+  to them; a partial list silently drops the nested sort or sorts `exports`
+  conditions:
+
+```ts
+import type { Linter } from "eslint";
+
+import { packageJsonOrder } from "@jjloneman/jj-kit-eslint-config";
+
+const PACKAGE_JSON: Linter.Config = {
+  files: ["**/package.json"],
+  rules: {
+    "jsonc/sort-keys": [
+      "error",
+      ...packageJsonOrder({ keys: ["name", "private"] }),
+    ],
+  },
+};
+```
+
+- **`githubYamlKeys` changes only what it names**:
+  `{ step: { first: ["name", "if"] } }` keeps the step's default `last` and
+  every other mapping's pins. A repo that wires `yml/sort-keys` itself spreads
+  `githubYamlOrder` the same way, and `keyOrder({ first, last })` builds one
+  mapping's option:
+
+```ts
+import type { Linter } from "eslint";
+
+import { githubYamlOrder } from "@jjloneman/jj-kit-eslint-config";
+
+const GITHUB_YAML: Linter.Config = {
+  files: [".github/**/*.{yml,yaml}"],
+  rules: {
+    "yml/sort-keys": [
+      "error",
+      ...githubYamlOrder({ step: { first: ["name", "if"] } }),
+    ],
+  },
+};
+```
+
+- `allowDefaultProject` matches paths relative to `tsconfigRootDir`, takes no
+  `**`, and is read once per process: typescript-eslint keeps one project
+  service, built from the first config that lints.
+
+## 📏 What it turns on
+
+- **TypeScript** (`.ts` and `.mts`, plus `.tsx` with `tsx`):
+  - `@eslint/js` recommended, typescript-eslint `strictTypeChecked` and
+    `stylisticTypeChecked` with the project service, perfectionist
+    `recommended-alphabetical` (case-insensitive), `tsdoc/syntax`, and
+    [`jj-kit-eslint-plugin`](../eslint-plugin/README.md)'s `recommended`;
+  - `type` over `interface`, one import per module with its types marked inline
+    (`import { type A, b }`), `curly: all`, `no-implicit-coercion`,
+    `no-nested-ternary`, `object-shorthand` and `prefer-named-capture-group`;
+  - booleans named as questions, `isEmpty` or `hasKey`, and module constants in
+    `SCREAMING_SNAKE_CASE`, with destructured bindings exempt;
+  - an unused name kept with a `_` prefix, and numbers allowed in template
+    strings;
+  - a blank line before a comment, unless it's first in its block, and around a
+    statement that wraps.
+- **Vitest**, with `vitest`: `@vitest/eslint-plugin`'s `recommended`, `test`
+  over `it`, `vi.mock(import("./x.ts"), …)` over a string path, and
+  `expect(value, message)`.
+- **JSON**: keys alphabetized at every level, with comments allowed in
+  `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json` and
+  `jsoncFiles`.
+- **`package.json`**: `name`, `version` and `description` first, or the
+  `packageJsonKeys` a repo names, then the rest alphabetized; `exports`,
+  `imports` and `typesVersions` keep their order at any depth, since the first
+  match wins, and arrays are never sorted.
+- **YAML**: keys alphabetized.
+- **GitHub's YAML** (`.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
+  `actions/*/action.{yml,yaml}`):
+  - keys alphabetized, except a few pinned for a reason: identity and the
+    conditions on whether it runs first, the long block last;
+    - a workflow: `name`, `run-name`, `on` first, `jobs` last;
+    - a job: `name`, `needs`, `if` first, `steps` last;
+    - a step: `name`, `id`, `if` first, `run` last;
+    - an action: `name`, `description` first, `runs` last, and in `runs`,
+      `using` first, `steps` last;
+    - an issue form: `name`, `description` first, `body` last;
+    - [How GitHub YAML keys are ordered](../../docs/decisions/github-yaml-order.md)
+      gives each key's reason;
+  - `jj-kit/pinned-uses`, so every `uses:` is a local path or a full SHA with
+    its `# vX.Y.Z` tag.

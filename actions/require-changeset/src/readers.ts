@@ -1,10 +1,8 @@
 import { execFileSync } from "node:child_process";
 
-import type { Tree } from "./ships.ts";
-
 import { describeError } from "../../lib/src/annotate.ts";
 import { MAX_BUFFER } from "../../lib/src/environment.ts";
-import { isAnalyzedFile } from "./ships.ts";
+import { isAnalyzedFile, type Tree } from "./ships.ts";
 
 /** One file in a revision's listing, as `git ls-tree` prints it. */
 type Entry = {

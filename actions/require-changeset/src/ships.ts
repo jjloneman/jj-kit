@@ -1,10 +1,9 @@
 import path from "node:path";
 import { isDeepStrictEqual } from "node:util";
 
-import type { ChangesetConfig } from "../../lib/src/changeset-config.ts";
-
 import {
   CHANGESET_CONFIG,
+  type ChangesetConfig,
   isReleased,
   readChangesetConfig,
 } from "../../lib/src/changeset-config.ts";

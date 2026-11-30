@@ -39,9 +39,9 @@ jobs:
       github.event.pull_request.head.repo.full_name == github.repository &&
       github.head_ref == 'changeset-release/main' &&
       github.event.pull_request.user.login == 'github-actions[bot]') }}
-    runs-on: ubuntu-latest
     permissions:
       contents: read
+    runs-on: ubuntu-latest
     steps:
       # The full history, so the base branch exists to diff against.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -54,9 +54,9 @@ jobs:
 
   lint:
     name: 🧹 Lint & format
-    runs-on: ubuntu-latest
     permissions:
       contents: read
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -79,9 +79,9 @@ jobs:
 
   package:
     name: 📦 Package
-    runs-on: ubuntu-latest
     permissions:
       contents: read
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -104,9 +104,9 @@ jobs:
   #   runs.
   release-install:
     name: 🚀 Release install
-    runs-on: ubuntu-latest
     permissions:
       contents: read
+    runs-on: ubuntu-latest
     steps:
       # Shallow, like the release job's checkout, so `changeset version` runs
       # the same `git fetch --deepen` the release job does to find each
@@ -146,9 +146,9 @@ jobs:
 
   test:
     name: 🧪 Tests
-    runs-on: ubuntu-latest
     permissions:
       contents: read
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -159,9 +159,9 @@ jobs:
 
   typecheck:
     name: 🔷 Typecheck
-    runs-on: ubuntu-latest
     permissions:
       contents: read
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

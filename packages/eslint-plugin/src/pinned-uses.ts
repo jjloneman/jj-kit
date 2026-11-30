@@ -4,14 +4,28 @@ import type { KitRule } from "./kit-rule.ts";
 const DOCKER_PIN = /^docker:\/\/[^\s@]+@sha256:[0-9a-f]{64}$/u;
 
 /**
- * A path inside the repo, such as `./.github/workflows/ci.yml`, with no `.` or
- * `..` segment that could climb out of it.
+ * One segment of a local path or a SHA pin's `<owner>/<repo>[/<path>]`, in
+ * `\w`, `.` or `-`, but not `.` or `..` alone, which could climb out of it.
  */
-const LOCAL_PATH =
-  /^\.\/(?!\.\.?(?:\/|$))[\w.-]+(?:\/(?!\.\.?(?:\/|$))[\w.-]+)*$/u;
+const SEGMENT = String.raw`(?!\.\.?(?:[/@]|$))[\w.-]+`;
 
-/** `<owner>/<repo>[/<path>]@<sha>`, pinned by a full 40-character SHA. */
-const SHA_PIN = /^[\w.-]+\/[\w.-]+(?:\/[\w.-]+)*@[0-9a-f]{40}$/u;
+/**
+ * A path inside the repo, such as `./.github/workflows/ci.yml`, with no `.` or
+ * `..` segment.
+ */
+const LOCAL_PATH = new RegExp(
+  String.raw`^\.\/${SEGMENT}(?:\/${SEGMENT})*$`,
+  "u"
+);
+
+/**
+ * `<owner>/<repo>[/<path>]@<sha>`, pinned by a full 40-character SHA, with no
+ * `.` or `..` segment, which would climb out of the action's repo.
+ */
+const SHA_PIN = new RegExp(
+  String.raw`^${SEGMENT}\/${SEGMENT}(?:\/${SEGMENT})*@[0-9a-f]{40}$`,
+  "u"
+);
 
 /**
  * What follows a SHA pin up to the end of its line: its exact tag, which
@@ -27,9 +41,10 @@ type UsesPair = {
 
   /**
    * The pair's value: a scalar such as `actions/checkout@<sha>`, one wrapped
-   * in a tag or an anchor, an alias, or a mapping or sequence.
+   * in a tag or an anchor, an alias, or a mapping or sequence; `null` when
+   * it's empty.
    */
-  value: YamlNode;
+  value: null | YamlNode;
 };
 
 /** The parts of a YAML node this rule reads, of any kind. */
@@ -72,7 +87,7 @@ function isNode(node: unknown): node is YamlNode {
 
 /**
  * Tells whether a `YAMLPair` node is `uses:`, read through any anchor or tag
- * on the key, with a value of any kind.
+ * on the key, with a value of any kind or none.
  *
  * - The listener's parameter is `unknown`, since ESLint's types know only
  *   ESTree nodes; this one guard narrows it.
@@ -88,7 +103,7 @@ function isUsesPair(pair: unknown): pair is UsesPair {
     "value" in pair &&
     isNode(pair.key) &&
     unwrapMeta(pair.key)?.value === "uses" &&
-    isNode(pair.value)
+    (pair.value === null || isNode(pair.value))
   );
 }
 
@@ -135,6 +150,9 @@ export const PINNED_USES: KitRule = {
        * - An alias is reported, since the rule can't follow it to its anchor,
        *   so an unpinned value can't hide behind one.
        *
+       * - An empty value, or a bare anchor or tag, is reported, as `~` is,
+       *   since GitHub can't run it.
+       *
        * @param pair - a YAML pair node.
        */
       YAMLPair(pair: unknown) {
@@ -142,15 +160,21 @@ export const PINNED_USES: KitRule = {
           return;
         }
 
-        const value = unwrapMeta(pair.value);
+        const value = pair.value === null ? null : unwrapMeta(pair.value);
 
-        if (value?.type === "YAMLAlias") {
+        if (value === null) {
+          context.report({ loc: pair.key.loc, messageId: "empty" });
+
+          return;
+        }
+
+        if (value.type === "YAMLAlias") {
           context.report({ loc: value.loc, messageId: "alias" });
 
           return;
         }
 
-        if (value?.type !== "YAMLScalar") {
+        if (value.type !== "YAMLScalar") {
           return;
         }
 
@@ -195,6 +219,9 @@ export const PINNED_USES: KitRule = {
       alias:
         "This `uses:` is an alias, which the rule can't follow to its " +
         "anchor. Write the value here, `uses: <action>@<sha> # vX.Y.Z`.",
+      empty:
+        "This `uses:` is empty. Write `uses: <action>@<sha> # vX.Y.Z`, the " +
+        "SHA its tag points to.",
       sha:
         "`{{ uses }}` isn't pinned by full commit SHA. Write " +
         "`uses: <action>@<sha> # vX.Y.Z`, the SHA its tag points to.",

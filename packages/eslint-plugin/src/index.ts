@@ -3,6 +3,7 @@ import type { ESLint, Linter } from "eslint";
 import type { KitRule } from "./kit-rule.ts";
 
 import PACKAGE from "../package.json" with { type: "json" };
+import { LONG_COMMENT_BLOCK } from "./long-comment-block.ts";
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
 import { PINNED_USES } from "./pinned-uses.ts";
 
@@ -39,6 +40,9 @@ export type KitPlugin = {
 
 /** The rules, keyed by their name without the namespace. */
 export type KitRules = {
+  /** Reports a comment of three lines or more written as stacked `//`. */
+  "long-comment-block": KitRule;
+
   /** Reports a dotted TSDoc `@param options.key`. */
   "no-dotted-jsdoc-param": KitRule;
 
@@ -51,6 +55,7 @@ const NAMESPACE = "jj-kit";
 
 /** The rules, typed as the kit's own so `recommended` can read their meta. */
 const RULES: KitRules = {
+  "long-comment-block": LONG_COMMENT_BLOCK,
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
   "pinned-uses": PINNED_USES,
 };
@@ -110,6 +115,6 @@ const RECOMMENDED: Linter.Config = {
 
 export type { KitRule } from "./kit-rule.ts";
 
-export { NO_DOTTED_JSDOC_PARAM, PINNED_USES };
+export { LONG_COMMENT_BLOCK, NO_DOTTED_JSDOC_PARAM, PINNED_USES };
 
 export default PLUGIN;

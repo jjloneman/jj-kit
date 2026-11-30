@@ -9,6 +9,7 @@
 - [📦 Install](#-install)
 - [🔌 Setup](#-setup)
 - [📏 Rules](#-rules)
+  - [long-comment-block](#long-comment-block)
   - [no-dotted-jsdoc-param](#no-dotted-jsdoc-param)
   - [pinned-uses](#pinned-uses)
 
@@ -27,9 +28,9 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   as `jj-kit` and turns every JavaScript rule on as an error.
   - It sets no `files` of its own, so it lints whatever you name, `.vue` or
     `.svelte` files included.
-  - `no-dotted-jsdoc-param` reads JavaScript only: turned on for a file a
-    language plugin parses, such as Markdown, it stops ESLint with a config
-    error naming the rule.
+  - `long-comment-block` and `no-dotted-jsdoc-param` read JavaScript only:
+    turned on for a file a language plugin parses, such as Markdown, either
+    stops ESLint with a config error naming the rule.
   - `pinned-uses` reads YAML, so `recommended` leaves it out; turn it on for
     GitHub's YAML, as [`jj-kit-eslint-config`](../eslint-config/README.md) does.
 
@@ -81,10 +82,74 @@ export default defineConfig({
 
 ## 📏 Rules
 
-| Rule                                              | Reports                                       | In `recommended` | Fixable |
-| ------------------------------------------------- | --------------------------------------------- | ---------------- | ------- |
-| [`no-dotted-jsdoc-param`](#no-dotted-jsdoc-param) | A dotted TSDoc `@param` name                  | Yes              | No      |
-| [`pinned-uses`](#pinned-uses)                     | A GitHub Actions `uses:` an upstream can move | No               | No      |
+| Rule                                              | Reports                                          | In `recommended` | Fixable |
+| ------------------------------------------------- | ------------------------------------------------ | ---------------- | ------- |
+| [`long-comment-block`](#long-comment-block)       | A comment of three lines or more as stacked `//` | Yes              | Yes     |
+| [`no-dotted-jsdoc-param`](#no-dotted-jsdoc-param) | A dotted TSDoc `@param` name                     | Yes              | No      |
+| [`pinned-uses`](#pinned-uses)                     | A GitHub Actions `uses:` an upstream can move    | No               | No      |
+
+### long-comment-block
+
+- **Reports a comment of three lines or more written as stacked `//` lines**,
+  and fixes it to a starred `/* … */` block, with a `*` on each line at the
+  comment's indent.
+  - A run is `//` comments alone on lines in a row, at one column; a blank `//`
+    line counts toward it.
+  - A directive (`eslint-…`, `@ts-…`, `prettier-ignore`, a coverage `ignore`,
+    `#region`, a `//# sourceMappingURL=`, or Biome's, oxlint's, Deno's or
+    TSLint's suppression), a `///` line, a block comment or a gap ends a run,
+    and a comment after code on its line is never part of one.
+  - The fix keeps each line's column, since `*` takes the place of `// `, and
+    the file's own line break.
+- **Reports without a fix**:
+  - a run holding `*/`, which would end the block early;
+  - a run that a `@ts-expect-error` or `@ts-ignore` above it, in any comment,
+    still reaches, past blank lines and comments, since TypeScript doesn't look
+    past a block's lines to find it.
+- **Reports a multi-line block comment that isn't starred**, with no fix: one
+  whose `/*` or `*/` shares a line with text, or whose lines between don't open
+  with `*`.
+  - It leaves alone a `/**` doc block, a `/*!` license block, a directive block
+    such as `/* eslint-disable … */`, and a block after code on its line.
+- **Options:**
+  - `minLines`, the fewest stacked lines reported, `3` by default and at least
+    `2`;
+  - `partitionPattern`, a regular expression, compiled with the `u` flag (an
+    invalid one stops ESLint with an error naming the option), whose matching
+    line starts a new comment, so stacked test phases stay apart:
+
+```ts
+export default defineConfig({
+  extends: [kitPlugin.configs.recommended],
+  files: ["**/*.ts"],
+  rules: {
+    "jj-kit/long-comment-block": [
+      "error",
+      { partitionPattern: String.raw`^\s*(?:Given|When|Then) - ` },
+    ],
+  },
+});
+```
+
+- ❌ Fails:
+
+```ts
+// The step runs this file with Node.
+//
+// - Setting `process.exitCode` lets the output flush first.
+process.exitCode = run();
+```
+
+- ✅ Passes:
+
+```ts
+/*
+ * The step runs this file with Node.
+ *
+ * - Setting `process.exitCode` lets the output flush first.
+ */
+process.exitCode = run();
+```
 
 ### no-dotted-jsdoc-param
 

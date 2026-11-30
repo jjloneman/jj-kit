@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import PACKAGE from "../package.json" with { type: "json" };
 import KIT_PLUGIN, {
   type KitRules,
+  LONG_COMMENT_BLOCK,
   NO_DOTTED_JSDOC_PARAM,
   PINNED_USES,
 } from "./index.ts";
@@ -119,6 +120,13 @@ describe("jj-kit-eslint-plugin", () => {
     expect(rules).not.toHaveProperty("jj-kit/pinned-uses");
   });
 
+  test("exports long-comment-block by name as the same object", () => {
+    // Given - the named export and the plugin's rule
+    // When - they're compared
+    // Then - they're one object
+    expect(LONG_COMMENT_BLOCK).toBe(KIT_PLUGIN.rules["long-comment-block"]);
+  });
+
   test("exports pinned-uses by name as the same object", () => {
     // Given - the named export and the plugin's rule
     // When - they're compared
@@ -144,6 +152,15 @@ describe("jj-kit-eslint-plugin", () => {
     // Given - the rule's meta
     // When - its languages are read
     const { languages } = NO_DOTTED_JSDOC_PARAM.meta;
+
+    // Then - ESLint refuses it, with a config error, on any other language
+    expect(languages).toEqual(["js/js"]);
+  });
+
+  test("declares that long-comment-block lints JavaScript only", () => {
+    // Given - the rule's meta
+    // When - its languages are read
+    const { languages } = LONG_COMMENT_BLOCK.meta;
 
     // Then - ESLint refuses it, with a config error, on any other language
     expect(languages).toEqual(["js/js"]);

@@ -2,17 +2,18 @@ import { execFileSync } from "node:child_process";
 import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-import type { Environment } from "../../lib/src/environment.ts";
-import type { ReadPlan, ReleaseDecision } from "./decide.ts";
-
 import { annotate, describeError } from "../../lib/src/annotate.ts";
 import {
   checkChangesetsCli,
   runChangesetJson,
   runChangesetStatus,
 } from "../../lib/src/changeset-status.ts";
-import { MAX_BUFFER } from "../../lib/src/environment.ts";
-import { decideRelease } from "./decide.ts";
+import { type Environment, MAX_BUFFER } from "../../lib/src/environment.ts";
+import {
+  decideRelease,
+  type ReadPlan,
+  type ReleaseDecision,
+} from "./decide.ts";
 import { splitPublishPlan } from "./publish-plan.ts";
 import { readDependencies } from "./workspace.ts";
 

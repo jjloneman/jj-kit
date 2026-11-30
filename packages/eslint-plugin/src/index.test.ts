@@ -1,13 +1,13 @@
-import type { Linter } from "eslint";
-
-import { Linter as ESLintLinter } from "eslint";
+import { Linter as ESLintLinter, type Linter } from "eslint";
 import { defineConfig } from "eslint/config";
 import { describe, expect, test } from "vitest";
 
-import type { KitRules } from "./index.ts";
-
 import PACKAGE from "../package.json" with { type: "json" };
-import KIT_PLUGIN, { NO_DOTTED_JSDOC_PARAM, PINNED_USES } from "./index.ts";
+import KIT_PLUGIN, {
+  type KitRules,
+  NO_DOTTED_JSDOC_PARAM,
+  PINNED_USES,
+} from "./index.ts";
 
 /** A doc block with one dotted `@param`, the rule's one report. */
 const DOTTED_SOURCE = [

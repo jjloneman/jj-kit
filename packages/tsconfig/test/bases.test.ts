@@ -1,6 +1,4 @@
-import type { SpawnSyncReturns } from "node:child_process";
-
-import { spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import {
   existsSync,
   mkdirSync,

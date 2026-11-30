@@ -1,7 +1,11 @@
-import type { EslintResult, EslintRun } from "./eslint.ts";
 import type { StagedFile } from "./staged.ts";
 
-import { reportProblems, runEslint } from "./eslint.ts";
+import {
+  type EslintResult,
+  type EslintRun,
+  reportProblems,
+  runEslint,
+} from "./eslint.ts";
 import { git, runCommand } from "./process.ts";
 
 /** What checking a partially staged file's staged copy found. */

@@ -20,9 +20,7 @@ import {
 import { tmpdir } from "node:os";
 import path from "node:path";
 
-import type { KitEslintOptions } from "../src/index.ts";
-
-import { createConfig } from "../src/index.ts";
+import { createConfig, type KitEslintOptions } from "../src/index.ts";
 
 /** One message ESLint reported, reduced to what tests compare. */
 export type Report = {

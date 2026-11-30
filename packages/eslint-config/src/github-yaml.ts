@@ -1,6 +1,4 @@
-import type { KeyOrder } from "./key-order.ts";
-
-import { keyOrder } from "./key-order.ts";
+import { keyOrder, type KeyOrder } from "./key-order.ts";
 
 /**
  * The pinned keys of each GitHub YAML mapping; a mapping not named here keeps

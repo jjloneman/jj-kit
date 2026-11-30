@@ -9,9 +9,7 @@ import { mkdirSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
-import type { Repo } from "../test/repo.ts";
-
-import { createRepo } from "../test/repo.ts";
+import { createRepo, type Repo } from "../test/repo.ts";
 
 /** The command's source, which Node runs under type stripping. */
 const PRE_COMMIT: string = path.resolve(import.meta.dirname, "pre-commit.ts");

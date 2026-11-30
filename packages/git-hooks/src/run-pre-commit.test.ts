@@ -1,13 +1,17 @@
-import type { MockInstance } from "vitest";
-
 import { execFileSync } from "node:child_process";
 import { symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  type MockInstance,
+  test,
+  vi,
+} from "vitest";
 
-import type { Repo } from "../test/repo.ts";
-
-import { createRepo } from "../test/repo.ts";
+import { createRepo, type Repo } from "../test/repo.ts";
 import { runPreCommit } from "./run-pre-commit.ts";
 
 /** A file that Prettier reformats and `prefer-const` fixes. */

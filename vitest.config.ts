@@ -1,8 +1,6 @@
-import type { ViteUserConfig } from "vitest/config";
-
 import { globSync } from "node:fs";
 import path from "node:path";
-import { defineConfig } from "vitest/config";
+import { defineConfig, type ViteUserConfig } from "vitest/config";
 
 /*
  * Each package's and action's folder, relative to the repo root.

@@ -2,9 +2,6 @@ import { writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import type { IndexFlag, StagedFile } from "./staged.ts";
-import type { ToolName } from "./tools.ts";
-
 import { describeError } from "./errors.ts";
 import { reportProblems, runEslint } from "./eslint.ts";
 import { fixStagedCopy } from "./fix-staged-copy.ts";
@@ -17,8 +14,14 @@ import {
   runCommand,
   zipLines,
 } from "./process.ts";
-import { isRegularFile, listChanged, listStagedFiles } from "./staged.ts";
-import { resolveToolBin } from "./tools.ts";
+import {
+  type IndexFlag,
+  isRegularFile,
+  listChanged,
+  listStagedFiles,
+  type StagedFile,
+} from "./staged.ts";
+import { resolveToolBin, type ToolName } from "./tools.ts";
 
 /** What `runPreCommit` needs from the hook. */
 export type PreCommitOptions = {

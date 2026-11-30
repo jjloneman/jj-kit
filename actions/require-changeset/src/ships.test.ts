@@ -1,11 +1,12 @@
 import { describe, expect, test, vi } from "vitest";
 
-import type { PackFiles, RenovateChange, Tree } from "./ships.ts";
-
 import {
   analyzeRenovateChange,
   isAnalyzedFile,
   isManifestFile,
+  type PackFiles,
+  type RenovateChange,
+  type Tree,
 } from "./ships.ts";
 
 /** A JSON object to write as a fixture file. */

@@ -1,17 +1,14 @@
 import { execFileSync } from "node:child_process";
 
-import type { Environment } from "../../lib/src/environment.ts";
-import type { RenovateChange } from "./ships.ts";
-
 import { annotate, describeError } from "../../lib/src/annotate.ts";
 import {
   checkChangesetsCli,
   runChangesetStatus,
 } from "../../lib/src/changeset-status.ts";
-import { MAX_BUFFER } from "../../lib/src/environment.ts";
+import { type Environment, MAX_BUFFER } from "../../lib/src/environment.ts";
 import { classifyPullRequest, parseLines } from "./branches.ts";
 import { git, packFiles, readRevisions, splitNul } from "./readers.ts";
-import { analyzeRenovateChange } from "./ships.ts";
+import { analyzeRenovateChange, type RenovateChange } from "./ships.ts";
 import { judgeReleasePlan, statusFailureHint } from "./status.ts";
 
 /**

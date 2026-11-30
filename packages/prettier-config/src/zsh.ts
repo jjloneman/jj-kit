@@ -4,9 +4,7 @@
  */
 import { LangVariant } from "sh-syntax";
 
-import type { BaseConfig } from "./index.ts";
-
-import CONFIG, { OVERRIDES, PLUGINS } from "./index.ts";
+import CONFIG, { type BaseConfig, OVERRIDES, PLUGINS } from "./index.ts";
 
 /**
  * Builds the base config plus an override that parses `files` as zsh.

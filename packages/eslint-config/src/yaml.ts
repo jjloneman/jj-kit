@@ -2,9 +2,8 @@ import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
 import ymlPlugin from "eslint-plugin-yml";
 
 import type { ConfigWithExtends } from "./config.ts";
-import type { GithubYamlKeys } from "./github-yaml.ts";
 
-import { githubYamlOrder } from "./github-yaml.ts";
+import { type GithubYamlKeys, githubYamlOrder } from "./github-yaml.ts";
 
 /** GitHub's YAML: workflows, issue forms, and an action's `action.yml`. */
 const GITHUB_YAML_FILES: string[] = [

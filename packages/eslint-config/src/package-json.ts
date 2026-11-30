@@ -1,6 +1,4 @@
-import type { KeyOrder } from "./key-order.ts";
-
-import { ALPHABETICAL, keyOrder } from "./key-order.ts";
+import { ALPHABETICAL, keyOrder, type KeyOrder } from "./key-order.ts";
 
 /** The keys a `package.json` opens with by default, in this order. */
 export const DEFAULT_PACKAGE_JSON_KEYS: readonly string[] = [

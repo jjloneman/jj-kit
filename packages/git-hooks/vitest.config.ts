@@ -1,6 +1,4 @@
-import type { ViteUserConfig } from "vitest/config";
-
-import { defineConfig } from "vitest/config";
+import { defineConfig, type ViteUserConfig } from "vitest/config";
 
 /*
  * Each test gets longer than Vitest's 5-second default.

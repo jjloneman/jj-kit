@@ -9,6 +9,8 @@
 - [📦 Install](#-install)
 - [🔌 Setup](#-setup)
 - [📏 Rules](#-rules)
+  - [emoji-job-step-names](#emoji-job-step-names)
+  - [multi-key-item-spacing](#multi-key-item-spacing)
   - [no-dotted-jsdoc-param](#no-dotted-jsdoc-param)
   - [pinned-uses](#pinned-uses)
 
@@ -30,8 +32,9 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   - `no-dotted-jsdoc-param` reads JavaScript only: turned on for a file a
     language plugin parses, such as Markdown, it stops ESLint with a config
     error naming the rule.
-  - `pinned-uses` reads YAML, so `recommended` leaves it out; turn it on for
-    GitHub's YAML, as [`jj-kit-eslint-config`](../eslint-config/README.md) does.
+  - The YAML rules, `emoji-job-step-names`, `multi-key-item-spacing` and
+    `pinned-uses`, read YAML, so `recommended` leaves them out; turn them on for
+    your YAML, as [`jj-kit-eslint-config`](../eslint-config/README.md) does.
 
 ```ts
 import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
@@ -64,27 +67,140 @@ export default defineConfig({
 import { NO_DOTTED_JSDOC_PARAM } from "@jjloneman/jj-kit-eslint-plugin";
 ```
 
-- **`pinned-uses`** goes on beside eslint-plugin-yml, whose flat configs parse
-  `.yml` and `.yaml` files:
+- **The YAML rules** go on beside eslint-plugin-yml, whose flat configs parse
+  `.yml` and `.yaml` files: `multi-key-item-spacing` for every YAML file, the
+  other two for GitHub's:
 
 ```ts
-export default defineConfig({
-  files: [
-    ".github/**/*.{yml,yaml}",
-    "action.{yml,yaml}",
-    "actions/*/action.{yml,yaml}",
-  ],
-  plugins: { "jj-kit": kitPlugin },
-  rules: { "jj-kit/pinned-uses": "error" },
-});
+export default defineConfig(
+  {
+    files: ["**/*.{yml,yaml}"],
+    plugins: { "jj-kit": kitPlugin },
+    rules: { "jj-kit/multi-key-item-spacing": "error" },
+  },
+  {
+    files: [
+      ".github/**/*.{yml,yaml}",
+      "action.{yml,yaml}",
+      "actions/*/action.{yml,yaml}",
+    ],
+    plugins: { "jj-kit": kitPlugin },
+    rules: {
+      "jj-kit/emoji-job-step-names": "error",
+      "jj-kit/pinned-uses": "error",
+    },
+  }
+);
 ```
 
 ## 📏 Rules
 
-| Rule                                              | Reports                                       | In `recommended` | Fixable |
-| ------------------------------------------------- | --------------------------------------------- | ---------------- | ------- |
-| [`no-dotted-jsdoc-param`](#no-dotted-jsdoc-param) | A dotted TSDoc `@param` name                  | Yes              | No      |
-| [`pinned-uses`](#pinned-uses)                     | A GitHub Actions `uses:` an upstream can move | No               | No      |
+| Rule                                                | Reports                                                       | In `recommended` | Fixable |
+| --------------------------------------------------- | ------------------------------------------------------------- | ---------------- | ------- |
+| [`emoji-job-step-names`](#emoji-job-step-names)     | A GitHub Actions job's or step's `name` with no leading emoji | No               | No      |
+| [`multi-key-item-spacing`](#multi-key-item-spacing) | A multi-key YAML list item with no blank line beside it       | No               | Yes     |
+| [`no-dotted-jsdoc-param`](#no-dotted-jsdoc-param)   | A dotted TSDoc `@param` name                                  | Yes              | No      |
+| [`pinned-uses`](#pinned-uses)                       | A GitHub Actions `uses:` an upstream can move                 | No               | No      |
+
+### emoji-job-step-names
+
+- **Reports a job's or a named step's `name` that doesn't open with an emoji**,
+  in a workflow's `jobs.<id>` and `jobs.<id>.steps`, and in a composite action's
+  `runs.steps`.
+  - An emoji in each name makes the jobs and steps easy to scan in the Actions
+    UI and a PR's checks.
+- **It reads Unicode's `RGI_Emoji` set**, whole sequences such as keycaps
+  (`1️⃣`), flags (`🇳🇱`), ZWJ sequences (`👩‍💻`) and skin tones (`👍🏽`).
+  - A symbol with a text default, such as `☁` or `⬆`, counts only with U+FE0F
+    after it, as `☁️`, since without it many platforms draw it as plain text.
+  - A bare digit, `#`, `©` or `™` doesn't count.
+  - No space is needed after the emoji.
+- **It leaves every other `name` alone**: an action's input under `with:`, a
+  matrix entry's, an environment's, a service's, and a workflow's, an action's
+  or an issue form's own.
+  - An unnamed step, or one whose `name` is empty, blank or null, passes; a
+    number, a boolean or a `${{ }}` expression is reported.
+- **It reads through a YAML anchor or tag** on the name, its key, the job, the
+  step or `steps`, and reports an alias, `name: *step`, since it can't follow
+  one to its anchor.
+  - A `name` a merge key, `<<: *defaults`, brings in is invisible to it.
+- **Not fixable**: it can't pick the emoji.
+
+- ❌ Fails:
+
+```yaml
+jobs:
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run the tests
+        run: pnpm test
+```
+
+- ✅ Passes:
+
+```yaml
+jobs:
+  test:
+    name: 🧪 Tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: 🧪 Run the tests
+        run: pnpm test
+```
+
+### multi-key-item-spacing
+
+- **Reports two neighboring items of a YAML list with no blank line between them
+  when either is a mapping with more than one key**, such as a workflow step
+  with `with:`.
+  - Single-key items, such as `- uses: …`, may sit together, or apart.
+  - A multi-key item is hard to tell from its neighbor's keys without the blank
+    line.
+- **What counts as a multi-key item:**
+  - a block or flow mapping with two or more keys, a merge key `<<` included,
+    read through any anchor or tag on it;
+  - not an alias, `- *step`, since the rule can't see what it points to.
+- **Where the blank line may go:** anywhere between the earlier item and the
+  later item's `-`, above or below a comment between them; a line of spaces
+  counts.
+- **What it skips:**
+  - a flow list, `[a, b]`, which Prettier lays out;
+  - the gaps on both sides of an empty item, `-` alone, which has no position of
+    its own.
+- **Fixable**: `--fix` adds a line break after the earlier item, below any
+  comment indented inside it, copying a `\r\n` ending.
+  - **Except right after a keep-chomping block scalar, `|+`**, whose value would
+    gain the blank line, unless a comment indented inside the item follows the
+    scalar and ends it, where `--fix` puts the blank line below that comment;
+    otherwise add a comment there, or use `|`.
+  - Prettier keeps one blank line between list items but never adds one, so it
+    doesn't undo the fix.
+
+- ❌ Fails:
+
+```yaml
+steps:
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  - uses: ./actions/setup
+    with:
+      cache: true
+  - run: pnpm test
+```
+
+- ✅ Passes:
+
+```yaml
+steps:
+  - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+  - uses: ./actions/setup
+    with:
+      cache: true
+
+  - run: pnpm test
+```
 
 ### no-dotted-jsdoc-param
 

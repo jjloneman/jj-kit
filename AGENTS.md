@@ -173,19 +173,9 @@
     bullets.
   - Once any bullet wraps, blank lines separate them all.
   - Put a blank line before a comment unless it's the first thing in its block.
-  - **A comment never sits on its own line between two imports of a group, but
-    above the group.**
-    - A group is one `perfectionist/sort-imports` keeps apart with a blank line,
-      such as the type imports from packages; adding a blank line doesn't start
-      a new one.
-    - Inside a group, a blank line before the comment fails
-      `perfectionist/sort-imports` ("Extra spacing between …"), and leaving it
-      out fails `@stylistic/lines-around-comment`.
-    - A trailing comment on an import's own line passes, and so does an
-      `eslint-disable-next-line` directive, which stays above the import it
-      covers.
-    - `pnpm lint:fix` moves a comment along with the import under it, so a
-      re-sort can carry one into the group; move it back above.
+  - A comment between two imports takes the same blank line above it and none
+    below, even above a group's first import; an `eslint-disable-next-line`
+    directive may go without.
 - **American English** in all prose.
 
 ### TSDoc conventions

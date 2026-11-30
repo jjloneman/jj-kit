@@ -173,6 +173,19 @@
     bullets.
   - Once any bullet wraps, blank lines separate them all.
   - Put a blank line before a comment unless it's the first thing in its block.
+  - **A comment never sits on its own line between two imports of a group, but
+    above the group.**
+    - A group is one `perfectionist/sort-imports` keeps apart with a blank line,
+      such as the type imports from packages; adding a blank line doesn't start
+      a new one.
+    - Inside a group, a blank line before the comment fails
+      `perfectionist/sort-imports` ("Extra spacing between …"), and leaving it
+      out fails `@stylistic/lines-around-comment`.
+    - A trailing comment on an import's own line passes, and so does an
+      `eslint-disable-next-line` directive, which stays above the import it
+      covers.
+    - `pnpm lint:fix` moves a comment along with the import under it, so a
+      re-sort can carry one into the group; move it back above.
 - **American English** in all prose.
 
 ### TSDoc conventions
@@ -184,6 +197,9 @@
     is written on one line.
 - **A positional parameter gets an `@param` tag**, such as one an outside caller
   forces.
+  - It's written `@param name - text`, such as
+    `@param file - the path to read.`, and so is a `@typeParam`.
+  - `tsdoc/syntax` fails one without the hyphen.
 - **Document a destructured object parameter on its type literal's properties**,
   never with a dotted `@param options.key`.
   - An editor shows a property's comment at the call site, but nothing for a
@@ -209,6 +225,14 @@
     return Array.from({ length: count }, () => `hi ${name}`).join(" ");
   }
   ```
+
+- **A literal `{`, `}`, `<`, `>` or `@` in a doc comment, such as a scoped
+  package name's, goes inside a code span or a fenced block**, anywhere in the
+  comment, an `@example` included.
+  - `tsdoc/syntax` reads a bare `{`, `<` or `@` as the start of an inline tag,
+    an HTML tag or a block tag, and asks for a bare `}` or `>` to be escaped.
+  - A backslash escape, such as `\{`, passes too, but a code span reads better.
+  - An inline tag such as `{@link greet}` keeps its own braces.
 
 ### Key order
 
@@ -302,6 +326,11 @@
 - **`pnpm test` runs every package's tests** as one Vitest workspace from the
   root.
   - Each package and action with a `package.json` is its own Vitest project.
+  - **A project is named after its package's `name`, not its folder.**
+    - Run one with `pnpm test --project @jjloneman/jj-kit-prettier-config`;
+      `--project prettier-config` matches none.
+    - Each folder under `actions/` is named after itself, except `actions/lib`,
+      which is `actions-lib`.
 - **`pnpm test:coverage` adds the gate:** **100%** statements, branches,
   functions, and lines across `actions/*/src` and `packages/*/src`.
 - A branch nothing can reach is dead code to delete, not a line to exempt; no

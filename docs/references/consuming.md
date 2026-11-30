@@ -39,7 +39,7 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
   `version-or-release` actions are built; no other package or action is.
   - As of 2026-11-28, none is on npm under these names: only
     `changesets-changelog` was published, as
-    `@jjloneman/kit-changesets-changelog@0.1.0`, before #45 renamed the
+    `@jjloneman/kit-changesets-changelog@0.1.0`, before [#45] renamed the
     packages.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
@@ -499,3 +499,5 @@ verified: { by: human:jjloneman, at: 2026-11-29T04:17:19Z }
   Actions → General, and has a `🚀 release` label.
 - **Its version PR's CI run waits for an approval click** each release (see
   [Which token opens the version PR](../decisions/version-pr-token.md)).
+
+[#45]: https://github.com/jjloneman/jj-kit/issues/45

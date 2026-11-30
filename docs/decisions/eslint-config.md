@@ -42,7 +42,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
 
 - The owner's repos each copied okf-tools' `eslint.config.ts`, and jj-kit ran on
   a copy too, headed with the issue that would replace it.
-- `jj-kit-eslint-config` replaces the copies with one package (#10).
+- `jj-kit-eslint-config` replaces the copies with one package ([#10]).
 
 ## Decision
 
@@ -81,7 +81,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
     core `no-duplicate-imports` with `allowSeparateTypeImports: false`, which
     reports a separate `import type` beside a value import, and
     `no-import-type-side-effects`, which keeps an import of types alone as
-    `import type { A }` (the owner chose on 2026-11-30, on #52);
+    `import type { A }` (the owner chose on 2026-11-30, on [#52]);
     - `import { type A }` alone leaves an `import {}` that still loads the
       module under `verbatimModuleSyntax`[^tseslint-type-side-effects].
     - **Rejected: separate `import type` lines**, the copy's style, which
@@ -109,7 +109,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
     `["name", "version", "private", "description"]`, and the exemptions and
     nested sort stay; `packageJsonOrder({ keys })`, exported, builds the same
     options for a repo that wires `jsonc/sort-keys` itself (the owner chose on
-    2026-11-29, on #52).
+    2026-11-29, on [#52]).
     - A repo's own `jsonc/sort-keys` options replace the kit's list rather than
       adding to it: run on 2026-11-29, a root entry alone stopped the nested
       sort, and one without the exemption sorted `exports` conditions, which
@@ -117,9 +117,9 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
 - **`jj-kit/pinned-uses` moves into `jj-kit-eslint-plugin`**, which the config
   turns on for GitHub's YAML (see
   [How the ESLint plugin is shaped](eslint-plugin.md)).
-  - **Rejected: keeping it in jj-kit's `eslint-rules/`** until #42 settles
+  - **Rejected: keeping it in jj-kit's `eslint-rules/`** until [#42] settles
     whether workflows go back to tags, since every consumer pins actions by SHA
-    already; #42 narrows its files if they do.
+    already; [#42] narrows its files if they do.
   - **Rejected: zizmor in its place**, a second tool in every repo's CI and
     outside the editor.
   - It accepts a local path through a dot folder, such as
@@ -218,16 +218,16 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
   `package.json` reorders.
 - `npm publish` from a package folder would publish `exports` naming `src/`;
   only tarballs pnpm packed are published.
-- #44's YAML rules, a blank line between multi-key list items and an emoji on
+- [#44]'s YAML rules, a blank line between multi-key list items and an emoji on
   every job and step name, turn on in this config's GitHub YAML block.
 
 ## Links
 
-- #10, the issue that built it.
-- #9, the plugin it registers.
-- #42, which may narrow `pinned-uses`' files.
-- #44, the YAML rules it will turn on.
-- #1, the roadmap.
+- [#10], the issue that built it.
+- [#9], the plugin it registers.
+- [#42], which may narrow `pinned-uses`' files.
+- [#44], the YAML rules it will turn on.
+- [#1], the roadmap.
 
 [^pnpm-publishconfig]:
     Run on 2026-11-28: pnpm 12.22.0's `pnpm pack` wrote `publishConfig`'s
@@ -251,3 +251,10 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
     Read in eslint-plugin-jsonc 3.4.2's `parseOptions`, and run on 2026-11-28:
     `pathPattern` and `order` options, with `{ type: "ignore" }` to skip an
     object, the same shape as eslint-plugin-yml's `yml/sort-keys`.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#9]: https://github.com/jjloneman/jj-kit/issues/9
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
+[#42]: https://github.com/jjloneman/jj-kit/issues/42
+[#44]: https://github.com/jjloneman/jj-kit/issues/44
+[#52]: https://github.com/jjloneman/jj-kit/pull/52

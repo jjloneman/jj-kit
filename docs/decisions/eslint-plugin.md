@@ -38,14 +38,14 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 ## Decision
 
-- **As of 2026-11-28,** from `packages/eslint-plugin/`, as #9 built it.
+- **As of 2026-11-28,** from `packages/eslint-plugin/`, as [#9] built it.
 - **The namespace is `jj-kit`**, so the rule is `jj-kit/no-dotted-jsdoc-param`.
   - `recommended` registers the plugin under `jj-kit` and turns every rule on as
     an error, its list built from `rules` so a new rule is on the day it's
     added, unless the rule's `meta.docs.recommended` is `false`.
     - Every rule sets `meta.docs.recommended` outright, through the plugin's
       `KitRule` type, so `recommended` reads it with no fallback.
-    - `pinned-uses` sets it `false` (#10): it reads YAML, and a repo extends
+    - `pinned-uses` sets it `false` ([#10]): it reads YAML, and a repo extends
       `recommended` beside its JavaScript and TypeScript `files`, where a YAML
       rule would stop ESLint with a config error.
   - `recommended` sets no `files`, as ESLint's own plugin
@@ -73,15 +73,15 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
       `Cannot redefine plugin "jj-kit"`, which a test also pins.
   - **Rejected: `kit`,** shorter, and matching what was then the package prefix,
     `kit-`; the owner chose `jj-kit` on 2026-11-28, since "kit" could mean
-    anything, and #45 renamed the packages to match.
+    anything, and [#45] renamed the packages to match.
     - The prefix isn't only in configs and disable comments: ESLint prints the
       rule ID beside every violation, in the CLI, in the editor and as `ruleId`
       in JSON output.
   - **Rejected: `jjloneman`,** the npm scope, which also holds the owner's
     packages outside the kit; flat config takes any key the `plugins` object
     uses[^eslint-configure-plugins].
-  - **Rejected: `local`,** the prefix before #9, since it means a rule defined
-    in the repo itself, which `pinned-uses` was until #10 moved it in.
+  - **Rejected: `local`,** the prefix before [#9], since it means a rule defined
+    in the repo itself, which `pinned-uses` was until [#10] moved it in.
   - **Rejected: no `meta.namespace`,** which leaves a repo that registers the
     plugin under another key with rule names that don't match it.
 - **The default export is the plugin; each rule is a named export too**, such as
@@ -102,7 +102,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   - The plugin's workspace `exports` point at `src/index.ts`, and
     `publishConfig` swaps in `dist/` when pnpm packs it, so
     `jj-kit-eslint-config` and jj-kit's `eslint.config.ts` both import it by
-    name and share one object (#10, see
+    name and share one object ([#10], see
     [What the shared ESLint config holds](eslint-config.md)).
   - Consumers load the built `dist/`.
   - ESLint's cache identifies a plugin by its `meta` name and version, which
@@ -116,7 +116,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
     dependency, which would need `pnpm build` before every `pnpm lint`,
     `pre-commit` hook and CI lint job, and would lint with a stale build.
 - **A rule moves into the plugin once more than jj-kit uses it.**
-  - `pinned-uses` moved in with #10, as `jj-kit/pinned-uses`, which
+  - `pinned-uses` moved in with [#10], as `jj-kit/pinned-uses`, which
     `jj-kit-eslint-config` turns on for GitHub's YAML, since every consumer pins
     actions by SHA.
     - Its `meta.languages` is `yml/yaml`, eslint-plugin-yml's language, so
@@ -124,8 +124,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
     - Its listener's parameter is `unknown`, since ESLint's types know only
       ESTree nodes, and one type guard narrows it, with no branch the 100% gate
       can't reach.
-  - The two YAML rules proposed on #9, a blank line between multi-key list items
-    and an emoji opening each job's and step's `name`, are left to #44.
+  - The two YAML rules proposed on [#9], a blank line between multi-key list
+    items and an emoji opening each job's and step's `name`, are left to [#44].
 - **The rule reads fenced code blocks as TSDoc's own parser does**, checked
   against `@microsoft/tsdoc` 0.17.1 on 2026-11-28, since it lints TSDoc
   comments.
@@ -157,15 +157,15 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 - A repo that adopts the plugin renames every `eslint-disable` comment naming
   `local/no-dotted-jsdoc-param` to `jj-kit/no-dotted-jsdoc-param`.
-- `jj-kit-eslint-config` (#10) depends on the plugin, turns `recommended` on for
-  TypeScript and `pinned-uses` on for GitHub's YAML.
+- `jj-kit-eslint-config` ([#10]) depends on the plugin, turns `recommended` on
+  for TypeScript and `pinned-uses` on for GitHub's YAML.
 
 ## Links
 
-- #9, the issue that built it.
-- #10, the ESLint config that wires it in.
-- #44, the YAML rules left out of it.
-- #1, the roadmap.
+- [#9], the issue that built it.
+- [#10], the ESLint config that wires it in.
+- [#44], the YAML rules left out of it.
+- [#1], the roadmap.
 
 [^eslint-plugin-meta]:
     The docs say a plugin's namespace lets `defineConfig()` find it even when a
@@ -181,3 +181,9 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 [^eslint-configure-plugins]:
     The docs register `eslint-plugin-jsdoc` under the key `jsd`, so its rules
     take that prefix.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#9]: https://github.com/jjloneman/jj-kit/issues/9
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
+[#44]: https://github.com/jjloneman/jj-kit/issues/44
+[#45]: https://github.com/jjloneman/jj-kit/issues/45

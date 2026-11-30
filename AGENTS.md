@@ -8,7 +8,7 @@
 - **jj-kit is the owner's shared repo kit**: the lint, format, TypeScript, git
   hook, changelog and CI setup every one of their repos inherits instead of
   copying.
-  - See [README.md](README.md) and the roadmap, #1.
+  - See [README.md](README.md) and the roadmap, [#1].
 - **A public pnpm-workspace monorepo** of npm packages under
   `@jjloneman/jj-kit-*`, each versioned on its own, plus composite GitHub
   Actions.
@@ -162,6 +162,12 @@
   - Changesets (`.changeset/*.md`, but not its `README.md`) aren't wrapped, so
     each summary reaches `CHANGELOG.md` as one line.
   - See [How Markdown is wrapped](docs/decisions/markdown-wrap.md).
+- **An issue or PR number in a Markdown file is a reference-style link**, such
+  as `[#10]`, defined once at the bottom of the file as
+  `[#10]: https://github.com/jjloneman/jj-kit/issues/10`, or `/pull/<n>` for a
+  PR, since GitHub links a bare `#10` only in issues, PRs and commits.
+  - Leave numbers in frontmatter, code blocks and inline code as they are.
+  - Another repo's number links to that repo, as `[safe-fns#190]`.
 - **Comments say only _why_.**
   - A comment of three lines or more opens with one prose sentence, then `-`
     bullets.
@@ -494,8 +500,8 @@
     each issue whose changesets it ships.
     - The only trailer is GitHub's `Co-authored-by: github-actions[bot]`, since
       the bot wrote the PR's changes; no Claude trailer.
-    - The example is #20's own commit, from before #45 renamed the packages, so
-      its bullet has the old `kit-` prefix.
+    - The example is [#20]'s own commit, from before [#45] renamed the packages,
+      so its bullet has the old `kit-` prefix.
 
     ```text
     chore(release): 🚀 version packages (#20)
@@ -597,3 +603,7 @@
   - branches;
   - issues;
   - remote state.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#20]: https://github.com/jjloneman/jj-kit/pull/20
+[#45]: https://github.com/jjloneman/jj-kit/issues/45

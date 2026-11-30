@@ -34,7 +34,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T08:07:36Z }
   `.github/**/*.{yml,yaml}`, a root `action.{yml,yaml}` and
   `actions/*/action.{yml,yaml}`, through `yml/sort-keys`.
 - The order it first carried came from okf-tools, unrecorded, and wasn't
-  GitHub's own; #52 asked for the reason behind each key's place.
+  GitHub's own; [#52] asked for the reason behind each key's place.
 
 ## Decision
 
@@ -120,7 +120,7 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T08:07:36Z }
 
 - **`githubYamlKeys` changes one mapping's pins and keeps the rest**, such as
   `{ step: { first: ["name", "if"] } }`, which also keeps the step's default
-  `last` (the owner chose on 2026-11-29, on #52).
+  `last` (the owner chose on 2026-11-29, on [#52]).
   - `githubYamlOrder(overrides)`, `DEFAULT_GITHUB_YAML_KEYS` and
     `keyOrder({ first, last })` are exported for a repo that wires
     `yml/sort-keys` itself.
@@ -173,8 +173,8 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T08:07:36Z }
 
 ## Links
 
-- #10, the issue that built the config.
-- #52, whose review asked for each key's reason.
+- [#10], the issue that built the config.
+- [#52], whose review asked for each key's reason.
 - [What the shared ESLint config holds](eslint-config.md).
 
 [^yaml-spec]:
@@ -194,3 +194,6 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T08:07:36Z }
 [^github-issue-forms]:
     Read on 2026-11-29: the top-level keys table runs `name`, `description`,
     `body`, `assignees`, `labels`, `title`, `type`, `projects`.
+
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
+[#52]: https://github.com/jjloneman/jj-kit/pull/52

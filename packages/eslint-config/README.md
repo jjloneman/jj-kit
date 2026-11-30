@@ -138,9 +138,9 @@ const GITHUB_YAML: Linter.Config = {
     `stylisticTypeChecked` with the project service, perfectionist
     `recommended-alphabetical` (case-insensitive), `tsdoc/syntax`, and
     [`jj-kit-eslint-plugin`](../eslint-plugin/README.md)'s `recommended`;
-  - `type` over `interface`, separate `import type`s, `curly: all`,
-    `no-implicit-coercion`, `no-nested-ternary`, `object-shorthand` and
-    `prefer-named-capture-group`;
+  - `type` over `interface`, one import per module with its types marked inline
+    (`import { type A, b }`), `curly: all`, `no-implicit-coercion`,
+    `no-nested-ternary`, `object-shorthand` and `prefer-named-capture-group`;
   - booleans named as questions, `isEmpty` or `hasKey`, and module constants in
     `SCREAMING_SNAKE_CASE`, with destructured bindings exempt;
   - an unused name kept with a `_` prefix, and numbers allowed in template

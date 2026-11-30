@@ -127,7 +127,8 @@
   - exported functions declare their return type (`isolatedDeclarations`
     enforces it);
   - `type` over `interface`;
-  - `import type` for type-only imports.
+  - a module is imported once, its types marked inline, as
+    `import { type A, b }`, and an import of types alone is `import type`.
 - **A `catch` binding is `unknown`**: narrow it with `instanceof` and `typeof`,
   never cast it.
 - **Function parameters**: one positional parameter is fine; with two or more,

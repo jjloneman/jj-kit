@@ -76,6 +76,17 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
       - **Rejected: turning it off for config files**, where the pattern is
         commonest, which hides the convention where a copied config most needs
         it (the owner chose on 2026-11-28).
+  - **A module is imported once, its types marked inline**, as
+    `import { type A, b }`, through `consistent-type-imports`' inline fix style,
+    core `no-duplicate-imports` with `allowSeparateTypeImports: false`, which
+    reports a separate `import type` beside a value import, and
+    `no-import-type-side-effects`, which keeps an import of types alone as
+    `import type { A }` (the owner chose on 2026-11-30, on #52);
+    - `import { type A }` alone leaves an `import {}` that still loads the
+      module under `verbatimModuleSyntax`[^tseslint-type-side-effects].
+    - **Rejected: separate `import type` lines**, the copy's style, which
+      imports one module twice.
+    - **Rejected: allowing both**, which leaves the style to each file.
   - GitHub's YAML matched as `*.{yml,yaml}`, in `.github/`, a root
     `action.{yml,yaml}` for a repo that is one action, and
     `actions/*/action.{yml,yaml}`, with its keys ordered as
@@ -230,6 +241,11 @@ generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
 [^github-reuse-workflows]:
     The docs say "you locate reusable workflows in the `.github/workflows`
     directory of a repository" (read on 2026-11-28).
+
+[^tseslint-type-side-effects]:
+    Run on 2026-11-30: under `verbatimModuleSyntax`, TypeScript 6.0.3 emits
+    `import {}` for `import { type A }`, and `no-import-type-side-effects`
+    rewrites it to `import type { A }`.
 
 [^jsonc-sort-keys]:
     Read in eslint-plugin-jsonc 3.4.2's `parseOptions`, and run on 2026-11-28:

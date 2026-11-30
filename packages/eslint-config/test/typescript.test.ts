@@ -68,6 +68,71 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual(["src/naming.ts:7"]);
   });
 
+  test.each([
+    {
+      description: "a separate type import beside a value import",
+      importLines: [
+        'import type { Shape } from "./shape.ts";',
+        "",
+        'import { SQUARE } from "./shape.ts";',
+      ],
+      ruleId: "no-duplicate-imports",
+    },
+    {
+      description: "an import of inline types alone",
+      importLines: ['import { type Shape } from "./shape.ts";'],
+      ruleId: "@typescript-eslint/no-import-type-side-effects",
+    },
+  ])("reports $description", async ({ importLines, ruleId }) => {
+    // Given - a module of a type and a value, and a file importing it
+    const files = {
+      "src/shape.ts": source(
+        "/** A shape's name. */",
+        "export type Shape = string;",
+        "",
+        "/** The square's name. */",
+        'export const SQUARE: Shape = "square";'
+      ),
+      "src/use.ts": source(
+        ...importLines,
+        "",
+        "/** The shape drawn first. */",
+        'export const FIRST: Shape = "circle";'
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId });
+
+    // Then - the import is reported
+    expect(reports).toStrictEqual([`src/use.ts:${String(importLines.length)}`]);
+  });
+
+  test("imports a type and a value of one module once", async () => {
+    // Given - a type and a value imported together, the type inline
+    const files = {
+      "src/shape.ts": source(
+        "/** A shape's name. */",
+        "export type Shape = string;",
+        "",
+        "/** The square's name. */",
+        'export const SQUARE: Shape = "square";'
+      ),
+      "src/use.ts": source(
+        'import { type Shape, SQUARE } from "./shape.ts";',
+        "",
+        "/** The shapes drawn, in order. */",
+        "export const SHAPES: Shape[] = [SQUARE];"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await lintProject({ files });
+
+    // Then - nothing is reported
+    expect(reports).toStrictEqual([]);
+  });
+
   test("takes a repo's own boolean prefixes", async () => {
     // Given - a boolean named with `did`, which the repo's list leaves out
     const files = {

@@ -149,9 +149,11 @@ export function typescriptConfigs({
         // `type`.
         "@typescript-eslint/consistent-type-definitions": ["error", "type"],
 
+        // A type imported beside a value from the same module is marked inline,
+        // as `import { type A, b }`, so each module is imported once.
         "@typescript-eslint/consistent-type-imports": [
           "error",
-          { fixStyle: "separate-type-imports", prefer: "type-imports" },
+          { fixStyle: "inline-type-imports", prefer: "type-imports" },
         ],
 
         /*
@@ -208,6 +210,11 @@ export function typescriptConfigs({
           },
         ],
 
+        // An import of types alone is `import type { A }`, since
+        // `import { type A }` leaves an `import {}` that still loads the
+        // module under `verbatimModuleSyntax`; autofixable.
+        "@typescript-eslint/no-import-type-side-effects": "error",
+
         // An unused name is kept with a `_` prefix rather than dropped, so a
         // skipped tuple element or parameter still says what it is.
         "@typescript-eslint/no-unused-vars": [
@@ -235,6 +242,10 @@ export function typescriptConfigs({
         // A brace-less guard reads fine until a second statement is added to
         // it, at which point that one runs unconditionally.
         curly: ["error", "all"],
+
+        // A separate `import type` beside a value import of the same module is
+        // reported, since `consistent-type-imports` leaves it alone; no fix.
+        "no-duplicate-imports": ["error", { allowSeparateTypeImports: false }],
 
         // `Boolean(value)` over `!!value`, `Number(value)` over `+value`, and
         // `String(value)` over `"" + value`; autofixable.

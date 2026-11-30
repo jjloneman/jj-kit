@@ -949,12 +949,12 @@ describe("runPreCommit", () => {
       argv: [],
       description: "ESLint",
       message:
-        "eslint isn't installed in {root}; install it, or pass --no-eslint",
+        "eslint isn't installed in {root}/node_modules; install it, or pass --no-eslint",
     },
     {
       argv: ["--no-eslint"],
       description: "Prettier",
-      message: "prettier isn't installed in {root}",
+      message: "prettier isn't installed in {root}/node_modules",
     },
   ])("fails when $description isn't installed", ({ argv, message }) => {
     // Given - a repo with no tools installed, and a file staged

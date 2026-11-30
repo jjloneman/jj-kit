@@ -25,7 +25,7 @@ sources:
     resource: https://eslint.org/docs/latest/use/configure/plugins#use-plugin-rules
     title: "ESLint docs, Configure Plugins: Use Plugin Rules"
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T01:31:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 

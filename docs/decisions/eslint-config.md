@@ -35,7 +35,7 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T07:54:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
 ---
 
 # What the shared ESLint config holds

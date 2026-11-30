@@ -25,7 +25,7 @@ sources:
     resource: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms
     title: GitHub docs, Syntax for issue forms
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T08:07:36Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
 ---
 
 # How GitHub YAML keys are ordered

@@ -39,7 +39,7 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-29T01:31:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
 verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
 ---
 

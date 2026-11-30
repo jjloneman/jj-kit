@@ -16,6 +16,7 @@ tags:
   - renovate
   - setup-action
   - supply-chain
+  - testing
 sources:
   - id: gh-actions-lock
     resource: https://github.com/github/gh-actions-lock
@@ -38,8 +39,8 @@ sources:
   - id: tj-actions-advisory
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:49:12Z }
 verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 ---
 
@@ -114,7 +115,10 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
     that's neither a local path, an image pinned by `sha256` digest nor a full
     SHA with its `# vX.Y.Z` on the same line;
     - it reads through an anchor or a tag on the key or the value, and reports
-      an alias, which it can't follow to its anchor;
+      an alias, which it can't follow to its anchor, and an empty value;
+    - it skips a mapping or a sequence, which GitHub never reads as `uses:`, so
+      it's some other key, such as an input named `uses`;
+    - a pin's owner, repo and path segments are `[\w.-]`, but not `.` or `..`;
     - a local path may run through a dot folder, such as
       `./.github/workflows/ci.yml`, where GitHub keeps reusable workflows, but
       not through a `.` or `..` segment;
@@ -127,6 +131,14 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
       line, flow mappings and CRLF endings, but not text in a `run: |` block.
     - It fails closed: a third-party pin it can't read, or a file `yq` can't
       parse, fails the step.
+      - It reads a pin's owner, repo and path with the rule's characters, under
+        `LC_ALL=C`, and any scalar but a plain, quoted or tagged plain one as a
+        pin it can't read, since a block scalar's comment sits on the line above
+        the value, and `yq` names a tagged quoted or block scalar's style
+        `<unknown>`.
+    - **It skips what isn't a third-party pin**: an alias, a local path and a
+      `docker://` image, whose form the rule judges in the same job, and a
+      mapping or a sequence, as the rule does.
     - **Rejected: reading pins with bash regexes,** which missed four forms the
       rule accepts and failed `uses:` text in a `run: |` block, on a 21-case
       corpus run on 2026-11-28 ([#10]).
@@ -135,6 +147,29 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
       couldn't move into a kit action, whose consumers' runners have no
       `node_modules`; `require-changeset` already reads YAML through the
       runners' `yq`.
+  - **`pinned-uses.agreement.test.ts`, in `jj-kit-eslint-plugin`, runs both over
+    one set of `uses:` forms** ([#55]), so neither can drift from the other, as
+    they had during [#10]'s review.
+    - It runs the whole script, through its shebang, in a scratch git repo per
+      fixture, with a fake `gh` that logs each lookup and prints the fixtures'
+      one SHA, so it runs offline; it needs the real `yq` v4 and bash 4 or
+      later, and fails rather than skipping without them.
+    - As of 2026-11-30, the two are meant to differ only where:
+      - the script skips an alias, a local path or an image, whose form the rule
+        judges;
+      - the rule's parser refuses a duplicate key or lone `\r` line endings,
+        which `yq` reads;
+      - the tag comment follows a bare anchor or tag on the key's line, above
+        the value, which `yq` gives the value and the rule rejects;
+      - the script fails a tagged quoted value closed, which the rule accepts;
+      - only the script sees that a SHA isn't its tag's commit.
+    - Both check an input named `uses`, such as under `with:`, as a pin when its
+      value is a string or empty, since neither can tell it from a step's.
+    - **Rejected: fixture files on disk**, which `pnpm lint` would run the rule
+      over and Prettier would rewrite; the fixtures are inline in the test.
+    - **Rejected: porting the rule's local-path and image checks to bash**,
+      whose regexes have no lookahead, for forms the rule already fails in the
+      same job.
   - **Rejected: a workflow auditor such as zizmor**, for now; it audits much
     more than pins, and adopting it is a CI change of its own.
 
@@ -189,6 +224,7 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 - [#39], which pinned them.
 - [#24], which added the Renovate preset for consumers' pins of the kit's
   actions.
+- [#55], which runs both checks over one set of fixtures.
 
 [^github-actions-hardening]:
     For a repo that can't adopt a workflow lockfile, the docs advise pinning an
@@ -229,3 +265,4 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 [#10]: https://github.com/jjloneman/jj-kit/issues/10
 [#24]: https://github.com/jjloneman/jj-kit/issues/24
 [#39]: https://github.com/jjloneman/jj-kit/issues/39
+[#55]: https://github.com/jjloneman/jj-kit/issues/55

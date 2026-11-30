@@ -186,6 +186,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `changelog`: Each package's `CHANGELOG.md`.
 - `changesets`: Changeset files, their config, and the `changeset` commands.
 - `ci`: CI jobs and required checks.
+- `comments`: Comments in source code and how they're shaped.
 - `commits`: Commit subjects and the conventions they follow.
 - `compiler-options`: TypeScript compiler options.
 - `consumers`: Repos that install the kit's packages or use its actions.

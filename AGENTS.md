@@ -169,8 +169,12 @@
   - Leave numbers in frontmatter, code blocks and inline code as they are.
   - Another repo's number links to that repo, as `[safe-fns#190]`.
 - **Comments say only _why_.**
-  - A comment of three lines or more opens with one prose sentence, then `-`
+  - A comment of three lines or more is a `/* … */` block with a `*` on each
+    line, never stacked `//` lines, and opens with one prose sentence, then `-`
     bullets.
+    - `jj-kit/long-comment-block`, from `jj-kit-eslint-plugin`, enforces the
+      block, and `pnpm lint:fix` converts stacked lines; the sentence and
+      bullets are yours.
   - Once any bullet wraps, blank lines separate them all.
   - Put a blank line before a comment unless it's the first thing in its block.
   - A comment between two imports takes the same blank line above it and none
@@ -331,6 +335,8 @@
 - **Shape:** `describe("<unit>")` → `test("<scenario>")`.
   - `// Given` / `// When` / `// Then` comments, each followed by a hyphen and
     what that phase holds.
+    - Each is its own comment, so three stacked phases stay `//` lines; a phase
+      whose comment runs to three lines is a block, like any other.
   - Table tests name rows with `$description`.
   - An ESLint rule's tests are a `RuleTester` table instead, whose rows ESLint
     names with `name` and whose `valid` and `invalid` cases carry no

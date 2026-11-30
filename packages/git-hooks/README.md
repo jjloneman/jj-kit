@@ -14,8 +14,8 @@
 
 ## 📦 Install
 
-- Node 26 or later and pnpm, with Prettier 3 installed in the repo, and ESLint
-  10 unless the hook passes `--no-eslint`.
+- Node 26 or later and pnpm, with Prettier 3 installed in the repo root's
+  `node_modules`, and ESLint 10 unless the hook passes `--no-eslint`.
 - `jj-kit-pre-push` runs the repo's own `typecheck` script, and its `test`
   script with `--test`, so the repo defines them.
 - macOS or Linux; Windows isn't supported, since the commands start `pnpm` and

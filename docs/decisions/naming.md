@@ -11,8 +11,8 @@ tags:
   - npm-scope
   - packages
   - renovate
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -27,7 +27,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 - **The repo is `jj-kit`**, and the root `package.json`, which is private, is
   named `jj-kit` too.
 - **Each package is `@jjloneman/jj-kit-<name>`**, under the owner's existing
-  `@jjloneman` npm scope, as of 2026-11-28 (#45):
+  `@jjloneman` npm scope, as of 2026-11-28 ([#45]):
   - `jj-kit-changesets-changelog`;
   - `jj-kit-eslint-config`;
   - `jj-kit-eslint-plugin`;
@@ -36,8 +36,9 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   - `jj-kit-tsconfig`.
 - **`jj-kit-git-hooks`' commands take the prefix too:** `jj-kit-pre-commit` and
   `jj-kit-pre-push`.
-- **Rejected: `@jjloneman/kit-<name>`,** the prefix until #45, since "kit" alone
-  could mean anything, while `jj-kit-` names the repo a package comes from.
+- **Rejected: `@jjloneman/kit-<name>`,** the prefix until [#45], since "kit"
+  alone could mean anything, while `jj-kit-` names the repo a package comes
+  from.
   - As of 2026-11-28, only `@jjloneman/kit-changesets-changelog` was ever
     published under it, at 0.1.0; it carries on as
     `@jjloneman/jj-kit-changesets-changelog` from 0.1.1.
@@ -66,10 +67,15 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   but not the prefix, so a prefix rule picks out only the kit.
 - The kit's actions aren't npm packages, so their Renovate updates carry the
   package name `jjloneman/jj-kit` instead, and a rule for every kit update names
-  both (#24).
+  both ([#24]).
 
 ## Links
 
-- #1, the roadmap.
-- #3, which records this decision.
-- #45, which renamed the packages from `@jjloneman/kit-<name>`.
+- [#1], the roadmap.
+- [#3], which records this decision.
+- [#45], which renamed the packages from `@jjloneman/kit-<name>`.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#24]: https://github.com/jjloneman/jj-kit/issues/24
+[#45]: https://github.com/jjloneman/jj-kit/issues/45

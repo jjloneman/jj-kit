@@ -20,8 +20,8 @@ sources:
   - id: node-matches-glob
     resource: https://nodejs.org/api/path.html#pathmatchesglobpath-pattern
     title: Node.js, path.matchesGlob
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-27T23:35:16Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
 ---
 
@@ -44,14 +44,14 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
     consumer may keep its own instead.
   - **`version-or-release` needs only the root's `dependencies` installed**: the
     Changesets CLI, what `.changeset/config.json` loads, and, unless `format` is
-    false, its formatter; so its job can pass `setup`'s `install: root` (#31).
+    false, its formatter; so its job can pass `setup`'s `install: root` ([#31]).
   - **`version-or-release` checks first that `@changesets/cli` resolves from the
     repo root**, as `changesets/action` v2.1.2 resolves its `bin.js`, and fails
-    naming `install: root` and the root's `dependencies` (#35).
+    naming `install: root` and the root's `dependencies` ([#35]).
     - Without it, a repo that passes `install: root` but keeps the CLI in
       `devDependencies` gets only the sub-action's bare resolve error.
   - **Rejected: installing Node and pnpm inside each action,** which would
-    duplicate the consumer's setup, and the kit's own `setup` action (#6).
+    duplicate the consumer's setup, and the kit's own `setup` action ([#6]).
 - **Node 26 or later**, since the actions' scripts are TypeScript that Node runs
   unbuilt under type stripping (see
   [Why the kit supports Node 26 only](node-26-only.md)).
@@ -63,22 +63,22 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
     its last line, and fail on an older or unreadable version.
   - `version-or-release` doesn't check the CLI's version: it runs after
     `pack-release`'s job, which has checked, and Changesets' sub-actions refuse
-    a declared v2 themselves (#23).
+    a declared v2 themselves ([#23]).
   - `pack-release` also fails on a publish plan in a format other than
     `version: 1`, since `changeset publish-plan --output` is experimental as of
-    `@changesets/cli` 3.0.3 (#23).
+    `@changesets/cli` 3.0.3 ([#23]).
   - **Rejected: supporting v2 as well,** whose defaults differ (it versions
     private packages unless told not to), so the same config would mean
-    different things (#5's review).
+    different things ([#5]'s review).
 - **A Linux or macOS runner, not Windows.**
   - The scripts run `pnpm`, `git` and `yq` without a shell, which fails on
     Windows, where pnpm is a `.cmd` shim.
-  - **Rejected: limiting the actions to Linux,** as #5's review first suggested
-    on the claim that Node's `path.matchesGlob` ignores case on macOS; checked
-    on macOS on 2026-11-26, it doesn't, so macOS matches like
+  - **Rejected: limiting the actions to Linux,** as [#5]'s review first
+    suggested on the claim that Node's `path.matchesGlob` ignores case on macOS;
+    checked on macOS on 2026-11-26, it doesn't, so macOS matches like
     Linux[^node-matches-glob].
 - **pnpm 10.26 or later for a Renovate PR**, whose `pack --dry-run` lists what
-  each package publishes (#27).
+  each package publishes ([#27]).
   - As of 2026-11-27, pnpm's docs mark `--dry-run` as added in 10.26.0.
   - A failed `pnpm pack` fails the check with a message naming that floor, so an
     older pnpm that rejects `--dry-run` fails rather than pass it; that it
@@ -106,12 +106,19 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
 
 ## Links
 
-- #5, which built the actions and settled this.
-- #6, the `setup` action consumers run first.
-- #23, which added `pack-release`.
-- #27, which added the pnpm floor for Renovate PRs.
-- #31, which narrows what `version-or-release` needs installed.
+- [#5], which built the actions and settled this.
+- [#6], the `setup` action consumers run first.
+- [#23], which added `pack-release`.
+- [#27], which added the pnpm floor for Renovate PRs.
+- [#31], which narrows what `version-or-release` needs installed.
 
 [^node-matches-glob]:
     `path.posix.matchesGlob` matches case-sensitively; on macOS,
     `matchesGlob("Dist/x.js", "dist/**")` returns `false`.
+
+[#5]: https://github.com/jjloneman/jj-kit/issues/5
+[#6]: https://github.com/jjloneman/jj-kit/issues/6
+[#23]: https://github.com/jjloneman/jj-kit/issues/23
+[#27]: https://github.com/jjloneman/jj-kit/issues/27
+[#31]: https://github.com/jjloneman/jj-kit/issues/31
+[#35]: https://github.com/jjloneman/jj-kit/issues/35

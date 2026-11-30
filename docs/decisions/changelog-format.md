@@ -32,8 +32,8 @@ sources:
   - id: okf-tools-changelog-formatter
     resource: https://github.com/jjloneman/okf-tools/blob/main/docs/decisions/changelog-formatter.md
     title: okf-tools, How changelog lines are built
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -57,7 +57,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   - **The hash stays at the end of the summary's first line**, even when the
     summary runs on to later lines.
     - **Rejected: the hash first, as the stock formatter writes it,** which the
-      owner declined in #4's review to keep okf-tools' format.
+      owner declined in [#4]'s review to keep okf-tools' format.
   - A `!` after the type adds `**Breaking:**`, and Markdown in a scope is
     escaped.
   - A commit git has no record of, such as a hash from before a squash, gives
@@ -68,7 +68,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
     - The warning opens with the package's name,
       `[jj-kit-changesets-changelog]`, written out in the source, and a test
       pins it.
-      - **Rejected: reading the name from `package.json`,** tabled in #45's
+      - **Rejected: reading the name from `package.json`,** tabled in [#45]'s
         review on 2026-11-28: a stale prefix is only cosmetic, a search-based
         rename finds the line, and the import would add a moving part to source
         the release job runs unbuilt.
@@ -94,8 +94,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   - A dependency changesets passes with no new version, a `none` release, is
     left out rather than printed as `name@undefined`.
   - Its hashes aren't checked the way a changeset's own line checks its hash;
-    #10, whose version PR writes the kit's first dependency line, checks whether
-    they need to be.
+    [#10], whose version PR writes the kit's first dependency line, checks
+    whether they need to be.
   - It takes changesets' positional `(changesets, dependenciesUpdated)`, an
     exception to AGENTS.md's single-object rule that changesets' call forces.
 - **git runs from `process.cwd()`**, not from a path relative to the file.
@@ -110,7 +110,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   hash.
   - **Rejected: async reads run in parallel,** which changesets would accept,
     but which would buy nothing noticeable for a release's handful of commits
-    (#4's review).
+    ([#4]'s review).
 - **jj-kit loads the package's source**,
   `../packages/changesets-changelog/src/index.ts`, under Node's type
   stripping[^node-type-stripping], so versioning never needs a build first.
@@ -142,9 +142,9 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 ## Links
 
-- #4, which builds the package.
-- #10, which checks the dependency line's hashes.
-- #1, the roadmap.
+- [#4], which builds the package.
+- [#10], which checks the dependency line's hashes.
+- [#1], the roadmap.
 
 [^changesets-changelog]:
     Changesets lets `changelog` name a module exporting `getReleaseLine` and
@@ -158,3 +158,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 [^okf-tools-changelog-formatter]:
     okf-tools' `scripts/changelog.ts` builds each line from the squash commit's
     gitmoji and scope, and returns no dependency line.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#4]: https://github.com/jjloneman/jj-kit/issues/4
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
+[#45]: https://github.com/jjloneman/jj-kit/issues/45

@@ -16,8 +16,8 @@ sources:
   - id: setup-node-version-file
     resource: https://github.com/actions/setup-node/blob/v7.1.0/docs/advanced-usage.md
     title: actions/setup-node, advanced usage
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -30,10 +30,11 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 - **As of 2026-11-26,** from `package.json`, `actions/setup/action.yml` and
   `.github/workflows/ci.yml`.
-- **Node 26 is the only supported Node** (26.13.1 LTS as of 2026-11-24, per #1).
+- **Node 26 is the only supported Node** (26.13.1 LTS as of 2026-11-24, per
+  [#1]).
   - The root has `engines.node: ">=26"`, and `devEngines.runtime` refuses any
     older Node with `onFail: error`.
-  - Every kit package declares `engines.node: ">=26"` (#4, #7–#11).
+  - Every kit package declares `engines.node: ">=26"` ([#4], [#7]–[#11]).
 - **CI runs Node 26 alone**, with no version matrix; the kit's `setup` action
   installs `node-version: "26"` unless told otherwise.
 - **Node 26 is set in three places, with no single source:** `engines.node`,
@@ -45,7 +46,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
     or `engines.node`, both the range `>=26`, and installs the newest match in
     the runner's cache, else downloads one[^setup-node-version-file].
     - CI's Node would then follow GitHub's runner images, moving to Node 27 once
-      they cache it, with no kit change (#6).
+      they cache it, with no kit change ([#6]).
 - **A consumer whose published code supports older Node keeps that support**,
   but runs its tooling on Node 26.
   - Only a job that tests its own published code on an older Node passes that
@@ -56,7 +57,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   - A consumer that refuses older Node at install, as jj-kit's own `devEngines`
     does, can't run such a job, so it leaves that guard out.
   - It keeps `@types/node` at its own floor, which `jj-kit-tsconfig` doesn't
-    pin, and lowers that package's `es2025` `target` and `lib` to match (#8).
+    pin, and lowers that package's `es2025` `target` and `lib` to match ([#8]).
 
 ## Why
 
@@ -64,7 +65,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   ones buys nothing and costs a CI matrix.
 - jj-kit's own `prettier.config.ts` relies on Node running TypeScript under type
   stripping today, since Prettier loads it with a plain `import()`, and the
-  kit's actions' TypeScript scripts do too (#5).
+  kit's actions' TypeScript scripts do too ([#5]).
   - Any Node with type stripping on by default would do; 26 is simply the one
     the kit supports, not the only one that strips types.
 - One version keeps every check, from `@types/node` to the typecheck, aimed at
@@ -79,13 +80,23 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 ## Links
 
-- #1, the roadmap's toolchain notes.
-- #2, the scaffold.
-- #3, which records this decision.
-- #6, the `setup` action, which settled where the version is set.
+- [#1], the roadmap's toolchain notes.
+- [#2], the scaffold.
+- [#3], which records this decision.
+- [#6], the `setup` action, which settled where the version is set.
 
 [^setup-node-version-file]:
     As of `actions/setup-node` v7.1.0, `node-version-file: package.json` reads
     `volta.node`, then `devEngines.runtime`, then `engines.node`, and without
     `check-latest` a range is matched against the runner's cached Node versions
     before any download.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#2]: https://github.com/jjloneman/jj-kit/issues/2
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#4]: https://github.com/jjloneman/jj-kit/issues/4
+[#5]: https://github.com/jjloneman/jj-kit/issues/5
+[#6]: https://github.com/jjloneman/jj-kit/issues/6
+[#7]: https://github.com/jjloneman/jj-kit/issues/7
+[#8]: https://github.com/jjloneman/jj-kit/issues/8
+[#11]: https://github.com/jjloneman/jj-kit/issues/11

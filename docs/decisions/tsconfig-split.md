@@ -22,8 +22,8 @@ sources:
   - id: ts-node-target-mapping
     resource: https://github.com/microsoft/TypeScript/wiki/Node-Target-Mapping
     title: TypeScript wiki, Node Target Mapping
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -36,7 +36,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 ## Decision
 
-- **As of 2026-11-27,** from `packages/tsconfig/`, as #8 built it.
+- **As of 2026-11-27,** from `packages/tsconfig/`, as [#8] built it.
 - **Four bases, split by how the code runs:**
   - `base.json`: the checks every project shares, `strict`,
     `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`,
@@ -63,9 +63,9 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
     `ignoreDeprecations` is `"6.0"`, and stops working in TypeScript 7.0.
   - `lib` stays `es2025` alone, so a web app adds `"dom"`, which in TypeScript 6
     includes the iterable DOM types.
-  - **Rejected: `module: preserve`**, which #8 first planned: it leaves each
+  - **Rejected: `module: preserve`**, which [#8] first planned: it leaves each
     import as written and implies `esModuleInterop`, but the owner chose the
-    handbook's value at #8's plan review, so each base still diffs against the
+    handbook's value at [#8]'s plan review, so each base still diffs against the
     page.
 - **`target` and `lib` are `es2025`**, for Node 26.
   - The TypeScript wiki's Node Target Mapping[^ts-node-target-mapping], checked
@@ -122,8 +122,8 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 ## Links
 
-- #8, which builds `jj-kit-tsconfig`.
-- #3, which records this decision.
+- [#8], which builds `jj-kit-tsconfig`.
+- [#3], which records this decision.
 
 [^ts-choosing-compiler-options]:
     The handbook page's templates set `module: esnext` with
@@ -133,3 +133,6 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 [^ts-node-target-mapping]:
     The wiki maps Node 24 to `ES2024` for `target` and `lib`, with
     `module: nodenext`, and suggests `node20` once TypeScript 5.9 is out.
+
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#8]: https://github.com/jjloneman/jj-kit/issues/8

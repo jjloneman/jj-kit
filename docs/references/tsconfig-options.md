@@ -13,8 +13,8 @@ sources:
   - id: ts-choosing-compiler-options
     resource: https://www.typescriptlang.org/docs/handbook/modules/guides/choosing-compiler-options.html
     title: "TypeScript handbook, Modules: Choosing Compiler Options"
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -119,7 +119,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
     in 7.0.
 - **`module: "esnext"`**
   - Why: the handbook's template requires it; `preserve` was planned first, and
-    the owner chose the handbook's value at #8's plan review.
+    the owner chose the handbook's value at [#8]'s plan review.
 - **`moduleResolution: "bundler"`**
   - Resolves `package.json` `exports` like Node, but needs no file extension.
   - Why: that's how bundlers resolve; the handbook requires it.
@@ -175,3 +175,5 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 [^ts-choosing-compiler-options]:
     Checked on 2026-11-28; the page has a bundler template, a Node template and
     a library template, and doesn't mention `skipLibCheck` or `types`.
+
+[#8]: https://github.com/jjloneman/jj-kit/issues/8

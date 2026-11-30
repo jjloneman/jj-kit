@@ -21,8 +21,8 @@ sources:
   - id: prettier-prose-wrap
     resource: https://prettier.io/docs/options#prose-wrap
     title: Prettier options, prose wrap
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -65,7 +65,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 - One width for code and prose keeps every file readable in a split view.
 - Wrapping frontmatter keeps code blocks in records formatted, which matters
   more than a one-line `description`.
-- A changeset summary becomes a changelog line, and #4's changelog formatter
+- A changeset summary becomes a changelog line, and [#4]'s changelog formatter
   prefixes each line, so a hard-wrapped summary would split one entry.
 
 ## Consequences
@@ -82,13 +82,17 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 - **As of 2026-11-28, jj-kit keeps this override on top of the shared base**:
   its `prettier.config.ts` spreads `jj-kit-prettier-config` and adds it, since
   the owner's repos wrap different Markdown, so the base leaves `proseWrap` out
-  (#7; see [What the shared Prettier config holds](prettier-config.md)).
+  ([#7]; see [What the shared Prettier config holds](prettier-config.md)).
 
 ## Links
 
-- #17, which made the change.
-- #7, which kept it on top of the shared Prettier config.
+- [#17], which made the change.
+- [#7], which kept it on top of the shared Prettier config.
 
 [^prettier-prose-wrap]:
     Prettier's `proseWrap` defaults to `"preserve"`, which leaves Markdown line
     breaks as written; `"always"` wraps prose at `printWidth`.
+
+[#4]: https://github.com/jjloneman/jj-kit/issues/4
+[#7]: https://github.com/jjloneman/jj-kit/issues/7
+[#17]: https://github.com/jjloneman/jj-kit/issues/17

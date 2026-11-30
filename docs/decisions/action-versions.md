@@ -31,8 +31,8 @@ sources:
   - id: renovate-regex
     resource: https://docs.renovatebot.com/modules/manager/regex/
     title: Renovate, the regex custom manager
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-27T07:13:31Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
 ---
 
@@ -66,7 +66,7 @@ verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
     it as `workspace:*`, so a release of `lib` also patch-releases both, whose
     behavior it changes.
   - `setup` and `version-or-release`, which run no code of their own, don't
-    depend on it, so a `lib` release leaves them alone (#23).
+    depend on it, so a `lib` release leaves them alone ([#23]).
   - `lib` is tagged `actions-lib@<version>` like the actions, though nothing
     pins it.
   - **Rejected: importing one action's code from the other**, which would change
@@ -87,7 +87,7 @@ verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
     `# require-changeset@1.0.0` falls back to tracking that tag's digest
     alone[^renovate-github-actions].
 - **The kit ships a Renovate preset instead**, `renovate/actions.json`, which
-  consumers extend as `github>jjloneman/jj-kit//renovate/actions` (#24).
+  consumers extend as `github>jjloneman/jj-kit//renovate/actions` ([#24]).
   - A `packageRules` entry turns the `github-actions` manager off for
     `jjloneman/jj-kit`, so no line is updated twice.
   - A regex custom manager reads the same files that manager does, and captures
@@ -127,7 +127,7 @@ verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
 - A SHA pin can't move under a consumer, and the comment keeps the version
   readable in review.
 - The owner chose per-action tags with the preset as a follow-up on 2026-11-26,
-  in #5, since no repo consumes the actions yet and the preset can only be
+  in [#5], since no repo consumes the actions yet and the preset can only be
   tested against real action tags.
 
 ## Consequences
@@ -140,9 +140,9 @@ verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
 
 ## Links
 
-- #5, which built the actions and settled this.
-- #23, which added `pack-release` and left `version-or-release` with no code.
-- #24, which added the Renovate preset.
+- [#5], which built the actions and settled this.
+- [#23], which added `pack-release` and left `version-or-release` with no code.
+- [#24], which added the Renovate preset.
 
 [^changesets-config]:
     `privatePackages.version` versions and changelogs private packages, and
@@ -161,3 +161,7 @@ verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
     A regex custom manager takes named capture groups and templates such as
     `extractVersionTemplate`, and a release whose tag doesn't match the extract
     pattern is dropped.
+
+[#5]: https://github.com/jjloneman/jj-kit/issues/5
+[#23]: https://github.com/jjloneman/jj-kit/issues/23
+[#24]: https://github.com/jjloneman/jj-kit/issues/24

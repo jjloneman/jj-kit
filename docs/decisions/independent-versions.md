@@ -18,8 +18,8 @@ sources:
   - id: changesets-config
     resource: https://github.com/changesets/changesets/blob/main/docs/config-file-options.md
     title: Changesets, config file options
-status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
 verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 ---
 
@@ -52,7 +52,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 - A consumer's Renovate update then says exactly which package changed and how
   much.
-- A breaking change stays scoped to the one package whose API broke (#1).
+- A breaking change stays scoped to the one package whose API broke ([#1]).
 
 ## Consequences
 
@@ -63,10 +63,14 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
 
 ## Links
 
-- #1, the roadmap's risks.
-- #12, which set up Changesets.
-- #3, which records this decision.
+- [#1], the roadmap's risks.
+- [#12], which set up Changesets.
+- [#3], which records this decision.
 
 [^changesets-config]:
     `fixed` packages always share a version; `linked` packages share a version
     only when they're released together.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#12]: https://github.com/jjloneman/jj-kit/issues/12

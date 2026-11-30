@@ -1,5 +1,7 @@
 import type { KitRule } from "./kit-rule.ts";
 
+import { isNode, keyOf, unwrapMeta, type YamlNode } from "./yaml-node.ts";
+
 /** A container image pinned by its `sha256` digest. */
 const DOCKER_PIN = /^docker:\/\/[^\s@]+@sha256:[0-9a-f]{64}$/u;
 
@@ -32,50 +34,9 @@ type UsesPair = {
   value: YamlNode;
 };
 
-/** The parts of a YAML node this rule reads, of any kind. */
-type YamlNode = {
-  /** Where the node starts and ends, quotes included. */
-  loc: {
-    /** The position just past its last character. */
-    end: { column: number; line: number };
-
-    /** The position of its first character. */
-    start: { column: number; line: number };
-  };
-
-  /** The source offsets of its first character and just past its last. */
-  range: [number, number];
-
-  /** The node's kind, such as `YAMLScalar` or `YAMLMapping`. */
-  type: string;
-
-  /** A scalar's parsed value; other kinds have none. */
-  value?: unknown;
-};
-
-/**
- * Tells whether a value is a YAML AST node: an object with a `type`, a
- * `range` and a `loc`; an empty key or value is `null` instead.
- *
- * @param node - the value to check.
- * @returns whether it's a node.
- */
-function isNode(node: unknown): node is YamlNode {
-  return (
-    typeof node === "object" &&
-    node !== null &&
-    "type" in node &&
-    "range" in node &&
-    "loc" in node
-  );
-}
-
 /**
  * Tells whether a `YAMLPair` node is `uses:`, read through any anchor or tag
  * on the key, with a value of any kind.
- *
- * - The listener's parameter is `unknown`, since ESLint's types know only
- *   ESTree nodes; this one guard narrows it.
  *
  * @param pair - the pair node ESLint visited.
  * @returns whether the rule checks it.
@@ -86,25 +47,9 @@ function isUsesPair(pair: unknown): pair is UsesPair {
     pair !== null &&
     "key" in pair &&
     "value" in pair &&
-    isNode(pair.key) &&
-    unwrapMeta(pair.key)?.value === "uses" &&
+    keyOf(pair.key) === "uses" &&
     isNode(pair.value)
   );
-}
-
-/**
- * Unwraps a key's or a value's tag or anchor, such as `&checkout` or `!!str`,
- * to the node it marks, which GitHub reads as the plain key or value.
- *
- * @param node - the key or value as parsed.
- * @returns the node under any tag or anchor, or `null` when it marks nothing.
- */
-function unwrapMeta(node: YamlNode): null | YamlNode {
-  if (node.type !== "YAMLWithMeta") {
-    return node;
-  }
-
-  return isNode(node.value) ? node.value : null;
 }
 
 /**

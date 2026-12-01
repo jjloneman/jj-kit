@@ -14,10 +14,12 @@
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "eslint": "catalog:",
+    "eslint-plugin-perfectionist": "catalog:",
     "eslint-plugin-yml": "catalog:",
     "publint": "catalog:",
     "tsdown": "catalog:",
     "typescript": "catalog:",
+    "typescript-eslint": "catalog:",
     "vitest": "catalog:"
   },
   "engines": {
@@ -38,15 +40,21 @@
     "eslint",
     "eslint-plugin",
     "eslintplugin",
+    "imports",
     "jsdoc",
+    "perfectionist",
     "tsdoc"
   ],
   "license": "MIT",
   "peerDependencies": {
     "eslint": "^10.2.0",
+    "eslint-plugin-perfectionist": "^5.14.0",
     "eslint-plugin-yml": "^3.0.0"
   },
   "peerDependenciesMeta": {
+    "eslint-plugin-perfectionist": {
+      "optional": true
+    },
     "eslint-plugin-yml": {
       "optional": true
     }

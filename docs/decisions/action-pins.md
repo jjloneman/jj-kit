@@ -39,9 +39,9 @@ sources:
   - id: tj-actions-advisory
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:49:12Z }
-verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
+verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
 ---
 
 # How the actions' own dependencies are pinned

@@ -9,6 +9,22 @@ const BLANK_FIRST_LINE = /^[^\S\n\r\u2028\u2029]*(?:\r\n|[\n\r\u2028\u2029])/u;
 const BLANK_LAST_LINE = /(?:\r\n|[\n\r\u2028\u2029])[^\S\n\r\u2028\u2029]*$/u;
 
 /**
+ * The end of a directive's name: no word character or hyphen after it, so
+ * `@ts-ignore` doesn't match `@ts-ignored` or `@ts-ignore-me`.
+ */
+const WORD_END = String.raw`(?![\w-])`;
+
+/** Node's test runner's `node:coverage` comments, in either kind of comment. */
+const NODE_COVERAGE = String.raw`node:coverage\s`;
+
+/** Prettier's `prettier-ignore`, in either kind of comment. */
+const PRETTIER_IGNORE = `prettier-ignore${WORD_END}`;
+
+/** TypeScript's `@ts-` directives, in either kind of comment. */
+const TS_DIRECTIVE =
+  String.raw`@ts-(?:expect-error|ignore|nocheck|check)` + WORD_END;
+
+/**
  * A block comment's opening text that makes it a tool's directive rather than
  * prose, so its shape is the tool's to decide: stylistic's own list, as of
  * 6.0.1.
@@ -16,8 +32,19 @@ const BLANK_LAST_LINE = /(?:\r\n|[\n\r\u2028\u2029])[^\S\n\r\u2028\u2029]*$/u;
  * - A block can afford the broad list, since a prose block rarely opens with
  *   `global` or `exported` and a directive block always does.
  */
-const BLOCK_DIRECTIVE =
-  /^\s*(?:eslint(?:-enable|-disable(?:-line|-next-line)?|-env)?(?:\s|$)|globals?\s|exported\s|@ts-(?:expect-error|ignore|nocheck|check)(?![\w-])|prettier-ignore(?![\w-])|[vc]8\s+ignore(?![\w-])|istanbul\s|node:coverage\s|jshint\s|jslint\s|webpack[A-Z]\w*\s*:)/u;
+const BLOCK_DIRECTIVE = opensWithAny([
+  String.raw`eslint(?:-enable|-disable(?:-line|-next-line)?|-env)?(?:\s|$)`,
+  String.raw`globals?\s`,
+  String.raw`exported\s`,
+  TS_DIRECTIVE,
+  PRETTIER_IGNORE,
+  String.raw`[vc]8\s+ignore${WORD_END}`,
+  String.raw`istanbul\s`,
+  NODE_COVERAGE,
+  String.raw`jshint\s`,
+  String.raw`jslint\s`,
+  String.raw`webpack[A-Z]\w*\s*:`,
+]);
 
 /** The options a repo leaves out, which ESLint merges into its own. */
 const DEFAULT_OPTIONS: Options = { minLines: 3 };
@@ -37,17 +64,31 @@ const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
  *   TSLint's, since each reads only a comment that opens with it.
  *
  * - `#region` and `#endregion` are editors' folding markers, which a block
- *   would hide, and `//# sourceMappingURL=` and `//# sourceURL=` are read
- *   only in that form.
+ *   would hide.
  *
  * - ESLint's and oxlint's are matched by their full keywords, so prose that
  *   names a package, such as `// eslint-plugin-yml reads…`, isn't one.
  */
-const LINE_DIRECTIVE =
-  /^\s*(?:(?:eslint|oxlint)-(?:enable|disable(?:-line|-next-line)?)(?:\s|$)|@ts-(?:expect-error|ignore|nocheck|check)(?![\w-])|prettier-ignore(?![\w-])|(?:[vc]8|istanbul)\s+ignore(?![\w-])|node:coverage\s|#(?:end)?region(?![\w-])|biome-ignore|deno-lint-ignore|tslint:)|^[#@]\s*source(?:Mapping)?URL=/u;
+const LINE_DIRECTIVE = opensWithAny([
+  String.raw`(?:eslint|oxlint)-(?:enable|disable(?:-line|-next-line)?)(?:\s|$)`,
+  TS_DIRECTIVE,
+  PRETTIER_IGNORE,
+  String.raw`(?:[vc]8|istanbul)\s+ignore${WORD_END}`,
+  NODE_COVERAGE,
+  `#(?:end)?region${WORD_END}`,
+  "biome-ignore",
+  "deno-lint-ignore",
+  "tslint:",
+]);
 
 /** Any character but a line break. */
 const NOT_LINE_BREAK = /[^\n\r\u2028\u2029]/gu;
+
+/**
+ * A `//# sourceMappingURL=` or `//# sourceURL=` comment, read only in that
+ * form, with nothing before its `#`.
+ */
+const SOURCE_URL = /^[#@]\s*source(?:Mapping)?URL=/u;
 
 /** A line of a starred block, which opens with `*` after its indent. */
 const STARRED_LINE = /^\s*\*/u;
@@ -198,6 +239,17 @@ function isStarredBlock(comment: Comment): boolean {
 }
 
 /**
+ * Builds a pattern for text that opens, after any whitespace, with one of
+ * the given alternatives.
+ *
+ * @param alternatives - each alternative's pattern source.
+ * @returns the pattern, compiled with the `u` flag.
+ */
+function opensWithAny(alternatives: readonly string[]): RegExp {
+  return new RegExp(String.raw`^\s*(?:${alternatives.join("|")})`, "u");
+}
+
+/**
  * Reports a comment of `minLines` lines or more written as stacked `//`
  * lines, and fixes it to a starred block, so a long comment is one block.
  *
@@ -323,6 +375,7 @@ export const LONG_COMMENT_BLOCK: KitRule = {
           // A triple-slash line, such as `/// <reference … />`, is one too.
           if (
             LINE_DIRECTIVE.test(comment.value) ||
+            SOURCE_URL.test(comment.value) ||
             comment.value.startsWith("/")
           ) {
             closeRun();

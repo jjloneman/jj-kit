@@ -22,9 +22,9 @@ sources:
   - id: pnpm-catalogs
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
+verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
 # How the monorepo is built

@@ -31,9 +31,9 @@ sources:
   - id: renovate-regex
     resource: https://docs.renovatebot.com/modules/manager/regex/
     title: Renovate, the regex custom manager
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-11-27T07:29:02Z }
+verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
 # How the actions are versioned

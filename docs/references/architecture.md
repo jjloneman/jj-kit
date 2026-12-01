@@ -26,9 +26,9 @@ tags:
   - type-stripping
   - version-pr
   - workspace
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:44:03Z }
-verified: { by: human:jjloneman, at: 2026-12-01T23:40:58Z }
+verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 ---
 
 # Architecture

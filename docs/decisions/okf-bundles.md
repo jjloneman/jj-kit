@@ -10,6 +10,7 @@ tags:
   - agents
   - bundles
   - decisions
+  - markdown
   - okf
   - okf-tools
   - references
@@ -20,8 +21,8 @@ sources:
     resource: https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md
     title: Open Knowledge Format specification
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-25T18:01:48Z }
-verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:33:44Z }
+verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
 # Why decisions and references are two OKF bundles
@@ -41,6 +42,9 @@ verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
 - **Records are signed off with okf-tools' `okf-verify`**, configured by
   `okf.bundles` and `okf.verifiedBy: human:jjloneman`, and run as
   `pnpm okf:verify`.
+- **`okf.rules` turns on okf-tools' `issue-links` house rule**, which fails a
+  record that cites an issue as a bare `#N`, dormant as of 2026-11-30 until
+  [#63] bumps okf-tools past 0.1.0, which has no `okf check`, and runs it in CI.
 - **An agent drafts a record as `status: draft`** and records itself in
   `generated`; it never adds a `verified` entry on its own.
 - **A record is updated in the same PR as the behavior it describes**,
@@ -61,15 +65,22 @@ verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
 
 ## Consequences
 
-- Each package or action PR, #4 to #11, updates `architecture.md` and
+- Each package or action PR, [#4] to [#11], updates `architecture.md` and
   `consuming.md` in the same PR as its change.
 - `docs/` is outside every package's `files`, so the bundles never ship to npm.
 
 ## Links
 
-- #12, which added okf-tools and the `okf` config.
-- #3, which records this decision.
+- [#12], which added okf-tools and the `okf` config.
+- [#3], which records this decision.
+- [#63], which runs the `issue-links` rule.
 
 [^okf-spec]:
     OKF v0.2 defines a bundle as a folder of Markdown records with YAML
     frontmatter, listed in an `index.md`.
+
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#4]: https://github.com/jjloneman/jj-kit/issues/4
+[#11]: https://github.com/jjloneman/jj-kit/issues/11
+[#12]: https://github.com/jjloneman/jj-kit/issues/12
+[#63]: https://github.com/jjloneman/jj-kit/issues/63

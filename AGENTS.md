@@ -319,6 +319,8 @@
 
 - **`pnpm test` runs every package's tests** as one Vitest workspace from the
   root.
+  - It needs mikefarah's `yq` v4 and bash 4 or later on `PATH`, as GitHub's
+    Ubuntu runners have, for the test that runs `check-action-pins.sh`.
   - Each package and action with a `package.json` is its own Vitest project.
   - **A project is named after its package's `name`, not its folder.**
     - Run one with `pnpm test --project @jjloneman/jj-kit-prettier-config`;
@@ -426,6 +428,10 @@
       that isn't the commit its tag names, which needs the network; it reads
       each `uses:` through `yq` v4, which GitHub's Ubuntu runners ship, and
       fails a third-party pin it can't read.
+  - **`pinned-uses.agreement.test.ts`, in `jj-kit-eslint-plugin`, runs both
+    checks over one set of `uses:` forms**, offline, through a fake `gh`.
+    - Each fixture names what both say, or where they're meant to differ and
+      why, so a change to how either reads `uses:` adds its fixture there.
   - See
     [How the actions' own dependencies are pinned](docs/decisions/action-pins.md).
 - **Every job's and every named step's `name` opens with an emoji**, and each

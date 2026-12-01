@@ -50,6 +50,36 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       name: "a tag",
     },
     {
+      code: workflow("uses:"),
+      errors: [{ column: 9, line: 7, messageId: "empty" }],
+      name: "an empty uses",
+    },
+    {
+      code: workflow("uses: !!str"),
+      errors: [{ messageId: "empty" }],
+      name: "a tag that marks nothing",
+    },
+    {
+      code: workflow("uses: &co"),
+      errors: [{ messageId: "empty" }],
+      name: "an anchor that marks nothing",
+    },
+    {
+      code: workflow(`uses: ../b@${SHA} # v1.2.3`),
+      errors: [{ messageId: "sha" }],
+      name: "a .. owner",
+    },
+    {
+      code: workflow(`uses: a/.@${SHA} # v1.2.3`),
+      errors: [{ messageId: "sha" }],
+      name: "a . repo",
+    },
+    {
+      code: workflow(`uses: a/b/../c@${SHA} # v1.2.3`),
+      errors: [{ messageId: "sha" }],
+      name: "a .. path segment",
+    },
+    {
       code: workflow("uses: a/b@0123456"),
       errors: [{ messageId: "sha" }],
       name: "a short SHA",
@@ -180,14 +210,16 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       code: workflow(`uses: &co a/b@${SHA} # v1.2.3`),
       name: "an anchored full SHA with its tag",
     },
-    { code: workflow("uses: !!str"), name: "a tag that marks nothing" },
     { code: workflow("uses: &co {}"), name: "an anchored mapping" },
     {
       code: workflow(`uses: docker://alpine@sha256:${SHA}${SHA.slice(0, 24)}`),
       name: "a digest-pinned image",
     },
     { code: workflow("run: echo uses"), name: "a step with no uses" },
-    { code: workflow("uses:"), name: "an empty uses" },
+    {
+      code: workflow(`uses: a/b/.github/workflows/c.yml@${SHA} # v1.2.3`),
+      name: "a reusable workflow in a dot folder",
+    },
     { code: workflow("uses: [a/b@v1]"), name: "a uses that isn't a scalar" },
     { code: "? \n: a/b@v1\n", name: "a pair with an empty key" },
     { code: "!!str : a/b@v1\n", name: "a tag that marks no key" },

@@ -42,6 +42,14 @@
       "docs/decisions",
       "docs/references"
     ],
+    "rules": {
+      "issue-links": [
+        "error",
+        {
+          "url": "https://github.com/jjloneman/jj-kit/issues/"
+        }
+      ]
+    },
     "verifiedBy": "human:jjloneman"
   },
   "packageManager": "pnpm@12.22.0",

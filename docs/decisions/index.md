@@ -172,6 +172,8 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `## Decision`, dated "as of" the day it was checked, with each rejected option
   as a `**Rejected:**` bullet under the choice it lost to.
 - `## Why`, `## Consequences`, and `## Links` to the issues and PRs.
+- Every issue or PR number in the body is a reference-style `[#N]` link, defined
+  at the file's bottom, with `/pull/` for a PR.
 - Footnotes keyed to `sources` ids.
 
 ## Tag vocabulary

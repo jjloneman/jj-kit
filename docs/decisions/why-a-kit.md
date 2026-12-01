@@ -15,43 +15,43 @@ tags:
   - packages
   - renovate
 status: stable
-generated: { by: claude-code/claude-fable-5-2, at: 2026-11-28T22:46:53Z }
-verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
+verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
 # Why a kit of packages and actions
 
 - Each of the owner's repos copied the same ESLint, Prettier, TypeScript, git
-  hook, changelog and CI setup, and the copies drifted (#1).
-  - One local ESLint rule existed in 4 versions across 5 repos (#1, #9).
+  hook, changelog and CI setup, and the copies drifted ([#1]).
+  - One local ESLint rule existed in 4 versions across 5 repos ([#1], [#9]).
   - The pre-commit hook was a shell script of about 90 lines, copied into 7
-    repos in 2 versions (#11).
+    repos in 2 versions ([#11]).
   - Some repos' changeset checks skipped the version PR but not Renovate
-    branches, and some had no check at all (#5).
+    branches, and some had no check at all ([#5]).
 
 ## Decision
 
-- **As of 2026-11-25,** with the package names #45 gave them on 2026-11-28.
+- **As of 2026-11-25,** with the package names [#45] gave them on 2026-11-28.
 - **Configs and scripts ship as npm packages** under `@jjloneman/jj-kit-*`,
   which each repo installs as exact-pinned dev dependencies.
   - A workspace whose release job installs only the root's `dependencies`,
     through `setup`'s `install: root`, puts `jj-kit-changesets-changelog` there
-    instead, since that job loads it (#31).
+    instead, since that job loads it ([#31]).
   - **Rejected: a template repo.** Its copies drift the day they're made, which
     is the problem the kit exists to solve.
   - **Rejected: a central runner that lints every repo.** Repos would stop being
     self-contained, and couldn't run their own checks locally.
 - **CI steps ship as composite GitHub Actions** in `actions/<name>`, which a
   repo pins by SHA, and the kit's Renovate preset keeps those pins up to date
-  (#24).
+  ([#24]).
   - So a check such as the changeset check is one shared action rather than a
     step copied into each CI file;
     [Why every PR adds a changeset](changeset-every-pr.md) holds the rule
     itself.
 - **jj-kit is its own first consumer:** each package PR replaces the copy the
-  scaffold took from okf-tools with the package, in the same PR (#1).
+  scaffold took from okf-tools with the package, in the same PR ([#1]).
 - **Out of scope:** migrating the owner's other repos onto the kit, which is
-  tracked elsewhere (#1).
+  tracked elsewhere ([#1]).
 
 ## Why
 
@@ -74,13 +74,23 @@ verified: { by: human:jjloneman, at: 2026-11-28T22:53:33Z }
   headed with the issue that replaces it: the ESLint config and its local rule,
   the Prettier config and the git hooks.
   - `ci.yml`'s changeset job and `release.yml` now run the kit's own
-    `require-changeset` and `version-or-release` actions (#5).
-  - Every `tsconfig.json` now extends `jj-kit-tsconfig`'s bases (#8).
+    `require-changeset` and `version-or-release` actions ([#5]).
+  - Every `tsconfig.json` now extends `jj-kit-tsconfig`'s bases ([#8]).
 
 ## Links
 
-- #1, the roadmap.
-- #3, which records this decision.
-- #24, which adds the Renovate preset for the actions' pins.
-- #31, which makes the changelog formatter a root dependency under
+- [#1], the roadmap.
+- [#3], which records this decision.
+- [#24], which adds the Renovate preset for the actions' pins.
+- [#31], which makes the changelog formatter a root dependency under
   `install: root`.
+
+[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#5]: https://github.com/jjloneman/jj-kit/issues/5
+[#8]: https://github.com/jjloneman/jj-kit/issues/8
+[#9]: https://github.com/jjloneman/jj-kit/issues/9
+[#11]: https://github.com/jjloneman/jj-kit/issues/11
+[#24]: https://github.com/jjloneman/jj-kit/issues/24
+[#31]: https://github.com/jjloneman/jj-kit/issues/31
+[#45]: https://github.com/jjloneman/jj-kit/issues/45

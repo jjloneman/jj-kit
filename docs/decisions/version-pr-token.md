@@ -16,8 +16,8 @@ tags:
   - releases
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-27T23:35:16Z }
-verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
+verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
 # Which token opens the version PR
@@ -40,7 +40,7 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
     requests" in its Actions settings.
 - **A GitHub App token is a later, separate decision.**
   - The kit's `version-or-release` action takes its token as a `github-token`
-    input, so it can take an App token later without a breaking change (#5).
+    input, so it can take an App token later without a breaking change ([#5]).
 - **Choosing an App token edits this record** in the same PR, which sends it
   back to `status: draft` for the owner to sign off again.
 
@@ -59,6 +59,10 @@ verified: { by: human:jjloneman, at: 2026-11-28T04:15:35Z }
 
 ## Links
 
-- #12, which added `release.yml`.
-- #5, which adds the `version-or-release` action.
-- #3, which records this decision.
+- [#12], which added `release.yml`.
+- [#5], which adds the `version-or-release` action.
+- [#3], which records this decision.
+
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#5]: https://github.com/jjloneman/jj-kit/issues/5
+[#12]: https://github.com/jjloneman/jj-kit/issues/12

@@ -35,8 +35,8 @@ sources:
   - id: jsonc-sort-keys
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T21:39:44Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:46:02Z }
 verified: { by: human:jjloneman, at: 2026-11-30T23:03:22Z }
 ---
 
@@ -85,13 +85,18 @@ verified: { by: human:jjloneman, at: 2026-11-30T23:03:22Z }
       the group, and `eslint --fix` loops between the two
       rules[^import-group-comments].
       - Order, group order and the blank line between groups are still checked;
-        a blank line inside a group with no comment under it passes too, and a
-        re-sort by `--fix` can leave one behind; [#59] weighs a rule for it.
+        a blank line inside a group with no comment under it, such as one a
+        re-sort by `--fix` leaves behind, is reported and deleted by
+        `jj-kit/no-blank-line-in-import-group` ([#59]), which takes the same
+        options as `sort-imports` through one shared constant (see
+        [How the ESLint plugin is shaped](eslint-plugin.md)).
       - A comment alone between two groups, with a blank line on each side,
         still fails, since only one blank line may separate groups; it belongs
         to the group under it.
       - A repo that sets its own options on `sort-imports` replaces the kit's,
-        so it repeats `newlinesInside: "ignore"`.
+        so it repeats `newlinesInside: "ignore"`, and gives the kit rule the
+        same options, or the two disagree on where a group ends and `--fix`
+        loops between them.
       - **Rejected: `partitionByComment`**, which starts a new sort partition at
         each comment, so a mis-sorted pair across one passes, and so does a
         local import above the external group.
@@ -260,7 +265,7 @@ verified: { by: human:jjloneman, at: 2026-11-30T23:03:22Z }
 - [#42], which may narrow `pinned-uses`' files.
 - [#44], the YAML rules it will turn on.
 - [#56], which let a comment sit inside an import group.
-- [#59], a rule for a blank line inside an import group.
+- [#59], the rule for a blank line inside an import group.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:

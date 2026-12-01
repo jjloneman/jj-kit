@@ -20,8 +20,8 @@ sources:
     resource: https://prettier.io/docs/options#print-width
     title: Prettier options, print width
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-25T17:54:10Z }
-verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
+verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
 # How a record's tags are laid out
@@ -64,22 +64,22 @@ verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
 - A block list holds at any length with no Prettier config, and diffs one tag
   per line.
 - okf-tools reached the same layout for its own bundle[^okf-tools-tags-layout];
-  the owner chose it here, and asked for every subject to be tagged, on #3.
+  the owner chose it here, and asked for every subject to be tagged, on [#3].
 - Sorted tags make a missing or duplicate one easy to spot in review.
 
 ## Consequences
 
 - `grep '^tags:'` no longer shows a record's tags; read them from the
   frontmatter instead.
-- `changeset-every-pr.md`, which #12 wrote with a flow list, moved to the block
-  layout here, so it went back to `status: draft` for the owner to sign off
-  again.
+- `changeset-every-pr.md`, which [#12] wrote with a flow list, moved to the
+  block layout here, so it went back to `status: draft` for the owner to sign
+  off again.
 - A change to a record's subjects updates its tags in the same PR, and its index
   line if the description changes.
 
 ## Links
 
-- #3, which chose the layout.
+- [#3], which chose the layout.
 
 [^okf-tools-tags-layout]:
     okf-tools recommends a block list for `tags`, since Prettier rewraps a long
@@ -87,3 +87,6 @@ verified: { by: human:jjloneman, at: 2026-11-25T18:26:03Z }
 
 [^prettier-print-width]:
     Prettier's `printWidth` defaults to 80, the line length it wraps at.
+
+[#3]: https://github.com/jjloneman/jj-kit/issues/3
+[#12]: https://github.com/jjloneman/jj-kit/issues/12

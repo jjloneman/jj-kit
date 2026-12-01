@@ -3,6 +3,7 @@ import type { ESLint, Linter } from "eslint";
 import type { KitRule } from "./kit-rule.ts";
 
 import PACKAGE from "../package.json" with { type: "json" };
+import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.ts";
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
 import { PINNED_USES } from "./pinned-uses.ts";
 
@@ -39,6 +40,9 @@ export type KitPlugin = {
 
 /** The rules, keyed by their name without the namespace. */
 export type KitRules = {
+  /** Reports a blank line inside an import group with no comment under it. */
+  "no-blank-line-in-import-group": KitRule;
+
   /** Reports a dotted TSDoc `@param options.key`. */
   "no-dotted-jsdoc-param": KitRule;
 
@@ -51,6 +55,7 @@ const NAMESPACE = "jj-kit";
 
 /** The rules, typed as the kit's own so `recommended` can read their meta. */
 const RULES: KitRules = {
+  "no-blank-line-in-import-group": NO_BLANK_LINE_IN_IMPORT_GROUP,
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
   "pinned-uses": PINNED_USES,
 };
@@ -88,7 +93,9 @@ const PLUGIN: KitPlugin = {
  *
  * - Built from `RULES`, so a new rule is on the day it's added unless
  *   its `meta.docs.recommended` says otherwise, as `pinned-uses`' does: it
- *   reads YAML, which no repo extends this config for.
+ *   reads YAML, which no repo extends this config for; so does
+ *   `no-blank-line-in-import-group`'s, which needs perfectionist and the
+ *   repo's own `sort-imports` options.
  *
  * - No `files`, as in ESLint's own plugin docs and typescript-eslint's
  *   rules: the repo scopes it with `extends` beside its own `files`, which
@@ -110,6 +117,6 @@ const RECOMMENDED: Linter.Config = {
 
 export type { KitRule } from "./kit-rule.ts";
 
-export { NO_DOTTED_JSDOC_PARAM, PINNED_USES };
+export { NO_BLANK_LINE_IN_IMPORT_GROUP, NO_DOTTED_JSDOC_PARAM, PINNED_USES };
 
 export default PLUGIN;

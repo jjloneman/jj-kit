@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import PACKAGE from "../package.json" with { type: "json" };
 import KIT_PLUGIN, {
   type KitRules,
+  NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
   PINNED_USES,
 } from "./index.ts";
@@ -124,6 +125,24 @@ describe("jj-kit-eslint-plugin", () => {
     // When - they're compared
     // Then - they're one object
     expect(PINNED_USES).toBe(KIT_PLUGIN.rules["pinned-uses"]);
+  });
+
+  test("leaves no-blank-line-in-import-group out of recommended", () => {
+    // Given - the plugin's recommended config
+    // When - its rules are read
+    const { rules } = KIT_PLUGIN.configs.recommended;
+
+    // Then - it's off, since it needs perfectionist and sort-imports' options
+    expect(rules).not.toHaveProperty("jj-kit/no-blank-line-in-import-group");
+  });
+
+  test("exports no-blank-line-in-import-group by name as the same object", () => {
+    // Given - the named export and the plugin's rule
+    // When - they're compared
+    // Then - they're one object
+    expect(NO_BLANK_LINE_IN_IMPORT_GROUP).toBe(
+      KIT_PLUGIN.rules["no-blank-line-in-import-group"]
+    );
   });
 
   test("lints whatever files the repo extends recommended for", () => {

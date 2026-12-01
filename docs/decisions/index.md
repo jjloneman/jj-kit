@@ -36,7 +36,8 @@ okf_version: "0.2"
   exports the plugin as its default and each rule by name, turns on in
   `recommended` only the rules whose `meta.docs.recommended` is `true`, and is
   loaded from source through its workspace `exports`; `pinned-uses`, which reads
-  YAML, joined it from `eslint-rules/`.
+  YAML, joined it from `eslint-rules/`, and `no-blank-line-in-import-group`
+  reuses perfectionist's own `sort-imports` grouping.
 - [How GitHub YAML keys are ordered](github-yaml-order.md) -
   `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
   file, except a few keys pinned for a stated reason: identity and the

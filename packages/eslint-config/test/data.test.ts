@@ -505,4 +505,63 @@ describe("createConfig's YAML", { timeout: TIMEOUT }, () => {
     // Then - only an unpinned one in GitHub's YAML is reported
     expect(reports).toStrictEqual(expected);
   });
+
+  test.each([
+    {
+      description: "reports a cramped multi-key item in any YAML",
+      expected: ["docs/example.yml:3"],
+      file: "docs/example.yml",
+    },
+    {
+      description: "reports a cramped multi-key item in GitHub's YAML",
+      expected: [".github/workflows/ci.yml:3"],
+      file: ".github/workflows/ci.yml",
+    },
+  ])("$description", async ({ expected, file }) => {
+    // Given - a list whose multi-key item sits against the next one
+    const files = { [file]: source("- a: 1", "  b: 2", "- c: 1") };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/multi-key-item-spacing",
+    });
+
+    // Then - the gap is reported wherever the YAML is
+    expect(reports).toStrictEqual(expected);
+  });
+
+  test.each([
+    {
+      description: "reports a job name with no emoji in a workflow",
+      expected: [".github/workflows/ci.yml:5"],
+      file: ".github/workflows/ci.yml",
+    },
+    {
+      description: "leaves YAML outside GitHub's alone",
+      expected: [],
+      file: "docs/example.yml",
+    },
+  ])("$description", async ({ expected, file }) => {
+    // Given - a job named with no emoji
+    const files = {
+      [file]: source(
+        "name: x",
+        "on: push",
+        "jobs:",
+        "  a:",
+        "    name: Tests",
+        "    runs-on: ubuntu-latest"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/emoji-job-step-names",
+    });
+
+    // Then - only GitHub's YAML is checked
+    expect(reports).toStrictEqual(expected);
+  });
 });

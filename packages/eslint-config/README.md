@@ -1,8 +1,9 @@
 # @jjloneman/jj-kit-eslint-config
 
 - A typed, flat [ESLint](https://eslint.org) config: strict typed TypeScript,
-  sorted JSON and YAML keys, GitHub's YAML with a few keys pinned, and the kit's
-  own rules.
+  sorted JSON and YAML keys, multi-key YAML list items spaced, GitHub's YAML
+  with a few keys pinned and every job and step named with an emoji, and the
+  kit's own rules.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
 ## 📖 Table of contents
@@ -165,7 +166,8 @@ const GITHUB_YAML: Linter.Config = {
   `packageJsonKeys` a repo names, then the rest alphabetized; `exports`,
   `imports` and `typesVersions` keep their order at any depth, since the first
   match wins, and arrays are never sorted.
-- **YAML**: keys alphabetized.
+- **YAML**: keys alphabetized, and `jj-kit/multi-key-item-spacing`, so a list
+  item that's a mapping with more than one key has a blank line on each side.
 - **GitHub's YAML** (`.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
   `actions/*/action.{yml,yaml}`):
   - keys alphabetized, except a few pinned for a reason: identity and the
@@ -178,5 +180,7 @@ const GITHUB_YAML: Linter.Config = {
     - an issue form: `name`, `description` first, `body` last;
     - [How GitHub YAML keys are ordered](../../docs/decisions/github-yaml-order.md)
       gives each key's reason;
+  - `jj-kit/emoji-job-step-names`, so every job's and named step's `name` opens
+    with an emoji;
   - `jj-kit/pinned-uses`, so every `uses:` is a local path or a full SHA with
     its `# vX.Y.Z` tag.

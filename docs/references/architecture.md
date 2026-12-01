@@ -27,8 +27,8 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:49:20Z }
-verified: { by: human:jjloneman, at: 2026-12-01T23:40:58Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:44:03Z }
+verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 ---
 
 # Architecture
@@ -104,8 +104,9 @@ graph LR
   published as an exact version.
   - It registers the plugin as `jj-kit`, extends its `recommended` for
     TypeScript, turns `jj-kit/no-blank-line-in-import-group` on for TypeScript
-    beside `perfectionist/sort-imports` ([#59]), and turns `jj-kit/pinned-uses`
-    on for GitHub's YAML.
+    beside `perfectionist/sort-imports` ([#59]), turns
+    `jj-kit/multi-key-item-spacing` on for every YAML file, and
+    `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML.
   - In the workspace, both packages' `exports` name their `src/`, and
     `publishConfig` swaps in `dist/` when pnpm packs them, so jj-kit lints with
     the source under review and no build.

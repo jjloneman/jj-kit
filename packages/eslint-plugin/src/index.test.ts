@@ -4,7 +4,9 @@ import { describe, expect, test } from "vitest";
 
 import PACKAGE from "../package.json" with { type: "json" };
 import KIT_PLUGIN, {
+  EMOJI_JOB_STEP_NAMES,
   type KitRules,
+  MULTI_KEY_ITEM_SPACING,
   NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
   PINNED_USES,
@@ -126,6 +128,32 @@ describe("jj-kit-eslint-plugin", () => {
     // Then - they're one object
     expect(PINNED_USES).toBe(KIT_PLUGIN.rules["pinned-uses"]);
   });
+
+  test.each([
+    {
+      description: "emoji-job-step-names",
+      name: "emoji-job-step-names",
+      rule: EMOJI_JOB_STEP_NAMES,
+    },
+    {
+      description: "multi-key-item-spacing",
+      name: "multi-key-item-spacing",
+      rule: MULTI_KEY_ITEM_SPACING,
+    },
+  ] as const)(
+    "exports $description by name, YAML-only and off by default",
+    ({ name, rule }) => {
+      // Given - the named export
+      // When - it's compared with the plugin's rule and recommended is read
+      const { rules } = KIT_PLUGIN.configs.recommended;
+
+      // Then - it's the plugin's object, reads YAML only, and recommended
+      // leaves it out
+      expect(rule).toBe(KIT_PLUGIN.rules[name]);
+      expect(rule.meta.languages).toEqual(["yml/yaml"]);
+      expect(rules).not.toHaveProperty(`jj-kit/${name}`);
+    }
+  );
 
   test("leaves no-blank-line-in-import-group out of recommended", () => {
     // Given - the plugin's recommended config

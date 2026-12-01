@@ -42,6 +42,16 @@ export const MODULE_GROUPS: (string | string[])[] = [
 ];
 
 /**
+ * The options `perfectionist/sort-imports` and
+ * `jj-kit/no-blank-line-in-import-group` share, so both group imports alike.
+ */
+const SORT_IMPORTS_OPTIONS = {
+  newlinesInside: "ignore",
+  order: "asc",
+  type: "alphabetical",
+} as const;
+
+/**
  * Builds the TypeScript configs: the typed presets and the kit's rules for
  * every TypeScript file, then `main`-last module sorting for scripts.
  *
@@ -243,6 +253,16 @@ export function typescriptConfigs({
         // it, at which point that one runs unconditionally.
         curly: ["error", "all"],
 
+        /*
+         * Reports a blank line inside an import group, which `sort-imports`'
+         * `newlinesInside: "ignore"` lets through, unless a comment follows it.
+         *
+         * - It runs `sort-imports` inside it, so it takes the same options and
+         *   groups imports the same way; on different options the two rules
+         *   disagree on where a group ends, and `--fix` loops between them.
+         */
+        "jj-kit/no-blank-line-in-import-group": ["error", SORT_IMPORTS_OPTIONS],
+
         // A separate `import type` beside a value import of the same module is
         // reported, since `consistent-type-imports` leaves it alone; no fix.
         "no-duplicate-imports": ["error", { allowSeparateTypeImports: false }],
@@ -266,15 +286,13 @@ export function typescriptConfigs({
          *   both pass, and `--fix` loops between them.
          *
          * - Order, group order and the blank line between groups are still
-         *   checked; only a blank line inside a group goes unreported.
+         *   checked; a blank line inside a group with no comment under it is
+         *   left to `jj-kit/no-blank-line-in-import-group`, above.
          *
          * - `partitionByComment` would let a comment split the sort, so a
          *   mis-sorted pair across it would pass.
          */
-        "perfectionist/sort-imports": [
-          "error",
-          { newlinesInside: "ignore", order: "asc", type: "alphabetical" },
-        ],
+        "perfectionist/sort-imports": ["error", SORT_IMPORTS_OPTIONS],
 
         // A named group says what it captured; `match[2]` makes the reader
         // count parentheses.

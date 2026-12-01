@@ -5,6 +5,7 @@ import type { KitRule } from "./kit-rule.ts";
 import PACKAGE from "../package.json" with { type: "json" };
 import { EMOJI_JOB_STEP_NAMES } from "./emoji-job-step-names.ts";
 import { MULTI_KEY_ITEM_SPACING } from "./multi-key-item-spacing.ts";
+import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.ts";
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
 import { PINNED_USES } from "./pinned-uses.ts";
 
@@ -47,6 +48,9 @@ export type KitRules = {
   /** Reports a multi-key YAML list item with no blank line beside it. */
   "multi-key-item-spacing": KitRule;
 
+  /** Reports a blank line inside an import group with no comment under it. */
+  "no-blank-line-in-import-group": KitRule;
+
   /** Reports a dotted TSDoc `@param options.key`. */
   "no-dotted-jsdoc-param": KitRule;
 
@@ -61,6 +65,7 @@ const NAMESPACE = "jj-kit";
 const RULES: KitRules = {
   "emoji-job-step-names": EMOJI_JOB_STEP_NAMES,
   "multi-key-item-spacing": MULTI_KEY_ITEM_SPACING,
+  "no-blank-line-in-import-group": NO_BLANK_LINE_IN_IMPORT_GROUP,
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
   "pinned-uses": PINNED_USES,
 };
@@ -98,7 +103,9 @@ const PLUGIN: KitPlugin = {
  *
  * - Built from `RULES`, so a new rule is on the day it's added unless
  *   its `meta.docs.recommended` says otherwise, as each YAML rule's does:
- *   a repo extends this config for JavaScript and TypeScript, not YAML.
+ *   a repo extends this config for JavaScript and TypeScript, not YAML; so
+ *   does `no-blank-line-in-import-group`'s, which needs perfectionist and the
+ *   repo's own `sort-imports` options.
  *
  * - No `files`, as in ESLint's own plugin docs and typescript-eslint's
  *   rules: the repo scopes it with `extends` beside its own `files`, which
@@ -123,6 +130,7 @@ export type { KitRule } from "./kit-rule.ts";
 export {
   EMOJI_JOB_STEP_NAMES,
   MULTI_KEY_ITEM_SPACING,
+  NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
   PINNED_USES,
 };

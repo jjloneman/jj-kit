@@ -150,8 +150,12 @@ const GITHUB_YAML: Linter.Config = {
     statement that wraps;
   - imports sorted, with a blank line between groups, where a comment inside a
     group takes the blank line above it like any other, through
-    `perfectionist/sort-imports`' `newlinesInside: "ignore"`; a repo that sets
-    its own options on that rule repeats it.
+    `perfectionist/sort-imports`' `newlinesInside: "ignore"`, and any other
+    blank line inside a group is reported and deleted by
+    `jj-kit/no-blank-line-in-import-group`; a repo that sets its own options on
+    `sort-imports` repeats `newlinesInside: "ignore"` and passes the same
+    options to the kit rule, or the two disagree on where a group ends and
+    `eslint --fix` loops between them.
 - **Vitest**, with `vitest`: `@vitest/eslint-plugin`'s `recommended`, `test`
   over `it`, `vi.mock(import("./x.ts"), …)` over a string path, and
   `expect(value, message)`.

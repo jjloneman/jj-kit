@@ -7,6 +7,7 @@ import KIT_PLUGIN, {
   EMOJI_JOB_STEP_NAMES,
   type KitRules,
   MULTI_KEY_ITEM_SPACING,
+  NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
   PINNED_USES,
 } from "./index.ts";
@@ -153,6 +154,24 @@ describe("jj-kit-eslint-plugin", () => {
       expect(rules).not.toHaveProperty(`jj-kit/${name}`);
     }
   );
+
+  test("leaves no-blank-line-in-import-group out of recommended", () => {
+    // Given - the plugin's recommended config
+    // When - its rules are read
+    const { rules } = KIT_PLUGIN.configs.recommended;
+
+    // Then - it's off, since it needs perfectionist and sort-imports' options
+    expect(rules).not.toHaveProperty("jj-kit/no-blank-line-in-import-group");
+  });
+
+  test("exports no-blank-line-in-import-group by name as the same object", () => {
+    // Given - the named export and the plugin's rule
+    // When - they're compared
+    // Then - they're one object
+    expect(NO_BLANK_LINE_IN_IMPORT_GROUP).toBe(
+      KIT_PLUGIN.rules["no-blank-line-in-import-group"]
+    );
+  });
 
   test("lints whatever files the repo extends recommended for", () => {
     // Given - a repo that extends recommended for `.vue` files only

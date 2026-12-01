@@ -35,7 +35,9 @@ okf_version: "0.2"
   registers its rules under the `jj-kit` namespace, set as `meta.namespace` too,
   exports the plugin as its default and each rule by name, turns on in
   `recommended` only the rules whose `meta.docs.recommended` is `true`, and is
-  loaded from source through its workspace `exports`; its YAML rules,
+  loaded from source through its workspace `exports`; `pinned-uses`, which reads
+  YAML, joined it from `eslint-rules/`, and `no-blank-line-in-import-group`
+  reuses perfectionist's own `sort-imports` grouping; its YAML rules,
   `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, stay out
   of `recommended`.
 - [How GitHub YAML keys are ordered](github-yaml-order.md) -

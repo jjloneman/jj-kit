@@ -1,0 +1,896 @@
+import { Linter } from "eslint";
+import ymlPlugin from "eslint-plugin-yml";
+import { execFile } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import { afterAll, beforeAll, describe, test } from "vitest";
+
+import { PINNED_USES } from "./pinned-uses.ts";
+
+/*
+ * Runs `jj-kit/pinned-uses` and `check-action-pins.sh` over one set of `uses:`
+ * forms, so neither can drift from the other.
+ *
+ * - The rule checks a pin's form and the script its SHA, but both decide which
+ *   `uses:` values are pins, and a value one accepts and the other rejects is
+ *   a gap in one of them.
+ *
+ * - The script runs whole, through its own shebang, in a scratch git repo per
+ *   fixture, with a fake `gh` first on `PATH`, so it runs offline.
+ *
+ * - It needs the real mikefarah `yq` v4 and bash 4 or later, as CI's runner
+ *   has; a missing one fails the test rather than skipping it.
+ */
+
+/** One `uses:` form, and what each check should say about it. */
+type Fixture = {
+  /** Names the form, for the test's title. */
+  description: string;
+
+  /** How many pins the script looks up, each `a/b` at `v1.2.3`. */
+  lookups: number;
+
+  /** What both checks say, or the rule alone where `script` is set. */
+  rejects: Verdict;
+
+  /** What the script says instead, where the two are meant to differ. */
+  script?: {
+    /** Why the difference is safe. */
+    reason: string;
+
+    /** What the script says. */
+    rejects: Verdict;
+  };
+
+  /** The file's text. */
+  yaml: string;
+};
+
+/**
+ * What a check says about one fixture: `unparsed` when it refuses the file as
+ * YAML, or else the lines it rejects a `uses:` on, sorted, and empty when it
+ * accepts every one.
+ */
+type Verdict = "unparsed" | number[];
+
+/** The one SHA the fixtures pin, which the fake `gh` names as `v1.2.3`'s. */
+const SHA = "0123456789abcdef0123456789abcdef01234567";
+
+/** Another SHA, which isn't `v1.2.3`'s. */
+const OTHER_SHA = "89abcdef0123456789abcdef0123456789abcdef";
+
+/** A pin the script reads, without its tag comment. */
+const PIN = `a/b@${SHA}`;
+
+/** The arguments the script passes `gh` to look up `PIN`'s tag. */
+const LOOKUP = "api repos/a/b/commits/v1.2.3 --jq .sha";
+
+/** The script, from this file's package. */
+const SCRIPT = path.join(
+  import.meta.dirname,
+  "../../../.github/scripts/check-action-pins.sh"
+);
+
+/** The fake `gh`, which logs its arguments and prints `SHA`. */
+const FAKE_GH = `#!/usr/bin/env bash
+printf '%s\\n' "$*" >> "$GH_LOG"
+echo ${SHA}
+`;
+
+/** The fake `gh`'s file mode, octal: written by its owner, run by all. */
+const EXECUTABLE_MODE = 0o755;
+
+/** How many hex digits a `sha256` image digest has. */
+const SHA256_HEX_LENGTH = 64;
+
+/** The first major version of bash with `mapfile`, which the script uses. */
+const MIN_BASH_MAJOR = 4;
+
+/** Where a step's value on the next line starts, two past its keys. */
+const VALUE_INDENT = " ".repeat(10);
+
+/** Where a step's other keys start, under its first. */
+const KEY_INDENT = " ".repeat(8);
+
+/** Runs a command and resolves with its output. */
+const EXEC_FILE = promisify(execFile);
+
+/** Lints the fixtures with the rule alone. */
+const LINTER = new Linter({ configType: "flat" });
+
+/** A config that turns on the rule alone, for YAML. */
+const LINT_CONFIG: Linter.Config[] = [
+  {
+    files: ["**/*.yml"],
+    language: "yml/yaml",
+    plugins: {
+      "jj-kit": { rules: { "pinned-uses": PINNED_USES } },
+      yml: ymlPlugin,
+    },
+    rules: { "jj-kit/pinned-uses": "error" },
+  },
+];
+
+/**
+ * Builds a one-job workflow whose one step, on line 7, is `step`.
+ *
+ * @param step - the step's text after `- `, with its own continuation lines.
+ * @returns the workflow's YAML.
+ */
+function workflow(step: string): string {
+  return [
+    "name: x",
+    "on: push",
+    "jobs:",
+    "  a:",
+    "    runs-on: ubuntu-latest",
+    "    steps:",
+    `      - ${step}`,
+    "",
+  ].join("\n");
+}
+
+/** The `uses:` forms both checks read, and what each should say. */
+const FIXTURES: Fixture[] = [
+  {
+    description: "a SHA pin with its tag",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${PIN} # v1.2.3`),
+  },
+  {
+    description: "a tab before the tag comment",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${PIN}\t# v1.2.3`),
+  },
+  {
+    description: "a path inside the action's repo",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: a/b/c/d@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a reusable workflow",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: a/b/.github/workflows/c.yml@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a double-quoted pin",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: "${PIN}" # v1.2.3`),
+  },
+  {
+    description: "a single-quoted pin",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: '${PIN}' # v1.2.3`),
+  },
+  {
+    description: "a double-quoted pin split by an escaped line break",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: "a/b@\\\n${VALUE_INDENT}${SHA}" # v1.2.3`),
+  },
+  {
+    description: "a double-quoted pin with an escaped @",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: "a/b\\x40${SHA}" # v1.2.3`),
+  },
+  {
+    description: "a quoted key",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`"uses": ${PIN} # v1.2.3`),
+  },
+  {
+    description: "a tagged key",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`!!str uses: ${PIN} # v1.2.3`),
+  },
+  {
+    description: "an anchored key",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`&k uses: ${PIN} # v1.2.3`),
+  },
+  {
+    description: "a tagged value",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: !!str ${PIN} # v1.2.3`),
+  },
+  {
+    description: "an anchored value",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: &v ${PIN} # v1.2.3`),
+  },
+  {
+    description: "a value on the next line",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses:\n${VALUE_INDENT}${PIN} # v1.2.3`),
+  },
+  {
+    description: "an anchor alone on the key's line",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: &v\n${VALUE_INDENT}${PIN} # v1.2.3`),
+  },
+  {
+    description: "a flow mapping with the tag inside it",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`{uses: ${PIN} # v1.2.3\n${KEY_INDENT}}`),
+  },
+  {
+    description: "a flow mapping split across lines",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`{\n${VALUE_INDENT}uses: ${PIN} # v1.2.3\n${KEY_INDENT}}`),
+  },
+  {
+    description: "CRLF line endings",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${PIN} # v1.2.3`).replaceAll("\n", "\r\n"),
+  },
+  {
+    description: "a byte order mark",
+    lookups: 1,
+    rejects: [],
+    yaml: `\uFEFF${workflow(`uses: ${PIN} # v1.2.3`)}`,
+  },
+  {
+    description: "a merge key over a pinned anchor",
+    lookups: 1,
+    rejects: [],
+    yaml: `base: &b\n  uses: ${PIN} # v1.2.3\njob:\n  <<: *b\n`,
+  },
+  {
+    description: "a top-level uses:",
+    lookups: 1,
+    rejects: [],
+    yaml: `uses: ${PIN} # v1.2.3\n`,
+  },
+  {
+    description: "a key that only looks like uses:",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow("Uses: a/b@v1"),
+  },
+  {
+    description: "text inside a run: block",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow(`run: |\n${VALUE_INDENT}uses: a/b@v1`),
+  },
+  {
+    description: "a local path",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow("uses: ./actions/setup"),
+  },
+  {
+    description: "a local path through a dot folder",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow("uses: ./.github/workflows/ci.yml"),
+  },
+  {
+    description: "an image pinned by digest",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow(
+      `uses: docker://alpine@sha256:${"a".repeat(SHA256_HEX_LENGTH)}`
+    ),
+  },
+  {
+    description: "a mapping value, such as an input named uses",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow(`uses:\n${VALUE_INDENT}description: x`),
+  },
+  {
+    description: "a sequence value",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow(`uses: [${PIN}]`),
+  },
+  {
+    description: "a tag",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: a/b@v1.2.3"),
+  },
+  {
+    description: "a short SHA",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: a/b@0123456 # v1.2.3"),
+  },
+  {
+    description: "an uppercase SHA",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a/b@${SHA.toUpperCase()} # v1.2.3`),
+  },
+  {
+    description: "no tag comment",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN}`),
+  },
+  {
+    description: "no space after the #",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN} #v1.2.3`),
+  },
+  {
+    description: "two spaces after the #",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN} #  v1.2.3`),
+  },
+  {
+    description: "a space after the tag",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN} # v1.2.3 `),
+  },
+  {
+    description: "text after the tag",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN} # v1.2.3 pinned`),
+  },
+  {
+    description: "a two-part tag",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN} # v1.2`),
+  },
+  {
+    description: "a tag without its v",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN} # 1.2.3`),
+  },
+  {
+    description: "a prerelease tag",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN} # v1.2.3-rc.1`),
+  },
+  {
+    description: "the tag comment on the line above",
+    lookups: 0,
+    rejects: [9],
+    yaml: workflow(`name: x\n${KEY_INDENT}# v1.2.3\n${KEY_INDENT}uses: ${PIN}`),
+  },
+  {
+    description: "the tag comment on the key's line, above the value",
+    lookups: 0,
+    rejects: [8],
+    yaml: workflow(`uses: # v1.2.3\n${VALUE_INDENT}${PIN}`),
+  },
+  {
+    description: "no repo",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a@${SHA} # v1.2.3`),
+  },
+  {
+    description: "an empty path segment",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a/b//c@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a trailing slash",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a/b/@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a character outside the rule's set",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a~x/b@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a non-ASCII owner",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: é/b@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a non-ASCII repo",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a/ü@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a fullwidth digit",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a\uFF11/b@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a .. owner",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ../b@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a .. repo",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a/..@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a . path segment",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a/b/./c@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a .. path segment",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a/b/../c@${SHA} # v1.2.3`),
+  },
+  {
+    description: "a flow mapping with the tag after it",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`{uses: ${PIN}} # v1.2.3`),
+  },
+  {
+    description: "CRLF line endings with no tag comment",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${PIN}`).replaceAll("\n", "\r\n"),
+  },
+  {
+    description: "an empty value",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses:"),
+  },
+  {
+    description: "an empty value before a blank line",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses:\n\n${KEY_INDENT}name: x`),
+  },
+  {
+    description: "an empty quoted value",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow('uses: ""'),
+  },
+  {
+    description: "a bare anchor",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: &v"),
+  },
+  {
+    description: "a bare tag",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: !!str"),
+  },
+  {
+    description: "a null",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: ~"),
+  },
+  {
+    description: "a number",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: 1"),
+  },
+  {
+    description: "a boolean",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: true"),
+  },
+  {
+    description: "a folded block scalar with the tag in its header",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: >- # v1.2.3\n${VALUE_INDENT}${PIN}`),
+  },
+  {
+    description: "a literal block scalar",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: |\n${VALUE_INDENT}${PIN} # v1.2.3`),
+  },
+  {
+    description: "a double-quoted pin ending in an escaped line break",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: "${PIN}\\n" # v1.2.3`),
+  },
+  {
+    description: "a double-quoted pin with an escaped tab",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: "a/b\\t@${SHA}" # v1.2.3`),
+  },
+  {
+    description: "a NUL in a double-quoted value",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: "a\\0x/b@${SHA}" # v1.2.3`),
+  },
+  {
+    description: "a tagged folded block scalar with the tag in its header",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: !!str >- # v1.2.3\n${VALUE_INDENT}${PIN}`),
+  },
+  {
+    description: "an anchored folded block scalar with the tag in its header",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: &v >- # v1.2.3\n${VALUE_INDENT}${PIN}`),
+  },
+  {
+    description: "a plain scalar over two lines",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: a/b@\n${VALUE_INDENT}${SHA} # v1.2.3`),
+  },
+  {
+    description: "a double-quoted scalar over two lines",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: "a/b@\n${VALUE_INDENT}${SHA}" # v1.2.3`),
+  },
+  {
+    description: "a tagged step",
+    lookups: 0,
+    rejects: [8],
+    yaml: workflow(`!x\n${KEY_INDENT}uses: a/b@v1`),
+  },
+  {
+    description: "an input named uses under with:",
+    lookups: 1,
+    rejects: [9],
+    yaml: workflow(
+      `uses: ${PIN} # v1.2.3\n${KEY_INDENT}with:\n${VALUE_INDENT}uses: x`
+    ),
+  },
+  {
+    description: "a merge key over an unpinned anchor",
+    lookups: 0,
+    rejects: [2],
+    yaml: "base: &b\n  uses: a/b@v1\njob:\n  <<: *b\n",
+  },
+  {
+    description: "a merge key over a flow mapping",
+    lookups: 0,
+    rejects: [2],
+    yaml: "job:\n  <<: {uses: a/b@v1}\n",
+  },
+  {
+    description: "a merge key over a list of anchors",
+    lookups: 0,
+    rejects: [2],
+    yaml: "x: &x\n  uses: a/b@v1\ny: &y\n  z: 1\njob:\n  <<: [*x, *y]\n",
+  },
+  {
+    description: "two documents",
+    lookups: 1,
+    rejects: [1],
+    yaml: `uses: a/b@v1\n---\nuses: ${PIN} # v1.2.3\n`,
+  },
+  {
+    description: "tab indentation",
+    lookups: 0,
+    rejects: "unparsed",
+    yaml: "jobs:\n\tuses: a/b@v1\n",
+  },
+  {
+    description: "an alias",
+    lookups: 1,
+    rejects: [8],
+    script: {
+      reason: "the script checks the anchor's own value, where it's written",
+      rejects: [],
+    },
+    yaml: workflow(`uses: &v ${PIN} # v1.2.3\n      - uses: *v`),
+  },
+  {
+    description: "a local path that climbs out",
+    lookups: 0,
+    rejects: [7],
+    script: {
+      reason: "the script skips local paths, whose form is the rule's",
+      rejects: [],
+    },
+    yaml: workflow("uses: ./../x"),
+  },
+  {
+    description: "a local path with a space",
+    lookups: 0,
+    rejects: [7],
+    script: {
+      reason: "the script skips local paths, whose form is the rule's",
+      rejects: [],
+    },
+    yaml: workflow('uses: "./a b"'),
+  },
+  {
+    description: "a . owner",
+    lookups: 0,
+    rejects: [7],
+    script: {
+      reason: "the script reads it as a local path, whose form is the rule's",
+      rejects: [],
+    },
+    yaml: workflow(`uses: ./b@${SHA} # v1.2.3`),
+  },
+  {
+    description: "an image pinned by tag",
+    lookups: 0,
+    rejects: [7],
+    script: {
+      reason: "the script skips images, whose form is the rule's",
+      rejects: [],
+    },
+    yaml: workflow("uses: docker://alpine:3"),
+  },
+  {
+    description: "a duplicate key",
+    lookups: 1,
+    rejects: "unparsed",
+    script: {
+      reason: "the rule's parser refuses the file, which fails the same job",
+      rejects: [],
+    },
+    yaml: workflow(`uses: a/b@v1\n${KEY_INDENT}uses: ${PIN} # v1.2.3`),
+  },
+  {
+    description: "lone CR line endings",
+    lookups: 1,
+    rejects: "unparsed",
+    script: {
+      reason: "the rule's parser refuses the file, which fails the same job",
+      rejects: [],
+    },
+    yaml: workflow(`uses: ${PIN} # v1.2.3`).replaceAll("\n", "\r"),
+  },
+  {
+    description: "a tagged double-quoted pin",
+    lookups: 0,
+    rejects: [],
+    script: {
+      reason: "yq names its style `<unknown>`, so the script fails it closed",
+      rejects: [7],
+    },
+    yaml: workflow(`uses: !!str "${PIN}" # v1.2.3`),
+  },
+  {
+    description: "the tag comment after a bare anchor, above the value",
+    lookups: 1,
+    rejects: [8],
+    script: {
+      reason:
+        "yq gives the value the comment, and can't tell it from one after " +
+        "the value; the rule fails it in the same job",
+      rejects: [],
+    },
+    yaml: workflow(`uses: &v # v1.2.3\n${VALUE_INDENT}${PIN}`),
+  },
+  {
+    description: "the tag comment after a bare tag, above the value",
+    lookups: 1,
+    rejects: [8],
+    script: {
+      reason:
+        "yq gives the value the comment, and can't tell it from one after " +
+        "the value; the rule fails it in the same job",
+      rejects: [],
+    },
+    yaml: workflow(`uses: !!str # v1.2.3\n${VALUE_INDENT}${PIN}`),
+  },
+  {
+    description: "a SHA that isn't its tag's commit",
+    lookups: 1,
+    rejects: [],
+    script: {
+      reason: "only the script asks GitHub which commit the tag names",
+      rejects: [7],
+    },
+    yaml: workflow(`uses: a/b@${OTHER_SHA} # v1.2.3`),
+  },
+];
+
+/** The scratch folder holding the fake `gh` and each fixture's repo. */
+let scratch = "";
+
+/** The environment the script and `git` run in. */
+let scriptEnv: NodeJS.ProcessEnv = {};
+
+/**
+ * Runs the script over a scratch repo holding a fixture as its one workflow.
+ *
+ * @param yaml - the fixture's text.
+ * @returns what the script says, and the `gh` calls it made.
+ */
+async function check(yaml: string): Promise<{
+  /** Each `gh` call's arguments, in order. */
+  calls: string[];
+
+  /** The pins its last line says it looked up. */
+  checked: number;
+
+  /** What it says about the fixture. */
+  verdict: Verdict;
+}> {
+  const repo = await mkdtemp(path.join(scratch, "repo-"));
+  const log = path.join(repo, "gh.log");
+  const env = { ...scriptEnv, GH_LOG: log };
+
+  await mkdir(path.join(repo, ".github/workflows"), { recursive: true });
+  await writeFile(path.join(repo, ".github/workflows/x.yml"), yaml);
+  await writeFile(log, "");
+  await EXEC_FILE("git", ["init", "--quiet"], { cwd: repo, env });
+
+  await EXEC_FILE(
+    "git",
+    ["-c", "core.autocrlf=false", "add", "--force", ".github"],
+    { cwd: repo, env }
+  );
+
+  const { code, stderr, stdout } = await EXEC_FILE(SCRIPT, [], {
+    cwd: repo,
+    env,
+  }).then(
+    (result) => ({ code: 0, ...result }),
+    (error: unknown) => {
+      if (
+        error instanceof Error &&
+        "stdout" in error &&
+        "stderr" in error &&
+        typeof error.stdout === "string" &&
+        typeof error.stderr === "string"
+      ) {
+        return { code: 1, stderr: error.stderr, stdout: error.stdout };
+      }
+
+      throw error;
+    }
+  );
+
+  const calls = (await readFile(log, "utf8")).split("\n").filter(Boolean);
+
+  // A line that isn't a number, such as one from a row split by a newline in
+  // a value, is `NaN`, which no fixture names, so it fails the test.
+  const lines = [
+    ...stderr.matchAll(/^::error file=[^,]*,line=(?<line>[^:]*)::/gmu),
+  ].map(({ groups }) =>
+    /^\d+$/u.test(groups?.line ?? "") ? Number(groups?.line) : Number.NaN
+  );
+
+  if (code !== 0 && lines.length === 0) {
+    // Anything but `yq`'s own parse error, such as a missing tool, is a
+    // failure of the test, not a verdict.
+    if (!/^Error: bad file '.+': /u.test(stderr)) {
+      throw new Error(`check-action-pins.sh failed: ${stderr}`);
+    }
+
+    return { calls, checked: 0, verdict: "unparsed" };
+  }
+
+  return {
+    calls,
+    checked: Number(
+      /^Checked (?<count>\d+) pins/mu.exec(stdout)?.groups?.count
+    ),
+    verdict: [...new Set(lines)].sort((a, b) => a - b),
+  };
+}
+
+/**
+ * Lints a fixture with the rule alone.
+ *
+ * @param yaml - the fixture's text.
+ * @returns the lines the rule rejects, or `unparsed`.
+ */
+function lint(yaml: string): Verdict {
+  const messages = LINTER.verify(yaml, LINT_CONFIG, "x.yml");
+
+  if (messages.some((message) => message.fatal === true)) {
+    return "unparsed";
+  }
+
+  return [...new Set(messages.map((message) => message.line))].sort(
+    (a, b) => a - b
+  );
+}
+
+describe("pinned-uses and check-action-pins.sh", () => {
+  beforeAll(async () => {
+    scratch = await mkdtemp(path.join(tmpdir(), "jj-kit-pin-agreement-"));
+
+    const bin = path.join(scratch, "bin");
+
+    await mkdir(bin);
+    await writeFile(path.join(bin, "gh"), FAKE_GH, { mode: EXECUTABLE_MODE });
+
+    // A hook's `GIT_DIR` or `GIT_INDEX_FILE` would point the scratch repo's
+    // `git` at jj-kit's own, so none reaches it.
+    scriptEnv = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_"))
+    );
+
+    scriptEnv.PATH = `${bin}${path.delimiter}${process.env.PATH ?? ""}`;
+
+    const yq = await EXEC_FILE("yq", ["--version"], { env: scriptEnv }).catch(
+      () => ({ stdout: "" })
+    );
+
+    const bash = await EXEC_FILE("bash", ["-c", "echo ${BASH_VERSINFO[0]}"], {
+      env: scriptEnv,
+    }).catch(() => ({ stdout: "0" }));
+
+    if (!/mikefarah\/yq.* v4\./u.test(yq.stdout)) {
+      throw new Error(
+        "check-action-pins.sh needs mikefarah's yq v4 on PATH, not " +
+          `"${yq.stdout.trim()}".`
+      );
+    }
+
+    if (Number(bash.stdout) < MIN_BASH_MAJOR) {
+      throw new Error(
+        `check-action-pins.sh needs bash ${MIN_BASH_MAJOR} or later on ` +
+          "PATH, such as Homebrew's."
+      );
+    }
+  });
+
+  afterAll(async () => {
+    await rm(scratch, { force: true, recursive: true });
+  });
+
+  // Each fixture waits on its own processes, so they run side by side; a
+  // concurrent test asserts through its own `expect`.
+  test.concurrent.for(FIXTURES)(
+    "$description",
+    async ({ lookups, rejects, script, yaml }, { expect }) => {
+      // Given - a fixture, and what each check should say about it
+
+      // When - each check reads it
+      const ruleVerdict = lint(yaml);
+      const { calls, checked, verdict } = await check(yaml);
+
+      // Then - both say what the fixture names, and the script looked up
+      // only `a/b`'s `v1.2.3`
+      expect(ruleVerdict).toStrictEqual(rejects);
+      expect(verdict).toStrictEqual(script?.rejects ?? rejects);
+
+      expect(calls).toStrictEqual(
+        Array.from({ length: lookups }, () => LOOKUP)
+      );
+
+      expect(checked).toBe(lookups);
+    }
+  );
+});

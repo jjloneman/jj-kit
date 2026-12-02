@@ -1,5 +1,4 @@
-import type { KitRule } from "./kit-rule.ts";
-
+import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
 import { isNode, keyOf, unwrapMeta, type YamlNode } from "./yaml-node.ts";
 
 /** A container image pinned by its `sha256` digest. */
@@ -149,7 +148,7 @@ export const PINNED_USES: KitRule = {
         "require every `uses:` to be a local path or pinned by full SHA with " +
         "its tag in a comment",
       recommended: false,
-      url: "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#pinned-uses",
+      url: ruleDocsUrl("pinned-uses"),
     },
 
     /*

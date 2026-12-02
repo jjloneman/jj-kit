@@ -1,5 +1,4 @@
-import type { KitRule } from "./kit-rule.ts";
-
+import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
 import { isNode, keyOf, unwrapMeta, type YamlNode } from "./yaml-node.ts";
 
 /**
@@ -163,7 +162,7 @@ export const EMOJI_JOB_STEP_NAMES: KitRule = {
         "require every GitHub Actions job's and named step's `name` to open " +
         "with an emoji",
       recommended: false,
-      url: "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#emoji-job-step-names",
+      url: ruleDocsUrl("emoji-job-step-names"),
     },
 
     /*

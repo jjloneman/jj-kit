@@ -1,6 +1,6 @@
 import type { Rule, SourceCode } from "eslint";
 
-import type { KitRule } from "./kit-rule.ts";
+import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
 
 /** A block comment's first line, when it holds nothing but whitespace. */
 const BLANK_FIRST_LINE = /^[^\S\n\r\u2028\u2029]*(?:\r\n|[\n\r\u2028\u2029])/u;
@@ -433,7 +433,7 @@ export const LONG_COMMENT_BLOCK: KitRule = {
         "require a comment of three lines or more to be a starred " +
         "`/* … */` block, not stacked `//` lines",
       recommended: true,
-      url: "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#long-comment-block",
+      url: ruleDocsUrl("long-comment-block"),
     },
     fixable: "code",
 

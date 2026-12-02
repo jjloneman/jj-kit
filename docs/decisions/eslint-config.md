@@ -38,8 +38,8 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:59:15Z }
-verified: { by: human:jjloneman, at: 2026-12-02T00:01:15Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T17:02:30Z }
+verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
 ---
 
 # What the shared ESLint config holds
@@ -90,15 +90,33 @@ verified: { by: human:jjloneman, at: 2026-12-02T00:01:15Z }
         a blank line inside a group with no comment under it, such as one a
         re-sort by `--fix` leaves behind, is reported and deleted by
         `jj-kit/no-blank-line-in-import-group` ([#59]), which takes the same
-        options as `sort-imports` through one shared constant (see
+        options as `sort-imports` through one merged object (see
         [How the ESLint plugin is shaped](eslint-plugin.md)).
       - A comment alone between two groups, with a blank line on each side,
         still fails, since only one blank line may separate groups; it belongs
         to the group under it.
-      - A repo that sets its own options on `sort-imports` replaces the kit's,
-        so it repeats `newlinesInside: "ignore"`, and gives the kit rule the
-        same options, or the two disagree on where a group ends and `--fix`
-        loops between them.
+      - **A repo changes both rules' options through one `createConfig` option,
+        `sortImports`** ([#69]), since on different options the two disagree on
+        where a group ends and `--fix` loops between them.
+        - It's merged key by key over the kit's `newlinesInside: "ignore"`,
+          `order: "asc"` and `type: "alphabetical"`, so `{ groups }` alone keeps
+          `"ignore"`; a key set to `undefined` is dropped first, since
+          perfectionist 5.14.0 throws on several keys set to `undefined`, such
+          as `type`, `order` and `groups` (run on 2026-12-02).
+        - It's typed as one element of perfectionist's own exported
+          `SortImportsOptions`, so a misspelled key written in the call fails
+          the typecheck; one in a separate variable is left to ESLint's schema
+          check, as TypeScript checks extra keys only on an object literal.
+        - A later config object that sets either rule's options for some files
+          still has to set both; the README says so.
+        - **Rejected: exporting the options for a repo to spread into both
+          rules**, which leaves the pairing to each repo, the failure it fixes.
+        - **Rejected: replacing the kit's options with the repo's whole
+          object**, since `{ groups }` alone would drop
+          `newlinesInside: "ignore"` and bring back the `lines-around-comment`
+          loop above.
+        - **Rejected: typing it `Record<string, unknown>`**, which defers a
+          misspelled key to ESLint's schema check at lint time.
       - **Rejected: `partitionByComment`**, which starts a new sort partition at
         each comment, so a mis-sorted pair across one passes, and so does a
         local import above the external group.
@@ -355,3 +373,4 @@ verified: { by: human:jjloneman, at: 2026-12-02T00:01:15Z }
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
 [#60]: https://github.com/jjloneman/jj-kit/pull/60
 [#62]: https://github.com/jjloneman/jj-kit/issues/62
+[#69]: https://github.com/jjloneman/jj-kit/issues/69

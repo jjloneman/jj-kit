@@ -19,6 +19,7 @@
     `sort-imports`, which already checks it.
 - **It groups imports exactly as `sort-imports` does**, by running it inside, so
   give both rules the same options; it takes `sort-imports`' own options schema.
+  - `jj-kit-eslint-config`'s `sortImports` option gives both one object.
   - On different options the two disagree on where a group ends, and
     `eslint --fix` loops between them, deleting and re-adding the blank line
     between two of your groups.

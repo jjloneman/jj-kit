@@ -6,14 +6,20 @@ description:
   as `meta.namespace` too, exports the plugin as its default and each rule by
   name, turns on in `recommended` only the rules whose `meta.docs.recommended`
   is `true`, and is loaded from source through its workspace `exports`;
-  `pinned-uses`, which reads YAML, joined it from `eslint-rules/`."
+  `pinned-uses`, which reads YAML, joined it from `eslint-rules/`, and
+  `no-blank-line-in-import-group` reuses perfectionist's own `sort-imports`
+  grouping; its YAML rules, `pinned-uses`, `multi-key-item-spacing` and
+  `emoji-job-step-names`, stay out of `recommended`."
 tags:
   - dogfooding
   - eslint
+  - github-actions
+  - imports
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
   - naming
   - peer-dependencies
+  - yaml
 sources:
   - id: eslint-plugin-meta
     resource: https://eslint.org/docs/latest/extend/plugins#meta-data-in-plugins
@@ -24,9 +30,15 @@ sources:
   - id: eslint-configure-plugins
     resource: https://eslint.org/docs/latest/use/configure/plugins#use-plugin-rules
     title: "ESLint docs, Configure Plugins: Use Plugin Rules"
+  - id: unicode-emoji
+    resource: https://www.unicode.org/reports/tr51/
+    title: "Unicode Technical Standard #51, Unicode Emoji"
+  - id: yaml-chomping
+    resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
+    title: YAML 1.2.2, Block Chomping Indicator
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
-verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:44:03Z }
+verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -45,9 +57,14 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
     added, unless the rule's `meta.docs.recommended` is `false`.
     - Every rule sets `meta.docs.recommended` outright, through the plugin's
       `KitRule` type, so `recommended` reads it with no fallback.
-    - `pinned-uses` sets it `false` ([#10]): it reads YAML, and a repo extends
-      `recommended` beside its JavaScript and TypeScript `files`, where a YAML
-      rule would stop ESLint with a config error.
+    - Each YAML rule sets it `false`, `pinned-uses` since [#10] and
+      `multi-key-item-spacing` and `emoji-job-step-names` since [#44]: a repo
+      extends `recommended` beside its JavaScript and TypeScript `files`, where
+      a YAML rule would stop ESLint with a config error.
+      - **Rejected: a `yaml` or `github-yaml` config in the plugin** for them
+        ([#44]), since every consumer gets them through `jj-kit-eslint-config`,
+        which owns the file globs; one here would repeat those globs, and can
+        come later if a repo uses the plugin alone.
   - `recommended` sets no `files`, as ESLint's own plugin
     docs[^eslint-plugin-configs] and typescript-eslint's rules config don't; a
     repo scopes it with `extends` beside its own `files`.
@@ -90,6 +107,9 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
     `plugin.rules` to register one rule under its own namespace.
 - **`eslint` `^10.2.0` is a peer dependency, and the package has no runtime
   dependencies.**
+  - eslint-plugin-perfectionist `^5.14.0` is an optional peer, for
+    `no-blank-line-in-import-group` alone (see below), as eslint-plugin-yml is
+    for `pinned-uses`.
   - 10.2.0 is the first release whose `lib/config/config.js` checks a rule's
     `meta.languages` (read at each tag from 10.0.0 to 10.5.0); before it, the
     rule turned on for a Markdown file would crash rather than stop with a
@@ -124,8 +144,66 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
     - Its listener's parameter is `unknown`, since ESLint's types know only
       ESTree nodes, and one type guard narrows it, with no branch the 100% gate
       can't reach.
-  - The two YAML rules proposed on [#9], a blank line between multi-key list
-    items and an emoji opening each job's and step's `name`, are left to [#44].
+- **`multi-key-item-spacing` wants a blank line around a YAML list item that's a
+  mapping with more than one key**, as AGENTS.md's key order section states
+  ([#44]), checked on 2026-11-30 against yaml-eslint-parser 2.1.0, the version
+  jj-kit installs.
+  - A multi-key item is a block or flow mapping with two or more keys, a merge
+    key included, read through any anchor or tag; an alias counts as one key,
+    since the rule can't see what it points to.
+    - **Rejected: skipping flow mappings,** since the convention names no style.
+    - **Rejected: counting an alias as multi-key,** since a false report is
+      worse than a missed one for a layout rule.
+  - Only block lists are checked; a flow list is Prettier's to lay out.
+  - A blank line anywhere between the earlier item and the later item's `-`
+    counts, above or below a comment between them; one between a lone `-` and
+    the item it starts doesn't.
+    - **Rejected: requiring it directly above the next item,** since a comment
+      usually describes the item below it, so the blank line belongs above the
+      comment.
+  - An item's last line is the line of its last non-whitespace character, since
+    a keep-chomping block scalar, `|+`, ends its `loc` past its trailing blank
+    lines, which are part of its value[^yaml-chomping].
+  - It's fixable: the blank line goes after the earlier item, below any comment
+    indented inside it.
+    - It isn't fixed right after a `|+` scalar, whose value the blank line would
+      join, and the rule still reports it; below a comment indented inside the
+      item, which ends the scalar, the blank line is outside its value, so it's
+      fixed there[^yaml-chomping].
+  - An empty item, `-` alone, has no position, so the gaps on both its sides go
+    unchecked.
+  - **Rejected: forbidding a blank line between single-key items,** since
+    AGENTS.md says they may sit together, not that they must.
+- **`emoji-job-step-names` wants every job's and named step's `name` to open
+  with an emoji**, as AGENTS.md's CI section states ([#44]).
+  - It checks `jobs.<id>.name`, `jobs.<id>.steps[<n>].name` and
+    `runs.steps[<n>].name`, by the pair's key path from the document's root,
+    read through any anchor or tag.
+    - **Rejected: telling a workflow from an action by its file path,** since
+      the key path is enough, and a `name` under `with:`, a matrix, an
+      environment or a service never matches it.
+    - **Rejected: checking top-level `name`s and issue forms too,** since the
+      convention covers jobs and steps, and widening it is a new convention for
+      the owner to state first.
+    - **Rejected: reporting unnamed steps,** since AGENTS.md asks every step to
+      be named only in the kit's own actions.
+  - An emoji is a whole sequence from Unicode's `RGI_Emoji` set[^unicode-emoji],
+    matched with `/^\p{RGI_Emoji}/v`, checked on Node 26.13.1 on 2026-11-30:
+    keycaps, flags, ZWJ sequences and skin tones pass, and a symbol with a text
+    default, such as `☁`, passes only with U+FE0F after it.
+    - **Rejected: `\p{Emoji}`,** which matches a bare digit, `#` or `*`.
+    - **Rejected: `\p{Extended_Pictographic}`,** which misses keycaps and flags
+      and passes a bare `©` or `™`.
+    - **Rejected: passing a text-default symbol without U+FE0F,** since many
+      platforms draw it as plain text.
+    - **Rejected: requiring a space after the emoji,** which the convention
+      doesn't ask.
+  - A number, a boolean or a `${{ }}` expression is reported, a number or
+    boolean quoted as written, an empty, blank or null `name` counts as none,
+    and an alias is reported, since the rule can't follow it.
+  - Only a `jobs` mapping's values are jobs, so a `name` in a `jobs` list isn't
+    checked.
+  - It isn't fixable, since it can't pick the emoji.
 - **The rule reads fenced code blocks as TSDoc's own parser does**, checked
   against `@microsoft/tsdoc` 0.17.1 on 2026-11-28, since it lints TSDoc
   comments.
@@ -140,6 +218,102 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
   - **Rejected: CommonMark's rules,** with `~~~` fences, longer backtick fences,
     fences that run to the end and indented code blocks, which hide `@param`
     tags TSDoc reads.
+- **`no-blank-line-in-import-group` reports a blank line between two imports of
+  one `perfectionist/sort-imports` group unless a comment follows it, and
+  deletes it** ([#59], decided in its run, which the owner delegated).
+  - **As of 2026-11-30,** against perfectionist 5.14.0, read in its `dist/` and
+    run through a probe of about 30 import shapes beside `sort-imports` and
+    `@stylistic/lines-around-comment`, each ending clean after `eslint --fix`
+    and Prettier.
+  - It answers the blank line [#56] let through: `jj-kit-eslint-config` sets
+    `sort-imports`' `newlinesInside: "ignore"` so a comment can take the blank
+    line above it (see [What the shared ESLint config holds](eslint-config.md)).
+  - **It runs perfectionist's own `sort-imports` inside its `create`**, through
+    a context that inherits from its own with `options` and `report` replaced,
+    and keeps only that rule's `extraSpacingBetweenImports` reports.
+    - The inner run gets the rule's options with `newlinesBetween: "ignore"`,
+      and `newlinesInside` mapped at each level, global or a group's own: `0`
+      where the repo set `"ignore"`, and `"ignore"` elsewhere. perfectionist's
+      `getNewlinesBetweenOption` reads `newlinesInside` only for two imports of
+      one group index, so each such report is a blank line inside a group whose
+      spacing the repo left unchecked, and nothing else.
+    - Every other group, on a number or perfectionist's default `0`, is checked
+      by `sort-imports` itself, since `computeNewlinesInsideOption` takes a
+      custom group's value, then a group object's, then the global one; checking
+      it here too would report it twice, or delete a blank line the group asks
+      for.
+    - The global value falls back to `settings.perfectionist.newlinesInside`, as
+      perfectionist's own does; `"newlinesBetween"` as a `newlinesInside` value
+      reads as `"ignore"` when `newlinesBetween` is `"ignore"`, as
+      perfectionist's `computeGlobalNewlinesInsideOption` reads it, and as
+      checked by `sort-imports` otherwise.
+    - `{ newlinesBetween }` separators in `groups` are dropped from the inner
+      run, since they set spacing between groups, which `sort-imports` itself
+      checks.
+    - With `partitionByComment`, a comment starts a new partition and
+      perfectionist reports no spacing across one, so a blank line under it is
+      left alone.
+    - `partitionByNewLine`, in the options or in `settings.perfectionist`, turns
+      it off: a blank line is then a partition, and perfectionist refuses it
+      beside `newlinesInside`.
+    - The inner run's `context.id` is the kit rule's, so its `eslint-disable`
+      lookup names the kit rule; that changes only which imports it treats as
+      unsortable, never the spacing it reports.
+    - A test checks `sort-imports` still declares `extraSpacingBetweenImports`,
+      since a rename would silently turn the rule into a no-op.
+    - **The two rules must share options:** on different `groups`, the kit rule
+      can read the blank line between two of the repo's groups as inside one,
+      delete it, and `sort-imports` add it back, so `--fix` loops (run on the
+      probe); `jj-kit-eslint-config` passes both one constant, and the READMEs
+      say so.
+    - A `require()` declaration counts as an import, a function body's included,
+      since `sort-imports` registers it, and so does a side-effect import, which
+      it groups but never moves; that's what `sort-imports` reported itself
+      before [#56].
+    - The inner run doubles `sort-imports`' work on each file; accepted, as
+      small next to typed linting.
+    - It loads perfectionist from the plugin's own folder, so where a package
+      manager nests a second copy, the two rules could group by different
+      versions; pnpm links one copy through the peer, and [#65] checks a packed
+      install.
+    - Its `meta.languages` is `js/js`, like `no-dotted-jsdoc-param`'s, so ESLint
+      refuses it on a file another language plugin parses.
+  - **It reports each run of blank lines between the pair whose next line starts
+    no comment**, so a blank line above a comment or an ESLint directive passes
+    and one under a comment fails; an empty line inside a block comment is the
+    comment's text, never a blank line, and a block comment before the import on
+    its own line stands under no blank line.
+  - **Its fix deletes only the runs it reports**, `fixable: "whitespace"`: where
+    it overlaps `sort-imports`' rewrite of the imports in one `--fix` pass,
+    ESLint applies one and its next pass the other.
+  - **It takes `sort-imports`' own options schema**, read through a
+    `meta.schema` getter, so a repo passes both rules one object; without
+    perfectionist the getter returns `false`, so a tool that reads every rule's
+    meta still loads the plugin.
+  - **It's left out of `recommended`**: it needs perfectionist, and the repo's
+    own `sort-imports` options, which `recommended` can't know.
+    - perfectionist loads through `createRequire` the first time ESLint reads
+      the rule, Node 26 loading its ESM build through `require`, so the plugin
+      still loads without it (run on the built `dist/` in a folder with no
+      `node_modules`), and turning the rule on without it fails in `create`,
+      naming the package.
+  - **Rejected: restating perfectionist's default groups in the rule**, which
+    drift the day perfectionist or a repo changes `groups`, `customGroups` or
+    `internalPattern`.
+  - **Rejected: importing perfectionist's `GroupMatcher` and its helpers**,
+    which its `exports` map doesn't reach: it lists only `.`, `./alphabet` and
+    `./package.json`.
+  - **Rejected: wrapping `sort-imports` and dropping its reports above a
+    comment**: its fix is one merged rewrite of every import
+    (`create-fix-provider.js`), which still deletes the blank line above the
+    comment, so `--fix` would loop with `lines-around-comment` as it did before
+    [#56].
+  - **Rejected: asking perfectionist for a `newlinesInside` mode that allows a
+    blank line only above a comment**, which would wait on a release jj-kit
+    doesn't control; the kit rule can go if one ships.
+  - **Rejected: no rule**, leaving [#56]'s line as the answer: a blank line
+    inside a group reads like a group boundary that isn't one, and a re-sort by
+    `--fix` can leave one behind.
 - **`no-dotted-jsdoc-param` is not fixable**, as every copy before it was:
   moving the text means finding the matching property, deleting rather than
   moving it when the type is imported, and re-wrapping prose.
@@ -158,13 +332,17 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 - A repo that adopts the plugin renames every `eslint-disable` comment naming
   `local/no-dotted-jsdoc-param` to `jj-kit/no-dotted-jsdoc-param`.
 - `jj-kit-eslint-config` ([#10]) depends on the plugin, turns `recommended` on
-  for TypeScript and `pinned-uses` on for GitHub's YAML.
+  for TypeScript, `multi-key-item-spacing` on for every YAML file, and
+  `emoji-job-step-names` and `pinned-uses` on for GitHub's YAML.
 
 ## Links
 
 - [#9], the issue that built it.
 - [#10], the ESLint config that wires it in.
-- [#44], the YAML rules left out of it.
+- [#44], which added `multi-key-item-spacing` and `emoji-job-step-names`.
+- [#56], which let a comment sit inside an import group.
+- [#59], the issue that added `no-blank-line-in-import-group`.
+- [#65], a check of its optional peer in a packed install.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -178,6 +356,17 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
     `languageOptions` but no `files`, and its user-side example puts `files`
     beside `extends` in the user's own config.
 
+[^unicode-emoji]:
+    UTS 51 defines `RGI_Emoji` as the emoji, and emoji sequences, recommended
+    for general interchange; ECMAScript's `v` flag exposes it as a property of
+    strings.
+
+[^yaml-chomping]:
+    With the keep indicator, `+`, the final line break and any trailing empty
+    lines are part of a block scalar's content, up to a trail comment indented
+    less than the content; empty lines after that comment aren't (checked with
+    yaml-eslint-parser 2.1.0 on 2026-11-30).
+
 [^eslint-configure-plugins]:
     The docs register `eslint-plugin-jsdoc` under the key `jsd`, so its rules
     take that prefix.
@@ -187,3 +376,6 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 [#10]: https://github.com/jjloneman/jj-kit/issues/10
 [#44]: https://github.com/jjloneman/jj-kit/issues/44
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
+[#56]: https://github.com/jjloneman/jj-kit/issues/56
+[#59]: https://github.com/jjloneman/jj-kit/issues/59
+[#65]: https://github.com/jjloneman/jj-kit/issues/65

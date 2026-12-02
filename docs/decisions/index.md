@@ -36,7 +36,10 @@ okf_version: "0.2"
   exports the plugin as its default and each rule by name, turns on in
   `recommended` only the rules whose `meta.docs.recommended` is `true`, and is
   loaded from source through its workspace `exports`; `pinned-uses`, which reads
-  YAML, joined it from `eslint-rules/`.
+  YAML, joined it from `eslint-rules/`, and `no-blank-line-in-import-group`
+  reuses perfectionist's own `sort-imports` grouping; its YAML rules,
+  `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, stay out
+  of `recommended`.
 - [How GitHub YAML keys are ordered](github-yaml-order.md) -
   `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
   file, except a few keys pinned for a stated reason: identity and the
@@ -58,8 +61,9 @@ okf_version: "0.2"
 - [What the shared ESLint config holds](eslint-config.md) -
   `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order and `jj-kit/pinned-uses` for GitHub's YAML; jj-kit lints
-  with its source and the plugin's through workspace `exports` that
+  `description` order, `jj-kit/multi-key-item-spacing` for every YAML file, and
+  `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
+  jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`.
 - [What the shared Prettier config holds](prettier-config.md) -
   `jj-kit-prettier-config` ships the settings every copy shared, with its

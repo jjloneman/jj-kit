@@ -4,8 +4,9 @@ title: What the shared ESLint config holds
 description:
   "`jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order and `jj-kit/pinned-uses` for GitHub's YAML; jj-kit lints
-  with its source and the plugin's through workspace `exports` that
+  `description` order, `jj-kit/multi-key-item-spacing` for every YAML file, and
+  `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
+  jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`."
 tags:
   - comments
@@ -37,8 +38,8 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:47:14Z }
-verified: { by: human:jjloneman, at: 2026-11-30T23:03:22Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:59:15Z }
+verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 ---
 
 # What the shared ESLint config holds
@@ -86,13 +87,18 @@ verified: { by: human:jjloneman, at: 2026-11-30T23:03:22Z }
       the group, and `eslint --fix` loops between the two
       rules[^import-group-comments].
       - Order, group order and the blank line between groups are still checked;
-        a blank line inside a group with no comment under it passes too, and a
-        re-sort by `--fix` can leave one behind; [#59] weighs a rule for it.
+        a blank line inside a group with no comment under it, such as one a
+        re-sort by `--fix` leaves behind, is reported and deleted by
+        `jj-kit/no-blank-line-in-import-group` ([#59]), which takes the same
+        options as `sort-imports` through one shared constant (see
+        [How the ESLint plugin is shaped](eslint-plugin.md)).
       - A comment alone between two groups, with a blank line on each side,
         still fails, since only one blank line may separate groups; it belongs
         to the group under it.
       - A repo that sets its own options on `sort-imports` replaces the kit's,
-        so it repeats `newlinesInside: "ignore"`.
+        so it repeats `newlinesInside: "ignore"`, and gives the kit rule the
+        same options, or the two disagree on where a group ends and `--fix`
+        loops between them.
       - **Rejected: `partitionByComment`**, which starts a new sort partition at
         each comment, so a mis-sorted pair across one passes, and so does a
         local import above the external group.
@@ -286,17 +292,20 @@ verified: { by: human:jjloneman, at: 2026-11-30T23:03:22Z }
   `package.json` reorders.
 - `npm publish` from a package folder would publish `exports` naming `src/`;
   only tarballs pnpm packed are published.
-- [#44]'s YAML rules, a blank line between multi-key list items and an emoji on
-  every job and step name, turn on in this config's GitHub YAML block.
+- [#44]'s YAML rules turn on here: `jj-kit/multi-key-item-spacing` in the YAML
+  block, for every YAML file, since AGENTS.md states it for every YAML list, and
+  `jj-kit/emoji-job-step-names` in the GitHub YAML block, beside `pinned-uses`.
+  - **Rejected: spacing only GitHub's YAML,** since the rule is fixable, so
+    turning it on everywhere costs a consumer one `lint:fix` diff at most.
 
 ## Links
 
 - [#10], the issue that built it.
 - [#9], the plugin it registers.
 - [#42], which may narrow `pinned-uses`' files.
-- [#44], the YAML rules it will turn on.
+- [#44], the YAML rules it turns on.
 - [#56], which let a comment sit inside an import group.
-- [#59], a rule for a blank line inside an import group.
+- [#59], the rule for a blank line inside an import group.
 - [#62], which made a long comment a block.
 - [#1], the roadmap.
 

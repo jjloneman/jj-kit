@@ -5,11 +5,12 @@ import { MODULE_GROUPS } from "../src/typescript.ts";
 import { lintProject, reportsOf, source } from "./lint.ts";
 
 /**
- * The two rules that once disagreed on a comment inside an import group, and
- * `null` for a fatal error, which would skip a file's rules unseen.
+ * The rules that judge a blank line inside an import group, and `null` for a
+ * fatal error, which would skip a file's rules unseen.
  */
 const IMPORT_COMMENT_RULES: (null | string)[] = [
   "@stylistic/lines-around-comment",
+  "jj-kit/no-blank-line-in-import-group",
   "perfectionist/sort-imports",
   null,
 ];
@@ -392,6 +393,37 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
       "src/group-order.ts:4",
       "src/order.ts:4",
     ]);
+  });
+
+  test("reports a blank line inside an import group", async () => {
+    // Given - blank lines inside import groups with no comment under them
+    const files = {
+      "src/above.ts": source(
+        'import { a } from "alpha";',
+        "",
+        'import { b } from "bravo";',
+        "",
+        "export { a, b };"
+      ),
+      "src/under.ts": source(
+        'import { a } from "alpha";',
+        "",
+        "// Why bravo.",
+        "",
+        'import { b } from "bravo";',
+        "",
+        "export { a, b };"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/no-blank-line-in-import-group",
+    });
+
+    // Then - each blank line is reported where it sits
+    expect(reports).toStrictEqual(["src/above.ts:2", "src/under.ts:4"]);
   });
 
   test("turns the kit's plugin and perfectionist on", async () => {

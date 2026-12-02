@@ -27,8 +27,8 @@ tags:
   - setup-action
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
-verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:52:46Z }
+verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 ---
 
 # Consuming the kit
@@ -186,9 +186,10 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
   });
   ```
 
-- **Turn `jj-kit/pinned-uses` on for GitHub's YAML** by hand, since
-  `recommended` leaves out a YAML rule; the plugin's
-  [README](../../packages/eslint-plugin/README.md) has the snippet.
+- **Turn the YAML rules on by hand**, since `recommended` leaves out a YAML
+  rule: `jj-kit/multi-key-item-spacing` for every YAML file, and
+  `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML; the
+  plugin's [README](../../packages/eslint-plugin/README.md) has the snippet.
 - **Delete** any copied `eslint-rules/no-dotted-jsdoc-param` or `pinned-uses`
   rule and its `local/` registration.
 - **Rename** any `eslint-disable` comment naming `local/no-dotted-jsdoc-param`

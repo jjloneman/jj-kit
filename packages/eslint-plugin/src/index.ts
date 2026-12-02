@@ -3,7 +3,10 @@ import type { ESLint, Linter } from "eslint";
 import type { KitRule } from "./kit-rule.ts";
 
 import PACKAGE from "../package.json" with { type: "json" };
+import { EMOJI_JOB_STEP_NAMES } from "./emoji-job-step-names.ts";
 import { LONG_COMMENT_BLOCK } from "./long-comment-block.ts";
+import { MULTI_KEY_ITEM_SPACING } from "./multi-key-item-spacing.ts";
+import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.ts";
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
 import { PINNED_USES } from "./pinned-uses.ts";
 
@@ -40,8 +43,17 @@ export type KitPlugin = {
 
 /** The rules, keyed by their name without the namespace. */
 export type KitRules = {
+  /** Reports a GitHub Actions job's or step's `name` with no leading emoji. */
+  "emoji-job-step-names": KitRule;
+
   /** Reports a comment of three lines or more written as stacked `//`. */
   "long-comment-block": KitRule;
+
+  /** Reports a multi-key YAML list item with no blank line beside it. */
+  "multi-key-item-spacing": KitRule;
+
+  /** Reports a blank line inside an import group with no comment under it. */
+  "no-blank-line-in-import-group": KitRule;
 
   /** Reports a dotted TSDoc `@param options.key`. */
   "no-dotted-jsdoc-param": KitRule;
@@ -55,7 +67,10 @@ const NAMESPACE = "jj-kit";
 
 /** The rules, typed as the kit's own so `recommended` can read their meta. */
 const RULES: KitRules = {
+  "emoji-job-step-names": EMOJI_JOB_STEP_NAMES,
   "long-comment-block": LONG_COMMENT_BLOCK,
+  "multi-key-item-spacing": MULTI_KEY_ITEM_SPACING,
+  "no-blank-line-in-import-group": NO_BLANK_LINE_IN_IMPORT_GROUP,
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
   "pinned-uses": PINNED_USES,
 };
@@ -92,8 +107,10 @@ const PLUGIN: KitPlugin = {
  * Every rule the plugin recommends, on as an error.
  *
  * - Built from `RULES`, so a new rule is on the day it's added unless
- *   its `meta.docs.recommended` says otherwise, as `pinned-uses`' does: it
- *   reads YAML, which no repo extends this config for.
+ *   its `meta.docs.recommended` says otherwise, as each YAML rule's does:
+ *   a repo extends this config for JavaScript and TypeScript, not YAML; so
+ *   does `no-blank-line-in-import-group`'s, which needs perfectionist and the
+ *   repo's own `sort-imports` options.
  *
  * - No `files`, as in ESLint's own plugin docs and typescript-eslint's
  *   rules: the repo scopes it with `extends` beside its own `files`, which
@@ -115,6 +132,13 @@ const RECOMMENDED: Linter.Config = {
 
 export type { KitRule } from "./kit-rule.ts";
 
-export { LONG_COMMENT_BLOCK, NO_DOTTED_JSDOC_PARAM, PINNED_USES };
+export {
+  EMOJI_JOB_STEP_NAMES,
+  LONG_COMMENT_BLOCK,
+  MULTI_KEY_ITEM_SPACING,
+  NO_BLANK_LINE_IN_IMPORT_GROUP,
+  NO_DOTTED_JSDOC_PARAM,
+  PINNED_USES,
+};
 
 export default PLUGIN;

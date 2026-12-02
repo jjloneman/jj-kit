@@ -37,9 +37,9 @@ sources:
   - id: yaml-chomping
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T20:36:25Z }
-verified: { by: human:jjloneman, at: 2026-12-02T20:15:49Z }
+verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 ---
 
 # How the ESLint plugin is shaped

@@ -68,6 +68,9 @@
   - `eslint-plugin/` — `@jjloneman/jj-kit-eslint-plugin`, the kit's own ESLint
     rules under the `jj-kit/` namespace, `pinned-uses` included, which
     `jj-kit-eslint-config` and jj-kit's own `eslint.config.ts` load from source.
+    - Each rule's docs page is its own `docs/rules/<rule>.md`, which its
+      `meta.docs.url` names through `ruleDocsUrl` and the README's rules table
+      links in one row, so a new rule adds a page and a row.
   - `git-hooks/` — `@jjloneman/jj-kit-git-hooks`, the `jj-kit-pre-commit` and
     `jj-kit-pre-push` commands, which jj-kit's own `.githooks/` run from source;
     its tests run real git, ESLint and Prettier in scratch repos.

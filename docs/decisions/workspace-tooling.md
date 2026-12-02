@@ -22,8 +22,8 @@ sources:
   - id: pnpm-catalogs
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T16:58:10Z }
 verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
@@ -37,17 +37,24 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 - **As of 2026-11-25,** with the package names [#45] gave them on 2026-11-28,
   from `pnpm-workspace.yaml`, `package.json` and `.changeset/config.json`.
 - **A plain pnpm workspace:** `packages: [packages/*]` in `pnpm-workspace.yaml`.
+  - As of 2026-12-02 it also lists `actions/*`, since [#5].
   - **Rejected: Nx, Turborepo and Lerna.** No thread records the owner's
     reasons; the drafter's reading is in Why below, for the owner to confirm at
     sign-off.
 - **Changesets versions and publishes** each package (see
   [Independent versions](independent-versions.md)).
-- **Shared dev dependency versions live in the workspace's `catalog`**,
-  referenced as `catalog:`[^pnpm-catalogs], so one bump moves every package
-  together.
+- **Shared dependency versions, dev and runtime alike, live in the workspace's
+  `catalog`**, referenced as `catalog:`[^pnpm-catalogs], so one bump moves every
+  package together.
   - As of 2026-11-25 it holds TypeScript, `@types/node`, ESLint,
     typescript-eslint and `@typescript-eslint/utils` (which move together),
     Prettier, Vitest and `@vitest/coverage-v8`, tsdown, publint and attw.
+  - As of 2026-12-02 it also holds `eslint-plugin-yml`, since [#10], and
+    `eslint-plugin-perfectionist`, since [#59].
+  - These two and typescript-eslint are runtime dependencies of
+    `jj-kit-eslint-config` and dev dependencies of `jj-kit-eslint-plugin`;
+    `pnpm pack` writes each one's exact version into the published
+    `package.json`.
 - **Packages depend on each other as `workspace:*`**, which pnpm rewrites to the
   exact version on publish.
 - **Versions are exact** (`saveExact: true`), so the lockfile is the only thing
@@ -92,5 +99,8 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
 [#4]: https://github.com/jjloneman/jj-kit/issues/4
+[#5]: https://github.com/jjloneman/jj-kit/issues/5
 [#8]: https://github.com/jjloneman/jj-kit/issues/8
+[#10]: https://github.com/jjloneman/jj-kit/issues/10
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
+[#59]: https://github.com/jjloneman/jj-kit/issues/59

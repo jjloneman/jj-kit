@@ -347,8 +347,8 @@ pnpm check
 - Each package lives in `packages/<name>` with its own `package.json` and
   `tsconfig.json`, and each action in `actions/<name>` with a private
   `package.json`.
-- Shared dev dependency versions live in `pnpm-workspace.yaml`'s `catalog`;
-  reference them as `catalog:`.
+- Shared dependency versions, dev and runtime alike, live in
+  `pnpm-workspace.yaml`'s `catalog`; reference them as `catalog:`.
 - **A package that builds code has its own `tsdown.config.ts`.**
   - It defines a `lint:package` script,
     `pnpm build && publint && attw --pack --profile esm-only`, which CI's

@@ -113,8 +113,8 @@
     Markdown wrap;
   - `tsconfig.json`, which covers the root's own files only;
   - `vitest.config.ts`, one Vitest project per package and action.
-- `pnpm-workspace.yaml` — the workspace, the shared `catalog` of dev dependency
-  versions (referenced as `catalog:`), and the
+- `pnpm-workspace.yaml` — the workspace, the shared `catalog` of dependency
+  versions, dev and runtime alike (referenced as `catalog:`), and the
   [moratorium](#-7-day-dependency-moratorium).
 
 ## 🎨 Code style
@@ -468,11 +468,19 @@
 - The floor doesn't apply to git dependencies, which have no publish date, so
   don't add one.
 - **Versions are pinned exactly** (`saveExact: true`).
-  - A dev dependency more than one package uses lives in the `catalog`.
-  - **Except a published package's runtime dependency that another of its
-    dependencies also requires**, such as `jj-kit-prettier-config`'s
-    `sh-syntax`: it takes that dependency's own range, so a consumer installs
-    one copy (see
+  - A dependency more than one package uses, as a dev or a runtime dependency,
+    goes in the `catalog`; the root and each action count as packages.
+    - A workspace package, such as `jj-kit-tsconfig`, stays `workspace:*`.
+    - `pnpm pack` writes the catalog's exact version into the published
+      `package.json`, so a runtime one still reaches consumers pinned.
+    - A peer range stays written by hand, since a catalog entry is one exact
+      version; when a catalog bump moves past a peer range, such as
+      `jj-kit-eslint-plugin`'s on `eslint-plugin-perfectionist`, raise the range
+      in the same PR.
+  - **Exact pinning has one exception: a published package's runtime dependency
+    that another of its dependencies also requires as a dependency, not a
+    peer**, such as `jj-kit-prettier-config`'s `sh-syntax`: it takes that
+    dependency's own range, so a consumer installs one copy (see
     [What the shared Prettier config holds](docs/decisions/prettier-config.md)).
 - **TypeScript stays on 6.0.x** while `typescript-eslint` peers on
   `typescript <6.1.0`.

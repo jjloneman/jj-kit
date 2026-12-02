@@ -1,5 +1,4 @@
-import type { KitRule } from "./kit-rule.ts";
-
+import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
 import { isNode, unwrapMeta, type YamlNode } from "./yaml-node.ts";
 
 /** A block sequence's parts the rule reads. */
@@ -267,7 +266,7 @@ export const MULTI_KEY_ITEM_SPACING: KitRule = {
         "require a blank line around a YAML list item that's a mapping with " +
         "more than one key",
       recommended: false,
-      url: "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#multi-key-item-spacing",
+      url: ruleDocsUrl("multi-key-item-spacing"),
     },
     fixable: "whitespace",
 

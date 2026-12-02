@@ -55,6 +55,34 @@ const TSCONFIG: string = JSON.stringify({
   include: ["src"],
 });
 
+/** What one lint run of a scratch project found. */
+export type ProjectRun = {
+  /** Each file's text after `--fix`, or as written without it. */
+  outputs: Record<string, string>;
+
+  /** Every message left, sorted by file, then line. */
+  reports: Report[];
+};
+
+/**
+ * Lints a scratch project with `--fix`, as `eslint --fix .` would, applying
+ * ESLint's passes until nothing more changes or its pass limit stops it.
+ *
+ * @returns each file's fixed text and the messages left after it.
+ */
+export async function fixProject({
+  files,
+  options = {},
+}: {
+  /** The files' contents, by path relative to the scratch folder. */
+  files: Record<string, string>;
+
+  /** What to pass `createConfig` besides `tsconfigRootDir`. */
+  options?: Omit<KitEslintOptions, "tsconfigRootDir"> | undefined;
+}): Promise<ProjectRun> {
+  return runProject({ files, isFixing: true, options, rootDir: "." });
+}
+
 /**
  * Writes `files` and a `tsconfig.json` to a scratch folder, lints it with
  * `createConfig`, and removes it.
@@ -78,41 +106,13 @@ export async function lintProject({
    */
   rootDir?: string;
 }): Promise<Report[]> {
-  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "kit-eslint-")));
-
-  try {
-    for (const [file, text] of Object.entries({
-      "tsconfig.json": TSCONFIG,
-      ...files,
-    })) {
-      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
-      writeFileSync(path.join(root, file), text);
-    }
-
-    const eslint = new ESLint({
-      cwd: root,
-      overrideConfig: createConfig({
-        ...options,
-        tsconfigRootDir: path.join(root, rootDir),
-      }),
-      overrideConfigFile: true,
-    });
-    const results = await eslint.lintFiles(["."]);
-
-    return results
-      .flatMap((result) =>
-        result.messages.map((message): Report => ({
-          file: path.relative(root, result.filePath),
-          line: message.line,
-          ruleId: message.ruleId,
-        }))
-      )
-      .sort(
-        (a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0)
-      );
-  } finally {
-    rmSync(root, { force: true, recursive: true });
-  }
+  const { reports } = await runProject({
+    files,
+    isFixing: false,
+    options,
+    rootDir,
+  });
+  return reports;
 }
 
 /**
@@ -149,4 +149,73 @@ export async function reportsOf({
  */
 export function source(...lines: string[]): string {
   return `${lines.join("\n")}\n`;
+}
+
+/**
+ * Writes `files` and a `tsconfig.json` to a scratch folder, lints it with
+ * `createConfig`, with or without `--fix`, and removes it.
+ *
+ * @returns each file's output and every message left.
+ */
+async function runProject({
+  files,
+  isFixing,
+  options,
+  rootDir,
+}: {
+  /** The files' contents, by path relative to the scratch folder. */
+  files: Record<string, string>;
+
+  /** Whether to apply fixes, as `eslint --fix` does. */
+  isFixing: boolean;
+
+  /** What to pass `createConfig` besides `tsconfigRootDir`. */
+  options: Omit<KitEslintOptions, "tsconfigRootDir">;
+
+  /** The folder to pass as `tsconfigRootDir`, relative to the scratch one. */
+  rootDir: string;
+}): Promise<ProjectRun> {
+  const root = realpathSync(mkdtempSync(path.join(tmpdir(), "kit-eslint-")));
+
+  try {
+    const written: Record<string, string> = {
+      "tsconfig.json": TSCONFIG,
+      ...files,
+    };
+    for (const [file, text] of Object.entries(written)) {
+      mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
+      writeFileSync(path.join(root, file), text);
+    }
+
+    const eslint = new ESLint({
+      cwd: root,
+      fix: isFixing,
+      overrideConfig: createConfig({
+        ...options,
+        tsconfigRootDir: path.join(root, rootDir),
+      }),
+      overrideConfigFile: true,
+    });
+    const results = await eslint.lintFiles(["."]);
+    const outputs = Object.fromEntries(
+      results.map((result) => [
+        path.relative(root, result.filePath),
+        result.output ?? written[path.relative(root, result.filePath)] ?? "",
+      ])
+    );
+    const reports = results
+      .flatMap((result) =>
+        result.messages.map((message): Report => ({
+          file: path.relative(root, result.filePath),
+          line: message.line,
+          ruleId: message.ruleId,
+        }))
+      )
+      .sort(
+        (a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0)
+      );
+    return { outputs, reports };
+  } finally {
+    rmSync(root, { force: true, recursive: true });
+  }
 }

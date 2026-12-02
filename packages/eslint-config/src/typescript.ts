@@ -1,7 +1,9 @@
 import jsPlugin from "@eslint/js";
 import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
 import stylisticPlugin from "@stylistic/eslint-plugin";
-import perfectionistPlugin from "eslint-plugin-perfectionist";
+import perfectionistPlugin, {
+  type SortImportsOptions,
+} from "eslint-plugin-perfectionist";
 import tsdocPlugin from "eslint-plugin-tsdoc";
 import { configs as tsConfigs } from "typescript-eslint";
 
@@ -41,15 +43,42 @@ export const MODULE_GROUPS: (string | string[])[] = [
   "function",
 ];
 
+/** One options object of `perfectionist/sort-imports`, as a repo writes it. */
+export type SortImportsOption = SortImportsOptions[number];
+
 /**
- * The options `perfectionist/sort-imports` and
- * `jj-kit/no-blank-line-in-import-group` share, so both group imports alike.
+ * The kit's `sort-imports` options, which a repo's `sortImports` is merged
+ * over: perfectionist's own `order` and `type`, and `newlinesInside: "ignore"`
+ * so a comment can take the blank line above it inside a group.
  */
-const SORT_IMPORTS_OPTIONS = {
+const DEFAULT_SORT_IMPORTS_OPTIONS: SortImportsOption = {
   newlinesInside: "ignore",
   order: "asc",
   type: "alphabetical",
-} as const;
+};
+
+/**
+ * Merges a repo's `sortImports` over the kit's defaults, key by key, into the
+ * one object both import rules take.
+ *
+ * - A key set to `undefined` is dropped, so it keeps the kit's value:
+ *   perfectionist 5.14.0 throws on several keys set to `undefined`, such as
+ *   `type`, `order` and `groups`, which a config without
+ *   `exactOptionalPropertyTypes` can pass.
+ *
+ * @param overrides - the repo's `sortImports`.
+ * @returns the options both rules take.
+ */
+export function sortImportsOptions(
+  overrides: SortImportsOption
+): SortImportsOption {
+  const defined = Object.fromEntries(
+    Object.entries(overrides as Record<string, unknown>).filter(
+      ([, value]) => value !== undefined
+    )
+  ) as SortImportsOption;
+  return { ...DEFAULT_SORT_IMPORTS_OPTIONS, ...defined };
+}
 
 /**
  * Builds the TypeScript configs: the typed presets and the kit's rules for
@@ -61,6 +90,7 @@ export function typescriptConfigs({
   allowDefaultProject,
   booleanPrefixes,
   files,
+  sortImports,
   sortModulesMainLast,
   tsconfigRootDir,
 }: {
@@ -72,6 +102,9 @@ export function typescriptConfigs({
 
   /** One glob per TypeScript extension, matching at any depth. */
   files: string[];
+
+  /** The options both import rules take, already merged. */
+  sortImports: SortImportsOption;
 
   /** Globs of scripts whose `main` sorts last. */
   sortModulesMainLast: readonly string[];
@@ -276,7 +309,7 @@ export function typescriptConfigs({
          *   groups imports the same way; on different options the two rules
          *   disagree on where a group ends, and `--fix` loops between them.
          */
-        "jj-kit/no-blank-line-in-import-group": ["error", SORT_IMPORTS_OPTIONS],
+        "jj-kit/no-blank-line-in-import-group": ["error", sortImports],
 
         // A separate `import type` beside a value import of the same module is
         // reported, since `consistent-type-imports` leaves it alone; no fix.
@@ -307,7 +340,7 @@ export function typescriptConfigs({
          * - `partitionByComment` would let a comment split the sort, so a
          *   mis-sorted pair across it would pass.
          */
-        "perfectionist/sort-imports": ["error", SORT_IMPORTS_OPTIONS],
+        "perfectionist/sort-imports": ["error", sortImports],
 
         // A named group says what it captured; `match[2]` makes the reader
         // count parentheses.

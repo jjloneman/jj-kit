@@ -1,4 +1,5 @@
 import type { GithubYamlKeys } from "./github-yaml.ts";
+import type { SortImportsOption } from "./typescript.ts";
 
 /** What a repo passes to `createConfig`; only `tsconfigRootDir` is required. */
 export type KitEslintOptions = {
@@ -62,6 +63,19 @@ export type KitEslintOptions = {
    * @example `["name", "version", "private", "description"]`
    */
   packageJsonKeys?: readonly string[] | undefined;
+
+  /**
+   * The `perfectionist/sort-imports` options to change, which
+   * `jj-kit/no-blank-line-in-import-group` takes too, so both rules always
+   * agree on where an import group ends.
+   *
+   * - Merged key by key over the kit's `newlinesInside: "ignore"`,
+   *   `order: "asc"` and `type: "alphabetical"`, so `{ groups }` keeps them;
+   *   a key set to `undefined` keeps the kit's.
+   *
+   * @example `{ groups: ["value-builtin", "value-external", "unknown"] }`
+   */
+  sortImports?: SortImportsOption | undefined;
 
   /**
    * Globs of scripts whose `main` function sorts last in

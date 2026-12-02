@@ -241,6 +241,41 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     ]);
   });
 
+  test("wants a long comment as a block, but a test's phases apart", async () => {
+    // Given - three stacked lines, their block form, and stacked phases
+    const files = {
+      "src/block.ts": source(
+        "/*",
+        " * One.",
+        " * Two.",
+        " * Three.",
+        " */",
+        "export const VALUE = 1;"
+      ),
+      "src/phases.ts": source(
+        "// Given - one",
+        "// When - two",
+        "// Then - three",
+        "export const VALUE = 1;"
+      ),
+      "src/stacked.ts": source(
+        "// One.",
+        "// Two.",
+        "// Three.",
+        "export const VALUE = 1;"
+      ),
+    };
+
+    // When - they're linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/long-comment-block",
+    });
+
+    // Then - only the stacked lines are reported
+    expect(reports).toStrictEqual(["src/stacked.ts:1"]);
+  });
+
   test("lets a comment sit inside an import group", async () => {
     // Given - comments inside import groups, each with a blank line above it
     const files = {

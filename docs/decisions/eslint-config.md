@@ -9,6 +9,7 @@ description:
   jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`."
 tags:
+  - comments
   - consumers
   - dogfooding
   - eslint
@@ -37,8 +38,8 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:44:03Z }
-verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:59:15Z }
+verified: { by: human:jjloneman, at: 2026-12-02T00:01:15Z }
 ---
 
 # What the shared ESLint config holds
@@ -114,6 +115,41 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
         and `sort-exports`, not only imports.
       - **Rejected: keeping the clash** and documenting a comment above the
         group, which every consumer would hit with no doc of jj-kit's in sight.
+  - **A comment of three lines or more is a starred `/* … */` block**, never
+    stacked `//` lines, through `jj-kit-eslint-plugin`'s
+    `jj-kit/long-comment-block`, which `--fix` converts with ([#62], chosen in
+    its run, which the owner delegated).
+    - The config sets its `partitionPattern` to `^\s*(?:Given|When|Then) - `,
+      with the hyphen AGENTS.md's testing rule puts after each, so each phase of
+      a test stays its own `//` comment and a phase that wraps to three lines is
+      a block like any other.
+      - The hyphen keeps a prose line that opens with "When" from splitting a
+        comment, which a bare `\b` would do in every source file.
+      - **Rejected: setting the partition for test files alone**, which needs a
+        block per test glob a repo uses, when the hyphen already tells a phase
+        from prose.
+    - Two-line `//` comments stay allowed: 90 of them, besides stacked test
+      phases, were in the repo when it was added, and a block would double each
+      one's height.
+    - A run that a `@ts-expect-error` or `@ts-ignore` above it, in any comment,
+      still reaches, past blank lines and comments, and one holding `*/`, are
+      reported without a fix, since TypeScript doesn't look past a block's lines
+      (run on 2026-11-30 with TypeScript 6.0.3); a bare multi-line block is
+      reported too, with none.
+    - Whether the block opens with a sentence and then bullets is left to
+      review; no rule can judge prose.
+    - **Rejected: `@stylistic/multiline-comment-style` with `starred-block`**,
+      which reports from two lines, with no threshold option, and merges a
+      test's stacked Given, When and Then into one
+      block[^multiline-comment-style].
+    - **Rejected: accepting its two-line threshold and making a test's phases
+      one block**, which rewrites every short comment and the testing convention
+      to suit a tool.
+    - **Rejected: wrapping stylistic's rule and dropping its two-line reports**,
+      which leans on its message IDs and report ranges staying put, and still
+      can't split a run at a phase.
+    - **Rejected: a docs-only rule**, which is what let a review rewrite a
+      comment as stacked `//` lines with bullets in [#60].
   - **A module is imported once, its types marked inline**, as
     `import { type A, b }`, through `consistent-type-imports`' inline fix style,
     core `no-duplicate-imports` with `allowSeparateTypeImports: false`, which
@@ -270,6 +306,7 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 - [#44], the YAML rules it turns on.
 - [#56], which let a comment sit inside an import group.
 - [#59], the rule for a blank line inside an import group.
+- [#62], which made a long comment a block.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -296,6 +333,13 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
     group, and `partitionByComment: true` passed a local import sorted above the
     external group across a comment.
 
+[^multiline-comment-style]:
+    Read in `@stylistic/eslint-plugin` 6.0.1's source: its schema takes only the
+    style, plus `checkJSDoc` and `checkExclamation` for `separate-lines`, and
+    `starred-block` reports any group of two or more `//` lines. Run on
+    2026-11-30 over jj-kit's `main`, it reported 114 two-line and 13 three-line
+    runs, 58 of them opening with a test's `// Given`.
+
 [^jsonc-sort-keys]:
     Read in eslint-plugin-jsonc 3.4.2's `parseOptions`, and run on 2026-11-28:
     `pathPattern` and `order` options, with `{ type: "ignore" }` to skip an
@@ -309,3 +353,5 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 [#52]: https://github.com/jjloneman/jj-kit/pull/52
 [#56]: https://github.com/jjloneman/jj-kit/issues/56
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
+[#60]: https://github.com/jjloneman/jj-kit/pull/60
+[#62]: https://github.com/jjloneman/jj-kit/issues/62

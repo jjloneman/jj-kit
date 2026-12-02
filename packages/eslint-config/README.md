@@ -148,6 +148,9 @@ const GITHUB_YAML: Linter.Config = {
     strings;
   - a blank line before a comment, unless it's first in its block, and around a
     statement that wraps;
+  - a comment of three lines or more as a starred `/* … */` block, through
+    `jj-kit/long-comment-block`, with each `Given - `, `When - ` and `Then - `
+    line of a test its own comment;
   - imports sorted, with a blank line between groups, where a comment inside a
     group takes the blank line above it like any other, through
     `perfectionist/sort-imports`' `newlinesInside: "ignore"`, and any other

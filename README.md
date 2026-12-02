@@ -87,6 +87,9 @@ repo inherits
 - **`jj-kit/no-dotted-jsdoc-param`** reports a TSDoc `@param options.key`, since
   no editor tooltip reads a dotted param; the doc belongs on the property in the
   type literal.
+- **`jj-kit/long-comment-block`** turns three or more stacked own-line `//`
+  lines into a starred `/* … */` block with `--fix`; `jj-kit-eslint-config`
+  keeps a test's `// Given - `, `// When - ` and `// Then - ` lines apart.
 - **`jj-kit/pinned-uses`** reports a GitHub Actions `uses:` that isn't a local
   path or a full SHA with its `# vX.Y.Z` tag; it reads YAML, so `recommended`
   leaves it out, and `jj-kit-eslint-config` turns it on for GitHub's YAML.

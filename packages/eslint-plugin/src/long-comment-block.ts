@@ -1,0 +1,466 @@
+import type { Rule, SourceCode } from "eslint";
+
+import type { KitRule } from "./kit-rule.ts";
+
+/** A block comment's first line, when it holds nothing but whitespace. */
+const BLANK_FIRST_LINE = /^[^\S\n\r\u2028\u2029]*(?:\r\n|[\n\r\u2028\u2029])/u;
+
+/** A block comment's last line, when it holds nothing but whitespace. */
+const BLANK_LAST_LINE = /(?:\r\n|[\n\r\u2028\u2029])[^\S\n\r\u2028\u2029]*$/u;
+
+/**
+ * The end of a directive's name: no word character or hyphen after it, so
+ * `@ts-ignore` doesn't match `@ts-ignored` or `@ts-ignore-me`.
+ */
+const WORD_END = String.raw`(?![\w-])`;
+
+/** Node's test runner's `node:coverage` comments, in either kind of comment. */
+const NODE_COVERAGE = String.raw`node:coverage\s`;
+
+/** Prettier's `prettier-ignore`, in either kind of comment. */
+const PRETTIER_IGNORE = `prettier-ignore${WORD_END}`;
+
+/** TypeScript's `@ts-` directives, in either kind of comment. */
+const TS_DIRECTIVE =
+  String.raw`@ts-(?:expect-error|ignore|nocheck|check)` + WORD_END;
+
+/**
+ * A block comment's opening text that makes it a tool's directive rather than
+ * prose, so its shape is the tool's to decide: stylistic's own list, as of
+ * 6.0.1.
+ *
+ * - A block can afford the broad list, since a prose block rarely opens with
+ *   `global` or `exported` and a directive block always does.
+ */
+const BLOCK_DIRECTIVE = opensWithAny([
+  String.raw`eslint(?:-enable|-disable(?:-line|-next-line)?|-env)?(?:\s|$)`,
+  String.raw`globals?\s`,
+  String.raw`exported\s`,
+  TS_DIRECTIVE,
+  PRETTIER_IGNORE,
+  String.raw`[vc]8\s+ignore${WORD_END}`,
+  String.raw`istanbul\s`,
+  NODE_COVERAGE,
+  String.raw`jshint\s`,
+  String.raw`jslint\s`,
+  String.raw`webpack[A-Z]\w*\s*:`,
+]);
+
+/** The options a repo leaves out, which ESLint merges into its own. */
+const DEFAULT_OPTIONS: Options = { minLines: 3 };
+
+/**
+ * Every line break ESLint counts when it numbers lines, so a block's lines
+ * split where an editor shows them.
+ */
+const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
+
+/**
+ * A `//` comment's text that makes it a tool's directive, which must stay a
+ * line comment of its own: narrower than stylistic's list, whose `global`,
+ * `exported` and bare `eslint` patterns match prose such as `// global state`.
+ *
+ * - Other linters' suppressions count too, Biome's, oxlint's, Deno's and
+ *   TSLint's, since each reads only a comment that opens with it.
+ *
+ * - `#region` and `#endregion` are editors' folding markers, which a block
+ *   would hide.
+ *
+ * - ESLint's and oxlint's are matched by their full keywords, so prose that
+ *   names a package, such as `// eslint-plugin-yml reads…`, isn't one.
+ */
+const LINE_DIRECTIVE = opensWithAny([
+  String.raw`(?:eslint|oxlint)-(?:enable|disable(?:-line|-next-line)?)(?:\s|$)`,
+  TS_DIRECTIVE,
+  PRETTIER_IGNORE,
+  String.raw`(?:[vc]8|istanbul)\s+ignore${WORD_END}`,
+  NODE_COVERAGE,
+  `#(?:end)?region${WORD_END}`,
+  "biome-ignore",
+  "deno-lint-ignore",
+  "tslint:",
+]);
+
+/** Any character but a line break. */
+const NOT_LINE_BREAK = /[^\n\r\u2028\u2029]/gu;
+
+/**
+ * A `//# sourceMappingURL=` or `//# sourceURL=` comment, read only in that
+ * form, with nothing before its `#`.
+ */
+const SOURCE_URL = /^[#@]\s*source(?:Mapping)?URL=/u;
+
+/** A line of a starred block, which opens with `*` after its indent. */
+const STARRED_LINE = /^\s*\*/u;
+
+/**
+ * A directive that TypeScript applies to the next line of code, looking back
+ * past blank lines and `//` lines, but not past a block comment's: in a `//`,
+ * `///` or block comment, as TypeScript reads one.
+ *
+ * - No boundary after the name, since TypeScript's own pattern has none.
+ */
+const TS_NEXT_LINE_DIRECTIVE = /^[*/]*\s*@ts-(?:expect-error|ignore)/u;
+
+/**
+ * A comment as ESLint hands it back, named through `SourceCode` so the plugin
+ * needs no `@types/estree` of its own.
+ */
+type Comment = ReturnType<SourceCode["getAllComments"]>[number];
+
+/** The rule's options. */
+type Options = {
+  /** The fewest stacked `//` lines reported, three by default. */
+  minLines: number;
+
+  /**
+   * A pattern, compiled with the `u` flag, whose matching line starts a
+   * new comment, such as `^\s*(?:Given|When|Then) - `.
+   */
+  partitionPattern?: string;
+};
+
+/** A run of stacked `//` comments, one per line, at one column. */
+type Run = {
+  /** The run's comments, top to bottom. */
+  comments: Comment[];
+
+  /**
+   * The run's first comment, kept apart from `comments` since indexing an
+   * array is typed as possibly `undefined`.
+   */
+  first: Comment;
+
+  /**
+   * Whether a `@ts-expect-error` or `@ts-ignore` above the run still reaches
+   * the code under it, with only blank lines and comments between.
+   */
+  isUnderTsDirective: boolean;
+
+  /** The run's last comment, kept apart for the same reason as `first`. */
+  last: Comment;
+
+  /** The line break between its lines, empty while it has one line. */
+  lineBreak: string;
+};
+
+/**
+ * Builds the starred block a run of `//` comments becomes, at the run's
+ * indent and with the file's own line break.
+ *
+ * @returns the block's text, from `/*` to its closing delimiter.
+ */
+function buildBlock({
+  run,
+  sourceCode,
+}: {
+  /** The run, two lines or more. */
+  run: Run;
+
+  /** The file the run sits in. */
+  sourceCode: SourceCode;
+}): string {
+  const [start] = sourceCode.getRange(run.first);
+  const indent = sourceCode.text.slice(
+    start - sourceCode.getLoc(run.first).start.column,
+    start
+  );
+
+  const lines = run.comments.map(({ value }) => {
+    const text = value.startsWith(" ") ? value.slice(1) : value;
+
+    return text.trim() === "" ? `${indent} *` : `${indent} * ${text}`;
+  });
+
+  return ["/*", ...lines, `${indent} */`].join(run.lineBreak);
+}
+
+/**
+ * Compiles `partitionPattern`, naming the option when it isn't a valid
+ * pattern, since the schema can only check that it's a string.
+ *
+ * @param pattern - the option's value, if a repo set it.
+ * @returns the compiled pattern, or `undefined` with none set.
+ */
+function compilePartition(pattern: string | undefined): RegExp | undefined {
+  if (pattern === undefined) {
+    return undefined;
+  }
+
+  try {
+    return new RegExp(pattern, "u");
+  } catch (error) {
+    throw new Error(
+      `jj-kit/long-comment-block: partitionPattern ${JSON.stringify(pattern)} isn't a valid pattern with the u flag.`,
+      { cause: error }
+    );
+  }
+}
+
+/**
+ * Tells whether a comment opens its line, with only whitespace before it.
+ *
+ * @returns `true` when no token or comment ends on the comment's first line.
+ */
+function isOwnLine({
+  comment,
+  sourceCode,
+}: {
+  /** The comment to check. */
+  comment: Comment;
+
+  /** The file the comment sits in. */
+  sourceCode: SourceCode;
+}): boolean {
+  const before = sourceCode.getTokenBefore(comment, { includeComments: true });
+
+  return (
+    before === null ||
+    sourceCode.getLoc(before).end.line < sourceCode.getLoc(comment).start.line
+  );
+}
+
+/**
+ * Tells whether a multi-line block comment is starred: `/*` and its closing
+ * delimiter on lines of their own, and every line between opening with `*`.
+ *
+ * @param comment - the block comment to check.
+ * @returns `true` when the block has that shape.
+ */
+function isStarredBlock(comment: Comment): boolean {
+  return (
+    BLANK_FIRST_LINE.test(comment.value) &&
+    BLANK_LAST_LINE.test(comment.value) &&
+    comment.value
+      .split(LINE_BREAK)
+      .slice(1, -1)
+      .every((line) => STARRED_LINE.test(line))
+  );
+}
+
+/**
+ * Builds a pattern for text that opens, after any whitespace, with one of
+ * the given alternatives.
+ *
+ * @param alternatives - each alternative's pattern source.
+ * @returns the pattern, compiled with the `u` flag.
+ */
+function opensWithAny(alternatives: readonly string[]): RegExp {
+  return new RegExp(String.raw`^\s*(?:${alternatives.join("|")})`, "u");
+}
+
+/**
+ * Reports a comment of `minLines` lines or more written as stacked `//`
+ * lines, and fixes it to a starred block, so a long comment is one block.
+ *
+ * - A run is own-line `//` comments on lines in a row at one column; a
+ *   directive, a triple-slash line, a block comment, a gap or a line
+ *   `partitionPattern` matches starts a new one, and a trailing comment
+ *   after code is never part of one.
+ *
+ * - The fix keeps each line's column: ` * ` takes the place of `// `.
+ *
+ * - A run holding the block's closing delimiter, or one that a
+ *   `// @ts-expect-error` or `// @ts-ignore` above it still reaches past
+ *   blank lines and comments, is reported without a fix: the first would end
+ *   the block early, and the second would put a block between the directive
+ *   and its code, which TypeScript doesn't look past.
+ *
+ * - It also reports a multi-line block comment on its own line that isn't
+ *   starred, unfixed, leaving out `/**` doc blocks and `/*!` license blocks,
+ *   which TSDoc and Prettier shape, and directive blocks.
+ */
+export const LONG_COMMENT_BLOCK: KitRule = {
+  /**
+   * Builds the rule's listeners for one linted file.
+   *
+   * @param context - the rule context for the file being linted.
+   * @returns the listeners, keyed by the AST node they visit.
+   */
+  create(context) {
+    const { sourceCode } = context;
+
+    // ESLint merges `meta.defaultOptions` into the options a repo sets.
+    const [{ minLines, partitionPattern }] = context.options as [Options];
+    const partition = compilePartition(partitionPattern);
+
+    /**
+     * Reports a run of `minLines` or more lines, with a fix when one is safe.
+     *
+     * @param run - the run to report, of any length.
+     */
+    function reportRun(run: Run): void {
+      if (run.comments.length < minLines) {
+        return;
+      }
+
+      const isFixable =
+        !run.isUnderTsDirective &&
+        run.comments.every(({ value }) => !value.includes("*/"));
+
+      context.report({
+        data: { count: String(run.comments.length) },
+        fix: isFixable
+          ? (fixer): Rule.Fix =>
+              fixer.replaceTextRange(
+                [
+                  sourceCode.getRange(run.first)[0],
+                  sourceCode.getRange(run.last)[1],
+                ],
+                buildBlock({ run, sourceCode })
+              )
+          : null,
+        loc: {
+          end: sourceCode.getLoc(run.last).end,
+          start: sourceCode.getLoc(run.first).start,
+        },
+        messageId: "stacked",
+      });
+    }
+
+    return {
+      /**
+       * Groups the file's own-line comments into runs, in source order, and
+       * reports each long run and each bare multi-line block.
+       */
+      Program() {
+        let run: Run | undefined;
+        let tsDirective: Comment | undefined;
+
+        /** Reports the open run, if any, and closes it. */
+        function closeRun(): void {
+          if (run !== undefined) {
+            reportRun(run);
+          }
+
+          run = undefined;
+        }
+
+        for (const comment of sourceCode.getAllComments()) {
+          /*
+           * TypeScript reads a directive in any comment, own-line or after
+           * code, and a block between it and its code leaves the run unfixed
+           * too, which is safe.
+           */
+          if (TS_NEXT_LINE_DIRECTIVE.test(comment.value)) {
+            tsDirective = comment;
+          }
+
+          if (!isOwnLine({ comment, sourceCode })) {
+            continue;
+          }
+
+          const { end, start } = sourceCode.getLoc(comment);
+
+          // A shebang is a comment to ESLint, but no `//` line.
+          if (start.line === 1 && sourceCode.text.startsWith("#!")) {
+            continue;
+          }
+
+          if (comment.type === "Block") {
+            closeRun();
+
+            if (
+              start.line !== end.line &&
+              !/^[!*]/u.test(comment.value) &&
+              !BLOCK_DIRECTIVE.test(comment.value) &&
+              !isStarredBlock(comment)
+            ) {
+              context.report({ loc: { end, start }, messageId: "bare" });
+            }
+
+            continue;
+          }
+
+          // A triple-slash line, such as `/// <reference … />`, is one too.
+          if (
+            LINE_DIRECTIVE.test(comment.value) ||
+            SOURCE_URL.test(comment.value) ||
+            comment.value.startsWith("/")
+          ) {
+            closeRun();
+            continue;
+          }
+
+          if (
+            run !== undefined &&
+            sourceCode.getLoc(run.last).start.line === start.line - 1 &&
+            sourceCode.getLoc(run.last).start.column === start.column &&
+            partition?.test(comment.value) !== true
+          ) {
+            /*
+             * The text between two lines of a run is a line break, then the
+             * next line's indent.
+             */
+            run.lineBreak = sourceCode.text
+              .slice(
+                sourceCode.getRange(run.last)[1],
+                sourceCode.getRange(comment)[0]
+              )
+              .replace(NOT_LINE_BREAK, "");
+
+            run.comments.push(comment);
+            run.last = comment;
+            continue;
+          }
+
+          closeRun();
+
+          // The directive reaches the run while no code sits between them.
+          const codeBefore = sourceCode.getTokenBefore(comment);
+
+          run = {
+            comments: [comment],
+            first: comment,
+            isUnderTsDirective:
+              tsDirective !== undefined &&
+              (codeBefore === null ||
+                sourceCode.getRange(codeBefore)[1] <=
+                  sourceCode.getRange(tsDirective)[0]),
+            last: comment,
+            lineBreak: "",
+          };
+        }
+
+        closeRun();
+      },
+    };
+  },
+  meta: {
+    defaultOptions: [DEFAULT_OPTIONS],
+    docs: {
+      description:
+        "require a comment of three lines or more to be a starred " +
+        "`/* … */` block, not stacked `//` lines",
+      recommended: true,
+      url: "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#long-comment-block",
+    },
+    fixable: "code",
+
+    /*
+     * The rule reads JavaScript comments, so ESLint refuses to run it on a
+     * language plugin's files, such as Markdown's, with a config error rather
+     * than a crash inside the rule.
+     */
+    languages: ["js/js"],
+    messages: {
+      bare:
+        "A block comment of more than one line puts `/*` and `*/` on lines " +
+        "of their own and opens each line between them with `*`.",
+      stacked:
+        "A comment of {{count}} lines is a `/* … */` block with a `*` on " +
+        "each line, not stacked `//` lines.",
+    },
+    schema: [
+      {
+        additionalProperties: false,
+        properties: {
+          minLines: { minimum: 2, type: "integer" },
+          partitionPattern: { type: "string" },
+        },
+        type: "object",
+      },
+    ],
+    type: "layout",
+  },
+};

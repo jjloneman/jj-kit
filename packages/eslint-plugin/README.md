@@ -10,6 +10,7 @@
 - [🔌 Setup](#-setup)
 - [📏 Rules](#-rules)
   - [emoji-job-step-names](#emoji-job-step-names)
+  - [long-comment-block](#long-comment-block)
   - [multi-key-item-spacing](#multi-key-item-spacing)
   - [no-blank-line-in-import-group](#no-blank-line-in-import-group)
   - [no-dotted-jsdoc-param](#no-dotted-jsdoc-param)
@@ -33,9 +34,9 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   error.
   - It sets no `files` of its own, so it lints whatever you name, `.vue` or
     `.svelte` files included.
-  - `no-dotted-jsdoc-param` reads JavaScript only: turned on for a file a
-    language plugin parses, such as Markdown, it stops ESLint with a config
-    error naming the rule.
+  - `long-comment-block` and `no-dotted-jsdoc-param` read JavaScript only:
+    turned on for a file a language plugin parses, such as Markdown, either
+    stops ESLint with a config error naming the rule.
   - The YAML rules, `emoji-job-step-names`, `multi-key-item-spacing` and
     `pinned-uses`, read YAML, so `recommended` leaves them out; turn them on for
     your YAML, as [`jj-kit-eslint-config`](../eslint-config/README.md) does.
@@ -105,6 +106,7 @@ export default defineConfig(
 | Rule                                                              | Reports                                                       | In `recommended` | Fixable |
 | ----------------------------------------------------------------- | ------------------------------------------------------------- | ---------------- | ------- |
 | [`emoji-job-step-names`](#emoji-job-step-names)                   | A GitHub Actions job's or step's `name` with no leading emoji | No               | No      |
+| [`long-comment-block`](#long-comment-block)                       | A comment of three lines or more as stacked `//`              | Yes              | Yes     |
 | [`multi-key-item-spacing`](#multi-key-item-spacing)               | A multi-key YAML list item with no blank line beside it       | No               | Yes     |
 | [`no-blank-line-in-import-group`](#no-blank-line-in-import-group) | A blank line inside an import group with no comment under it  | No               | Yes     |
 | [`no-dotted-jsdoc-param`](#no-dotted-jsdoc-param)                 | A dotted TSDoc `@param` name                                  | Yes              | No      |
@@ -156,6 +158,69 @@ jobs:
     steps:
       - name: 🧪 Run the tests
         run: pnpm test
+```
+
+### long-comment-block
+
+- **Reports a comment of three lines or more written as stacked `//` lines**,
+  and fixes it to a starred `/* … */` block, with a `*` on each line at the
+  comment's indent.
+  - A run is `//` comments alone on lines in a row, at one column; a blank `//`
+    line counts toward it.
+  - A directive (`eslint-…`, `@ts-…`, `prettier-ignore`, a coverage `ignore`,
+    `#region`, a `//# sourceMappingURL=`, or Biome's, oxlint's, Deno's or
+    TSLint's suppression), a `///` line, a block comment or a gap ends a run,
+    and a comment after code on its line is never part of one.
+  - The fix keeps each line's column, since `*` takes the place of `// `, and
+    the file's own line break.
+- **Reports without a fix**:
+  - a run holding `*/`, which would end the block early;
+  - a run that a `@ts-expect-error` or `@ts-ignore` above it, in any comment,
+    still reaches, past blank lines and comments, since TypeScript doesn't look
+    past a block's lines to find it.
+- **Reports a multi-line block comment that isn't starred**, with no fix: one
+  whose `/*` or `*/` shares a line with text, or whose lines between don't open
+  with `*`.
+  - It leaves alone a `/**` doc block, a `/*!` license block, a directive block
+    such as `/* eslint-disable … */`, and a block after code on its line.
+- **Options:**
+  - `minLines`, the fewest stacked lines reported, `3` by default and at least
+    `2`;
+  - `partitionPattern`, a regular expression, compiled with the `u` flag (an
+    invalid one stops ESLint with an error naming the option), whose matching
+    line starts a new comment, so stacked test phases stay apart:
+
+```ts
+export default defineConfig({
+  extends: [kitPlugin.configs.recommended],
+  files: ["**/*.ts"],
+  rules: {
+    "jj-kit/long-comment-block": [
+      "error",
+      { partitionPattern: String.raw`^\s*(?:Given|When|Then) - ` },
+    ],
+  },
+});
+```
+
+- ❌ Fails:
+
+```ts
+// The step runs this file with Node.
+//
+// - Setting `process.exitCode` lets the output flush first.
+process.exitCode = run();
+```
+
+- ✅ Passes:
+
+```ts
+/*
+ * The step runs this file with Node.
+ *
+ * - Setting `process.exitCode` lets the output flush first.
+ */
+process.exitCode = run();
 ```
 
 ### multi-key-item-spacing

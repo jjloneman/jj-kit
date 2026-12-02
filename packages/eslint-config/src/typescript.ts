@@ -220,9 +220,12 @@ export function typescriptConfigs({
           },
         ],
 
-        // An import of types alone is `import type { A }`, since
-        // `import { type A }` leaves an `import {}` that still loads the
-        // module under `verbatimModuleSyntax`; autofixable.
+        /*
+         * An import of types alone is `import type { A }`; autofixable.
+         *
+         * - `import { type A }` leaves an `import {}` that still loads the
+         *   module under `verbatimModuleSyntax`.
+         */
         "@typescript-eslint/no-import-type-side-effects": "error",
 
         // An unused name is kept with a `_` prefix rather than dropped, so a
@@ -252,6 +255,18 @@ export function typescriptConfigs({
         // A brace-less guard reads fine until a second statement is added to
         // it, at which point that one runs unconditionally.
         curly: ["error", "all"],
+
+        /*
+         * A comment of three lines or more is a starred block, with each
+         * `Given - `, `When - ` and `Then - ` line of a test its own comment.
+         *
+         * - Stylistic's `multiline-comment-style` can't express it: it reports
+         *   from two lines, with no threshold, and merges a test's phases.
+         */
+        "jj-kit/long-comment-block": [
+          "error",
+          { partitionPattern: String.raw`^\s*(?:Given|When|Then) - ` },
+        ],
 
         /*
          * Reports a blank line inside an import group, which `sort-imports`'

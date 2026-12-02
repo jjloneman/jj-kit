@@ -543,9 +543,11 @@ describe("analyzeRenovateChange", () => {
   ])(
     "in a single-package repo, $description",
     ({ changedFiles, expected, root }) => {
-      // Given - a repo whose root is its only package, packing every
-      // changeset, workflow, lockfile and workspace file but only
-      // `dist/index.js` of the rest.
+      /*
+       * Given - a repo whose root is its only package, packing every
+       * changeset, workflow, lockfile and workspace file but only
+       * `dist/index.js` of the rest.
+       */
       const files = Object.fromEntries(
         changedFiles
           .filter((file) => !isManifestFile(file))

@@ -4,6 +4,7 @@ import type { KitRule } from "./kit-rule.ts";
 
 import PACKAGE from "../package.json" with { type: "json" };
 import { EMOJI_JOB_STEP_NAMES } from "./emoji-job-step-names.ts";
+import { LONG_COMMENT_BLOCK } from "./long-comment-block.ts";
 import { MULTI_KEY_ITEM_SPACING } from "./multi-key-item-spacing.ts";
 import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.ts";
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
@@ -45,6 +46,9 @@ export type KitRules = {
   /** Reports a GitHub Actions job's or step's `name` with no leading emoji. */
   "emoji-job-step-names": KitRule;
 
+  /** Reports a comment of three lines or more written as stacked `//`. */
+  "long-comment-block": KitRule;
+
   /** Reports a multi-key YAML list item with no blank line beside it. */
   "multi-key-item-spacing": KitRule;
 
@@ -64,6 +68,7 @@ const NAMESPACE = "jj-kit";
 /** The rules, typed as the kit's own so `recommended` can read their meta. */
 const RULES: KitRules = {
   "emoji-job-step-names": EMOJI_JOB_STEP_NAMES,
+  "long-comment-block": LONG_COMMENT_BLOCK,
   "multi-key-item-spacing": MULTI_KEY_ITEM_SPACING,
   "no-blank-line-in-import-group": NO_BLANK_LINE_IN_IMPORT_GROUP,
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
@@ -129,6 +134,7 @@ export type { KitRule } from "./kit-rule.ts";
 
 export {
   EMOJI_JOB_STEP_NAMES,
+  LONG_COMMENT_BLOCK,
   MULTI_KEY_ITEM_SPACING,
   NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,

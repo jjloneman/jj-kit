@@ -507,9 +507,12 @@ function isPublished({
 
   const root = packRoot({ folder, manifest });
 
-  // A submodule's files are missing from a checkout that skips submodules,
-  // as `actions/checkout` does by default, so pnpm can't say; a bump counts
-  // as shipped rather than let a published change through.
+  /*
+   * A bump counts as shipped rather than let a published change through.
+   *
+   * - A submodule's files are missing from a checkout that skips submodules,
+   *   as `actions/checkout` does by default, so pnpm can't say.
+   */
   if (root === undefined || context.after.isSubmodule(file)) {
     return true;
   }

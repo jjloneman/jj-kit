@@ -100,8 +100,8 @@ repo inherits
 - **`jj-kit/emoji-job-step-names`** wants every GitHub Actions job's and named
   step's `name` to open with an emoji; `jj-kit-eslint-config` turns it on for
   GitHub's YAML.
-- Its [README](packages/eslint-plugin/README.md) has the setup and each rule
-  with a failing and a fixed example.
+- Its [README](packages/eslint-plugin/README.md) has the setup and a table
+  linking each rule's page, which has a failing and a passing example.
 
 ### jj-kit-prettier-config
 

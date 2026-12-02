@@ -1,4 +1,4 @@
-import type { KitRule } from "./kit-rule.ts";
+import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
 
 /*
  * `getAllComments` hands back the comment's *value* — its delimiters stripped —
@@ -202,7 +202,7 @@ export const NO_DOTTED_JSDOC_PARAM: KitRule = {
         "disallow a dotted TSDoc `@param` name, which documents an object " +
         "param's key where no editor tooltip will ever read it",
       recommended: true,
-      url: "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#no-dotted-jsdoc-param",
+      url: ruleDocsUrl("no-dotted-jsdoc-param"),
     },
 
     /*

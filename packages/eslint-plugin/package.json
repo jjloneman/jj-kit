@@ -32,6 +32,7 @@
   "files": [
     "CHANGELOG.md",
     "dist",
+    "docs",
     "src",
     "!src/**/*.test.ts"
   ],

@@ -17,8 +17,22 @@ export type KitRule = {
       /** Whether the plugin's `recommended` config turns the rule on. */
       recommended: boolean;
 
-      /** The rule's section of the plugin's README. */
+      /** The rule's docs page, built by {@link ruleDocsUrl}. */
       url: string;
     };
   } & Rule.RuleMetaData;
 } & Rule.RuleModule;
+
+/** Where every rule's docs page lives on GitHub, on the default branch. */
+const RULE_DOCS_BASE =
+  "https://github.com/jjloneman/jj-kit/blob/main/packages/eslint-plugin/docs/rules";
+
+/**
+ * Builds a rule's `meta.docs.url`, its page under the plugin's `docs/rules/`.
+ *
+ * @param name - the rule's name without the namespace, such as `pinned-uses`.
+ * @returns the page's URL, ending in `docs/rules/<name>.md`.
+ */
+export function ruleDocsUrl(name: string): string {
+  return `${RULE_DOCS_BASE}/${name}.md`;
+}

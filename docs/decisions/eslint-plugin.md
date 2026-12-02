@@ -36,8 +36,8 @@ sources:
   - id: yaml-chomping
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:44:03Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T17:02:30Z }
 verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 ---
 
@@ -264,8 +264,8 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
     - **The two rules must share options:** on different `groups`, the kit rule
       can read the blank line between two of the repo's groups as inside one,
       delete it, and `sort-imports` add it back, so `--fix` loops (run on the
-      probe); `jj-kit-eslint-config` passes both one constant, and the READMEs
-      say so.
+      probe); `jj-kit-eslint-config` passes both one merged object, set through
+      its `sortImports` option ([#69]), and the READMEs say so.
     - A `require()` declaration counts as an import, a function body's included,
       since `sort-imports` registers it, and so does a side-effect import, which
       it groups but never moves; that's what `sort-imports` reported itself
@@ -379,3 +379,4 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 [#56]: https://github.com/jjloneman/jj-kit/issues/56
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
 [#65]: https://github.com/jjloneman/jj-kit/issues/65
+[#69]: https://github.com/jjloneman/jj-kit/issues/69

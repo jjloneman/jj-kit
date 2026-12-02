@@ -37,7 +37,7 @@ sources:
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:44:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T17:00:11Z }
 verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 ---
 
@@ -109,7 +109,7 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
   dependencies.**
   - eslint-plugin-perfectionist `^5.14.0` is an optional peer, for
     `no-blank-line-in-import-group` alone (see below), as eslint-plugin-yml is
-    for `pinned-uses`.
+    for the YAML rules, which run on the `yml/yaml` language it provides.
   - 10.2.0 is the first release whose `lib/config/config.js` checks a rule's
     `meta.languages` (read at each tag from 10.0.0 to 10.5.0); before it, the
     rule turned on for a Markdown file would crash rather than stop with a
@@ -274,8 +274,12 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
       small next to typed linting.
     - It loads perfectionist from the plugin's own folder, so where a package
       manager nests a second copy, the two rules could group by different
-      versions; pnpm links one copy through the peer, and [#65] checks a packed
-      install.
+      versions; pnpm links one copy through the peer.
+      - **As of 2026-12-02, [#65] checked it in a pnpm 12 install of both packed
+        tarballs:** pnpm links `jj-kit-eslint-config`'s own perfectionist beside
+        the plugin, so both resolve one real path, and the rule reports and
+        fixes a blank line inside an import group.
+      - npm, Yarn and pnpm's hoisted linker are unchecked.
     - Its `meta.languages` is `js/js`, like `no-dotted-jsdoc-param`'s, so ESLint
       refuses it on a file another language plugin parses.
   - **It reports each run of blank lines between the pair whose next line starts
@@ -295,8 +299,9 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
     - perfectionist loads through `createRequire` the first time ESLint reads
       the rule, Node 26 loading its ESM build through `require`, so the plugin
       still loads without it (run on the built `dist/` in a folder with no
-      `node_modules`), and turning the rule on without it fails in `create`,
-      naming the package.
+      `node_modules`, and in [#65]'s packed plugin-only install, with neither
+      perfectionist nor eslint-plugin-yml), and turning the rule on without it
+      fails in `create`, naming the package.
   - **Rejected: restating perfectionist's default groups in the rule**, which
     drift the day perfectionist or a repo changes `groups`, `customGroups` or
     `internalPattern`.
@@ -342,7 +347,7 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 - [#44], which added `multi-key-item-spacing` and `emoji-job-step-names`.
 - [#56], which let a comment sit inside an import group.
 - [#59], the issue that added `no-blank-line-in-import-group`.
-- [#65], a check of its optional peer in a packed install.
+- [#65], which checked its optional peer in a packed pnpm install.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:

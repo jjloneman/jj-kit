@@ -22,6 +22,8 @@
   rule's `meta.languages`.
 - [eslint-plugin-perfectionist](https://perfectionist.dev) 5.14 or a later 5.x,
   an optional peer, only for `no-blank-line-in-import-group`.
+- [eslint-plugin-yml](https://ota-meshi.github.io/eslint-plugin-yml/) 3.x, an
+  optional peer, only for the YAML rules, which run on its `yml/yaml` language.
 
 ```sh
 pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin

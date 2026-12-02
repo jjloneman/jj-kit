@@ -9,7 +9,8 @@ description:
   `pinned-uses`, which reads YAML, joined it from `eslint-rules/`, and
   `no-blank-line-in-import-group` reuses perfectionist's own `sort-imports`
   grouping; its YAML rules, `pinned-uses`, `multi-key-item-spacing` and
-  `emoji-job-step-names`, stay out of `recommended`."
+  `emoji-job-step-names`, stay out of `recommended`; each rule's docs are their
+  own `docs/rules/<rule>.md`, which its `meta.docs.url` names."
 tags:
   - dogfooding
   - eslint
@@ -37,8 +38,8 @@ sources:
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T17:02:30Z }
-verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T20:12:16Z }
+verified: { by: human:jjloneman, at: 2026-12-02T19:04:49Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -265,7 +266,8 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
       can read the blank line between two of the repo's groups as inside one,
       delete it, and `sort-imports` add it back, so `--fix` loops (run on the
       probe); `jj-kit-eslint-config` passes both one merged object, set through
-      its `sortImports` option ([#69]), and the READMEs say so.
+      its `sortImports` option ([#69]), and the config's README and the rule's
+      page say so.
     - A `require()` declaration counts as an import, a function body's included,
       since `sort-imports` registers it, and so does a side-effect import, which
       it groups but never moves; that's what `sort-imports` reported itself
@@ -317,6 +319,29 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 - **`no-dotted-jsdoc-param` is not fixable**, as every copy before it was:
   moving the text means finding the matching property, deleting rather than
   moving it when the type is imported, and re-wrapping prose.
+- **Each rule's docs are their own page, `docs/rules/<rule>.md`**, as of
+  2026-12-02 ([#72]), since three rule PRs in one wave conflicted in the one
+  README that held them all.
+  - The README keeps one row per rule in its rules table, linking the page, so a
+    new rule adds a page and a row.
+  - `meta.docs.url` is `ruleDocsUrl(<rule>)`, the page on GitHub's `blob/main`,
+    and a test checks each rule's URL, its page, and its README row's
+    recommended and fixable cells, and that `docs/rules/` holds nothing else.
+    - `blob`, since a file's `tree/main/…` URL redirects there.
+    - A rule renamed or removed on `main` loses its page, so an older version's
+      link to it 404s; accepted, since a rename is already a breaking change
+      that sends its users to the changelog.
+  - The package ships `docs/`, so the README's relative links resolve in
+    `node_modules`; a docs-only edit to a rule now changes what it ships, as a
+    README edit already did.
+  - **Rejected: keeping every rule in the README and merging siblings in
+    order**, which repeats the conflicts with every wave of rules.
+  - **Rejected: generating the rules table from each rule's `meta`**, a docs
+    build step to save one line per rule.
+  - **Rejected: a URL pinned to the release tag**, such as `blob/<tag>/…`: the
+    tags hold a `/` and an `@`, and the workspace's own version has no tag.
+  - **Rejected: a URL string in each rule**, six copies of the base to change on
+    the next move.
 
 ## Why
 
@@ -343,6 +368,7 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 - [#56], which let a comment sit inside an import group.
 - [#59], the issue that added `no-blank-line-in-import-group`.
 - [#65], a check of its optional peer in a packed install.
+- [#72], which gave each rule its own docs page.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -380,3 +406,4 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
 [#65]: https://github.com/jjloneman/jj-kit/issues/65
 [#69]: https://github.com/jjloneman/jj-kit/issues/69
+[#72]: https://github.com/jjloneman/jj-kit/issues/72

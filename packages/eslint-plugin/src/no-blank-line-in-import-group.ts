@@ -2,7 +2,7 @@ import type { Rule } from "eslint";
 
 import { createRequire } from "node:module";
 
-import type { KitRule } from "./kit-rule.ts";
+import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
 
 /**
  * A report from the inner `sort-imports`, which always names a message and
@@ -340,7 +340,7 @@ export const NO_BLANK_LINE_IN_IMPORT_GROUP: KitRule = {
       description:
         "Report a blank line inside an import group with no comment under it.",
       recommended: false,
-      url: "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#no-blank-line-in-import-group",
+      url: ruleDocsUrl("no-blank-line-in-import-group"),
     },
     fixable: "whitespace",
 

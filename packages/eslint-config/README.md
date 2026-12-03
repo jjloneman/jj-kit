@@ -95,14 +95,51 @@ export default defineConfig(
     them; a key set to `undefined` keeps the kit's.
   - Set import options here, not on either rule: these three beat
     `settings.perfectionist`, since they sit in the rules' options.
-  - A later config object that sets either rule's options for some files sets
-    the other's to the same object in that object too, and restates
-    `newlinesInside: "ignore"`, since its options replace the kit's whole; a
-    severity alone, such as `"warn"`, keeps the kit's options.
   - `newlinesInside` set to a number leaves blank lines inside a group to
     `sort-imports`, so a comment there can't take the blank line
     `lines-around-comment` asks for; `partitionByNewLine` turns the kit rule
     off.
+- **A later config object that changes import options for some files** spreads
+  `sortImportsRules(options)` into its `rules`, which sets both rules to one
+  object merged the same way.
+  - It sets both to `"error"`; a severity alone, such as `"warn"`, in a later
+    object still keeps the options.
+  - Setting either rule's options by hand there, without the other, makes the
+    two disagree on where a group ends, and `eslint --fix` loops between them.
+  - For those files, its options take the place of the repo's `sortImports`,
+    since they're merged over the kit's defaults rather than the repo's, so keep
+    the repo's own in one constant and spread it into both.
+  - Keep its `files` to TypeScript files the kit lints, since the plugins are
+    registered only there: a glob that reaches a `.js` or `.json` file fails
+    with "Could not find plugin".
+
+```ts
+import {
+  createConfig,
+  type SortImportsOption,
+  sortImportsRules,
+} from "@jjloneman/jj-kit-eslint-config";
+import { defineConfig } from "eslint/config";
+
+const SORT_IMPORTS: SortImportsOption = { internalPattern: ["^~/"] };
+
+export default defineConfig(
+  createConfig({
+    sortImports: SORT_IMPORTS,
+    tsconfigRootDir: import.meta.dirname,
+  }),
+  {
+    files: ["scripts/*.ts"],
+    rules: {
+      ...sortImportsRules({
+        ...SORT_IMPORTS,
+        groups: ["value-builtin", "value-external", "unknown"],
+      }),
+    },
+  }
+);
+```
+
 - **A repo that wires `jsonc/sort-keys` itself** spreads `packageJsonOrder`
   after the severity, since its own options replace the kit's rather than adding
   to them; a partial list silently drops the nested sort or sorts `exports`

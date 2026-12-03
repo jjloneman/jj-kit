@@ -57,6 +57,15 @@ const DEFAULT_SORT_IMPORTS_OPTIONS: SortImportsOption = {
   type: "alphabetical",
 };
 
+/** Both import rules' entries, set to one merged options object. */
+export type SortImportsRules = {
+  /** The kit's rule that reports a blank line inside an import group. */
+  "jj-kit/no-blank-line-in-import-group": ["error", SortImportsOption];
+
+  /** perfectionist's import sort, which groups imports the same way. */
+  "perfectionist/sort-imports": ["error", SortImportsOption];
+};
+
 /**
  * Merges a repo's `sortImports` over the kit's defaults, key by key, into the
  * one object both import rules take.
@@ -78,6 +87,28 @@ export function sortImportsOptions(
     )
   ) as SortImportsOption;
   return { ...DEFAULT_SORT_IMPORTS_OPTIONS, ...defined };
+}
+
+/**
+ * Builds both import rules' entries for a later config object that changes
+ * their options for some files, so the two still agree on where a group ends.
+ *
+ * - The options are merged over the kit's defaults, as `createConfig`'s
+ *   `sortImports` is, not over the repo's own `sortImports`, so spread that in
+ *   too to keep it for those files.
+ *
+ * @param overrides - the options to change for those files.
+ * @returns the two rules' entries, to spread into that object's `rules`.
+ * @example `rules: { ...sortImportsRules({ ...SORT_IMPORTS, groups }) }`
+ */
+export function sortImportsRules(
+  overrides: SortImportsOption = {}
+): SortImportsRules {
+  const options = sortImportsOptions(overrides);
+  return {
+    "jj-kit/no-blank-line-in-import-group": ["error", options],
+    "perfectionist/sort-imports": ["error", options],
+  };
 }
 
 /**
@@ -103,7 +134,7 @@ export function typescriptConfigs({
   /** One glob per TypeScript extension, matching at any depth. */
   files: string[];
 
-  /** The options both import rules take, already merged. */
+  /** The repo's `sortImports`, which both import rules take once merged. */
   sortImports: SortImportsOption;
 
   /** Globs of scripts whose `main` sorts last. */
@@ -112,6 +143,8 @@ export function typescriptConfigs({
   /** The repo's root, which `projectService` resolves projects from. */
   tsconfigRootDir: string;
 }): ConfigWithExtends[] {
+  // The builder a repo's later config object uses too, so the two can't drift.
+  const importRules = sortImportsRules(sortImports);
   const configs: ConfigWithExtends[] = [
     /*
      * TypeScript, with the full typed presets.
@@ -309,7 +342,8 @@ export function typescriptConfigs({
          *   groups imports the same way; on different options the two rules
          *   disagree on where a group ends, and `--fix` loops between them.
          */
-        "jj-kit/no-blank-line-in-import-group": ["error", sortImports],
+        "jj-kit/no-blank-line-in-import-group":
+          importRules["jj-kit/no-blank-line-in-import-group"],
 
         // A separate `import type` beside a value import of the same module is
         // reported, since `consistent-type-imports` leaves it alone; no fix.
@@ -340,7 +374,7 @@ export function typescriptConfigs({
          * - `partitionByComment` would let a comment split the sort, so a
          *   mis-sorted pair across it would pass.
          */
-        "perfectionist/sort-imports": ["error", sortImports],
+        "perfectionist/sort-imports": importRules["perfectionist/sort-imports"],
 
         // A named group says what it captured; `match[2]` makes the reader
         // count parentheses.

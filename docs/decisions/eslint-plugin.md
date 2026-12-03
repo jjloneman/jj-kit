@@ -8,12 +8,16 @@ description:
   is `true`, and is loaded from source through its workspace `exports`;
   `pinned-uses`, which reads YAML, joined it from `eslint-rules/`, and
   `no-blank-line-in-import-group` reuses perfectionist's own `sort-imports`
-  grouping; its YAML rules, `pinned-uses`, `multi-key-item-spacing` and
-  `emoji-job-step-names`, stay out of `recommended`; each rule's docs are their
-  own `docs/rules/<rule>.md`, which its `meta.docs.url` names;
+  grouping; `long-comment-block`, in `recommended`, reports a stacked `//`
+  comment of three lines or more, fixing it into a starred block where it's
+  safe, and a multi-line block that isn't starred; the plugin's YAML rules,
+  `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, and
+  `no-blank-line-in-import-group` stay out of `recommended`; each rule's docs
+  are their own `docs/rules/<rule>.md`, which its `meta.docs.url` names;
   `max-regex-length` parses with `@eslint-community/regexpp`, its one runtime
   dependency, at ESLint's own range."
 tags:
+  - comments
   - dogfooding
   - eslint
   - github-actions
@@ -42,8 +46,8 @@ sources:
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:56:00Z }
-verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T01:38:57Z }
+verified: { by: human:jjloneman, at: 2026-12-03T01:31:03Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -56,7 +60,8 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 ## Decision
 
 - **As of 2026-11-28,** from `packages/eslint-plugin/`, as [#9] built it.
-- **The namespace is `jj-kit`**, so the rule is `jj-kit/no-dotted-jsdoc-param`.
+- **The namespace is `jj-kit`**, so a rule's ID is `jj-kit/<rule>`, such as
+  `jj-kit/no-dotted-jsdoc-param`.
   - `recommended` registers the plugin under `jj-kit` and turns every rule on as
     an error, its list built from `rules` so a new rule is on the day it's
     added, unless the rule's `meta.docs.recommended` is `false`.
@@ -82,10 +87,11 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
       entry that has no `files` and the rules in one that has; it registers the
       key everywhere, but the rules entry still intersects with the repo's
       `files`, and the type change ripples into every example.
-    - The rule's `meta.languages` is `js/js`, so a repo that turns it on for a
-      file a language plugin parses, such as Markdown, whose source has no
-      JavaScript comments, gets a config error from ESLint naming the rule,
-      rather than the rule crashing (read in ESLint 10.15.0's
+    - `no-dotted-jsdoc-param`'s, `long-comment-block`'s and
+      `no-blank-line-in-import-group`'s `meta.languages` is `js/js`, so a repo
+      that turns one on for a file a language plugin parses, such as Markdown,
+      whose source has no JavaScript comments, gets a config error from ESLint
+      naming the rule, rather than the rule crashing (read in ESLint 10.15.0's
       `lib/config/config.js`).
   - `meta.namespace` is `jj-kit` too, so `defineConfig` renames `recommended`'s
     rules when a repo registers the plugin under its own key and extends
@@ -122,9 +128,9 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
     `no-blank-line-in-import-group` alone (see below), as eslint-plugin-yml is
     for the YAML rules, which run on the `yml/yaml` language it provides.
   - 10.2.0 is the first release whose `lib/config/config.js` checks a rule's
-    `meta.languages` (read at each tag from 10.0.0 to 10.5.0); before it, the
-    rule turned on for a Markdown file would crash rather than stop with a
-    config error.
+    `meta.languages` (read at each tag from 10.0.0 to 10.5.0); before it, a
+    JavaScript rule turned on for a Markdown file would crash rather than stop
+    with a config error.
   - **Rejected: `@typescript-eslint/utils`' `RuleCreator`,** a runtime
     dependency for a rule that reads only comment text and needs no type
     information.
@@ -215,9 +221,9 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
   - Only a `jobs` mapping's values are jobs, so a `name` in a `jobs` list isn't
     checked.
   - It isn't fixable, since it can't pick the emoji.
-- **The rule reads fenced code blocks as TSDoc's own parser does**, checked
-  against `@microsoft/tsdoc` 0.17.1 on 2026-11-28, since it lints TSDoc
-  comments.
+- **`no-dotted-jsdoc-param` reads fenced code blocks as TSDoc's own parser
+  does**, checked against `@microsoft/tsdoc` 0.17.1 on 2026-11-28, since it
+  lints TSDoc comments.
   - A fence is ` ``` ` right after the line's `* `, with no backtick in its info
     string, and the next such line closes it, even with text after it.
   - A fence that never closes hides nothing, and a `@param` indented four spaces
@@ -292,8 +298,8 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
         the plugin, so both resolve one real path, and the rule reports and
         fixes a blank line inside an import group.
       - npm, Yarn and pnpm's hoisted linker are unchecked.
-    - Its `meta.languages` is `js/js`, like `no-dotted-jsdoc-param`'s, so ESLint
-      refuses it on a file another language plugin parses.
+    - Its `meta.languages` is `js/js`, as above, so ESLint refuses it on a file
+      another language plugin parses.
   - **It reports each run of blank lines between the pair whose next line starts
     no comment**, so a blank line above a comment or an ESLint directive passes
     and one under a comment fails; an empty line inside a block comment is the
@@ -334,6 +340,70 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 - **`no-dotted-jsdoc-param` is not fixable**, as every copy before it was:
   moving the text means finding the matching property, deleting rather than
   moving it when the type is imported, and re-wrapping prose.
+- **`long-comment-block` wants a comment of three lines or more to be a starred
+  `/* … */` block, not stacked `//` lines**, as AGENTS.md's code style states
+  ([#62], decided in its run, which the owner delegated).
+  - **As of 2026-12-02,** read from its source and `RuleTester` rows; why
+    `jj-kit-eslint-config` turns it on with a `partitionPattern`, and why not
+    `@stylistic/multiline-comment-style`, wrapped or not, is in
+    [What the shared ESLint config holds](eslint-config.md).
+  - It's in `recommended`, since it reads only comments and needs no other
+    plugin, unlike `no-blank-line-in-import-group`; a repo whose tests stack
+    `// Given - ` phases sets `partitionPattern`, as `jj-kit-eslint-config`
+    does, or `--fix` merges them.
+  - Its `type` is `layout`, and it's `fixable: "code"`.
+  - A run is own-line `//` comments on lines in a row at one column; a block
+    comment, a gap, a `///` line, a `//# sourceMappingURL=` or `sourceURL=`
+    line, its legacy `//@` form, or a directive ends it, a line
+    `partitionPattern` matches starts a new one, and a `//` after code on its
+    line never joins one.
+  - `--fix` turns a run of `minLines` lines or more into a starred block at the
+    run's indent, with the line break between the run's own lines; a space, `*`
+    and a space take the place of `//` and one space after it, so a line keeps
+    its column, or moves one right where no space followed `//`.
+  - **Two runs are reported without a fix:**
+    - one holding `*/`, which would end the block early;
+    - one that a `@ts-expect-error` or `@ts-ignore` above it still reaches, with
+      only blank lines and comments between, read in any comment, a trailing one
+      included, since TypeScript doesn't look past a block's lines to find it
+      (run on 2026-11-30 with TypeScript 6.0.3, in [#62]'s run).
+  - **It misses two TypeScript directives**, so `--fix` can put either out of
+    reach: one on a multi-line block's last line, which TypeScript reads
+    ([#83]), and a `//` one whose name runs on, such as `@ts-ignore-next`
+    ([#81]).
+  - **A multi-line block on its own line that isn't starred is reported too,
+    with no fix**: starred means `/*` and `*/` on lines of their own, and `*`
+    opening every line between.
+    - A `/**` doc block, a `/*!` license block, a directive block, a one-line
+      block and a block after code are left alone.
+    - **Rejected: fixing a bare block,** since none was in the repo when the
+      rule was added, and rebuilding its indentation is guesswork.
+  - **It reads directives from two lists:**
+    - a block that opens with one from a broad list, such as `eslint-disable`,
+      `global`, `exported`, `jshint`, `istanbul` or a webpack magic comment, is
+      that tool's to shape;
+    - a `//` line ends a run only on a narrower one: ESLint's and oxlint's
+      `enable` and `disable` comments, TypeScript's `@ts-` directives,
+      `prettier-ignore`, coverage `ignore`s and `node:coverage` comments,
+      `#region` and `#endregion`, and Biome's, Deno's and TSLint's suppressions,
+      since `global`, `exported` or a bare `eslint` open prose such as
+      `// global state`.
+    - The broad list is based on `@stylistic/eslint-plugin` 6.0.1's, read in its
+      `dist/utils.js`, but isn't a copy: stylistic's takes any text opening with
+      `eslint`, such as prose naming `eslint-plugin-yml`, has `jscs`, names each
+      webpack magic comment, and reads `node:coverage` only before `disable`,
+      `enable` or `ignore next`.
+    - The broad list lacks the other linters' suppressions and `#region`, so a
+      multi-line, unstarred `/* oxlint-disable … */` is reported as bare
+      ([#83]).
+  - **Options:**
+    - `minLines`, an integer of at least 2, 3 by default; the report counts the
+      run's lines, while `meta.docs.description` states the default;
+    - `partitionPattern`, compiled with the `u` flag, whose matching `//` line
+      starts a new run, so a test's stacked `// Given - ` phases stay apart.
+      - The schema checks only that it's a string, so an invalid pattern throws
+        from the rule's `create`, naming the rule and the option, with the
+        `SyntaxError` as its `cause`.
 - **`max-regex-length` reports a regex that ends past column 80, its `max`
   option's default, and fixes a long alternation** ([#71]), since Prettier never
   wraps a regex literal or a string, and a 300-column regex reached review in
@@ -458,8 +528,11 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 - A repo that adopts the plugin renames every `eslint-disable` comment naming
   `local/no-dotted-jsdoc-param` to `jj-kit/no-dotted-jsdoc-param`.
 - `jj-kit-eslint-config` ([#10]) depends on the plugin, turns `recommended` on
-  for TypeScript, `multi-key-item-spacing` on for every YAML file, and
-  `emoji-job-step-names` and `pinned-uses` on for GitHub's YAML.
+  for TypeScript, with `long-comment-block`'s `partitionPattern` set so a test's
+  `Given - `, `When - ` and `Then - ` lines stay apart,
+  `no-blank-line-in-import-group` on with its `sort-imports` options,
+  `multi-key-item-spacing` on for every YAML file, and `emoji-job-step-names`
+  and `pinned-uses` on for GitHub's YAML.
 
 ## Links
 
@@ -468,9 +541,12 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 - [#44], which added `multi-key-item-spacing` and `emoji-job-step-names`.
 - [#56], which let a comment sit inside an import group.
 - [#59], the issue that added `no-blank-line-in-import-group`.
+- [#62], the issue that added `long-comment-block`.
 - [#65], which checked its optional peer in a packed pnpm install.
 - [#72], which gave each rule its own docs page.
 - [#71], which added `max-regex-length` and its runtime dependency.
+- [#81], a `//` TypeScript directive `long-comment-block` misses.
+- [#83], the block directives `long-comment-block` misreads.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -511,3 +587,5 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 [#69]: https://github.com/jjloneman/jj-kit/issues/69
 [#71]: https://github.com/jjloneman/jj-kit/issues/71
 [#72]: https://github.com/jjloneman/jj-kit/issues/72
+[#81]: https://github.com/jjloneman/jj-kit/issues/81
+[#83]: https://github.com/jjloneman/jj-kit/issues/83

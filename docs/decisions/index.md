@@ -37,9 +37,12 @@ okf_version: "0.2"
   `recommended` only the rules whose `meta.docs.recommended` is `true`, and is
   loaded from source through its workspace `exports`; `pinned-uses`, which reads
   YAML, joined it from `eslint-rules/`, and `no-blank-line-in-import-group`
-  reuses perfectionist's own `sort-imports` grouping; its YAML rules,
-  `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, stay out
-  of `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
+  reuses perfectionist's own `sort-imports` grouping; `long-comment-block`, in
+  `recommended`, reports a stacked `//` comment of three lines or more, fixing
+  it into a starred block where it's safe, and a multi-line block that isn't
+  starred; the plugin's YAML rules, `pinned-uses`, `multi-key-item-spacing` and
+  `emoji-job-step-names`, and `no-blank-line-in-import-group` stay out of
+  `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
   its `meta.docs.url` names; `max-regex-length` parses with
   `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
   range.
@@ -64,7 +67,9 @@ okf_version: "0.2"
 - [What the shared ESLint config holds](eslint-config.md) -
   `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order, `jj-kit/multi-key-item-spacing` for every YAML file, and
+  `description` order, `jj-kit/long-comment-block`, `jj-kit/max-regex-length`
+  and `jj-kit/no-blank-line-in-import-group` for TypeScript,
+  `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`.

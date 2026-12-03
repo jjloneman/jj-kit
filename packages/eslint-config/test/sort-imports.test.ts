@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { sortImportsRules } from "../src/index.ts";
 import {
   type SortImportsOption,
   sortImportsOptions,
@@ -84,6 +85,84 @@ describe("sortImportsOptions", () => {
     });
   });
 });
+
+describe("sortImportsRules", () => {
+  test("sets both import rules to one merged object", () => {
+    // Given - a later config object's own groups
+    // When - both rules' entries are built from them
+    const rules = sortImportsRules(BUILTIN_APART);
+
+    // Then - each rule takes the groups beside the kit's defaults
+    const options = {
+      groups: ["value-builtin", "value-external", "unknown"],
+      newlinesInside: "ignore",
+      order: "asc",
+      type: "alphabetical",
+    };
+
+    expect(rules).toStrictEqual({
+      "jj-kit/no-blank-line-in-import-group": ["error", options],
+      "perfectionist/sort-imports": ["error", options],
+    });
+  });
+
+  test("keeps the kit's defaults with no options", () => {
+    // Given - no options
+    // When - both rules' entries are built
+    const rules = sortImportsRules();
+
+    // Then - each rule takes the kit's defaults alone
+    const options = {
+      newlinesInside: "ignore",
+      order: "asc",
+      type: "alphabetical",
+    };
+
+    expect(rules).toStrictEqual({
+      "jj-kit/no-blank-line-in-import-group": ["error", options],
+      "perfectionist/sort-imports": ["error", options],
+    });
+  });
+});
+
+describe(
+  "sortImportsRules in a later config object",
+  { timeout: TIMEOUT },
+  () => {
+    test("changes the groups for its files alone", async () => {
+      // Given - a blank line between groups only the scripts' groups split
+      const text = source(
+        'import fs from "node:fs";',
+        "",
+        'import { a } from "alpha";',
+        "",
+        "export { a, fs };"
+      );
+      const files = { "scripts/apart.ts": text, "src/apart.ts": text };
+
+      // When - it's fixed with the scripts' own groups in a later object
+      const { outputs, reports } = await fixProject({
+        configs: [
+          { files: ["scripts/*.ts"], rules: sortImportsRules(BUILTIN_APART) },
+        ],
+        files,
+        options: { allowDefaultProject: ["scripts/*.ts"] },
+      });
+
+      // Then - the script keeps its blank line, and src/ takes the kit's groups
+      const joined = source(
+        'import { a } from "alpha";',
+        'import fs from "node:fs";',
+        "",
+        "export { a, fs };"
+      );
+
+      expect(outputs).toHaveProperty("scripts/apart.ts", text);
+      expect(outputs).toHaveProperty("src/apart.ts", joined);
+      expect(importReports(reports)).toStrictEqual([]);
+    });
+  }
+);
 
 describe("createConfig's sortImports", { timeout: TIMEOUT }, () => {
   test("splits import groups for both import rules", async () => {

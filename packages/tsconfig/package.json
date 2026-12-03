@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-tsconfig",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "🔷 Shared tsconfig bases split by how the code runs: under Node's type stripping, through a bundler, or as a published library.",
   "author": {
     "name": "JJ Loneman",

@@ -1,6 +1,6 @@
 {
   "name": "pack-release",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "📦 A composite GitHub Action that decides whether a release run opens the version PR or publishes, and builds and packs the release without write access.",
   "author": {
     "name": "JJ Loneman",

@@ -46,7 +46,7 @@ sources:
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T01:38:57Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:00:10Z }
 verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 ---
 
@@ -343,7 +343,7 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 - **`long-comment-block` wants a comment of three lines or more to be a starred
   `/* … */` block, not stacked `//` lines**, as AGENTS.md's code style states
   ([#62], decided in its run, which the owner delegated).
-  - **As of 2026-12-02,** read from its source and `RuleTester` rows; why
+  - **As of 2026-12-03,** read from its source and `RuleTester` rows; why
     `jj-kit-eslint-config` turns it on with a `partitionPattern`, and why not
     `@stylistic/multiline-comment-style`, wrapped or not, is in
     [What the shared ESLint config holds](eslint-config.md).
@@ -364,13 +364,12 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
   - **Two runs are reported without a fix:**
     - one holding `*/`, which would end the block early;
     - one that a `@ts-expect-error` or `@ts-ignore` above it still reaches, with
-      only blank lines and comments between, read in any comment, a trailing one
-      included, since TypeScript doesn't look past a block's lines to find it
-      (run on 2026-11-30 with TypeScript 6.0.3, in [#62]'s run).
-  - **It misses two TypeScript directives**, so `--fix` can put either out of
-    reach: one on a multi-line block's last line, which TypeScript reads
-    ([#83]), and a `//` one whose name runs on, such as `@ts-ignore-next`
-    ([#81]).
+      only blank lines and comments between, read in any kind of comment
+      TypeScript reads it in, a trailing one included, since TypeScript doesn't
+      look past a block's lines to find it (run on 2026-11-30 with TypeScript
+      6.0.3, in [#62]'s run).
+  - **It misses a TypeScript directive on a multi-line block's last line**,
+    which TypeScript reads, so `--fix` can put it out of reach ([#83]).
   - **A multi-line block on its own line that isn't starred is reported too,
     with no fix**: starred means `/*` and `*/` on lines of their own, and `*`
     opening every line between.
@@ -388,6 +387,13 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
       `#region` and `#endregion`, and Biome's, Deno's and TSLint's suppressions,
       since `global`, `exported` or a bare `eslint` open prose such as
       `// global state`.
+    - **A `//` line's `@ts-expect-error` or `@ts-ignore` ends a run however its
+      name runs on**, such as `@ts-ignore-next` or `@ts-expect-errors`, since
+      TypeScript reads one with no boundary after the name, but not after `//*`,
+      which TypeScript doesn't read; `@ts-nocheck` and `@ts-check` end one in
+      any case, but only by their whole name, as TypeScript reads them: it reads
+      `// @TS-NOCHECK`, but not `// @ts-nocheck-foo` or `// @ts-check.` (run on
+      2026-12-03 with TypeScript 6.0.3, in [#81]'s run).
     - The broad list is based on `@stylistic/eslint-plugin` 6.0.1's, read in its
       `dist/utils.js`, but isn't a copy: stylistic's takes any text opening with
       `eslint`, such as prose naming `eslint-plugin-yml`, has `jscs`, names each
@@ -545,7 +551,7 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 - [#65], which checked its optional peer in a packed pnpm install.
 - [#72], which gave each rule its own docs page.
 - [#71], which added `max-regex-length` and its runtime dependency.
-- [#81], a `//` TypeScript directive `long-comment-block` misses.
+- [#81], which ended a run at a `//` TypeScript directive whose name runs on.
 - [#83], the block directives `long-comment-block` misreads.
 - [#1], the roadmap.
 

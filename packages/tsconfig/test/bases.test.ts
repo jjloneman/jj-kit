@@ -74,6 +74,32 @@ const PACKAGE_DIR: string = path.resolve(import.meta.dirname, "..");
 /** Resolves the packages a fixture links into its own `node_modules`. */
 const REQUIRE: NodeJS.Require = createRequire(import.meta.url);
 
+/**
+ * How long a test or hook may take, in milliseconds.
+ *
+ * - Each test spawns a fresh tsc, under half a second alone, but several
+ *   `pnpm check` runs at once pushed some past Vitest's 5-second default.
+ *
+ * - The hooks only write and remove the fixture, but get the same timeout,
+ *   since the same load slows them too.
+ *
+ * - It's the 60 seconds the kit's other slow tests allow, such as
+ *   `jj-kit-eslint-config`'s typed linting and `jj-kit-git-hooks`' real git.
+ */
+const TEST_TIMEOUT = 60_000;
+
+/**
+ * How long one tsc may run before it's killed, in milliseconds.
+ *
+ * - A tsc that never exits would block the test for good, since Vitest checks
+ *   a synchronous test's deadline only once it returns.
+ *
+ * - It's 10 seconds under `TEST_TIMEOUT`, so a slow tsc fails as `ETIMEDOUT`
+ *   rather than as Vitest's own timeout, with time left for the fixture's own
+ *   writes; that holds while each test runs tsc once, as every test does.
+ */
+const TSC_TIMEOUT: number = TEST_TIMEOUT - 10_000;
+
 /** The current test's fixture project, which each test gets fresh. */
 let root = "";
 
@@ -118,7 +144,7 @@ function runTsc(args: string[]): SpawnSyncReturns<string> {
   const result = spawnSync(
     process.execPath,
     [tsc, "--project", root, ...args],
-    { encoding: "utf8" }
+    { encoding: "utf8", timeout: TSC_TIMEOUT }
   );
 
   expect(result.error).toBeUndefined();
@@ -203,13 +229,13 @@ beforeEach(() => {
   writeFileSync(path.join(root, "package.json"), '{ "type": "module" }');
   linkInto({ name: "@jjloneman/jj-kit-tsconfig", target: PACKAGE_DIR });
   linkDependency("@types/node");
-});
+}, TEST_TIMEOUT);
 
 afterEach(() => {
   rmSync(root, { force: true, recursive: true });
-});
+}, TEST_TIMEOUT);
 
-describe("each base", () => {
+describe("each base", { timeout: TEST_TIMEOUT }, () => {
   /** The options every base inherits from `base.json`. */
   const SHARED: CompilerOptions = {
     erasableSyntaxOnly: true,
@@ -274,7 +300,7 @@ describe("each base", () => {
   });
 });
 
-describe("base.json", () => {
+describe("base.json", { timeout: TEST_TIMEOUT }, () => {
   test.each<Case>([
     {
       description: "accepts strict, fully typed code",
@@ -343,7 +369,7 @@ describe("base.json", () => {
   });
 });
 
-describe("node.json", () => {
+describe("node.json", { timeout: TEST_TIMEOUT }, () => {
   test.each<Case>([
     {
       description: "accepts an import that names the .ts file",
@@ -383,7 +409,7 @@ describe("node.json", () => {
   });
 });
 
-describe("bundler.json", () => {
+describe("bundler.json", { timeout: TEST_TIMEOUT }, () => {
   test.each<Case>([
     {
       description: "accepts an import with no extension",
@@ -437,7 +463,7 @@ describe("bundler.json", () => {
   });
 });
 
-describe("lib.json", () => {
+describe("lib.json", { timeout: TEST_TIMEOUT }, () => {
   test.each<Case>([
     {
       description: "flags an export with no return type",
@@ -478,7 +504,7 @@ describe("lib.json", () => {
   });
 });
 
-describe("a CommonJS project", () => {
+describe("a CommonJS project", { timeout: TEST_TIMEOUT }, () => {
   test.each<{
     /** The base under test, such as `node.json`. */
     base: string;
@@ -504,7 +530,7 @@ describe("a CommonJS project", () => {
   );
 });
 
-describe("lib.json with node.json", () => {
+describe("lib.json with node.json", { timeout: TEST_TIMEOUT }, () => {
   test.each<Case>([
     {
       description: "accepts an import that names the .ts file",

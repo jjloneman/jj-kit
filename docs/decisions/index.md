@@ -37,9 +37,12 @@ okf_version: "0.2"
   `recommended` only the rules whose `meta.docs.recommended` is `true`, and is
   loaded from source through its workspace `exports`; `pinned-uses`, which reads
   YAML, joined it from `eslint-rules/`, and `no-blank-line-in-import-group`
-  reuses perfectionist's own `sort-imports` grouping; its YAML rules,
-  `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, stay out
-  of `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
+  reuses perfectionist's own `sort-imports` grouping; `long-comment-block`, in
+  `recommended`, reports a stacked `//` comment of three lines or more, fixing
+  it into a starred block where it's safe, and a multi-line block that isn't
+  starred; the plugin's YAML rules, `pinned-uses`, `multi-key-item-spacing` and
+  `emoji-job-step-names`, and `no-blank-line-in-import-group` stay out of
+  `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
   its `meta.docs.url` names.
 - [How GitHub YAML keys are ordered](github-yaml-order.md) -
   `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other

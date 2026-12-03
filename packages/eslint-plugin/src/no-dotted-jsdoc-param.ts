@@ -38,6 +38,40 @@ const PARAM_TAG = /@(?:arg|param)/;
  */
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
 
+/**
+ * A block tag's start: the line's start, a space or a `*`, so a `@param` glued
+ * to a word, as TSDoc reads it, or right after a backtick, inside an inline
+ * code span, isn't one.
+ */
+const TAG_START = String.raw`(?<=^|[\s*])@`;
+
+/** The tag's name, as written, captured as `tag`, then the space after it. */
+const TAG_NAME = String.raw`(?<tag>argument|arg|param)\s+`;
+
+/** A pair of braces with no braces inside, a `{type}`'s innermost level. */
+const FLAT_BRACES = String.raw`\{[^{}]*\}`;
+
+/** A pair of braces that may hold flat ones, a `{type}`'s middle level. */
+const NESTED_BRACES = String.raw`\{(?:[^{}]|${FLAT_BRACES})*\}`;
+
+/**
+ * A JSDoc-style `{type}`, optional, holding up to two levels of nested braces,
+ * as an object type such as `{{ retry: { limit: number } }}` does.
+ */
+const JSDOC_TYPE = String.raw`(?:\{(?:[^{}]|${NESTED_BRACES})*\}\s*)?`;
+
+/** An optional-param `[`, with or without spaces after it. */
+const OPTIONAL_BRACKET = String.raw`(?:\[\s*)?`;
+
+/** A JavaScript identifier, Unicode included, as the `u` flag reads it. */
+const IDENTIFIER = String.raw`[\p{ID_Start}$_][\p{ID_Continue}$]*`;
+
+/** The object's own name, captured as `objectName`, such as `options`. */
+const OBJECT_NAME = String.raw`(?<objectName>${IDENTIFIER})`;
+
+/** The dotted key, after an optional `[]` for each element of an array. */
+const DOTTED_KEY = String.raw`(?:\[\])?\.[\p{ID_Continue}$.]+`;
+
 /*
  * Matches each TSDoc `@param` on a line that names a key of an object param.
  *
@@ -53,14 +87,9 @@ const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
  * - That covers a doc block written without a `*` per line, which Prettier
  *   leaves alone, so the style isn't left unscanned.
  *
- * - The lookbehind keeps out a `@param` glued to a word, as TSDoc does, and
- *   one right after a backtick, inside an inline code span.
- *
- * - A JSDoc-style `{type}` and an optional-param `[`, with or without spaces
- *   inside it, may sit between the tag and the name, so a comment carried
- *   over from plain JavaScript is caught too; the type may hold up to two
- *   levels of nested braces, as an object type such as
- *   `{{ retry: { limit: number } }}` does, on one line.
+ * - A JSDoc-style `{type}` and an optional-param `[` may sit between the tag
+ *   and the name, so a comment carried over from plain JavaScript is caught
+ *   too.
  *
  * - JSDoc's `employees[].name`, a key of each element of an array param, is
  *   just as invisible, so a `[]` may sit between the name and the dot.
@@ -72,8 +101,17 @@ const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/;
  * - Names follow JavaScript's identifier rules, Unicode included, through the
  *   `u` flag's `ID_Start` and `ID_Continue` classes.
  */
-const DOTTED_PARAM =
-  /(?<=^|[\s*])@(?<tag>argument|arg|param)\s+(?:\{(?:[^{}]|\{(?:[^{}]|\{[^{}]*\})*\})*\}\s*)?(?:\[\s*)?(?<objectName>[\p{ID_Start}$_][\p{ID_Continue}$]*)(?:\[\])?\.[\p{ID_Continue}$.]+/gu;
+const DOTTED_PARAM = new RegExp(
+  [
+    TAG_START,
+    TAG_NAME,
+    JSDOC_TYPE,
+    OPTIONAL_BRACKET,
+    OBJECT_NAME,
+    DOTTED_KEY,
+  ].join(""),
+  "gu"
+);
 
 /**
  * Finds the lines of a doc comment's fenced code blocks, as TSDoc pairs their

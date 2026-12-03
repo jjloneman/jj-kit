@@ -152,6 +152,13 @@
 - **Lexicographic ordering** of everything perfectionist's
   `recommended-alphabetical` preset sorts.
 - **80 columns** for code, comments and Markdown.
+- **A regex that would run past 80 columns is built from named pieces**:
+  doc-commented `String.raw` constants, joined in a `new RegExp(…)`, as
+  `no-dotted-jsdoc-param.ts`'s `DOTTED_PARAM` is, since Prettier never wraps a
+  regex or a string.
+  - `jj-kit/max-regex-length`, from `jj-kit-eslint-plugin`, enforces it, and
+    `pnpm lint:fix` splits a long alternation into one `String.raw` piece per
+    line; naming the pieces is yours.
 - **Every README has a `## 📖 Table of contents`** right after its intro,
   linking each `##` and `###` heading.
   - A heading with an emoji keeps GitHub's anchor exactly, such as `#-install`
@@ -481,10 +488,13 @@
       `jj-kit-eslint-plugin`'s on `eslint-plugin-perfectionist`, raise the range
       in the same PR.
   - **Exact pinning has one exception: a published package's runtime dependency
-    that another of its dependencies also requires as a dependency, not a
-    peer**, such as `jj-kit-prettier-config`'s `sh-syntax`: it takes that
-    dependency's own range, so a consumer installs one copy (see
-    [What the shared Prettier config holds](docs/decisions/prettier-config.md)).
+    that another of its dependencies or peers also requires as a dependency, not
+    a peer**, such as `jj-kit-prettier-config`'s `sh-syntax`, or
+    `jj-kit-eslint-plugin`'s `@eslint-community/regexpp`, which its peer ESLint
+    depends on: it takes that package's own range, so a consumer installs one
+    copy (see
+    [What the shared Prettier config holds](docs/decisions/prettier-config.md)
+    and [How the ESLint plugin is shaped](docs/decisions/eslint-plugin.md)).
 - **TypeScript stays on 6.0.x** while `typescript-eslint` peers on
   `typescript <6.1.0`.
 - **`typescript-eslint` moves together with `@typescript-eslint/utils`** in the

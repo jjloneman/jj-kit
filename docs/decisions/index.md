@@ -43,7 +43,9 @@ okf_version: "0.2"
   starred; the plugin's YAML rules, `pinned-uses`, `multi-key-item-spacing` and
   `emoji-job-step-names`, and `no-blank-line-in-import-group` stay out of
   `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
-  its `meta.docs.url` names.
+  its `meta.docs.url` names; `max-regex-length` parses with
+  `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
+  range.
 - [How GitHub YAML keys are ordered](github-yaml-order.md) -
   `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
   file, except a few keys pinned for a stated reason: identity and the
@@ -65,8 +67,8 @@ okf_version: "0.2"
 - [What the shared ESLint config holds](eslint-config.md) -
   `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order, `jj-kit/long-comment-block` and
-  `jj-kit/no-blank-line-in-import-group` for TypeScript,
+  `description` order, `jj-kit/long-comment-block`, `jj-kit/max-regex-length`
+  and `jj-kit/no-blank-line-in-import-group` for TypeScript,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
@@ -248,6 +250,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `publint`: publint, which checks a package's `package.json` and files.
 - `pull-requests`: What every pull request must carry.
 - `references`: The references bundle.
+- `regex`: Regular expressions and how they're written.
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
 - `rulesets`: The branch rules that protect `main`.

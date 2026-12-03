@@ -206,6 +206,8 @@ const GITHUB_YAML: Linter.Config = {
   - a comment of three lines or more as a starred `/* … */` block, through
     `jj-kit/long-comment-block`, with each `Given - `, `When - ` and `Then - `
     line of a test its own comment;
+  - a regex that ends within 80 columns, through `jj-kit/max-regex-length`,
+    whose fix splits a long alternation into one `String.raw` piece per line;
   - imports sorted, with a blank line between groups, where a comment inside a
     group takes the blank line above it like any other, through
     `perfectionist/sort-imports`' `newlinesInside: "ignore"`, and any other

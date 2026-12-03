@@ -4,8 +4,8 @@ title: What the shared ESLint config holds
 description:
   "`jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order, `jj-kit/long-comment-block` and
-  `jj-kit/no-blank-line-in-import-group` for TypeScript,
+  `description` order, `jj-kit/long-comment-block`, `jj-kit/max-regex-length`
+  and `jj-kit/no-blank-line-in-import-group` for TypeScript,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
@@ -22,6 +22,7 @@ tags:
   - package-json
   - peer-dependencies
   - pnpm
+  - regex
   - testing
   - typescript
   - workspace
@@ -40,8 +41,8 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T23:58:02Z }
-verified: { by: human:jjloneman, at: 2026-12-03T01:35:11Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T01:38:57Z }
+verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 ---
 
 # What the shared ESLint config holds
@@ -186,6 +187,22 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:35:11Z }
       can't split a run at a phase.
     - **Rejected: a docs-only rule**, which is what let a review rewrite a
       comment as stacked `//` lines with bullets in [#60].
+  - **A regex ends within 80 columns**, through `jj-kit-eslint-plugin`'s
+    `jj-kit/max-regex-length`, on through the plugin's `recommended` ([#71],
+    chosen in its run, which the owner delegated), whose fix splits a long
+    alternation into `String.raw` pieces and leaves naming them to the author;
+    [How the ESLint plugin is shaped](eslint-plugin.md) records how it reads and
+    fixes.
+    - AGENTS.md states the shape it points to: doc-commented `String.raw`
+      pieces, joined in a `new RegExp(…)`.
+    - **Rejected: `@stylistic/max-len` with `ignoreRegExpLiterals: false`,**
+      which can't fix a line, and flags every long URL and string the repo keeps
+      long on purpose.
+    - **Rejected: a shared runtime helper in a published kit package,** such as
+      `long-comment-block`'s `opensWithAny`, which gives a consumer a runtime
+      dependency for a few lines, when AGENTS.md can document the shape.
+    - **Rejected: a regex-composition library,** a runtime dependency for what
+      `String.raw` and `join` already do.
   - **A module is imported once, its types marked inline**, as
     `import { type A, b }`, through `consistent-type-imports`' inline fix style,
     core `no-duplicate-imports` with `allowSeparateTypeImports: false`, which
@@ -345,6 +362,7 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:35:11Z }
 - [#62], which made a long comment a block.
 - [#69], which set both import rules' options at once.
 - [#79], which built both rules' entries for a later config object.
+- [#71], which turned on the long-regex rule.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -394,4 +412,5 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:35:11Z }
 [#60]: https://github.com/jjloneman/jj-kit/pull/60
 [#62]: https://github.com/jjloneman/jj-kit/issues/62
 [#69]: https://github.com/jjloneman/jj-kit/issues/69
+[#71]: https://github.com/jjloneman/jj-kit/issues/71
 [#79]: https://github.com/jjloneman/jj-kit/issues/79

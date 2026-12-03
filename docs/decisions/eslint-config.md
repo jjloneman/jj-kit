@@ -20,6 +20,7 @@ tags:
   - package-json
   - peer-dependencies
   - pnpm
+  - regex
   - testing
   - typescript
   - workspace
@@ -37,8 +38,8 @@ sources:
   - id: jsonc-sort-keys
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T17:02:30Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:02:24Z }
 verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
 ---
 
@@ -168,6 +169,22 @@ verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
       can't split a run at a phase.
     - **Rejected: a docs-only rule**, which is what let a review rewrite a
       comment as stacked `//` lines with bullets in [#60].
+  - **A regex ends within 80 columns**, through `jj-kit-eslint-plugin`'s
+    `jj-kit/max-regex-length`, on through the plugin's `recommended` ([#71],
+    chosen in its run, which the owner delegated), whose fix splits a long
+    alternation into `String.raw` pieces and leaves naming them to the author;
+    [How the ESLint plugin is shaped](eslint-plugin.md) records how it reads and
+    fixes.
+    - AGENTS.md states the shape it points to: doc-commented `String.raw`
+      pieces, joined in a `new RegExp(…)`.
+    - **Rejected: `@stylistic/max-len` with `ignoreRegExpLiterals: false`,**
+      which can't fix a line, and flags every long URL and string the repo keeps
+      long on purpose.
+    - **Rejected: a shared runtime helper in a published kit package,** such as
+      `long-comment-block`'s `opensWithAny`, which gives a consumer a runtime
+      dependency for a few lines, when AGENTS.md can document the shape.
+    - **Rejected: a regex-composition library,** a runtime dependency for what
+      `String.raw` and `join` already do.
   - **A module is imported once, its types marked inline**, as
     `import { type A, b }`, through `consistent-type-imports`' inline fix style,
     core `no-duplicate-imports` with `allowSeparateTypeImports: false`, which
@@ -325,6 +342,7 @@ verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
 - [#56], which let a comment sit inside an import group.
 - [#59], the rule for a blank line inside an import group.
 - [#62], which made a long comment a block.
+- [#71], which turned on the long-regex rule.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -374,3 +392,4 @@ verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
 [#60]: https://github.com/jjloneman/jj-kit/pull/60
 [#62]: https://github.com/jjloneman/jj-kit/issues/62
 [#69]: https://github.com/jjloneman/jj-kit/issues/69
+[#71]: https://github.com/jjloneman/jj-kit/issues/71

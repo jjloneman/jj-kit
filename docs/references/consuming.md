@@ -26,8 +26,8 @@ tags:
   - renovate
   - setup-action
   - version-pr
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:52:46Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:02:24Z }
 verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 ---
 
@@ -163,6 +163,9 @@ verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
 - **Expect a one-time `pnpm lint:fix` diff**: every `package.json` reorders to
   `name`, `version`, `description` first, and a repo new to the strict typed
   presets gets their findings too.
+  - A regex past 80 columns is reported too: `lint:fix` splits a long
+    alternation into `String.raw` pieces, and any other one is rebuilt from
+    named pieces by hand.
 
 ### jj-kit-eslint-plugin
 

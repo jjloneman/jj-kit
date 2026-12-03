@@ -10,7 +10,9 @@ description:
   `no-blank-line-in-import-group` reuses perfectionist's own `sort-imports`
   grouping; its YAML rules, `pinned-uses`, `multi-key-item-spacing` and
   `emoji-job-step-names`, stay out of `recommended`; each rule's docs are their
-  own `docs/rules/<rule>.md`, which its `meta.docs.url` names."
+  own `docs/rules/<rule>.md`, which its `meta.docs.url` names;
+  `max-regex-length` parses with `@eslint-community/regexpp`, its one runtime
+  dependency, at ESLint's own range."
 tags:
   - dogfooding
   - eslint
@@ -20,6 +22,8 @@ tags:
   - jj-kit-eslint-plugin
   - naming
   - peer-dependencies
+  - pinning
+  - regex
   - yaml
 sources:
   - id: eslint-plugin-meta
@@ -37,8 +41,8 @@ sources:
   - id: yaml-chomping
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
-status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T20:36:25Z }
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:56:00Z }
 verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 ---
 
@@ -106,8 +110,14 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
   `NO_DOTTED_JSDOC_PARAM`.
   - **Rejected: a default export only,** which would make a repo reach into
     `plugin.rules` to register one rule under its own namespace.
-- **`eslint` `^10.2.0` is a peer dependency, and the package has no runtime
-  dependencies.**
+- **`eslint` `^10.2.0` is a peer dependency, and the package's one runtime
+  dependency is `@eslint-community/regexpp`**, the regex parser
+  `max-regex-length` needs (see below).
+  - It takes ESLint's own range, `^4.12.2` in eslint 10.15.0's `package.json`,
+    so a consumer installs the copy ESLint already brings, as AGENTS.md's
+    exact-pinning exception allows for a peer's dependency ([#71]).
+    - **Rejected: an exact pin,** which installs a second copy whenever ESLint's
+      resolves to another patch.
   - eslint-plugin-perfectionist `^5.14.0` is an optional peer, for
     `no-blank-line-in-import-group` alone (see below), as eslint-plugin-yml is
     for the YAML rules, which run on the `yml/yaml` language it provides.
@@ -324,6 +334,92 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 - **`no-dotted-jsdoc-param` is not fixable**, as every copy before it was:
   moving the text means finding the matching property, deleting rather than
   moving it when the type is imported, and re-wrapping prose.
+- **`max-regex-length` reports a regex that ends past column 80, its `max`
+  option's default, and fixes a long alternation** ([#71]), since Prettier never
+  wraps a regex literal or a string, and a 300-column regex reached review in
+  [#62].
+  - It reads a regex literal, and each string, template or `String.raw` piece of
+    a global `RegExp` call's first argument, looking through a `+`, a
+    conditional's branches, a `??` or `||`, the right of an `&&`, TypeScript's
+    `as`, `satisfies`, `!` and `<type>`, a template's substitutions and an array
+    whose `.join(…)` is called, but into no other call.
+    - It reads `RegExp`, `globalThis` and `String` through
+      `SourceCode#isGlobalReference`, in ESLint since 10.0.0, so a binding in
+      scope that takes the name isn't read as the global, and a TypeScript
+      type-only declaration, which binds no value, doesn't count; any tag but
+      `String.raw` isn't read.
+      - **Rejected: a hand-written scope walk for reading,** which read
+        TypeScript's `interface RegExp` as shadowing and skipped every `RegExp`
+        call in that file.
+      - The fix's own check, whether a name it would write is bound where it
+        writes it, still walks the scopes, skipping a type-only variable, since
+        nothing there is a reference to resolve.
+    - **Rejected: reading a named piece declared elsewhere,** such as a constant
+      or an array passed to a helper, which can't be told from any other long
+      string.
+  - It measures where the literal ends, its closing quote, backtick or slash, a
+    template piece's `${` and a regex literal's flags included, in code points,
+    with a tab as one.
+    - After a point Prettier breaks at, after `=`, `+`, `&&`, `||`, `??`, `?`,
+      an opening `(`, `[` or `{`, a comma or a semicolon, but not a key's `:` or
+      a type assertion's `>`, which Prettier keeps with what follows, it takes
+      the smaller of that and where it would end on a line of its own, with the
+      template or `String.raw` call it's in, which Prettier never splits, and
+      any code between, such as `return `, two columns past the line's indent,
+      since `pnpm lint:fix` and the pre-commit hook run ESLint's fix before
+      Prettier, which would otherwise split a short regex on an unformatted
+      line.
+    - With no such point before it on its line, such as when it opens the line
+      or follows only `return `, it takes where it ends; a template's `${` isn't
+      such a point, since Prettier never breaks inside a template.
+      - **Rejected: discounting only after an operator or bracket, not a brace
+        or semicolon,** which reported a short regex after `{ return ` in an
+        unformatted one-liner that Prettier splits into statements.
+    - The cost: where Prettier's own continuation indent is deeper than two
+      columns, a regex can end a few columns past the limit unreported.
+    - **Rejected: the end column alone,** which rewrote a 28-column regex on an
+      unformatted line in a probe.
+    - **Rejected: the literal's own width alone,** which misses a regex Prettier
+      must leave after `=` or on a continuation line.
+    - **Rejected: the line's length,** which flags a short regex on a line
+      that's long for another reason, which Prettier can break elsewhere.
+    - **Rejected: ESLint's UTF-16 columns,** which count an astral character
+      twice.
+  - Its fix rewrites the whole pattern's alternation, or one group's when it's
+    most of the pattern's text, as a `new RegExp(…)` of `String.raw` pieces
+    joined with `|`, keeping `.source` and `.flags`, which its tests check by
+    running each fixed row.
+    - The text around a group, such as `^\s*(?:` and `)`, becomes pieces
+      concatenated before and after the join, which Prettier lays out one per
+      line.
+    - It isn't fixed when its flags aren't a literal, regexpp can't parse it, or
+      its text holds what a `String.raw` template can't keep unchanged: a
+      backtick, a `${`, a control character, U+2028, U+2029 or a lone surrogate.
+    - Nor is it fixed inside a function, a class field or a loop, where the
+      `new RegExp(…)` and its array would be built on every call; hoisting it to
+      a named constant is the author's.
+      - **Rejected: fixing it in place anyway,** which turns a literal V8
+        compiles once into an array, a join and a constructor call each time the
+        function runs.
+    - Nor is it fixed where a value binding takes the name of `RegExp` or
+      `String`, which the fix would write; a string or template source needs
+      `String` alone.
+    - An alternative still past the limit on its own line is reported on the
+      next pass, without a fix.
+    - **Rejected: a template with a substitution,**
+      `` String.raw`^(?:${[…].join("|")})` ``, which Prettier leaves on one line
+      (run with Prettier 3.10.1 on 2026-12-03).
+    - **Rejected: splitting any single group's alternation,** which split
+      `no-dotted-jsdoc-param`'s small `(?<tag>argument|arg|param)` group and
+      left a 150-column suffix.
+    - **Rejected: skipping the fix when an alternative wouldn't fit,** since the
+      fix's indentation is Prettier's to settle, and the next pass reports such
+      a piece exactly.
+  - It parses with `@eslint-community/regexpp`, ESLint's own regex parser, so a
+    `|` inside a class, group or escape isn't taken for a top-level one.
+    - **Rejected: splitting on `|` by hand,** which needs a parser's worth of
+      escape, class and group handling to be right.
+  - It's in `recommended`, with `meta.languages` `js/js`.
 - **Each rule's docs are their own page, `docs/rules/<rule>.md`**, as of
   2026-12-02 ([#72]), since three rule PRs in one wave conflicted in the one
   README that held them all.
@@ -374,6 +470,7 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 - [#59], the issue that added `no-blank-line-in-import-group`.
 - [#65], which checked its optional peer in a packed pnpm install.
 - [#72], which gave each rule its own docs page.
+- [#71], which added `max-regex-length` and its runtime dependency.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -409,6 +506,8 @@ verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#56]: https://github.com/jjloneman/jj-kit/issues/56
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
+[#62]: https://github.com/jjloneman/jj-kit/issues/62
 [#65]: https://github.com/jjloneman/jj-kit/issues/65
 [#69]: https://github.com/jjloneman/jj-kit/issues/69
+[#71]: https://github.com/jjloneman/jj-kit/issues/71
 [#72]: https://github.com/jjloneman/jj-kit/issues/72

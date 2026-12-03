@@ -40,7 +40,9 @@ okf_version: "0.2"
   reuses perfectionist's own `sort-imports` grouping; its YAML rules,
   `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, stay out
   of `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
-  its `meta.docs.url` names.
+  its `meta.docs.url` names; `max-regex-length` parses with
+  `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
+  range.
 - [How GitHub YAML keys are ordered](github-yaml-order.md) -
   `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
   file, except a few keys pinned for a stated reason: identity and the
@@ -243,6 +245,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `publint`: publint, which checks a package's `package.json` and files.
 - `pull-requests`: What every pull request must carry.
 - `references`: The references bundle.
+- `regex`: Regular expressions and how they're written.
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
 - `rulesets`: The branch rules that protect `main`.

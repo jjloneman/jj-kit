@@ -9,7 +9,7 @@
  * - Typed linting starts a TypeScript program per run, about a second, so each
  *   test makes one run over all its files.
  */
-import { ESLint } from "eslint";
+import { ESLint, type Linter } from "eslint";
 import {
   mkdirSync,
   mkdtempSync,
@@ -71,16 +71,20 @@ export type ProjectRun = {
  * @returns each file's fixed text and the messages left after it.
  */
 export async function fixProject({
+  configs,
   files,
   options = {},
 }: {
+  /** Config objects to add after `createConfig`'s, as a repo's would be. */
+  configs?: Linter.Config[] | undefined;
+
   /** The files' contents, by path relative to the scratch folder. */
   files: Record<string, string>;
 
   /** What to pass `createConfig` besides `tsconfigRootDir`. */
   options?: Omit<KitEslintOptions, "tsconfigRootDir"> | undefined;
 }): Promise<ProjectRun> {
-  return runProject({ files, isFixing: true, options, rootDir: "." });
+  return runProject({ configs, files, isFixing: true, options, rootDir: "." });
 }
 
 /**
@@ -153,16 +157,21 @@ export function source(...lines: string[]): string {
 
 /**
  * Writes `files` and a `tsconfig.json` to a scratch folder, lints it with
- * `createConfig`, with or without `--fix`, and removes it.
+ * `createConfig` and any later `configs`, with or without `--fix`, and removes
+ * it.
  *
  * @returns each file's output and every message left.
  */
 async function runProject({
+  configs = [],
   files,
   isFixing,
   options,
   rootDir,
 }: {
+  /** Config objects to add after `createConfig`'s; none by default. */
+  configs?: Linter.Config[] | undefined;
+
   /** The files' contents, by path relative to the scratch folder. */
   files: Record<string, string>;
 
@@ -190,10 +199,13 @@ async function runProject({
     const eslint = new ESLint({
       cwd: root,
       fix: isFixing,
-      overrideConfig: createConfig({
-        ...options,
-        tsconfigRootDir: path.join(root, rootDir),
-      }),
+      overrideConfig: [
+        ...createConfig({
+          ...options,
+          tsconfigRootDir: path.join(root, rootDir),
+        }),
+        ...configs,
+      ],
       overrideConfigFile: true,
     });
     const results = await eslint.lintFiles(["."]);

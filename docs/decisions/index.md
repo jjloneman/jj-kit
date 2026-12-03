@@ -62,7 +62,9 @@ okf_version: "0.2"
 - [What the shared ESLint config holds](eslint-config.md) -
   `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order, `jj-kit/multi-key-item-spacing` for every YAML file, and
+  `description` order, `jj-kit/long-comment-block` and
+  `jj-kit/no-blank-line-in-import-group` for TypeScript,
+  `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`.

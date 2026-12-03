@@ -4,7 +4,9 @@ title: What the shared ESLint config holds
 description:
   "`jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order, `jj-kit/multi-key-item-spacing` for every YAML file, and
+  `description` order, `jj-kit/long-comment-block` and
+  `jj-kit/no-blank-line-in-import-group` for TypeScript,
+  `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`."
@@ -38,7 +40,7 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T17:02:30Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T23:58:02Z }
 verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
 ---
 
@@ -107,8 +109,6 @@ verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
           `SortImportsOptions`, so a misspelled key written in the call fails
           the typecheck; one in a separate variable is left to ESLint's schema
           check, as TypeScript checks extra keys only on an object literal.
-        - A later config object that sets either rule's options for some files
-          still has to set both; the README says so.
         - **Rejected: exporting the options for a repo to spread into both
           rules**, which leaves the pairing to each repo, the failure it fixes.
         - **Rejected: replacing the kit's options with the repo's whole
@@ -117,6 +117,24 @@ verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
           loop above.
         - **Rejected: typing it `Record<string, unknown>`**, which defers a
           misspelled key to ESLint's schema check at lint time.
+      - **A later config object changes both rules for some files through one
+        exported helper, `sortImportsRules(overrides)`** ([#79], chosen in its
+        run, which the owner delegated), which returns both rules' entries, each
+        `["error", <options>]`, merged by the same function as `sortImports`.
+        - It merges over the kit's defaults, not the repo's `sortImports`, which
+          it can't see; the README shows one constant spread into both.
+        - Its `files` must stay within the kit's TypeScript files, since the
+          plugins are registered only there: one reaching a `.js` or `.json`
+          file fails with "Could not find plugin" (run on 2026-12-02).
+        - It sets `"error"`, the kit's severity; a repo that warns sets the
+          severity alone after it, which keeps its options (run on 2026-12-02).
+        - `createConfig` builds its own two entries with it too, so the rule
+          names and severity can't drift apart.
+        - **Rejected: a severity parameter**, since a severity alone after it
+          already keeps the options.
+        - **Rejected: returning the whole config object, `files` included**,
+          which could narrow the globs to TypeScript only by knowing `tsx`, an
+          option of `createConfig` it can't see.
       - **Rejected: `partitionByComment`**, which starts a new sort partition at
         each comment, so a mis-sorted pair across one passes, and so does a
         local import above the external group.
@@ -325,6 +343,8 @@ verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
 - [#56], which let a comment sit inside an import group.
 - [#59], the rule for a blank line inside an import group.
 - [#62], which made a long comment a block.
+- [#69], which set both import rules' options at once.
+- [#79], which built both rules' entries for a later config object.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -374,3 +394,4 @@ verified: { by: human:jjloneman, at: 2026-12-02T19:05:51Z }
 [#60]: https://github.com/jjloneman/jj-kit/pull/60
 [#62]: https://github.com/jjloneman/jj-kit/issues/62
 [#69]: https://github.com/jjloneman/jj-kit/issues/69
+[#79]: https://github.com/jjloneman/jj-kit/issues/79

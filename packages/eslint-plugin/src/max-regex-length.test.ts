@@ -566,6 +566,245 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
       options: SHORT,
       output: null,
     },
+    {
+      code: [
+        'const A = "aaaaaaaaaaaaaaaaaa";',
+        "const X = new RegExp(A);",
+      ].join("\n"),
+      errors: [
+        {
+          data: { column: "30", max: "20" },
+          line: 1,
+          messageId: "longPiece",
+        },
+      ],
+      name: "a named string a RegExp call reads",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        "const A = String.raw`aaaaaaaaaaaaaaaaaa`;",
+        "const B = `^${A}`;",
+        'const X = new RegExp(B, "u");',
+      ].join("\n"),
+      errors: [{ line: 1, messageId: "longPiece" }],
+      name: "a named String.raw piece read through a template's substitution",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        'const PARTS = ["aaaaaaaaaaaaaaaaaa", "b"];',
+        'const X = new RegExp(PARTS.join("|"));',
+      ].join("\n"),
+      errors: [{ line: 1, messageId: "longPiece" }],
+      name: "a piece of a named array a RegExp call joins",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        'const PARTS = ["aaaaaaaaaaaaaaaaaa"] as const;',
+        'const X = new RegExp(PARTS.join("|"));',
+      ].join("\n"),
+      errors: [{ line: 1, messageId: "longPiece" }],
+      languageOptions: { parser: tseslint.parser },
+      name: "a piece of a named array under TypeScript's as const",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        'const o = { pathPattern: "aaaaaaaaaaaaaaaaaa" };',
+        'const p = { "keyPattern": "aaaaaaaaaaaaaaaaaa" };',
+        'const q = { ["argsIgnorePattern"]: "aaaaaaaaaaaaaaaaaa" };',
+        'const r = { elementPattern: ["aaaaaaaaaaaaaaaaaa"].join("|") };',
+      ].join("\n"),
+      errors: [
+        { line: 1, messageId: "longPiece" },
+        { line: 2, messageId: "longPiece" },
+        { line: 3, messageId: "longPiece" },
+        { line: 4, messageId: "longPiece" },
+      ],
+      name: "a camelCase Pattern key, as a name, a string or computed",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        "const P = String.raw`aaaaaaaaaaaaaaaaaa`;",
+        "const o = { pathPattern: P };",
+      ].join("\n"),
+      errors: [{ line: 1, messageId: "longPiece" }],
+      name: "a named String.raw piece a Pattern key reads",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        "const A = `aaaaaaaaaaaaaaaaaa${x}bbbbbbbbbbbbbbbbbb`;",
+        "const X = new RegExp(A);",
+      ].join("\n"),
+      errors: [
+        { column: 11, line: 1, messageId: "longPiece" },
+        { column: 33, line: 1, messageId: "longPiece" },
+      ],
+      name: "each piece of a named template, reported once",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        'const o = { elementNamePattern: ["aaaaaaaaaaaaaaaaaa"] };',
+        "const p = {",
+        '  elementNamePattern: { flags: "i", pattern: "aaaaaaaaaaaaaaaaaa" },',
+        "};",
+        "const q = {",
+        '  elementNamePattern: [{ pattern: "aaaaaaaaaaaaaaaaaa" }],',
+        "};",
+      ].join("\n"),
+      errors: [
+        { line: 1, messageId: "longPiece" },
+        { line: 3, messageId: "longPiece" },
+        { line: 6, messageId: "longPiece" },
+      ],
+      name: "a Pattern key's array, and perfectionist's { pattern, flags }",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: "class O { static idPattern = String.raw`aaaa`; }",
+      errors: [{ messageId: "longPiece" }],
+      name: "a class field keyed by Pattern, measured with its field",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        `const D = String.raw\`${"a".repeat(64)}\`;`,
+        "const X = new RegExp(D);",
+      ].join("\n"),
+      errors: [
+        {
+          data: { column: "86", max: "80" },
+          line: 1,
+          messageId: "longPiece",
+        },
+      ],
+      name: "a named template Prettier keeps after its `=`, measured whole",
+      output: null,
+    },
+    {
+      code: [
+        'const P = c ? ["aaaaaaaaaaaaaaaaaa"] : ["b"];',
+        'const X = new RegExp(P.join("|"));',
+        'const Q = ["aaaaaaaaaaaaaaaaaa"];',
+        'const Y = new RegExp([...Q, "b"].join("|"));',
+      ].join("\n"),
+      errors: [
+        { line: 1, messageId: "longPiece" },
+        { line: 3, messageId: "longPiece" },
+      ],
+      name: "a named array in a conditional's branch, or spread in another",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        'const A = "aaaaaaaaaaaaaaaaaa";',
+        "const V = c ? [A] : A;",
+        "const X = new RegExp(V);",
+        'const P = ["aaaaaaaaaaaaaaaaaa"];',
+        'const Y = new RegExp(P?.join("|"));',
+      ].join("\n"),
+      errors: [
+        { line: 1, messageId: "longPiece" },
+        { line: 4, messageId: "longPiece" },
+      ],
+      name: "a name read as an array and as text, and an optional join",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: 'class O { static accessor idPattern = "aaaaaaaaaaaaaaaaaa"; }',
+      errors: [{ messageId: "longPiece" }],
+      languageOptions: { parser: tseslint.parser },
+      name: "an accessor field keyed by Pattern",
+      options: SHORT,
+      output: null,
+    },
+    {
+      code: [
+        `const o = { a: [1], pathPattern: "${"a".repeat(75)}" };`,
+        "const p = {",
+        "  pathPattern:",
+        `    "${"a".repeat(76)}",`,
+        "};",
+      ].join("\n"),
+      errors: [
+        { data: { column: "110", max: "80" }, line: 1, messageId: "longPiece" },
+        { data: { column: "82", max: "80" }, line: 4, messageId: "longPiece" },
+      ],
+      name: "a Pattern key's string, measured on its own line past its key",
+      output: null,
+    },
+    {
+      code: [
+        "const PIECE =",
+        `  String.raw\`${"a".repeat(56)}\`;`,
+        "const X = new RegExp(PIECE);",
+      ].join("\n"),
+      errors: [
+        { data: { column: "82", max: "80" }, line: 2, messageId: "longPiece" },
+      ],
+      name: "a const broken before its template, which Prettier joins back",
+      output: null,
+    },
+    {
+      code: [
+        "const o = {",
+        `  elementNamePattern: [{ pattern: "${"a".repeat(71)}" }],`,
+        `  ignoreURLPattern: "${"a".repeat(77)}",`,
+        "};",
+      ].join("\n"),
+      errors: [
+        { data: { column: "107", max: "80" }, line: 2, messageId: "longPiece" },
+        { data: { column: "99", max: "80" }, line: 3, messageId: "longPiece" },
+      ],
+      name: "a key two brackets deep, and an acronym before Pattern",
+      output: null,
+    },
+    {
+      code: [
+        "const o = {",
+        "  pathPattern:",
+        `    String.raw\`${"a".repeat(55)}\`,`,
+        "};",
+      ].join("\n"),
+      errors: [
+        { data: { column: "82", max: "80" }, line: 3, messageId: "longPiece" },
+      ],
+      name: "a Pattern key's template, which Prettier joins onto its key",
+      output: null,
+    },
+    {
+      code: [
+        "type P = { pattern: string };",
+        "const o = {",
+        '  aPattern: [{ pattern: "aaaaaaaaaaaaaaaaaa" }] as const,',
+        '  bPattern: { pattern: "aaaaaaaaaaaaaaaaaa" } satisfies P,',
+        "};",
+      ].join("\n"),
+      errors: [
+        { line: 3, messageId: "longPiece" },
+        { line: 4, messageId: "longPiece" },
+      ],
+      languageOptions: { parser: tseslint.parser },
+      name: "a { pattern } object or its array, under as const or satisfies",
+      options: SHORT,
+      output: null,
+    },
   ],
   valid: [
     {
@@ -638,7 +877,7 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
       options: SHORT,
     },
     {
-      code: 'const X = new RegExp(("aaaaaaaaaaaaaaa" in y).toString());',
+      code: 'const X = new RegExp(("aaaaaaaaaaaaaaaaaaaa" in y).toString());',
       name: "a string that's an operand of another operator",
       options: SHORT,
     },
@@ -671,6 +910,104 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
       code: 'const X = new RegExp(f("aaaaaaaaaaaaaaaaa"), "g");',
       name: "a RegExp call's flags, and a string past its source",
       options: SHORT,
+    },
+    {
+      code: [
+        'let A = "aaaaaaaaaaaaaaaaaa";',
+        "const X = new RegExp(A);",
+        'const [B] = ["aaaaaaaaaaaaaaaaaa"];',
+        "const Y = new RegExp(B);",
+      ].join("\n"),
+      name: "a let, and a destructured name, which aren't followed",
+      options: SHORT,
+    },
+    {
+      code: ['const A = B + "aaaaaaaaaaaaaaaaaa";', 'const B = A + "b";'].join(
+        "\n"
+      ),
+      name: "names that read each other, but no RegExp call",
+      options: SHORT,
+    },
+    {
+      code: [
+        'const o = { pattern: "aaaaaaaaaaaaaaaaaa" };',
+        'const p = { Pattern: "aaaaaaaaaaaaaaaaaa" };',
+        'const q = { [pathPattern]: "aaaaaaaaaaaaaaaaaa" };',
+        'const r = { 1: "aaaaaaaaaaaaaaaaaa" };',
+        'const s = { "aaaaaaaaaaaaaaaPattern": 1 };',
+      ].join("\n"),
+      name: "a bare pattern key, a computed name, a number, and a key itself",
+      options: SHORT,
+    },
+    {
+      code: [
+        'const o = { text: "aaaaaaaaaaaaaaaaaa" };',
+        'const p = { text: String.raw`{"a":"b\\\\c","dddddd":[]}` };',
+        'const A = "aaaaaaaaaaaaaaaaaa";',
+        "console.log(A);",
+      ].join("\n"),
+      name: "long text that never reaches regex text",
+      options: SHORT,
+    },
+    {
+      code: [
+        "function f(String) {",
+        "  return { pathPattern: String.raw`aaaaaaaaaaaaaaaaaa` };",
+        "}",
+      ].join("\n"),
+      name: "String.raw under a shadowed String, under a Pattern key",
+      options: SHORT,
+    },
+    {
+      code: [
+        'const o = { elementName: { pattern: "aaaaaaaaaaaaaaaaaa" } };',
+        'const p = { elementName: [{ pattern: "aaaaaaaaaaaaaaaaaa" }] };',
+        'const P = ["aaaaaaaaaaaaaaaaaa"];',
+        "const X = new RegExp(...P);",
+        'const Y = new RegExp((["aaaaaaaaaaaaaaaaaa"] ? a : b).join("|"));',
+      ].join("\n"),
+      name: "a { pattern } off a Pattern key, a spread call and an array test",
+      options: SHORT,
+    },
+    {
+      code: [
+        "const o = {",
+        `  pathPattern: "${"a".repeat(74)}",`,
+        "};",
+        `const p = { pathPattern: "${"a".repeat(74)}" };`,
+      ].join("\n"),
+      name: "a Pattern key's string that fits once Prettier breaks after `:`",
+    },
+    {
+      code: [
+        "const PIECE =",
+        `  String.raw\`${"a".repeat(54)}\`;`,
+        "const o = {",
+        `  elementNamePattern: [{ pattern: "${"a".repeat(70)}" }],`,
+        "};",
+        "const X = new RegExp(PIECE);",
+      ].join("\n"),
+      name: "a joined const and a key two brackets deep, each ending at 80",
+    },
+    {
+      code: [
+        "class A {",
+        "  @Input()",
+        `  fooPattern = String.raw\`${"a".repeat(53)}\`;`,
+        "}",
+        "const P = // why",
+        `  String.raw\`${"a".repeat(66)}\`;`,
+        "const X = new RegExp(P);",
+      ].join("\n"),
+      languageOptions: { parser: tseslint.parser },
+      name: "a decorator, or a comment, that Prettier keeps on its own line",
+    },
+    {
+      code: [
+        `const o = { "${"a".repeat(80)}": 1 };`,
+        `const p = { [\`${"a".repeat(80)}\`]: 1 };`,
+      ].join("\n"),
+      name: "a long string or template that's a key, not a value",
     },
   ],
 });

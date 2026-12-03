@@ -26,9 +26,9 @@ tags:
   - renovate
   - setup-action
   - version-pr
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:02:24Z }
-verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
+verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 ---
 
 # Consuming the kit

@@ -43,7 +43,7 @@ sources:
     title: YAML 1.2.2, Block Chomping Indicator
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:07:48Z }
-verified: { by: human:jjloneman, at: 2026-12-02T20:37:49Z }
+verified: { by: human:jjloneman, at: 2026-12-03T01:31:03Z }
 ---
 
 # How the ESLint plugin is shaped

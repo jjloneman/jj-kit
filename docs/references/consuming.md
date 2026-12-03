@@ -27,7 +27,7 @@ tags:
   - setup-action
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T03:28:18Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:33:00Z }
 verified: { by: human:jjloneman, at: 2026-12-03T04:10:38Z }
 ---
 

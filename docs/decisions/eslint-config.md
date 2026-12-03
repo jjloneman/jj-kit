@@ -41,7 +41,7 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:00:10Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:33:00Z }
 verified: { by: human:jjloneman, at: 2026-12-03T04:11:16Z }
 ---
 

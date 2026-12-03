@@ -46,8 +46,8 @@ sources:
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T01:38:57Z }
-verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:28:43Z }
+verified: { by: human:jjloneman, at: 2026-12-03T04:30:07Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -343,7 +343,7 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 - **`long-comment-block` wants a comment of three lines or more to be a starred
   `/* … */` block, not stacked `//` lines**, as AGENTS.md's code style states
   ([#62], decided in its run, which the owner delegated).
-  - **As of 2026-12-02,** read from its source and `RuleTester` rows; why
+  - **As of 2026-12-03,** read from its source and `RuleTester` rows; why
     `jj-kit-eslint-config` turns it on with a `partitionPattern`, and why not
     `@stylistic/multiline-comment-style`, wrapped or not, is in
     [What the shared ESLint config holds](eslint-config.md).
@@ -364,13 +364,12 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
   - **Two runs are reported without a fix:**
     - one holding `*/`, which would end the block early;
     - one that a `@ts-expect-error` or `@ts-ignore` above it still reaches, with
-      only blank lines and comments between, read in any comment, a trailing one
-      included, since TypeScript doesn't look past a block's lines to find it
-      (run on 2026-11-30 with TypeScript 6.0.3, in [#62]'s run).
-  - **It misses two TypeScript directives**, so `--fix` can put either out of
-    reach: one on a multi-line block's last line, which TypeScript reads
-    ([#83]), and a `//` one whose name runs on, such as `@ts-ignore-next`
-    ([#81]).
+      only blank lines and comments between, read in any kind of comment
+      TypeScript reads it in, a trailing one included, since TypeScript doesn't
+      look past a block's lines to find it (run on 2026-11-30 with TypeScript
+      6.0.3, in [#62]'s run).
+  - **It misses a TypeScript directive on a multi-line block's last line**,
+    which TypeScript reads, so `--fix` can put it out of reach ([#83]).
   - **A multi-line block on its own line that isn't starred is reported too,
     with no fix**: starred means `/*` and `*/` on lines of their own, and `*`
     opening every line between.
@@ -388,6 +387,13 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
       `#region` and `#endregion`, and Biome's, Deno's and TSLint's suppressions,
       since `global`, `exported` or a bare `eslint` open prose such as
       `// global state`.
+    - **A `//` line's `@ts-expect-error` or `@ts-ignore` ends a run however its
+      name runs on**, such as `@ts-ignore-next` or `@ts-expect-errors`, since
+      TypeScript reads one with no boundary after the name, but not after `//*`,
+      which TypeScript doesn't read; `@ts-nocheck` and `@ts-check` end one in
+      any case, but only by their whole name, as TypeScript reads them: it reads
+      `// @TS-NOCHECK`, but not `// @ts-nocheck-foo` or `// @ts-check.` (run on
+      2026-12-03 with TypeScript 6.0.3, in [#81]'s run).
     - The broad list is based on `@stylistic/eslint-plugin` 6.0.1's, read in its
       `dist/utils.js`, but isn't a copy: stylistic's takes any text opening with
       `eslint`, such as prose naming `eslint-plugin-yml`, has `jscs`, names each
@@ -411,8 +417,9 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
   - It reads a regex literal, and each string, template or `String.raw` piece of
     a global `RegExp` call's first argument, looking through a `+`, a
     conditional's branches, a `??` or `||`, the right of an `&&`, TypeScript's
-    `as`, `satisfies`, `!` and `<type>`, a template's substitutions and an array
-    whose `.join(…)` is called, but into no other call.
+    `as`, `satisfies`, `!` and `<type>`, an optional chain, a template's
+    substitutions and an array whose `.join(…)` is called, but into no other
+    call.
     - It reads `RegExp`, `globalThis` and `String` through
       `SourceCode#isGlobalReference`, in ESLint since 10.0.0, so a binding in
       scope that takes the name isn't read as the global, and a TypeScript
@@ -424,9 +431,43 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
       - The fix's own check, whether a name it would write is bound where it
         writes it, still walks the scopes, skipping a type-only variable, since
         nothing there is a reference to resolve.
-    - **Rejected: reading a named piece declared elsewhere,** such as a constant
-      or an array passed to a helper, which can't be told from any other long
-      string.
+  - **It reads a named piece too** ([#86]), since a long regex otherwise left
+    the check's reach just by being named, the shape its message asks for, and
+    `jj-kit-eslint-config`'s 83-column `pathPattern` had passed:
+    - a string, template or `String.raw` piece that's a `const` in the same
+      file, or an element of a `const` array, when any read of its name reaches
+      regex text through the same steps, followed from `const` to `const`, an
+      array's through a `.join(…)`, a conditional's branch or a spread into
+      another array;
+    - the value of an object's key or a class's field, `accessor` or not, whose
+      camelCase name ends in `Pattern`, such as `pathPattern`,
+      `argsIgnorePattern` or `ignoreURLPattern`, ESLint's own name for an option
+      holding regex text: a string, an array of them, or perfectionist's
+      `{ pattern, flags }`, alone or in such an array, either under `as const`
+      or `satisfies` or not, as perfectionist 5.14.0's option schema takes them;
+      a bare `pattern` key isn't read elsewhere, since `eslint.config.ts` uses
+      one for a glob.
+    - Both are reported under `longPiece`, without a fix, since the flags that
+      decide how regexpp parses the piece aren't known there.
+    - A `let` or `var`, a destructured name, an import, a value read from an
+      object and a function's parameter aren't followed.
+    - [#71] had rejected reading a named piece, such as a constant or an array
+      passed to a helper, which it couldn't tell from any other long string;
+      following a name to its reads in the file tells them apart, though a piece
+      passed to a helper's parameter, such as `long-comment-block.ts`'s pieces
+      in `opensWithAny([…])`, still isn't read.
+    - **Rejected: reading every `String.raw` template,** which reported
+      `actions/lib`'s 83-column `String.raw` JSON fixture, which isn't regex
+      text.
+    - **Rejected: following a `const` alone,** which misses `pathPattern`, which
+      `jsonc/sort-keys` reads, not a `RegExp` call.
+    - **Rejected: an option naming the keys or names that hold regex text,**
+      which every consumer would configure, and where a missed name passes
+      silently.
+    - **Rejected: a fix for a named piece,** which would guess its flags.
+    - **Rejected: a per-file cache of which names reach regex text,** since only
+      a piece past the limit walks, and each walk visits each name in its chain
+      at most twice, once as text and once as an array.
   - It measures where the literal ends, its closing quote, backtick or slash, a
     template piece's `${` and a regex literal's flags included, in code points,
     with a tab as one.
@@ -442,6 +483,25 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
     - With no such point before it on its line, such as when it opens the line
       or follows only `return `, it takes where it ends; a template's `${` isn't
       such a point, since Prettier never breaks inside a template.
+    - A template, or `String.raw` and its template, that's a `const`'s, a class
+      field's or a key's whole value is measured with its name and `=` or `:`
+      ([#86]), since Prettier 3.10.1's assignment layout never breaks after the
+      `=` or `:` before a template, so a named piece ending up to its name's
+      length past the limit had passed; [#89] checks the rest of the measure
+      against Prettier.
+      - One broken after its `=` or `:` is measured joined back onto one line,
+        as Prettier writes it, from after any decorator, and not at all past a
+        comment, which Prettier keeps on lines of their own.
+    - A string that's a `*Pattern` or `pattern` key's value is measured on a
+      line of its own, two columns past its key's, with the key two columns past
+      the line's indent for each `[` or `{` still open before it there ([#86]),
+      since Prettier 3.10.1 keeps a string beside a key only when the key is
+      under its `tabWidth` plus three columns wide, and both names are wider.
+      - An open `(` isn't counted, since Prettier hugs an object that's a call's
+        last argument, so a key in an earlier argument can end a few columns
+        past the limit unreported.
+      - A regex literal after a long key, which Prettier breaks the same way, is
+        still measured where it ends, an over-report [#89] takes on.
       - **Rejected: discounting only after an operator or bracket, not a brace
         or semicolon,** which reported a short regex after `{ return ` in an
         unformatted one-liner that Prettier splits into statements.
@@ -545,8 +605,10 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 - [#65], which checked its optional peer in a packed pnpm install.
 - [#72], which gave each rule its own docs page.
 - [#71], which added `max-regex-length` and its runtime dependency.
-- [#81], a `//` TypeScript directive `long-comment-block` misses.
+- [#81], which ended a run at a `//` TypeScript directive whose name runs on.
 - [#83], the block directives `long-comment-block` misreads.
+- [#86], which made `max-regex-length` read a named piece.
+- [#89], which checks `max-regex-length`'s measure against Prettier.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -589,3 +651,5 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 [#72]: https://github.com/jjloneman/jj-kit/issues/72
 [#81]: https://github.com/jjloneman/jj-kit/issues/81
 [#83]: https://github.com/jjloneman/jj-kit/issues/83
+[#86]: https://github.com/jjloneman/jj-kit/issues/86
+[#89]: https://github.com/jjloneman/jj-kit/issues/89

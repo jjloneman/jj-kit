@@ -41,8 +41,8 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T03:56:31Z }
-verified: { by: human:jjloneman, at: 2026-12-03T04:10:38Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:00:10Z }
+verified: { by: human:jjloneman, at: 2026-12-03T04:11:16Z }
 ---
 
 # What the shared ESLint config holds
@@ -200,11 +200,11 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:10:38Z }
     - Two-line `//` comments stay allowed: 90 of them, besides stacked test
       phases, were in the repo when it was added, and a block would double each
       one's height.
-    - A run that a `@ts-expect-error` or `@ts-ignore` above it, in any comment,
-      still reaches, past blank lines and comments, and one holding `*/`, are
-      reported without a fix, since TypeScript doesn't look past a block's lines
-      (run on 2026-11-30 with TypeScript 6.0.3); a bare multi-line block is
-      reported too, with none.
+    - A run that a `@ts-expect-error` or `@ts-ignore` above it, in any kind of
+      comment TypeScript reads it in, still reaches, past blank lines and
+      comments, and one holding `*/`, are reported without a fix, since
+      TypeScript doesn't look past a block's lines (run on 2026-11-30 with
+      TypeScript 6.0.3); a bare multi-line block is reported too, with none.
     - Whether the block opens with a sentence and then bullets is left to
       review; no rule can judge prose.
     - **Rejected: `@stylistic/multiline-comment-style` with `starred-block`**,

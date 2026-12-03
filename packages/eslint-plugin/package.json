@@ -9,6 +9,9 @@
   "bugs": {
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
+  "dependencies": {
+    "@eslint-community/regexpp": "^4.12.2"
+  },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@jjloneman/jj-kit-tsconfig": "workspace:*",

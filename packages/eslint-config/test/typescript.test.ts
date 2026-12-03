@@ -276,6 +276,23 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual(["src/stacked.ts:1"]);
   });
 
+  test("wants a regex to end within 80 columns", async () => {
+    // Given - regexes that would end at column 80 and 81 on lines of their own
+    const files = {
+      "src/long.ts": source(`export const PATTERN = /${"a".repeat(76)}/u;`),
+      "src/short.ts": source(`export const PATTERN = /${"a".repeat(75)}/u;`),
+    };
+
+    // When - they're linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/max-regex-length",
+    });
+
+    // Then - only the long one is reported
+    expect(reports).toStrictEqual(["src/long.ts:1"]);
+  });
+
   test("lets a comment sit inside an import group", async () => {
     // Given - comments inside import groups, each with a blank line above it
     const files = {

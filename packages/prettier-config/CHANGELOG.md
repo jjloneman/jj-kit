@@ -1,0 +1,11 @@
+# @jjloneman/jj-kit-prettier-config
+
+## 0.1.0
+
+### Minor Changes
+
+- ✨ **prettier-config:** Publish the shared Prettier config, which formats git hooks as shell and keeps JSONC free of trailing commas, with `createZshConfig` for repos with zsh scripts. (9f466a4)
+
+### Patch Changes
+
+- 🔧 **prettier-config:** Keep `prettier-plugin-sh` to shell scripts, so Prettier skips the ignore files, `.env` files, Dockerfiles, csh and tmux configs, `.cgi` scripts, and other non-shell files the plugin claimed, and Markdown fences tagged with them; a tool that names files to Prettier, such as lint-staged, needs `--ignore-unknown`, and an override with `parser: "dockerfile"` keeps formatting Dockerfiles. (6c69c0e)

@@ -1,6 +1,6 @@
 {
   "name": "version-or-release",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "🦋 A composite GitHub Action that keeps the rolling Changesets version PR open, labeled and assigned, or publishes the release pack-release packed once it merges.",
   "author": {
     "name": "JJ Loneman",

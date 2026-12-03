@@ -26,7 +26,7 @@ const TS_DIRECTIVE =
 
 /**
  * A block comment's opening text that makes it a tool's directive rather than
- * prose, so its shape is the tool's to decide: stylistic's own list, as of
+ * prose, so its shape is the tool's to decide: based on stylistic's list, as of
  * 6.0.1.
  *
  * - A block can afford the broad list, since a prose block rarely opens with

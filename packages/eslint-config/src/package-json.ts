@@ -7,6 +7,15 @@ export const DEFAULT_PACKAGE_JSON_KEYS: readonly string[] = [
   "description",
 ];
 
+/** A path's start, or the `.` before a key. */
+const KEY_START = String.raw`(?:^|\.)`;
+
+/** The keys whose order carries meaning, since the first match wins. */
+const ORDERED_KEYS = String.raw`(?:exports|imports|typesVersions)`;
+
+/** A path's end, or the `.` or `[` after a key. */
+const KEY_END = String.raw`(?:$|[.[])`;
+
 /** One `jsonc/sort-keys` option that `packageJsonOrder` returns. */
 export type PackageJsonSortOption =
   | {
@@ -61,7 +70,7 @@ export function packageJsonOrder({
     keyOrder({ first: keys, pathPattern: "^$" }),
     {
       order: { type: "ignore" },
-      pathPattern: String.raw`(?:^|\.)(?:exports|imports|typesVersions)(?:$|[.[])`,
+      pathPattern: KEY_START + ORDERED_KEYS + KEY_END,
     },
     { order: ALPHABETICAL, pathPattern: ".*" },
   ];

@@ -10,7 +10,7 @@ const BLANK_LAST_LINE = /(?:\r\n|[\n\r\u2028\u2029])[^\S\n\r\u2028\u2029]*$/u;
 
 /**
  * The end of a directive's name: no word character or hyphen after it, so
- * `@ts-ignore` doesn't match `@ts-ignored` or `@ts-ignore-me`.
+ * `prettier-ignore` doesn't match `prettier-ignored` or `prettier-ignore-me`.
  */
 const WORD_END = String.raw`(?![\w-])`;
 
@@ -20,7 +20,14 @@ const NODE_COVERAGE = String.raw`node:coverage\s`;
 /** Prettier's `prettier-ignore`, in either kind of comment. */
 const PRETTIER_IGNORE = `prettier-ignore${WORD_END}`;
 
-/** TypeScript's `@ts-` directives, in either kind of comment. */
+/**
+ * TypeScript's `@ts-expect-error` and `@ts-ignore`, with no boundary after the
+ * name, since TypeScript's own pattern has none: it still reads
+ * `// @ts-ignore-next` as a suppression.
+ */
+const TS_SUPPRESSION = "@ts-(?:expect-error|ignore)";
+
+/** TypeScript's `@ts-` directives, as a block comment opens with one. */
 const TS_DIRECTIVE =
   String.raw`@ts-(?:expect-error|ignore|nocheck|check)` + WORD_END;
 
@@ -55,6 +62,27 @@ const DEFAULT_OPTIONS: Options = { minLines: 3 };
  */
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
 
+/** The `ts-` of a TypeScript pragma's name, in any case. */
+const TS_PRAGMA_PREFIX = String.raw`[Tt][Ss]-`;
+
+/**
+ * The rest of the name of TypeScript's `@ts-nocheck` or `@ts-check`, in any
+ * case, as TypeScript lowercases it before reading it.
+ *
+ * - Each letter is spelled out rather than matched with the `i` flag, whose
+ *   Unicode folding takes `ſ` for `s`, which `toLowerCase` keeps; the Kelvin
+ *   sign, which `toLowerCase` turns into `k`, is the one other letter.
+ */
+const TS_PRAGMA_NAME = String.raw`(?:[Nn][Oo])?[Cc][Hh][Ee][Cc][Kk\u212A]`;
+
+/**
+ * TypeScript's `@ts-nocheck` and `@ts-check` in a `//` comment, by their whole
+ * name, which ends at whitespace, a colon or the line's end, as TypeScript
+ * reads one: it reads `// @TS-NOCHECK`, but not `// @ts-nocheck-foo` or
+ * `// @ts-nocheck.`.
+ */
+const TS_PRAGMA = String.raw`@${TS_PRAGMA_PREFIX}${TS_PRAGMA_NAME}(?=[\s:]|$)`;
+
 /**
  * A `//` comment's text that makes it a tool's directive, which must stay a
  * line comment of its own: narrower than stylistic's list, whose `global`,
@@ -71,7 +99,7 @@ const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
  */
 const LINE_DIRECTIVE = opensWithAny([
   String.raw`(?:eslint|oxlint)-(?:enable|disable(?:-line|-next-line)?)(?:\s|$)`,
-  TS_DIRECTIVE,
+  TS_PRAGMA,
   PRETTIER_IGNORE,
   String.raw`(?:[vc]8|istanbul)\s+ignore${WORD_END}`,
   NODE_COVERAGE,
@@ -94,13 +122,23 @@ const SOURCE_URL = /^[#@]\s*source(?:Mapping)?URL=/u;
 const STARRED_LINE = /^\s*\*/u;
 
 /**
- * A directive that TypeScript applies to the next line of code, looking back
- * past blank lines and `//` lines, but not past a block comment's: in a `//`,
- * `///` or block comment, as TypeScript reads one.
- *
- * - No boundary after the name, since TypeScript's own pattern has none.
+ * A suppression that TypeScript applies to the next line of code, looking back
+ * past blank lines and `//` lines, but not past a block comment's: in a block
+ * comment, as TypeScript reads one.
  */
-const TS_NEXT_LINE_DIRECTIVE = /^[*/]*\s*@ts-(?:expect-error|ignore)/u;
+const TS_BLOCK_SUPPRESSION = new RegExp(
+  String.raw`^[*/]*\s*${TS_SUPPRESSION}`,
+  "u"
+);
+
+/**
+ * The same suppression in a `//` or `///` comment, which TypeScript reads only
+ * right after the slashes and any whitespace, so not in `//* @ts-ignore`.
+ */
+const TS_LINE_SUPPRESSION = new RegExp(
+  String.raw`^\/?\s*${TS_SUPPRESSION}`,
+  "u"
+);
 
 /**
  * A comment as ESLint hands it back, named through `SourceCode` so the plugin
@@ -258,10 +296,14 @@ function opensWithAny(alternatives: readonly string[]): RegExp {
  *   `partitionPattern` matches starts a new one, and a trailing comment
  *   after code is never part of one.
  *
+ * - TypeScript's directives are read as TypeScript reads them: a
+ *   `@ts-expect-error` or `@ts-ignore` however its name runs on, such as
+ *   `@ts-ignore-next`, and a `@ts-nocheck` or `@ts-check` in any case.
+ *
  * - The fix keeps each line's column: ` * ` takes the place of `// `.
  *
  * - A run holding the block's closing delimiter, or one that a
- *   `// @ts-expect-error` or `// @ts-ignore` above it still reaches past
+ *   `@ts-expect-error` or `@ts-ignore` above it still reaches past
  *   blank lines and comments, is reported without a fix: the first would end
  *   the block early, and the second would put a block between the directive
  *   and its code, which TypeScript doesn't look past.
@@ -338,11 +380,16 @@ export const LONG_COMMENT_BLOCK: KitRule = {
 
         for (const comment of sourceCode.getAllComments()) {
           /*
-           * TypeScript reads a directive in any comment, own-line or after
-           * code, and a block between it and its code leaves the run unfixed
-           * too, which is safe.
+           * TypeScript reads a suppression in any kind of comment, own-line or
+           * after code, but in a `//` one only right after the slashes, and a
+           * block between it and its code leaves the run unfixed too, which is
+           * safe.
            */
-          if (TS_NEXT_LINE_DIRECTIVE.test(comment.value)) {
+          const isTsSuppression = (
+            comment.type === "Line" ? TS_LINE_SUPPRESSION : TS_BLOCK_SUPPRESSION
+          ).test(comment.value);
+
+          if (isTsSuppression) {
             tsDirective = comment;
           }
 
@@ -372,8 +419,12 @@ export const LONG_COMMENT_BLOCK: KitRule = {
             continue;
           }
 
-          // A triple-slash line, such as `/// <reference … />`, is one too.
+          /*
+           * A TypeScript suppression is one, however its name runs on, and so
+           * is a triple-slash line, such as `/// <reference … />`.
+           */
           if (
+            isTsSuppression ||
             LINE_DIRECTIVE.test(comment.value) ||
             SOURCE_URL.test(comment.value) ||
             comment.value.startsWith("/")

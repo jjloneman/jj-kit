@@ -27,8 +27,8 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-01T23:44:03Z }
-verified: { by: human:jjloneman, at: 2026-12-01T23:46:32Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:33:00Z }
+verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
 ---
 
 # Architecture
@@ -102,9 +102,9 @@ graph LR
 
 - `jj-kit-eslint-config` depends on `jj-kit-eslint-plugin` as `workspace:*`,
   published as an exact version.
-  - It registers the plugin as `jj-kit`, extends its `recommended` for
-    TypeScript, turns `jj-kit/no-blank-line-in-import-group` on for TypeScript
-    beside `perfectionist/sort-imports` ([#59]), turns
+  - It registers the plugin as `jj-kit` for every file, extends its
+    `recommended` for TypeScript, turns `jj-kit/no-blank-line-in-import-group`
+    on for TypeScript beside `perfectionist/sort-imports` ([#59]), turns
     `jj-kit/multi-key-item-spacing` on for every YAML file, and
     `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML.
   - In the workspace, both packages' `exports` name their `src/`, and

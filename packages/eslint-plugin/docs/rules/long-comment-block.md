@@ -9,17 +9,21 @@
   comment's indent.
   - A run is `//` comments alone on lines in a row, at one column; a blank `//`
     line counts toward it.
-  - A directive (`eslint-…`, `@ts-…`, `prettier-ignore`, a coverage `ignore`,
-    `#region`, a `//# sourceMappingURL=`, or Biome's, oxlint's, Deno's or
-    TSLint's suppression), a `///` line, a block comment or a gap ends a run,
-    and a comment after code on its line is never part of one.
+  - A directive (`eslint-…`, TypeScript's `@ts-expect-error`, `@ts-ignore`,
+    `@ts-nocheck` or `@ts-check`, these two in any case, `prettier-ignore`, a
+    coverage `ignore`, `#region`, a `//# sourceMappingURL=`, or Biome's,
+    oxlint's, Deno's or TSLint's suppression), a `///` line, a block comment or
+    a gap ends a run, and a comment after code on its line is never part of one.
+  - `@ts-expect-error` and `@ts-ignore` end a run however their name runs on,
+    such as `@ts-ignore-next`, since TypeScript reads those too, but
+    `//* @ts-ignore` doesn't, since TypeScript doesn't.
   - The fix keeps each line's column, since `*` takes the place of `// `, and
     the file's own line break.
 - **Reports without a fix**:
   - a run holding `*/`, which would end the block early;
-  - a run that a `@ts-expect-error` or `@ts-ignore` above it, in any comment,
-    still reaches, past blank lines and comments, since TypeScript doesn't look
-    past a block's lines to find it.
+  - a run that a `@ts-expect-error` or `@ts-ignore` above it, in any kind of
+    comment TypeScript reads it in, still reaches, past blank lines and
+    comments, since TypeScript doesn't look past a block's lines to find it.
 - **Reports a multi-line block comment that isn't starred**, with no fix: one
   whose `/*` or `*/` shares a line with text, or whose lines between don't open
   with `*`.

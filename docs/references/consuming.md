@@ -27,8 +27,8 @@ tags:
   - setup-action
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T00:02:24Z }
-verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:33:00Z }
+verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
 ---
 
 # Consuming the kit
@@ -154,8 +154,10 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
     `booleanPrefixes`, `sortModulesMainLast`, `tsx`, `vitest` and
     `allowDefaultProject`.
   - Keep rules only the repo needs, and drop each block the config now covers.
-  - Don't register a plugin the config brings from another copy: ESLint refuses
-    two different objects under one key.
+  - Don't register a plugin the config brings from another copy, for any file:
+    ESLint refuses two different objects under one key, and the config registers
+    `@typescript-eslint`, `@stylistic`, `tsdoc`, `perfectionist` and `jj-kit`
+    for every file.
 
 - **Delete** any copied `eslint-rules/` rule the plugin now ships, such as
   `no-dotted-jsdoc-param` and `pinned-uses`, with its `local/` registration and

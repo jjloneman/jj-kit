@@ -55,10 +55,22 @@ export default defineConfig(
 ```
 
 - **Don't register a plugin the config already brings**, such as `perfectionist`
-  or `jj-kit`, from another copy: ESLint refuses two different objects under one
-  key.
-  - Turning one of its rules off, or on with other options, needs no plugin
-    entry.
+  or `jj-kit`, from another copy, for any file: ESLint refuses two different
+  objects under one key.
+  - `@typescript-eslint`, `@stylistic`, `tsdoc`, `perfectionist` and `jj-kit`
+    are registered for every file, so a later config object turns their rules on
+    for any JavaScript file, or TypeScript file the kit lints, with no plugin
+    entry; turning one off needs none for any file.
+  - Not for a `.json` or `.yaml` file: ESLint refuses the kit's own JavaScript
+    rules there with "The following rules do not support the language", naming
+    each.
+  - The other plugins' rules do run there: one that reads JavaScript, such as
+    `perfectionist/sort-objects`, finds nothing, but one that reads lines, such
+    as `@stylistic/no-trailing-spaces`, reports and fixes JSON and YAML too.
+  - Keep a typed `@typescript-eslint` rule to TypeScript files the kit lints,
+    since only those get type information.
+  - `vitest`, `jsonc` and `yml` are registered for the test, JSON and YAML files
+    they lint.
 - **Every linted `.ts` file must belong to a project**: the project service
   walks up to the nearest config named exactly `tsconfig.json`, so add a new
   folder to its `include`, or name a loose file in `allowDefaultProject`.
@@ -109,9 +121,9 @@ export default defineConfig(
   - For those files, its options take the place of the repo's `sortImports`,
     since they're merged over the kit's defaults rather than the repo's, so keep
     the repo's own in one constant and spread it into both.
-  - Keep its `files` to TypeScript files the kit lints, since the plugins are
-    registered only there: a glob that reaches a `.js` or `.json` file fails
-    with "Could not find plugin".
+  - Keep its `files` to JavaScript and TypeScript, as `scripts/*.{ts,mjs}` does,
+    since ESLint refuses `jj-kit/no-blank-line-in-import-group` on a `.json` or
+    `.yaml` file.
 
 ```ts
 import {
@@ -129,7 +141,7 @@ export default defineConfig(
     tsconfigRootDir: import.meta.dirname,
   }),
   {
-    files: ["scripts/*.ts"],
+    files: ["scripts/*.{ts,mjs}"],
     rules: {
       ...sortImportsRules({
         ...SORT_IMPORTS,

@@ -41,7 +41,7 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T01:38:57Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T03:56:31Z }
 verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 ---
 
@@ -62,6 +62,36 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
     alias one; `createConfig` matches `jj-kit-prettier-config`'s
     `createZshConfig` (the owner chose on 2026-11-28).
   - **Rejected: a default export**, which every consumer renames anyway.
+- **The plugins the TypeScript rules come from are registered for every file**,
+  in a `jj-kit-eslint-config/plugins` object with no `files`:
+  `@typescript-eslint`, `@stylistic`, `tsdoc`, `perfectionist` and `jj-kit`
+  ([#82], chosen in its run, which the owner delegated).
+  - A repo's later config object can then turn their rules on for a glob that
+    also reaches a `.mjs` file; with the plugins registered in the TypeScript
+    object alone, such a rule stopped ESLint 10.15.0 with "Could not find
+    plugin" there, though a rule set to `"off"` never did (run on 2026-12-03).
+  - It registers the same objects the TypeScript object does, so ESLint never
+    sees two under one key, and it turns no rule on, so the files each rule runs
+    on stay the same; `--print-config` lists the plugins for every file.
+  - Still out of reach: a `.json` or `.yaml` file, where ESLint refuses the
+    kit's own JavaScript rules by their `meta.languages` and names them; the
+    other plugins' rules run there, so one that reads JavaScript finds nothing,
+    but one that reads lines, such as `@stylistic/no-trailing-spaces`, reports
+    and fixes JSON and YAML too (run on 2026-12-03).
+  - Also out of reach: a typed `@typescript-eslint` rule on a file outside the
+    project service, which stops on typescript-eslint's "requires type
+    information".
+  - A repo that registers its own copy of one of them now gets "Cannot redefine
+    plugin" on every file, not only on TypeScript.
+  - **Rejected: a per-glob `createConfig` option for import options**, which
+    narrows only those two rules' globs, so any other plugin rule still stops
+    ESLint; filed as [#91] for its merge over the repo's `sortImports`.
+  - **Rejected: registering them for JavaScript and TypeScript globs only**,
+    which brings back "Could not find plugin" on a `.json` file in place of the
+    language error naming the rule, and keeps perfectionist off a `.vue` or
+    `.svelte` file a repo lints.
+  - **Rejected: registering `vitest`, `jsonc` and `yml` too**, whose rules read
+    test files, JSON and YAML, the files the kit already registers them for.
 - **It holds the copy's rules, plus the ones the owner deferred to it:**
   - typed TypeScript, perfectionist, `tsdoc/syntax` and the plugin's
     `recommended`, with the copy's comments on why each rule is on;
@@ -124,9 +154,11 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
         `["error", <options>]`, merged by the same function as `sortImports`.
         - It merges over the kit's defaults, not the repo's `sortImports`, which
           it can't see; the README shows one constant spread into both.
-        - Its `files` must stay within the kit's TypeScript files, since the
-          plugins are registered only there: one reaching a `.js` or `.json`
-          file fails with "Could not find plugin" (run on 2026-12-02).
+        - Its `files` may reach any JavaScript file, or TypeScript file the kit
+          lints, since the plugins are registered for every file ([#82]), but
+          not a `.json` or `.yaml` file: ESLint refuses
+          `jj-kit/no-blank-line-in-import-group` there, as the rule declares
+          `meta.languages: ["js/js"]` (run on 2026-12-03).
         - It sets `"error"`, the kit's severity; a repo that warns sets the
           severity alone after it, which keeps its options (run on 2026-12-02).
         - `createConfig` builds its own two entries with it too, so the rule
@@ -363,6 +395,8 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 - [#69], which set both import rules' options at once.
 - [#79], which built both rules' entries for a later config object.
 - [#71], which turned on the long-regex rule.
+- [#82], which registered the plugins for every file.
+- [#91], a per-glob option for import options.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -414,3 +448,5 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 [#69]: https://github.com/jjloneman/jj-kit/issues/69
 [#71]: https://github.com/jjloneman/jj-kit/issues/71
 [#79]: https://github.com/jjloneman/jj-kit/issues/79
+[#82]: https://github.com/jjloneman/jj-kit/issues/82
+[#91]: https://github.com/jjloneman/jj-kit/issues/91

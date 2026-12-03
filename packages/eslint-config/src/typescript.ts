@@ -5,7 +5,7 @@ import perfectionistPlugin, {
   type SortImportsOptions,
 } from "eslint-plugin-perfectionist";
 import tsdocPlugin from "eslint-plugin-tsdoc";
-import { configs as tsConfigs } from "typescript-eslint";
+import { configs as tsConfigs, plugin as tsPlugin } from "typescript-eslint";
 
 import type { ConfigWithExtends } from "./config.ts";
 
@@ -112,8 +112,9 @@ export function sortImportsRules(
 }
 
 /**
- * Builds the TypeScript configs: the typed presets and the kit's rules for
- * every TypeScript file, then `main`-last module sorting for scripts.
+ * Builds the TypeScript configs: the plugins for every file, the typed presets
+ * and the kit's rules for every TypeScript file, then `main`-last module
+ * sorting for scripts.
  *
  * @returns the configs, in the order they apply.
  */
@@ -146,6 +147,33 @@ export function typescriptConfigs({
   // The builder a repo's later config object uses too, so the two can't drift.
   const importRules = sortImportsRules(sortImports);
   const configs: ConfigWithExtends[] = [
+    /*
+     * The TypeScript object's plugins, registered for every file, so a repo's
+     * later config object can turn their rules on for a glob that also
+     * reaches a `.mjs` file without ESLint stopping on "Could not find
+     * plugin".
+     *
+     * - A `.json` or `.yaml` file under that glob still stops ESLint on the
+     *   kit's own JavaScript rules, which ESLint names; the other plugins'
+     *   rules run there, and one that reads lines, not JavaScript, reports.
+     *
+     * - Each is the object the TypeScript object registers too, so ESLint
+     *   never sees two objects under one key.
+     *
+     * - Registering a plugin turns none of its rules on, so the files each
+     *   rule runs on stay the same.
+     */
+    {
+      name: "jj-kit-eslint-config/plugins",
+      plugins: {
+        "@stylistic": stylisticPlugin,
+        "@typescript-eslint": tsPlugin,
+        "jj-kit": kitPlugin,
+        perfectionist: perfectionistPlugin,
+        tsdoc: tsdocPlugin,
+      },
+    },
+
     /*
      * TypeScript, with the full typed presets.
      *
@@ -402,9 +430,9 @@ export function typescriptConfigs({
      * A script reads top to bottom as helpers, then the `main` that uses
      * them, then the call that runs it.
      *
-     * - Each glob is narrowed to the TypeScript files, which load the
-     *   perfectionist plugin, so a glob such as `scripts/*` that also matches
-     *   a `.mjs` file doesn't stop ESLint.
+     * - Each glob is narrowed to the kit's TypeScript files, so a glob such
+     *   as `scripts/*` that also matches a `.mjs` or `.json` file leaves it
+     *   alone, as every other TypeScript rule does.
      */
     configs.push({
       files: sortModulesMainLast.flatMap((glob) =>

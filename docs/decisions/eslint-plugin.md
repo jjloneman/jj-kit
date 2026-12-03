@@ -46,7 +46,7 @@ sources:
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:14:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:26:53Z }
 verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
 ---
 
@@ -437,9 +437,10 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
       camelCase name ends in `Pattern`, such as `pathPattern`,
       `argsIgnorePattern` or `ignoreURLPattern`, ESLint's own name for an option
       holding regex text: a string, an array of them, or perfectionist's
-      `{ pattern, flags }`, alone or in such an array, as perfectionist 5.14.0's
-      option schema takes them; a bare `pattern` key isn't read elsewhere, since
-      `eslint.config.ts` uses one for a glob.
+      `{ pattern, flags }`, alone or in such an array, either under `as const`
+      or `satisfies` or not, as perfectionist 5.14.0's option schema takes them;
+      a bare `pattern` key isn't read elsewhere, since `eslint.config.ts` uses
+      one for a glob.
     - Both are reported under `longPiece`, without a fix, since the flags that
       decide how regexpp parses the piece aren't known there.
     - A `let` or `var`, a destructured name, an import, a value read from an
@@ -476,13 +477,15 @@ verified: { by: human:jjloneman, at: 2026-12-03T01:41:08Z }
     - With no such point before it on its line, such as when it opens the line
       or follows only `return `, it takes where it ends; a template's `${` isn't
       such a point, since Prettier never breaks inside a template.
-    - A template, or `String.raw` and its template, that's a `const`'s or a
-      class field's whole value is measured with its name and `=` ([#86]), since
-      Prettier 3.10.1's assignment layout never breaks after the `=` before a
-      template, so a named piece ending up to its name's length past the limit
-      had passed; [#89] checks the rest of the measure against Prettier.
-      - One broken after its `=` is measured joined back onto one line, as
-        Prettier writes it.
+    - A template, or `String.raw` and its template, that's a `const`'s, a class
+      field's or a key's whole value is measured with its name and `=` or `:`
+      ([#86]), since Prettier 3.10.1's assignment layout never breaks after the
+      `=` or `:` before a template, so a named piece ending up to its name's
+      length past the limit had passed; [#89] checks the rest of the measure
+      against Prettier.
+      - One broken after its `=` or `:` is measured joined back onto one line,
+        as Prettier writes it, from after any decorator, and not at all past a
+        comment, which Prettier keeps on lines of their own.
     - A string that's a `*Pattern` or `pattern` key's value is measured on a
       line of its own, two columns past its key's, with the key two columns past
       the line's indent for each `[` or `{` still open before it there ([#86]),

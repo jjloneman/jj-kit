@@ -775,6 +775,36 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
       name: "a key two brackets deep, and an acronym before Pattern",
       output: null,
     },
+    {
+      code: [
+        "const o = {",
+        "  pathPattern:",
+        `    String.raw\`${"a".repeat(55)}\`,`,
+        "};",
+      ].join("\n"),
+      errors: [
+        { data: { column: "82", max: "80" }, line: 3, messageId: "longPiece" },
+      ],
+      name: "a Pattern key's template, which Prettier joins onto its key",
+      output: null,
+    },
+    {
+      code: [
+        "type P = { pattern: string };",
+        "const o = {",
+        '  aPattern: [{ pattern: "aaaaaaaaaaaaaaaaaa" }] as const,',
+        '  bPattern: { pattern: "aaaaaaaaaaaaaaaaaa" } satisfies P,',
+        "};",
+      ].join("\n"),
+      errors: [
+        { line: 3, messageId: "longPiece" },
+        { line: 4, messageId: "longPiece" },
+      ],
+      languageOptions: { parser: tseslint.parser },
+      name: "a { pattern } object or its array, under as const or satisfies",
+      options: SHORT,
+      output: null,
+    },
   ],
   valid: [
     {
@@ -958,6 +988,26 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
         "const X = new RegExp(PIECE);",
       ].join("\n"),
       name: "a joined const and a key two brackets deep, each ending at 80",
+    },
+    {
+      code: [
+        "class A {",
+        "  @Input()",
+        `  fooPattern = String.raw\`${"a".repeat(53)}\`;`,
+        "}",
+        "const P = // why",
+        `  String.raw\`${"a".repeat(66)}\`;`,
+        "const X = new RegExp(P);",
+      ].join("\n"),
+      languageOptions: { parser: tseslint.parser },
+      name: "a decorator, or a comment, that Prettier keeps on its own line",
+    },
+    {
+      code: [
+        `const o = { "${"a".repeat(80)}": 1 };`,
+        `const p = { [\`${"a".repeat(80)}\`]: 1 };`,
+      ].join("\n"),
+      name: "a long string or template that's a key, not a value",
     },
   ],
 });

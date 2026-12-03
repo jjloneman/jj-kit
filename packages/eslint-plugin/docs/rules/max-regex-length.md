@@ -25,7 +25,8 @@
       whose camelCase name ends in `Pattern`, such as `pathPattern`,
       `argsIgnorePattern` or `ignoreURLPattern`, ESLint's own name for an option
       holding regex text, written as a name or a string: a string, an array of
-      them, or perfectionist's `{ pattern, flags }`, alone or in such an array.
+      them, or perfectionist's `{ pattern, flags }`, alone or in such an array,
+      under `as const` or `satisfies` or not.
       - A bare `pattern` key isn't read, since it often holds a glob; a glob or
         other text under a `*Pattern` key is read anyway.
     - Any other long string or template isn't read, such as a message, or a JSON
@@ -46,10 +47,11 @@
     - With no such point before it on its line, such as when it opens the line
       or follows only `return `, it's measured where it ends; a template's `${`
       isn't such a point, since Prettier never breaks inside a template.
-    - A template, or `String.raw` and its template, that's a `const`'s or a
-      field's whole value is measured with its name and `=`, since Prettier
-      never breaks after the `=` before a template, joined back onto one line
-      when it's broken there.
+    - A template, or `String.raw` and its template, that's a `const`'s, a
+      field's or a key's whole value is measured with its name and `=` or `:`,
+      since Prettier never breaks after the `=` or `:` before a template, joined
+      back onto one line when it's broken there, from after any decorator, but
+      not past a comment.
     - A string that's a `*Pattern` or `pattern` key's value is measured on a
       line of its own, two columns past its key's, with the key two columns past
       the line's indent for each `[` or `{` still open before it there, since

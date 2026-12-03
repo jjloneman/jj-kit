@@ -173,13 +173,13 @@ type WholeSource = {
 };
 
 /**
- * Finds the declarator or class field a template is the whole value of,
- * which Prettier never breaks after its `=`, as its assignment layout in
- * Prettier 3.10.1 does for a template.
+ * Finds the declarator, class field or property a template is the whole value
+ * of, which Prettier never breaks after its `=` or `:`, as its assignment
+ * layout in Prettier 3.10.1 does for a template.
  *
  * @param unit - what Prettier moves with a piece.
- * @returns the declarator or field, or `undefined` when the unit isn't a
- *   template or isn't such a value.
+ * @returns the declarator, field or property, or `undefined` when the unit
+ *   isn't a template or isn't such a value.
  */
 function assignmentHolding(unit: Rule.Node): Rule.Node | undefined {
   if (
@@ -191,13 +191,18 @@ function assignmentHolding(unit: Rule.Node): Rule.Node | undefined {
 
   const { parent } = unit;
 
+  // A declarator's name is never a template, but a computed key can be.
+  if (parent.type === "VariableDeclarator") {
+    return parent;
+  }
+
   /*
-   * Only a `const`'s or a `*Pattern` field's value is read as regex text, so
-   * a template here is never a name or a computed key.
+   * An `accessor` field has a property's `value`.
    *
    * - An assignment's value isn't read, since its target isn't a `const`.
    */
-  return parent.type === "VariableDeclarator" || FIELDS.has(parent.type)
+  return (parent.type === "Property" || FIELDS.has(parent.type)) &&
+    (parent as Keyed).value === unit
     ? parent
     : undefined;
 }
@@ -537,11 +542,13 @@ function isPatternValue(node: Rule.Node): boolean {
  * @returns `true` when the node is such an option.
  */
 function isRegexOption(node: Rule.Node): boolean {
-  const { parent } = node;
+  const option = outsideWrappers(node);
+  const { parent } = option;
 
   return (
-    isPatternValue(node) ||
-    (parent?.type === "ArrayExpression" && isPatternValue(parent))
+    isPatternValue(option) ||
+    (parent?.type === "ArrayExpression" &&
+      isPatternValue(outsideWrappers(parent)))
   );
 }
 
@@ -657,14 +664,15 @@ function joinCallOf(array: Rule.Node): Rule.Node | undefined {
  *
  * @param unit - what Prettier moves with a piece.
  * @returns the property, or `undefined` when the unit isn't a string, or
- *   isn't a property's value.
+ *   isn't a property's value, such as a key.
  */
 function keyHolding(unit: Rule.Node): Rule.Node | undefined {
   const { parent } = unit;
 
   return unit.type === "Literal" &&
     typeof unit.value === "string" &&
-    parent?.type === "Property"
+    parent?.type === "Property" &&
+    parent.value === unit
     ? parent
     : undefined;
 }
@@ -708,6 +716,50 @@ function lineBefore({
     sourceCode.getIndexFromLoc({ column: 0, line }),
     sourceCode.getRange(node)[0]
   );
+}
+
+/**
+ * Finds where the text Prettier keeps on one line with a unit starts: its
+ * mover's, after any decorator, which Prettier keeps on a line of its own.
+ *
+ * - A comment between the mover and the unit keeps them on lines of their
+ *   own, so the unit starts it then.
+ *
+ * @returns the index the text starts at.
+ */
+function moverStart({
+  mover,
+  sourceCode,
+  unit,
+}: {
+  /** The declarator, field or property the unit moves with, or the unit. */
+  mover: Rule.Node;
+
+  /** The file's source code. */
+  sourceCode: SourceCode;
+
+  /** What Prettier moves with a piece. */
+  unit: Rule.Node;
+}): number {
+  const [unitStart] = sourceCode.getRange(unit);
+  const { decorators = [] } = mover as { decorators?: Node[] };
+  const lastDecorator = decorators.at(-1);
+  const afterDecorators =
+    lastDecorator === undefined
+      ? sourceCode.getRange(mover)[0]
+      : sourceCode.getRange(lastDecorator)[1];
+  const gap = sourceCode.text.slice(afterDecorators, unitStart);
+  const start = afterDecorators + gap.length - gap.trimStart().length;
+
+  return sourceCode
+    .getCommentsInside(mover)
+    .some(
+      (comment) =>
+        sourceCode.getRange(comment)[0] >= start &&
+        sourceCode.getRange(comment)[1] <= unitStart
+    )
+    ? unitStart
+    : start;
 }
 
 /**
@@ -837,6 +889,21 @@ function outermostAlternation({
 }
 
 /**
+ * Climbs out of the wrappers that pass a value on unchanged, such as
+ * TypeScript's `as const` or `satisfies`.
+ *
+ * @param node - the node to start from.
+ * @returns the outermost wrapper around the node, or the node itself.
+ */
+function outsideWrappers(node: Rule.Node): Rule.Node {
+  const { parent } = node;
+
+  return parent !== null && WRAPPERS.has(parent.type)
+    ? outsideWrappers(parent)
+    : node;
+}
+
+/**
  * Reads whether a conditional, a logical operator or a wrapper can pass a
  * child's value on as its own.
  *
@@ -922,19 +989,25 @@ function reachOf({
   }
 
   const property = keyHolding(unit);
-  const mover = property ?? assignmentHolding(unit) ?? unit;
-  const before = lineBefore({ node: mover, sourceCode });
+  const start = moverStart({
+    mover: property ?? assignmentHolding(unit) ?? unit,
+    sourceCode,
+    unit,
+  });
+  const { text } = sourceCode;
+  const before = text.slice(
+    sourceCode.getIndexFromLoc({
+      column: 0,
+      line: sourceCode.getLocFromIndex(start).line,
+    }),
+    start
+  );
   const indent = before.length - before.trimStart().length;
 
   // Prettier joins an assignment broken before its template back onto a line.
   const joined =
-    sourceCode.text
-      .slice(sourceCode.getRange(mover)[0], sourceCode.getRange(unit)[0])
-      .replaceAll(/\s+/gu, " ") +
-    sourceCode.text.slice(
-      sourceCode.getRange(unit)[0],
-      sourceCode.getRange(piece)[1]
-    );
+    text.slice(start, sourceCode.getRange(unit)[0]).replaceAll(/\s+/gu, " ") +
+    text.slice(sourceCode.getRange(unit)[0], sourceCode.getRange(piece)[1]);
   const whole = Array.from(before + joined).length;
 
   if (property !== undefined) {
@@ -1183,12 +1256,12 @@ export const MAX_REGEX_LENGTH: KitRule = {
     }
 
     /**
-     * Reads whether a one-line regex literal plainly ends within `max`, by
-     * its UTF-16 column, which counts no fewer columns than its code points,
-     * so the measuring is skipped for it; Prettier never moves one onto an
-     * earlier line.
+     * Reads whether a one-line literal plainly ends within `max`, by its
+     * UTF-16 column, which counts no fewer columns than its code points, so
+     * the measuring is skipped for it; Prettier joins a string or a regex
+     * literal onto an earlier line only where it fits.
      *
-     * @param piece - the regex literal.
+     * @param piece - the literal.
      * @returns `true` when it can't be reported.
      */
     function endsWithin(piece: Node): boolean {
@@ -1296,6 +1369,7 @@ export const MAX_REGEX_LENGTH: KitRule = {
 
         if (
           typeof value !== "string" ||
+          endsWithin(node) ||
           !isPastMax({ piece: node, target: node })
         ) {
           return;

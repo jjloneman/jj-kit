@@ -18,12 +18,14 @@ description:
   dependency, at ESLint's own range."
 tags:
   - comments
+  - deno
   - dogfooding
   - eslint
   - github-actions
   - imports
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
+  - jsx
   - naming
   - peer-dependencies
   - pinning
@@ -58,11 +60,17 @@ sources:
   - id: deno-graph-type-pragmas
     resource: https://github.com/denoland/deno_graph/blob/c8786dc541753ffd12222890d3be24c4113a0102/src/analysis.rs
     title: deno_graph 0.111.1 source, analysis.rs
+  - id: deno-graph-jsx-pragmas
+    resource: https://github.com/denoland/deno_graph/blob/c8786dc541753ffd12222890d3be24c4113a0102/src/ast/mod.rs
+    title: deno_graph 0.111.1 source, ast/mod.rs
+  - id: swc-jsx-directives
+    resource: https://github.com/swc-project/swc/blob/main/crates/swc_ecma_transforms_react/src/jsx/mod.rs
+    title: swc source, swc_ecma_transforms_react's jsx/mod.rs
   - id: tslint-rule-flags
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:25:57Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T07:39:16Z }
 verified: { by: human:jjloneman, at: 2026-12-10T05:41:40Z }
 ---
 
@@ -486,8 +494,45 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:41:40Z }
         block Deno reads to be starred, which hides it.
       - **Rejected: JavaScript's `\s` alone,** since it misses U+0085, which
         Deno reads, so the rule would fold that pragma.
-      - Deno's `@jsxImportSource`, which it reads only in a block through
-        `^[\s*]*`, so a fold turns a `//` one on, is left to [#109].
+    - **JSX pragmas, `@jsx`, `@jsxFrag`, `@jsxImportSource`, `@jsxRuntime` and
+      Deno's `@jsxImportSourceTypes`, end a `//` run wherever they sit in its
+      line, and make a multi-line block that holds one anywhere a directive
+      block** ([#109]), through a pattern of their own, since each tool that
+      reads them reads them only in a block, so a fold turns a `//` one on, as
+      of 2026-12-10:
+      - TypeScript 6.0.3 reads its four, its only multi-line pragmas, in any
+        case, from the first `@name` on any line of a block in the file's
+        leading comments, never from a `//` line, by a probe of
+        `createSourceFile`'s `pragmas`;
+      - deno_graph 0.111.1 reads `@jsxImportSource` and `@jsxImportSourceTypes`
+        through `(?i)^[\s*]*`, at a block's start, from the first statement's
+        leading block comments, in JSX and TSX files[^deno-graph-jsx-pragmas];
+      - swc, which Deno transpiles JSX with, reads `@jsx`, `@jsxFrag`,
+        `@jsxImportSource` and `@jsxRuntime` from each line of a block that
+        opens with `@jsx` after one `*`, case-sensitively, skipping a `//`
+        comment[^swc-jsx-directives].
+      - The name ends at whitespace, U+0085 included, or at the line's end,
+        since each tool takes a bare name's value from the next text, such as a
+        starred line's `*`; the `iu` flags take every case each tool reads, as
+        for Deno's type pragmas, and `@jſx` too, which no tool reads, which only
+        ends a run.
+      - A block that holds one is a directive block, since starring it can
+        change the value read: TypeScript reads `h` from `/* @jsx` over `h */`,
+        but `*` once starred, and `h*/` from a `*/` glued to the value, but `h`
+        once starred.
+      - Checked by a probe of `--fix` against TypeScript itself and ports of
+        deno_graph's and swc's reads, over 29 shapes at `minLines` 2 and 3 and a
+        seeded fuzz of 20,000 runs: on `main` 48 of the 58 shape and `minLines`
+        cases and 68 runs changed a read and both block shapes were reported
+        bare; with the change none. The ports, not Deno or swc themselves, ran.
+      - **Rejected: withholding the fix for a run that holds one,** since the
+        run would stay reported, and starring it by hand turns the pragma on.
+      - **Rejected: a pragma only at the line's start,** since TypeScript reads
+        one anywhere in a block's line.
+      - **Rejected: only in the file's leading comments,** where each tool reads
+        them, since each tool's leading comments differ and prose naming a
+        pragma, which only splits a run, is rare.
+      - Babel's, esbuild's, oxc's and Bun's reads are unchecked.
   - **Options:**
     - `minLines`, an integer of at least 2, 3 by default; the report counts the
       run's lines, while `meta.docs.description` states the default;
@@ -720,7 +765,7 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:41:40Z }
 - [#86], which made `max-regex-length` read a named piece.
 - [#89], which checks `max-regex-length`'s measure against Prettier.
 - [#94], which ended a run at Deno's type pragmas.
-- [#109], Deno's `@jsxImportSource`, which a fold turns on.
+- [#109], which ended a run at JSX pragmas, which a fold turns on.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -765,6 +810,19 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:41:40Z }
     and `analyze_ts_self_types` pick the comments; deno_graph 0.111.1, tagged at
     `c8786dc`, is the version Deno v2.9.9's `Cargo.toml` pins (read on
     2026-12-10).
+
+[^deno-graph-jsx-pragmas]:
+    `analysis.rs`'s `JSX_IMPORT_SOURCE_RE` is
+    `(?i)^[\s*]*@jsxImportSource\s+(\S+)`, with the same for
+    `@jsxImportSourceTypes`, and `src/ast/mod.rs`'s `analyze_jsx_import_source`
+    skips a comment whose kind isn't `CommentKind::Block` and a file that isn't
+    JSX or TSX (read on 2026-12-10).
+
+[^swc-jsx-directives]:
+    `JsxDirectives::from_comments` skips a comment whose kind isn't
+    `CommentKind::Block`, trims each line and one leading `*`, and reads only a
+    line that starts with `@jsx`, as pairs of words (read on `main` on
+    2026-12-10; the version Deno v2.9.9 pins is unchecked).
 
 [^tslint-rule-flags]: TSLint is deprecated; the page was read on 2026-12-10.
 

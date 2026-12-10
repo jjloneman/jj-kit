@@ -207,6 +207,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `compiler-options`: TypeScript compiler options.
 - `consumers`: Repos that install the kit's packages or use its actions.
 - `decisions`: The decisions bundle itself.
+- `deno`: Deno, and how it reads comments in source.
 - `devengines`: The root's `devEngines` runtime guard.
 - `dogfooding`: jj-kit using its own packages and actions.
 - `drift`: Copies of shared config that diverge across repos.
@@ -231,6 +232,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `jj-kit-git-hooks`: The `@jjloneman/jj-kit-git-hooks` package.
 - `jj-kit-prettier-config`: The `@jjloneman/jj-kit-prettier-config` package.
 - `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
+- `jsx`: JSX pragmas, such as `@jsxImportSource`, and how tools read them.
 - `libraries`: Published library code and its settings.
 - `markdown`: Markdown files and how they're laid out.
 - `modules`: Module formats and how imports resolve.

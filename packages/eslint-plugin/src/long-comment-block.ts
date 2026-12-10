@@ -31,16 +31,33 @@ const TS_SUPPRESSION = "@ts-(?:expect-error|ignore)";
 const TS_DIRECTIVE =
   String.raw`@ts-(?:expect-error|ignore|nocheck|check)` + WORD_END;
 
+/** A `disable` keyword, alone or for one line. */
+const DISABLE_KEYWORD = "disable(?:-line|-next-line)?";
+
+/**
+ * The rest of an ESLint or oxlint `enable` or `disable` comment's keyword,
+ * after the tool's name, ending at whitespace or the comment's end.
+ */
+const TOGGLE_KEYWORD = String.raw`-(?:enable|${DISABLE_KEYWORD})(?:\s|$)`;
+
+/** Editors' `#region` and `#endregion` folding markers. */
+const REGION = `#(?:end)?region${WORD_END}`;
+
+/** Biome's, Deno's and TSLint's suppressions, each read by its opening. */
+const OTHER_SUPPRESSIONS = ["biome-ignore", "deno-lint-ignore", "tslint:"];
+
 /**
  * A block comment's opening text that makes it a tool's directive rather than
  * prose, so its shape is the tool's to decide: based on stylistic's list, as of
- * 6.0.1.
+ * 6.0.1, with the other linters' suppressions and `#region` that a `//` line's
+ * list has.
  *
  * - A block can afford the broad list, since a prose block rarely opens with
  *   `global` or `exported` and a directive block always does.
  */
 const BLOCK_DIRECTIVE = opensWithAny([
   String.raw`eslint(?:-enable|-disable(?:-line|-next-line)?|-env)?(?:\s|$)`,
+  `oxlint${TOGGLE_KEYWORD}`,
   String.raw`globals?\s`,
   String.raw`exported\s`,
   TS_DIRECTIVE,
@@ -51,6 +68,8 @@ const BLOCK_DIRECTIVE = opensWithAny([
   String.raw`jshint\s`,
   String.raw`jslint\s`,
   String.raw`webpack[A-Z]\w*\s*:`,
+  REGION,
+  ...OTHER_SUPPRESSIONS,
 ]);
 
 /** The options a repo leaves out, which ESLint merges into its own. */
@@ -98,23 +117,27 @@ const TS_PRAGMA = String.raw`@${TS_PRAGMA_PREFIX}${TS_PRAGMA_NAME}(?=[\s:]|$)`;
  *   names a package, such as `// eslint-plugin-yml reads…`, isn't one.
  */
 const LINE_DIRECTIVE = opensWithAny([
-  String.raw`(?:eslint|oxlint)-(?:enable|disable(?:-line|-next-line)?)(?:\s|$)`,
+  `(?:eslint|oxlint)${TOGGLE_KEYWORD}`,
   TS_PRAGMA,
   PRETTIER_IGNORE,
   String.raw`(?:[vc]8|istanbul)\s+ignore${WORD_END}`,
   NODE_COVERAGE,
-  `#(?:end)?region${WORD_END}`,
-  "biome-ignore",
-  "deno-lint-ignore",
-  "tslint:",
+  REGION,
+  ...OTHER_SUPPRESSIONS,
 ]);
+
+/**
+ * A multi-line block comment's last line, after the last line break
+ * TypeScript counts, which are the ones ESLint counts too.
+ */
+const LAST_LINE = /[\n\r\u2028\u2029](?<line>[^\n\r\u2028\u2029]*)$/u;
 
 /** Any character but a line break. */
 const NOT_LINE_BREAK = /[^\n\r\u2028\u2029]/gu;
 
 /**
- * A `//# sourceMappingURL=` or `//# sourceURL=` comment, read only in that
- * form, with nothing before its `#`.
+ * A `//# sourceMappingURL=` or `//# sourceURL=` comment, or its legacy `//@`
+ * form, read only in that form, with nothing before its `#` or `@`.
  */
 const SOURCE_URL = /^[#@]\s*source(?:Mapping)?URL=/u;
 
@@ -124,7 +147,8 @@ const STARRED_LINE = /^\s*\*/u;
 /**
  * A suppression that TypeScript applies to the next line of code, looking back
  * past blank lines and `//` lines, but not past a block comment's: in a block
- * comment, as TypeScript reads one.
+ * comment's text, as TypeScript reads it, with any `/` and `*` after `/*` on a
+ * one-line block, or after a multi-line block's last line's indent.
  */
 const TS_BLOCK_SUPPRESSION = new RegExp(
   String.raw`^[*/]*\s*${TS_SUPPRESSION}`,
@@ -236,6 +260,29 @@ function compilePartition(pattern: string | undefined): RegExp | undefined {
 }
 
 /**
+ * Tells whether a comment holds a `@ts-expect-error` or `@ts-ignore` that
+ * TypeScript reads, where its scanner looks for one.
+ *
+ * - In a `//` or `///` comment, right after the slashes and any whitespace.
+ *
+ * - In a one-line block, from its start; in a multi-line block, only on its
+ *   last line, after its indent, so a block that opens with one and goes on to
+ *   prose holds none.
+ *
+ * @param comment - the comment to read.
+ * @returns `true` when TypeScript reads a suppression from it.
+ */
+function holdsTsSuppression(comment: Comment): boolean {
+  if (comment.type === "Line") {
+    return TS_LINE_SUPPRESSION.test(comment.value);
+  }
+
+  const lastLine = LAST_LINE.exec(comment.value)?.groups?.line;
+
+  return TS_BLOCK_SUPPRESSION.test(lastLine?.trimStart() ?? comment.value);
+}
+
+/**
  * Tells whether a comment opens its line, with only whitespace before it.
  *
  * @returns `true` when no token or comment ends on the comment's first line.
@@ -292,13 +339,15 @@ function opensWithAny(alternatives: readonly string[]): RegExp {
  * lines, and fixes it to a starred block, so a long comment is one block.
  *
  * - A run is own-line `//` comments on lines in a row at one column; a
- *   directive, a triple-slash line, a block comment, a gap or a line
+ *   directive, a `//# sourceMappingURL=` or `//# sourceURL=` line or its
+ *   legacy `//@` form, a triple-slash line, a block comment, a gap or a line
  *   `partitionPattern` matches starts a new one, and a trailing comment
  *   after code is never part of one.
  *
- * - TypeScript's directives are read as TypeScript reads them: a
- *   `@ts-expect-error` or `@ts-ignore` however its name runs on, such as
- *   `@ts-ignore-next`, and a `@ts-nocheck` or `@ts-check` in any case.
+ * - A `@ts-expect-error` or `@ts-ignore` that leaves a run unfixed is read as
+ *   TypeScript reads it: however its name runs on, such as `@ts-ignore-next`,
+ *   and in a multi-line block only from its last line. A `@ts-nocheck` or
+ *   `@ts-check` ends a run in any case.
  *
  * - The fix keeps each line's column: ` * ` takes the place of `// `.
  *
@@ -310,7 +359,9 @@ function opensWithAny(alternatives: readonly string[]): RegExp {
  *
  * - It also reports a multi-line block comment on its own line that isn't
  *   starred, unfixed, leaving out `/**` doc blocks and `/*!` license blocks,
- *   which TSDoc and Prettier shape, and directive blocks.
+ *   which TSDoc and Prettier shape, and directive blocks: one that opens
+ *   with a tool's directive, or holds a TypeScript suppression on its last
+ *   line.
  */
 export const LONG_COMMENT_BLOCK: KitRule = {
   /**
@@ -381,13 +432,10 @@ export const LONG_COMMENT_BLOCK: KitRule = {
         for (const comment of sourceCode.getAllComments()) {
           /*
            * TypeScript reads a suppression in any kind of comment, own-line or
-           * after code, but in a `//` one only right after the slashes, and a
-           * block between it and its code leaves the run unfixed too, which is
-           * safe.
+           * after code, a doc or license block included, and a block between
+           * it and its code leaves the run unfixed too, which is safe.
            */
-          const isTsSuppression = (
-            comment.type === "Line" ? TS_LINE_SUPPRESSION : TS_BLOCK_SUPPRESSION
-          ).test(comment.value);
+          const isTsSuppression = holdsTsSuppression(comment);
 
           if (isTsSuppression) {
             tsDirective = comment;
@@ -407,10 +455,16 @@ export const LONG_COMMENT_BLOCK: KitRule = {
           if (comment.type === "Block") {
             closeRun();
 
+            /*
+             * A suppression on a multi-line block's last line makes it a
+             * directive block too, since starring it would move the directive
+             * off the line TypeScript reads.
+             */
             if (
               start.line !== end.line &&
               !/^[!*]/u.test(comment.value) &&
               !BLOCK_DIRECTIVE.test(comment.value) &&
+              !isTsSuppression &&
               !isStarredBlock(comment)
             ) {
               context.report({ loc: { end, start }, messageId: "bare" });
@@ -457,7 +511,11 @@ export const LONG_COMMENT_BLOCK: KitRule = {
 
           closeRun();
 
-          // The directive reaches the run while no code sits between them.
+          /*
+           * The directive reaches the run while no code ends on a line below
+           * the directive's, since TypeScript reads a directive's line even
+           * when code follows it there.
+           */
           const codeBefore = sourceCode.getTokenBefore(comment);
 
           run = {
@@ -466,8 +524,8 @@ export const LONG_COMMENT_BLOCK: KitRule = {
             isUnderTsDirective:
               tsDirective !== undefined &&
               (codeBefore === null ||
-                sourceCode.getRange(codeBefore)[1] <=
-                  sourceCode.getRange(tsDirective)[0]),
+                sourceCode.getLoc(codeBefore).end.line <=
+                  sourceCode.getLoc(tsDirective).end.line),
             last: comment,
             lineBreak: "",
           };

@@ -9,8 +9,8 @@ okf_version: "0.2"
   release and a git tag.
 - [Consuming the kit](consuming.md) - How a repo installs and wires each kit
   package and action, pins actions by SHA with a version comment that the kit's
-  Renovate preset updates, and excludes the kit from its own dependency
-  moratorium.
+  Renovate preset updates, may lock its workflows with GitHub's workflow
+  lockfile, and excludes the kit from its own dependency moratorium.
 - [The tsconfig bases, option by option](tsconfig-options.md) - Every option
   `jj-kit-tsconfig`'s four bases set, in the order each file sets it, with why
   it's there, and what each base leaves out on purpose.
@@ -58,4 +58,6 @@ okf_version: "0.2"
 - `testing`: Tests and the coverage gate.
 - `type-stripping`: Node running TypeScript by stripping its types.
 - `version-pr`: The rolling `chore(release): 🚀 version packages` PR.
+- `workflow-lockfile`: GitHub's workflow dependency lockfile,
+  `.github/workflows/actions.lock`.
 - `workspace`: The pnpm workspace and `workspace:*` dependencies.

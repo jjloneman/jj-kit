@@ -3,8 +3,9 @@ type: Reference
 title: Consuming the kit
 description:
   How a repo installs and wires each kit package and action, pins actions by SHA
-  with a version comment that the kit's Renovate preset updates, and excludes
-  the kit from its own dependency moratorium.
+  with a version comment that the kit's Renovate preset updates, may lock its
+  workflows with GitHub's workflow lockfile, and excludes the kit from its own
+  dependency moratorium.
 tags:
   - actions
   - changelog
@@ -26,9 +27,10 @@ tags:
   - renovate
   - setup-action
   - version-pr
+  - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:33:00Z }
-verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T03:21:55Z }
+verified: { by: human:jjloneman, at: 2026-12-10T03:35:57Z }
 ---
 
 # Consuming the kit
@@ -314,6 +316,52 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
       kit's pins get no updates and no warning.
   - The preset is read from jj-kit's `main`, unversioned, so a change to it
     reaches every consumer on Renovate's next run.
+
+- **A repo may lock its workflows too**, with GitHub's workflow lockfile,
+  `.github/workflows/actions.lock`, as jj-kit does (see
+  [How the actions' own dependencies are pinned](../decisions/action-pins.md)):
+  - Install the CLI with `gh extension install github/gh-actions-lock`, then run
+    `gh actions-lock --migrate-local-actions` and commit the lockfile and the
+    rewritten workflows.
+    - It rewrites a workflow's `./<path>` action that uses remote actions to
+      `$/<path>`, which the runner reads from the running commit.
+    - It rewrites a third-party SHA pin whose comment is a `vX.Y.Z` tag to that
+      tag, and pins its SHA in the lockfile.
+    - As of 2026-12-10, with `gh-actions-lock` v0.5.1, it leaves a kit pin,
+      `@<sha> # <name>@<version>`, as it is, so the kit's preset still updates
+      it, and locks the actions the kit's action uses through that SHA.
+  - Add a job that runs GitHub's verify action after a checkout, and make it a
+    required check:
+
+    ```yaml
+    lockfile:
+      name: 🔒 Actions lockfile
+      permissions:
+        contents: read
+      runs-on: ubuntu-latest
+      steps:
+        - uses: actions/checkout@v7.0.1
+          with:
+            persist-credentials: false
+
+        - uses: github/gh-actions-lock@verify/v0.5.1
+    ```
+
+  - Turn on `jj-kit/pinned-uses`' `lockfile` option for the workflows, as a
+    config object after `createConfig(…)`:
+
+    ```ts
+    {
+      files: [".github/workflows/*.{yml,yaml}"],
+      rules: { "jj-kit/pinned-uses": ["error", { lockfile: true }] },
+    }
+    ```
+
+  - **Rerun `gh actions-lock` on a Renovate branch that bumps a kit pin**:
+    Renovate's built-in `github-actions` manager regenerates the lockfile when
+    it bumps an action, but the kit's preset updates through `custom.regex`,
+    which, unchecked, doesn't, so the verify job fails until the lockfile is
+    regenerated.
 
 - **Run `setup` before the others**, after the checkout, so they find pnpm, Node
   26 and the workspace installed.

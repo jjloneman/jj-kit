@@ -63,11 +63,25 @@ kitPlugin.meta.version = sourceVersion({
   pattern: "packages/eslint-plugin/src/**/*.ts",
 });
 
-const CONFIG: Linter.Config[] = createConfig({
-  // `jj-kit-tsconfig`'s bases, which `tsc` reads with comments.
-  jsoncFiles: ["packages/tsconfig/{base,bundler,lib,node}.json"],
-  tsconfigRootDir: import.meta.dirname,
-  vitest: true,
-});
+const CONFIG: Linter.Config[] = [
+  ...createConfig({
+    // `jj-kit-tsconfig`'s bases, which `tsc` reads with comments.
+    jsoncFiles: ["packages/tsconfig/{base,bundler,lib,node}.json"],
+    tsconfigRootDir: import.meta.dirname,
+    vitest: true,
+  }),
+
+  /*
+   * `.github/workflows/actions.lock` pins every action the workflows use, so
+   * a workflow's `uses:` may be an exact tag.
+   *
+   * - `check-action-pins.sh` skips the same tags in the same files while the
+   *   lockfile is tracked, and the `🔒 Actions lockfile` job checks them.
+   */
+  {
+    files: [".github/workflows/*.{yml,yaml}"],
+    rules: { "jj-kit/pinned-uses": ["error", { lockfile: true }] },
+  },
+];
 
 export default CONFIG;

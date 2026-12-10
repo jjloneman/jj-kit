@@ -94,8 +94,9 @@ repo inherits
   Prettier can't wrap it, and splits a long alternation into one `String.raw`
   piece per line with `--fix`.
 - **`jj-kit/pinned-uses`** reports a GitHub Actions `uses:` that isn't a local
-  path or a full SHA with its `# vX.Y.Z` tag; it reads YAML, so `recommended`
-  leaves it out, and `jj-kit-eslint-config` turns it on for GitHub's YAML.
+  path or a full SHA with its `# vX.Y.Z` tag, or, with its `lockfile` option, an
+  exact tag a workflow lockfile pins; it reads YAML, so `recommended` leaves it
+  out, and `jj-kit-eslint-config` turns it on for GitHub's YAML.
 - **`jj-kit/multi-key-item-spacing`** wants a blank line around a YAML list item
   that's a mapping with more than one key, such as a workflow step with `with:`,
   and adds it with `--fix`; `jj-kit-eslint-config` turns it on for every YAML

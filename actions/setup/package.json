@@ -1,6 +1,6 @@
 {
   "name": "setup",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "🧰 A composite GitHub Action that installs pnpm, Node and the frozen-lockfile dependency tree.",
   "author": {
     "name": "JJ Loneman",

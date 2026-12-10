@@ -328,7 +328,8 @@ repo inherits
   - [Consuming the kit](docs/references/consuming.md).
 - Both are
   [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
-  bundles: agents draft each record, and the owner signs it off with
+  bundles: agents draft each record, CI checks it with `okf check`, and the
+  owner signs it off, both from
   [okf-tools](https://github.com/jjloneman/okf-tools).
 
 ## 🛠️ Contributing
@@ -341,9 +342,11 @@ pnpm install
 pnpm check
 ```
 
-- **`pnpm check` runs every gate CI requires except `🦋 Changeset`:**
+- **`pnpm check` runs every gate CI requires except `🦋 Changeset`,
+  `🚀 Release install` and `🔒 Actions lockfile`:**
   - it fixes lint and formatting;
-  - then runs the typecheck, the tests with coverage and the package checks.
+  - then runs the typecheck, the tests with coverage, the package checks and
+    `pnpm okf:check`.
 - **Every PR adds or edits a changeset**, and CI's `🦋 Changeset` job fails a PR
   without one:
   - `pnpm changeset` for a change a package ships;

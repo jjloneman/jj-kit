@@ -48,6 +48,7 @@ okf_version: "0.2"
 - `moratorium`: A repo's minimum release age for new dependency versions.
 - `node`: Node.js versions and features the kit relies on.
 - `npm`: The npm registry and package metadata.
+- `okf-tools`: okf-tools, which checks and signs off the OKF records.
 - `packages`: The kit's npm packages as a set.
 - `pinning`: How a package or action version is pinned, by a consumer or by the
   kit itself.

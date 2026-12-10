@@ -22,6 +22,7 @@ tags:
   - supply-chain
   - testing
   - workflow-lockfile
+  - yaml
 sources:
   - id: gh-actions-lock
     resource: https://github.com/github/gh-actions-lock
@@ -56,6 +57,12 @@ sources:
   - id: renovate-github-actions
     resource: https://docs.renovatebot.com/modules/manager/github-actions/
     title: Renovate, the github-actions manager
+  - id: renovate-globs
+    resource: https://docs.renovatebot.com/string-pattern-matching/
+    title: Renovate, string pattern matching
+  - id: renovate-regex
+    resource: https://docs.renovatebot.com/modules/manager/regex/
+    title: Renovate, the regex custom manager
   - id: renovate-post-upgrade-tasks
     resource: https://docs.renovatebot.com/configuration-options/#postupgradetasks
     title: Renovate, the postUpgradeTasks option
@@ -63,8 +70,8 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T18:18:46Z }
-verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T21:43:30Z }
+verified: { by: human:jjloneman, at: 2026-12-10T22:00:24Z }
 ---
 
 # How the actions' own dependencies are pinned
@@ -191,8 +198,9 @@ verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
     `jj-kit-eslint-config` turns on for GitHub's YAML ([#10]), fails a `uses:`
     that's neither a local path, an image pinned by `sha256` digest nor a full
     SHA with its `# vX.Y.Z` on the same line;
-    - it reads through an anchor or a tag on the key or the value, and reports
-      an alias, which it can't follow to its anchor, and an empty value;
+    - it reads through an anchor or a tag on the key or the value, except a kit
+      pin's value, and reports an alias, which it can't follow to its anchor,
+      and an empty value;
     - it skips a mapping or a sequence, which GitHub never reads as `uses:`, so
       it's some other key, such as an input named `uses`;
     - a pin's owner, repo and path segments are `[\w.-]`, but not `.` or `..`;
@@ -207,9 +215,30 @@ verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
       path's, which the preset can't check ([#122]);
       - the tag is an exact `x.y.z`, stricter than the preset, which also reads
         a prerelease and any spacing after the `#`;
-      - a kit pin with `# vX.Y.Z` still passes the rule, though the kit has no
-        such tag, so the script's lookup fails it and the preset never updates
-        it;
+      - **every other pin of a path in jj-kit's repo is reported** ([#131]),
+        since the preset turns Renovate's built-in manager off for each, so it
+        never moves: a kit pin with `# vX.Y.Z`, a tag the kit doesn't have; a
+        kit exact tag, even under `lockfile`; and any path in another case, or
+        outside `jjloneman/jj-kit/actions/<name>`, since Renovate matches the
+        preset's package names case-insensitively[^renovate-globs];
+      - **a kit pin passes only as the preset's one-line match reads it**: on
+        the `uses:` line, bare or quoted, with no anchor, tag or escape on its
+        value and its key unquoted, compared against the source text from the
+        key's last four characters to the value's end ([#131]);
+        - a tag or an anchor on the key passes, since the match, which runs over
+          the whole file[^renovate-regex], isn't anchored to the line's start; a
+          probe of the preset's match string on 2026-12-10 read it, and skipped
+          a quoted key, a tag, anchor or escape on the value, and a value on the
+          next line;
+        - **Rejected: leaving those forms to the docs**, as `consuming.md` did,
+          since a consumer's lint would still pass a pin that never moves;
+        - **Rejected: checking the value node's tag and style alone**, which
+          misses a quoted key, a value on the next line and an escape;
+        - **Rejected: reading the preset's match string in the rule**, since the
+          plugin ships without `renovate/actions.json`, and the match can't
+          check the comment's name;
+        - **Rejected: widening the preset instead**, since its RE2 match can't
+          follow YAML, so it would only move the gap;
       - a kit path pinned any other way gets a message naming the kit's form,
         not `# vX.Y.Z`;
       - **Rejected: accepting any `# <x>@<x.y.z>` without checking the name**,
@@ -226,8 +255,9 @@ verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
     doesn't match, such as a SHA copied from the wrong tag or repo.
     - It reads the same tracked files the ESLint rule lints, `.yml` or `.yaml`,
       and reads each `uses:` through `yq` v4, a real YAML parse, so every form
-      the rule accepts is checked: quoted or tagged keys, values on the next
-      line, flow mappings and CRLF endings, but not text in a `run: |` block.
+      the rule accepts for a third-party pin is checked: quoted or tagged keys,
+      values on the next line, flow mappings and CRLF endings, but not text in a
+      `run: |` block.
     - It fails closed: a third-party pin it can't read, or a file `yq` can't
       parse, fails the step.
       - It reads a pin's owner, repo and path with the rule's characters, under
@@ -238,6 +268,13 @@ verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
     - It reads a kit pin's `# <name>@<x.y.z>` as the rule does, and looks up
       that tag on `jjloneman/jj-kit`; jj-kit's own workflows name its actions as
       `$/actions/<name>`, so only the agreement test reads one.
+      - It fails every other pin of a path in jj-kit's repo, in any case, a
+        locked exact tag included, as the rule does.
+      - **How a kit pin is written is the rule's alone**, as a `$/` path's form
+        is: `yq` reads the parsed value, and a `sed` of the line `yq` names
+        would read the wrong line after a U+2028 in a string, found by an
+        edge-case pass on 2026-12-10 ([#131]); the agreement test names each
+        such form as a difference.
       - Run on 2026-12-10, `gh api repos/jjloneman/jj-kit/commits/setup@0.2.0`
         returned the tag's commit, the `@` needing no escape.
     - **It skips what isn't a third-party pin**: an alias, a `./` or `$/` local
@@ -409,6 +446,7 @@ verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
 - [#55], which runs both checks over one set of fixtures.
 - [#42], which adopted the workflow lockfile.
 - [#104], which added the lockfile preset for consumers' kit bumps.
+- [#131], which reports every kit pin the preset can't update.
 
 [^github-actions-hardening]:
     For a repo that can't adopt a workflow lockfile, the docs advise pinning an
@@ -422,6 +460,15 @@ verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
     `.github/workflows/actions.lock`, Renovate regenerates it with
     `gh actions-lock` whenever it updates an action, installing the extension
     itself unless `binarySource=global`; the docs mark this experimental.
+
+[^renovate-globs]:
+    Glob patterns, such as a `matchPackageNames` entry, are always matched
+    case-insensitively; a regex pattern is case-sensitive unless it ends in
+    `/i`.
+
+[^renovate-regex]:
+    The regex manager matches per file, not per line, with RE2, so `^` and `$`
+    match only the start and end of the whole file.
 
 [^renovate-post-upgrade-tasks]:
     Post-upgrade tasks run before Renovate commits, blocked by default; with
@@ -485,3 +532,4 @@ verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
 [#55]: https://github.com/jjloneman/jj-kit/issues/55
 [#104]: https://github.com/jjloneman/jj-kit/issues/104
 [#122]: https://github.com/jjloneman/jj-kit/issues/122
+[#131]: https://github.com/jjloneman/jj-kit/issues/131

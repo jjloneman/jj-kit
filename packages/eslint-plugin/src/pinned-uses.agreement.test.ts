@@ -468,19 +468,74 @@ const FIXTURES: Fixture[] = [
     rejects: [],
     yaml: workflow(`uses: ${KIT_PIN} # setup@1.2.3`),
   },
-  {
-    /*
-     * The rule leaves it passing, as before, but the kit has no `v` tags, so
-     * the script's real lookup fails; the fake `gh` answers any ref.
-     */
-    description: "a kit pin with a vX.Y.Z tag, looked up as that tag",
-    lookup: "api repos/jjloneman/jj-kit/commits/v1.2.3 --jq .sha",
+  ...[
+    ["a tagged key", `!!str uses: ${KIT_PIN} # setup@1.2.3`],
+    ["an anchored key", `&k uses: ${KIT_PIN} # setup@1.2.3`],
+    ["a flow mapping", `{uses: ${KIT_PIN} # setup@1.2.3\n${KEY_INDENT}}`],
+  ].map(([form = "", step = ""]) => ({
+    description: `a kit pin behind ${form}, which the preset reads`,
+    lookup: KIT_LOOKUP,
     lookups: 1,
     rejects: [],
-    yaml: workflow(`uses: ${KIT_PIN} # v1.2.3`),
+    yaml: workflow(step),
+  })),
+  ...[
+    ["a quoted key", `"uses": ${KIT_PIN}`],
+    ["a tagged value", `uses: !!str ${KIT_PIN}`],
+    ["an anchored value", `uses: &v ${KIT_PIN}`],
+    ["an escaped @", `uses: "jjloneman/jj-kit/actions/setup\\x40${SHA}"`],
+    [
+      "an escaped line break",
+      `uses: "jjloneman/jj-kit/actions/setup@\\\n${VALUE_INDENT}${SHA}"`,
+    ],
+  ].map(([form = "", step = ""]) => ({
+    description: `a kit pin behind ${form}, which the preset skips`,
+    lookup: KIT_LOOKUP,
+    lookups: 1,
+    rejects: [7],
+    script: {
+      reason:
+        "how a kit pin is written is the rule's, as for $/ paths; yq reads " +
+        "the parsed value, and its line drifts after a U+2028 in a string",
+      rejects: [],
+    },
+    yaml: workflow(`${step} # setup@1.2.3`),
+  })),
+  {
+    description: "a kit pin on the line after uses:, which the preset skips",
+    lookup: KIT_LOOKUP,
+    lookups: 1,
+    rejects: [8],
+    script: {
+      reason: "how a kit pin is written is the rule's, as above",
+      rejects: [],
+    },
+    yaml: workflow(`uses:\n${VALUE_INDENT}${KIT_PIN} # setup@1.2.3`),
+  },
+  {
+    description: "a kit pin with a folded value",
+    error: KIT_ERROR,
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: >-\n${VALUE_INDENT}${KIT_PIN} # setup@1.2.3`),
+  },
+  {
+    description: "a kit action's exact tag in a locked workflow",
+    error: KIT_ERROR,
+    locked: true,
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: jjloneman/jj-kit/actions/setup@v1.2.3"),
   },
   ...[
     ["no comment", KIT_PIN],
+    ["a vX.Y.Z tag", `${KIT_PIN} # v1.2.3`],
+    ["the repo's root", `jjloneman/jj-kit@${SHA} # v1.2.3`],
+    ["the root in another case", `JJLONEMAN/JJ-KIT@${SHA} # v1.2.3`],
+    [
+      "a reusable workflow in the kit",
+      `jjloneman/jj-kit/.github/workflows/x.yml@${SHA} # v1.2.3`,
+    ],
     ["another action's tag", `${KIT_PIN} # pack-release@1.2.3`],
     ["a name that only starts the same", `${KIT_PIN} # set@1.2.3`],
     ["a short version", `${KIT_PIN} # setup@1`],
@@ -496,13 +551,17 @@ const FIXTURES: Fixture[] = [
       `jjloneman/jj-kit/actions/setup/x@${SHA} # x@1.2.3`,
     ],
     [
+      "its action's name in another case",
+      `jjloneman/jj-kit/actions/Setup@${SHA} # Setup@1.2.3`,
+    ],
+    [
       "its path in another case",
       `JJLONEMAN/JJ-KIT/ACTIONS/setup@${SHA} # setup@1.2.3`,
     ],
     ["another repo's pin", `${PIN} # b@1.2.3`],
   ].map(([form = "", uses = ""]) => ({
     description: `a kit pin form: ${form}`,
-    error: uses.startsWith("jjloneman/jj-kit/actions/setup@") ? KIT_ERROR : "",
+    error: /^jjloneman\/jj-kit[/@]/iu.test(uses) ? KIT_ERROR : "",
     lookups: 0,
     rejects: [7],
     yaml: workflow(`uses: ${uses}`),

@@ -29,7 +29,7 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T18:18:46Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T21:43:30Z }
 verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
 ---
 
@@ -305,13 +305,16 @@ verified: { by: human:jjloneman, at: 2026-12-10T18:35:57Z }
     the path's action and doesn't check the comment, so
     `setup@<sha> # pack-release@0.3.0` would get `setup`'s version under
     `pack-release`'s name.
-  - **`jj-kit/pinned-uses` passes a kit pin in that form** and reports one whose
-    comment names another action, or isn't an exact `<name>@<x.y.z>`.
-    - It still passes a kit pin with `# vX.Y.Z`, though the kit has no such tag
-      and the preset never updates it; write the action's own tag.
-    - It reads the pin as YAML, so it also passes forms the preset's one-line
-      match skips, such as a pin through an anchor or on the line after `uses:`;
-      write each kit pin plainly on its `uses:` line.
+  - **`jj-kit/pinned-uses` passes a kit pin only in that form**, and reports
+    every other pin of a path in jj-kit's repo, since the preset turns the
+    built-in manager off for each, in any case:
+    - one whose comment names another action, or isn't an exact
+      `<name>@<x.y.z>`, such as `# vX.Y.Z`, a tag the kit doesn't have;
+    - a kit exact tag, `@vX.Y.Z`, even under its `lockfile` option;
+    - one the preset's one-line match skips: a value with an anchor, a tag or an
+      escape, on the line after `uses:`, or behind a quoted key;
+    - a path in another case, or any path in the repo that isn't
+      `jjloneman/jj-kit/actions/<name>`.
   - **Its updates come from the `custom.regex` manager**, with the package name
     `jjloneman/jj-kit` and the dep type `action`.
     - A `packageRules` entry keyed on `matchManagers: ["github-actions"]`

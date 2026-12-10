@@ -96,6 +96,25 @@ jobs:
 
       - uses: github/gh-actions-lock@verify/v0.5.1
 
+  # okf-tools' `okf check --strict` over both OKF bundles, with the house
+  # rules `okf.rules` turns on; see docs/decisions/okf-bundles.md.
+  okf:
+    name: 📚 OKF records
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      # The full history, so `origin/main` exists: `okf check` diffs each
+      # record against it to fail a body changed with no new `generated.at`,
+      # and a shallow checkout would fall back to `HEAD` and see no change.
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: $/actions/setup
+      - run: pnpm okf:check
+
   package:
     name: 📦 Package
     permissions:

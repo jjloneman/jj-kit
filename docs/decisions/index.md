@@ -221,6 +221,8 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `github-token`: The workflow's own `GITHUB_TOKEN`.
 - `gitmoji`: The emoji after a commit subject's colon.
 - `imports`: How imports are sorted, grouped and spaced.
+- `javascript`: JavaScript files, such as `.mjs` scripts, and how the kit lints
+  them.
 - `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
   package.
 - `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.

@@ -16,6 +16,7 @@ tags:
   - dogfooding
   - eslint
   - imports
+  - javascript
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
   - modules
@@ -41,7 +42,7 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T02:30:52Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T03:34:11Z }
 verified: { by: human:jjloneman, at: 2026-12-10T03:06:12Z }
 ---
 
@@ -186,9 +187,10 @@ verified: { by: human:jjloneman, at: 2026-12-10T03:06:12Z }
           `groups` (run on 2026-12-10).
         - Each glob is narrowed to the kit's TypeScript files, `.tsx` too with
           `tsx`, by pairing it with each extension's glob, as
-          `sortModulesMainLast` does, so a `.json` or `.yaml` file under
-          `scripts/*` no longer stops ESLint, and a `.mjs` file keeps the rules
-          off, as the kit leaves them (run on 2026-12-10).
+          `sortModulesMainLast` does, though without its JavaScript globs, so a
+          `.json` or `.yaml` file under `scripts/*` no longer stops ESLint, and
+          a `.mjs` file keeps the rules off, as the kit leaves them (run on
+          2026-12-10).
         - One config object per entry, in order, named
           `jj-kit-eslint-config/sort-imports-overrides/<index>` so ESLint's
           errors name the entry; a file two entries reach takes the later one's
@@ -206,8 +208,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T03:06:12Z }
           `sort-objects` reorders in `eslint.config.ts`, changing which entry
           wins, and whose entry can't name several globs.
         - **Rejected: narrowing to JavaScript too**, which would turn both rules
-          on for a `.mjs` file the kit doesn't sort, so an override would add
-          rules.
+          on for a `.mjs` file whose imports the kit doesn't sort, so an
+          override would add rules.
         - **Rejected: ANDing an entry's negated globs into each pair, or
           throwing on one**, which would read `files` unlike ESLint's own and
           `sortModulesMainLast`'s, where each pattern is OR'd, so a `!` pattern
@@ -336,6 +338,34 @@ verified: { by: human:jjloneman, at: 2026-12-10T03:06:12Z }
   - `tsconfigRootDir`, required;
   - `ignores`, `jsoncFiles`, `booleanPrefixes` and `sortModulesMainLast`, the
     `entry-point` custom group three of the owner's repos define;
+    - **`sortModulesMainLast` narrows each glob to the kit's TypeScript files
+      and ESLint's default JavaScript files**, `.js`, `.mjs` and `.cjs`, by
+      pairing it with each extension's glob, so a JavaScript script under
+      `scripts/*` sorts `main` last too ([#92], chosen in its run, which the
+      owner delegated).
+      - The kit leaves `perfectionist/sort-modules` off for JavaScript
+        otherwise, so in a JavaScript file under the glob it turns the rule on,
+        sorting the file's other functions and classes too; on espree, a
+        statement such as `main();` still splits the sort, and a class stays
+        above the code that uses it (run on 2026-12-10).
+      - It sorts case-insensitively there as in TypeScript, through
+        perfectionist 5.14.0's default `ignoreCase`, since the kit's
+        `settings.perfectionist` is set for TypeScript files only (run on
+        2026-12-10).
+      - ESLint 10.15.0 lints those three extensions with no `files` naming them,
+        in `lib/config/default-config.js`, so the pairs add no file ESLint
+        skips.
+      - **Rejected: TypeScript files alone**, where a repo with JavaScript
+        scripts copies `MODULE_GROUPS` and the custom group into an object of
+        its own, which drifts on a perfectionist bump.
+      - **Rejected: no narrowing**, which would run `sort-modules` on a `.json`
+        or `.yaml` file under `scripts/*`, read to no purpose.
+      - **Rejected: `.jsx` too, with `tsx`**, which would make ESLint lint a
+        `.jsx` file it otherwise skips, and its default parser stops on JSX (run
+        on 2026-12-10).
+      - **Rejected: widening `sortImportsOverrides` the same way**, which the
+        bullet on it above rejects: there the narrowing keeps an override from
+        turning on rules the kit leaves off.
   - `sortImports` and `sortImportsOverrides`, both import rules' options, for
     every TypeScript file and per glob (see above);
   - `tsx`, which widens every TypeScript glob at once, test files included;
@@ -496,3 +526,4 @@ verified: { by: human:jjloneman, at: 2026-12-10T03:06:12Z }
 [#79]: https://github.com/jjloneman/jj-kit/issues/79
 [#82]: https://github.com/jjloneman/jj-kit/issues/82
 [#91]: https://github.com/jjloneman/jj-kit/issues/91
+[#92]: https://github.com/jjloneman/jj-kit/issues/92

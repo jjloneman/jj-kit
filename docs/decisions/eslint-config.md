@@ -43,7 +43,7 @@ sources:
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T03:34:11Z }
-verified: { by: human:jjloneman, at: 2026-12-10T03:06:12Z }
+verified: { by: human:jjloneman, at: 2026-12-10T03:45:56Z }
 ---
 
 # What the shared ESLint config holds

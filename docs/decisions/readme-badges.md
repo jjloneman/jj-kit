@@ -41,8 +41,9 @@ sources:
   - id: simple-icons-contributing
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T17:40:15Z }
+verified: { by: human:jjloneman, at: 2026-12-10T17:44:37Z }
 ---
 
 # Which badges each package README shows

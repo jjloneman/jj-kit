@@ -18,6 +18,7 @@ tags:
   - jj-kit-tsconfig
   - layout
   - npm
+  - okf-tools
   - packages
   - pinning
   - releases
@@ -29,8 +30,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T03:21:55Z }
-verified: { by: human:jjloneman, at: 2026-12-10T03:35:57Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:25:23Z }
+verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 ---
 
 # Architecture
@@ -135,6 +136,9 @@ graph LR
     release job does, and runs `changeset version` on a fabricated changeset;
   - `🔒 Actions lockfile`, which runs GitHub's verify action over
     `.github/workflows/actions.lock`;
+  - `📚 OKF records`, which runs okf-tools' `okf check --strict` over the two
+    bundles (see
+    [Why decisions and references are two OKF bundles](../decisions/okf-bundles.md));
   - `🦋 Changeset`, on PRs only, through `$/actions/require-changeset`.
 - `release.yml` runs on every push to `main`, in two jobs:
   - `📦 Plan and pack`, with `contents: read` alone, runs

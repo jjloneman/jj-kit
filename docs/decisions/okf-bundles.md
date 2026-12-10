@@ -5,24 +5,31 @@ description:
   "Why the kit works the way it does lives in `docs/decisions/` (`type:
   Decision`), and how it's built and consumed lives in `docs/references/`
   (`type: Reference`), as two Open Knowledge Format v0.2 bundles that agents
-  draft and the owner signs off with okf-tools' `okf-verify`."
+  draft, CI checks with okf-tools' `okf check --strict` and its house rules, and
+  the owner signs off with okf-tools' `okf-verify`."
 tags:
   - agents
   - bundles
+  - ci
   - decisions
   - markdown
   - okf
   - okf-tools
   - references
+  - rulesets
   - status
+  - tags
   - verification
 sources:
   - id: okf-spec
     resource: https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md
     title: Open Knowledge Format specification
+  - id: okf-tools-check
+    resource: https://github.com/jjloneman/okf-tools/blob/v0.3.0/README.md
+    title: okf-tools 0.3.0 README
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:33:44Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:34:18Z }
+verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 ---
 
 # Why decisions and references are two OKF bundles
@@ -42,9 +49,46 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 - **Records are signed off with okf-tools' `okf-verify`**, configured by
   `okf.bundles` and `okf.verifiedBy: human:jjloneman`, and run as
   `pnpm okf:verify`.
-- **`okf.rules` turns on okf-tools' `issue-links` house rule**, which fails a
-  record that cites an issue as a bare `#N`, dormant as of 2026-11-30 until
-  [#63] bumps okf-tools past 0.1.0, which has no `okf check`, and runs it in CI.
+- **`okf check --strict` checks both bundles**, as `pnpm okf:check`, in CI's
+  `📚 OKF records` job, a required check, and in `pnpm check`, as of 2026-12-10
+  on okf-tools 0.3.0[^okf-tools-check].
+  - It fails on a warning too, so every footnote needs a `sources` entry with
+    its id, and a `generated.at` ahead of the clock fails.
+  - The job checks out the full history, since `okf check` diffs each record
+    against `origin/main` to fail a body changed with no new `generated.at`; a
+    shallow checkout falls back to `HEAD` and sees no change.
+  - It checks every record, not only the branch's changes, so a push to `main`
+    checks them all too.
+  - It runs as a job of its own, so only it pays for the full history, and a
+    records failure is named as one.
+  - **Rejected:** a step in `🧹 Lint & format`, which needs no ruleset change
+    but would fetch the full history for linting and read as a lint failure.
+  - **Rejected:** okf-tools' reusable `okf-check.yml`, which turns each draft
+    into a review thread the ruleset makes block a merge; that flow, and its
+    sign-off comment, which no okf-tools release carries as of 2026-12-10, is a
+    choice of its own.
+- **`okf.rules` turns on, at `error`, the house rules that enforce what this
+  record and AGENTS.md already ask**:
+  - `issue-links`, which fails a record that cites an issue as a bare `#N`;
+  - `tags-required`, `tags-sorted` and `tags-layout` with `layout: block`, for a
+    sorted block list of tags;
+  - `index-entry-missing`, `index-entry-stale` and `index-entry-order`, for an
+    `index.md` that lists every record, by its current title and description,
+    sorted by title.
+- **The other house rules stay off**, as of 2026-12-10:
+  - `sources-sorted`, `key-order`, `tags-count` and `source-uncited`: nothing
+    here asks for them, and each would edit signed-off records that it reports:
+    5, 19 with `key-order`'s `order` as `type`, `title`, `description`, `tags`,
+    `status`, `generated`, `verified`, 14 and 1 of them;
+  - `tags-vocabulary`: the vocabulary lives in each `index.md`, and a second
+    copy in `package.json` would drift;
+  - `tags-kebab-case` and `wikilink`: nothing here asks for them.
+- **Markdown outside the bundles gets no check:** `issue-links` reads only
+  records, and as of 2026-12-10 no README or other Markdown cites a bare issue
+  number outside code, so AGENTS.md's rule and review guard it.
+- **The bundles stay OKF v0.2:** okf-tools 0.3.0 follows v0.3 but checks them
+  with no errors, and `okf migrate --check` lists the move, which needs each
+  `index.md` to gain a `description`, as a change of its own.
 - **An agent drafts a record as `status: draft`** and records itself in
   `generated`; it never adds a `verified` entry on its own.
 - **A record is updated in the same PR as the behavior it describes**,
@@ -62,6 +106,8 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
   - so keeping them apart keeps a decision's sign-off from going stale with each
     package PR.
 - okf-tools is the owner's own tool for this, already used in okf-tools itself.
+- A check in CI keeps a rule from depending on review alone: before [#63], a
+  bare `#N` and an unsorted tag list were caught only by AGENTS.md and review.
 
 ## Consequences
 
@@ -73,14 +119,22 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 
 - [#12], which added okf-tools and the `okf` config.
 - [#3], which records this decision.
-- [#63], which runs the `issue-links` rule.
+- [#54], which turned on the `issue-links` rule.
+- [#63], which bumped okf-tools to 0.3.0 and runs `okf check` in CI.
 
 [^okf-spec]:
     OKF v0.2 defines a bundle as a folder of Markdown records with YAML
     frontmatter, listed in an `index.md`.
 
+[^okf-tools-check]:
+    The README's "Rules" and "House rules" tables list each code, its severity
+    and what turns it on. Run on 2026-12-10: okf-tools 0.3.0's
+    `okf check --strict` over both bundles, with each house rule turned on
+    alone, gave the counts above.
+
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
 [#4]: https://github.com/jjloneman/jj-kit/issues/4
 [#11]: https://github.com/jjloneman/jj-kit/issues/11
 [#12]: https://github.com/jjloneman/jj-kit/issues/12
+[#54]: https://github.com/jjloneman/jj-kit/issues/54
 [#63]: https://github.com/jjloneman/jj-kit/issues/63

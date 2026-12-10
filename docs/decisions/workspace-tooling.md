@@ -11,8 +11,10 @@ tags:
   - build
   - catalog
   - changesets
+  - ci
   - jj-kit-changesets-changelog
   - monorepo
+  - okf-tools
   - packages
   - pnpm
   - publint
@@ -23,8 +25,8 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-02T16:58:10Z }
-verified: { by: human:jjloneman, at: 2026-12-02T19:02:45Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:33:51Z }
+verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 ---
 
 # How the monorepo is built
@@ -68,8 +70,9 @@ verified: { by: human:jjloneman, at: 2026-12-02T19:02:45Z }
   - A package that ships only JSON, such as `jj-kit-tsconfig`, skips attw
     ([#8]).
 - **Root scripts run across the workspace** with `pnpm -r --if-present`, and
-  `pnpm check` runs lint, format, typecheck, tests with coverage and the package
-  checks; only the `🦋 Changeset` check is left to CI.
+  `pnpm check` runs lint, format, typecheck, tests with coverage, the package
+  checks and `okf check`; only `🦋 Changeset`, `🚀 Release install` and
+  `🔒 Actions lockfile` are left to CI.
 
 ## Why
 

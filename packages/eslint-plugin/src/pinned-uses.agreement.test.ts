@@ -29,6 +29,9 @@ type Fixture = {
   /** Names the form, for the test's title. */
   description: string;
 
+  /** Text the script's stderr must hold, such as the form its error names. */
+  error?: string;
+
   /** The file's path in the repo, `.github/workflows/x.yml` by default. */
   file?: string;
 
@@ -38,7 +41,13 @@ type Fixture = {
    */
   locked?: boolean;
 
-  /** How many pins the script looks up, each `a/b` at `v1.2.3`. */
+  /**
+   * The arguments the script passes `gh` for each lookup, `LOOKUP`, for `a/b`
+   * at `v1.2.3`, by default.
+   */
+  lookup?: string;
+
+  /** How many pins the script looks up, each by `lookup`. */
   lookups: number;
 
   /** What both checks say, or the rule alone where `script` is set. */
@@ -75,6 +84,15 @@ const PIN = `a/b@${SHA}`;
 
 /** The arguments the script passes `gh` to look up `PIN`'s tag. */
 const LOOKUP = "api repos/a/b/commits/v1.2.3 --jq .sha";
+
+/** A pin of one of jj-kit's own actions, without its tag comment. */
+const KIT_PIN = `jjloneman/jj-kit/actions/setup@${SHA}`;
+
+/** The arguments the script passes `gh` to look up `KIT_PIN`'s own tag. */
+const KIT_LOOKUP = "api repos/jjloneman/jj-kit/commits/setup@1.2.3 --jq .sha";
+
+/** The form the script's error names for a kit pin it can't read. */
+const KIT_ERROR = "jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>";
 
 /** The script, from this file's package. */
 const SCRIPT = path.join(
@@ -416,6 +434,86 @@ const FIXTURES: Fixture[] = [
     lookups: 0,
     rejects: [7],
     yaml: workflow("uses: a/b@v1.2.3"),
+  },
+  {
+    description: "a kit action's SHA pin with its own tag",
+    lookup: KIT_LOOKUP,
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${KIT_PIN} # setup@1.2.3`),
+  },
+  {
+    description: "a quoted kit pin, a tab before its tag and CRLF endings",
+    lookup: KIT_LOOKUP,
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: "${KIT_PIN}"\t# setup@1.2.3`).replaceAll(
+      "\n",
+      "\r\n"
+    ),
+  },
+  {
+    description: "a kit pin with its own tag in an action",
+    file: "actions/x/action.yml",
+    lookup: KIT_LOOKUP,
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${KIT_PIN} # setup@1.2.3`),
+  },
+  {
+    description: "a kit pin with its own tag in a locked workflow",
+    locked: true,
+    lookup: KIT_LOOKUP,
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${KIT_PIN} # setup@1.2.3`),
+  },
+  {
+    /*
+     * The rule leaves it passing, as before, but the kit has no `v` tags, so
+     * the script's real lookup fails; the fake `gh` answers any ref.
+     */
+    description: "a kit pin with a vX.Y.Z tag, looked up as that tag",
+    lookup: "api repos/jjloneman/jj-kit/commits/v1.2.3 --jq .sha",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${KIT_PIN} # v1.2.3`),
+  },
+  ...[
+    ["no comment", KIT_PIN],
+    ["another action's tag", `${KIT_PIN} # pack-release@1.2.3`],
+    ["a name that only starts the same", `${KIT_PIN} # set@1.2.3`],
+    ["a short version", `${KIT_PIN} # setup@1`],
+    ["a version with a v", `${KIT_PIN} # setup@v1.2.3`],
+    ["a prerelease", `${KIT_PIN} # setup@1.2.3-rc.1`],
+    ["text after its tag", `${KIT_PIN} # setup@1.2.3 and more`],
+    ["no space after the #", `${KIT_PIN} #setup@1.2.3`],
+    ["two spaces after the #", `${KIT_PIN} #  setup@1.2.3`],
+    ["its tag on the next line", `${KIT_PIN}\n${VALUE_INDENT}# setup@1.2.3`],
+    ["a branch for a ref", "jjloneman/jj-kit/actions/setup@main # setup@1.2.3"],
+    [
+      "a path nested under it",
+      `jjloneman/jj-kit/actions/setup/x@${SHA} # x@1.2.3`,
+    ],
+    [
+      "its path in another case",
+      `JJLONEMAN/JJ-KIT/ACTIONS/setup@${SHA} # setup@1.2.3`,
+    ],
+    ["another repo's pin", `${PIN} # b@1.2.3`],
+  ].map(([form = "", uses = ""]) => ({
+    description: `a kit pin form: ${form}`,
+    error: uses.startsWith("jjloneman/jj-kit/actions/setup@") ? KIT_ERROR : "",
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${uses}`),
+  })),
+  {
+    description: "a kit pin with no comment in a locked workflow",
+    error: KIT_ERROR,
+    locked: true,
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${KIT_PIN}`),
   },
   {
     description: "an image pinned by digest",
@@ -887,6 +985,9 @@ async function check({
   /** The pins its last line says it looked up. */
   checked: number;
 
+  /** What it prints on stderr, its `::error` lines included. */
+  stderr: string;
+
   /** What it says about the fixture. */
   verdict: Verdict;
 }> {
@@ -950,7 +1051,7 @@ async function check({
       throw new Error(`check-action-pins.sh failed: ${stderr}`);
     }
 
-    return { calls, checked: 0, verdict: "unparsed" };
+    return { calls, checked: 0, stderr, verdict: "unparsed" };
   }
 
   return {
@@ -958,6 +1059,7 @@ async function check({
     checked: Number(
       /^Checked (?<count>\d+) pins/mu.exec(stdout)?.groups?.count
     ),
+    stderr,
     verdict: [...new Set(lines)].sort((a, b) => a - b),
   };
 }
@@ -1045,22 +1147,36 @@ describe("pinned-uses and check-action-pins.sh", () => {
   test.concurrent.for(FIXTURES)(
     "$description",
     async (
-      { file = WORKFLOW_FILE, locked = false, lookups, rejects, script, yaml },
+      {
+        error = "",
+        file = WORKFLOW_FILE,
+        locked = false,
+        lookup = LOOKUP,
+        lookups,
+        rejects,
+        script,
+        yaml,
+      },
       { expect }
     ) => {
       // Given - a fixture, and what each check should say about it
 
       // When - each check reads it
       const ruleVerdict = lint({ file, locked, yaml });
-      const { calls, checked, verdict } = await check({ file, locked, yaml });
+      const { calls, checked, stderr, verdict } = await check({
+        file,
+        locked,
+        yaml,
+      });
 
-      // Then - both say what the fixture names, and the script looked up
-      // only `a/b`'s `v1.2.3`
+      // Then - both say what the fixture names, the script's error names any
+      // form the fixture asks for, and it looked up only the fixture's one tag
       expect(ruleVerdict).toStrictEqual(rejects);
       expect(verdict).toStrictEqual(script?.rejects ?? rejects);
+      expect(stderr).toContain(error);
 
       expect(calls).toStrictEqual(
-        Array.from({ length: lookups }, () => LOOKUP)
+        Array.from({ length: lookups }, () => lookup)
       );
 
       expect(checked).toBe(lookups);

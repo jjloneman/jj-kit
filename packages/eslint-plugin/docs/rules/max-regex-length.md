@@ -38,25 +38,21 @@
     - Any other tag isn't read.
   - A literal's end includes its closing quote, backtick or slash, a template
     piece's `${`, and a regex literal's flags, but not a `;` or `,` after it.
-  - After a point Prettier breaks at, after `=`, `+`, `&&`, `||`, `??`, `?`, an
-    opening `(`, `[` or `{`, a comma or a semicolon, but not a key's `:`, it's
-    measured where it would end on a line of its own, with the template or
-    `String.raw` call it's in and any code between, such as `return `, two
-    columns past the line's indent, since `pnpm lint:fix` and a pre-commit hook
-    run ESLint before Prettier.
-    - With no such point before it on its line, such as when it opens the line
-      or follows only `return `, it's measured where it ends; a template's `${`
-      isn't such a point, since Prettier never breaks inside a template.
-    - A template, or `String.raw` and its template, that's a `const`'s, a
-      field's or a key's whole value is measured with its name and `=` or `:`,
-      since Prettier never breaks after the `=` or `:` before a template, joined
-      back onto one line when it's broken there, from after any decorator, but
-      not past a comment.
-    - A string that's a `*Pattern` or `pattern` key's value is measured on a
-      line of its own, two columns past its key's, with the key two columns past
-      the line's indent for each `[` or `{` still open before it there, since
-      Prettier breaks after a key five or more columns wide before a string; a
-      regex literal there is still measured where it ends.
+  - It's measured no further right than Prettier would leave it, since
+    `pnpm lint:fix` and a pre-commit hook run ESLint before Prettier, and
+    exactly where Prettier leaves it in code Prettier has formatted, in each
+    position its corpus test covers.
+    - From the regex back to the first point Prettier can break at, such as
+      after `=`, a binary operator, `?`, `:`, an opening bracket or a comma, the
+      code is measured joined onto one line, two columns past the line's indent.
+    - What Prettier keeps on the regex's line counts with it, such as a call's
+      callee, `return `, a key under five columns wide, or the `=` or `:` before
+      a template, `String.raw` call or regex in a template's `${}`.
+    - The line's indent is never taken as deeper than Prettier's, so a hanging
+      or four-space indent doesn't push a short regex past the limit.
+    - In unformatted code, a regex Prettier would leave past the limit, such as
+      one in an object Prettier must break, may go unreported until the file is
+      formatted.
   - Columns count code points, with a tab as one, so an astral character counts
     once.
     - Prettier counts a tab as its `tabWidth` and a wide character, such as an

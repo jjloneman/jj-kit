@@ -306,7 +306,7 @@
   the emoji, a fully-qualified one, so `☁` needs U+FE0F after it, as `☁️`.
 - **Every job declares its own `permissions`**, under a top-level
   `permissions: {}`.
-- **Every `ci.yml` job is a required check** in
+- **Every `ci.yml` and `owner-approval.yml` job is a required check** in
   [.github/rulesets/main.json](.github/rulesets/main.json), by its display name;
   never require `release.yml`'s jobs.
   - Adding or renaming one updates `required_status_checks` and reapplies the
@@ -380,6 +380,9 @@
   up, as
   [A package's first version](docs/references/maintaining.md#a-packages-first-version)
   says.
+- **The version PR merges only once the owner approves its head**, as
+  `🔏 Owner approval` checks; an agent never approves a PR or a workflow run for
+  the owner, nor pushes to `changeset-release/main`.
 - **Never hand-run a version bump or `git tag`**; the version PR owns both.
 - `CHANGELOG.md` is in `.prettierignore`, since changesets writes it.
 

@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-changesets-changelog",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "🦋 A Changesets changelog formatter that prefixes each line with the gitmoji and scope of the commit that added it.",
   "author": {
     "name": "JJ Loneman",

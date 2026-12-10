@@ -1,5 +1,18 @@
 # @jjloneman/jj-kit-eslint-config
 
+## 0.2.0
+
+### Minor Changes
+
+- 🔧 **eslint-config:** `jj-kit/lines-around-comment` wraps `@stylistic/lines-around-comment` and lets a comment open a value or a list, such as a doc comment above a union's first member right after `=`, or a comment after `(`, `{`, `<` or an operator, where Prettier deletes the blank line; `jj-kit-eslint-config` turns it on in place of stylistic's, on the same options, so an `eslint-disable` comment or a later override naming `@stylistic/lines-around-comment` now names `jj-kit/lines-around-comment` instead. (9697eaf)
+
+### Patch Changes
+
+- 📝 **repo:** The README's `jj-kit/pinned-uses` bullet names the kit action pin form too: a full SHA passes with its `# vX.Y.Z` tag or, for a kit action, its own `# <name>@<x.y.z>` tag. (22a451b)
+- 📝 **repo:** The README opens with a row of shields.io badges, sorted by label: CI, coverage, downloads, GitHub, last updated, license, node, npm, OKF, each required peer, provenance and unpacked size, plus types where the package ships them and pnpm on `jj-kit-git-hooks`. (14a6310)
+- Updated dependencies [9697eaf, 9011890, f0a4d00, 33122f1, b569b63, 14a6310]
+  - @jjloneman/jj-kit-eslint-plugin@0.2.0
+
 ## 0.1.0
 
 ### Minor Changes

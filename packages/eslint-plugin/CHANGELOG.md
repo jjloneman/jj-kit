@@ -1,5 +1,19 @@
 # @jjloneman/jj-kit-eslint-plugin
 
+## 0.2.0
+
+### Minor Changes
+
+- 🔧 **eslint-config:** `jj-kit/lines-around-comment` wraps `@stylistic/lines-around-comment` and lets a comment open a value or a list, such as a doc comment above a union's first member right after `=`, or a comment after `(`, `{`, `<` or an operator, where Prettier deletes the blank line; `jj-kit-eslint-config` turns it on in place of stylistic's, on the same options, so an `eslint-disable` comment or a later override naming `@stylistic/lines-around-comment` now names `jj-kit/lines-around-comment` instead. (9697eaf)
+
+### Patch Changes
+
+- 🔧 **eslint-plugin:** `long-comment-block` counts a `@ts-expect-error` or `@ts-ignore` as reaching a run exactly when TypeScript's walk back from an error does, past blank lines and lines that open with `//`, so it fixes a run past a block comment and no longer folds one past a code line that opens with `//`, which turned the suppression off. (9011890)
+- 🔧 **eslint-plugin:** `long-comment-block` ends a `//` run at a JSX pragma, such as `@jsxImportSource`, which TypeScript, Deno and swc read only in a block, so its fix no longer turns one on, and leaves a multi-line block that holds one out of the bare report. (f0a4d00)
+- 🔧 **eslint-plugin:** `jj-kit/pinned-uses` passes a kit action's SHA pin with the action's own `# <name>@<x.y.z>` tag, the form the kit's Renovate preset reads, and names that form when a kit pin is wrong (33122f1)
+- 🔧 **eslint-plugin:** `jj-kit/pinned-uses` reports every pin of a path in jj-kit's repo that the kit's Renovate preset can't update: a kit pin with `# vX.Y.Z`, a kit exact tag under `lockfile`, a path in another case or outside `jjloneman/jj-kit/actions/<name>`, and a kit pin with an anchor, tag or escape on its value, on the line after `uses:`, or behind a quoted key. (b569b63)
+- 📝 **repo:** The README opens with a row of shields.io badges, sorted by label: CI, coverage, downloads, GitHub, last updated, license, node, npm, OKF, each required peer, provenance and unpacked size, plus types where the package ships them and pnpm on `jj-kit-git-hooks`. (14a6310)
+
 ## 0.1.0
 
 ### Minor Changes

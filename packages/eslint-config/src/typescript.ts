@@ -57,6 +57,18 @@ const DEFAULT_SORT_IMPORTS_OPTIONS: SortImportsOption = {
   type: "alphabetical",
 };
 
+/** One entry of `createConfig`'s `sortImportsOverrides`. */
+export type SortImportsOverride = {
+  /**
+   * Globs of the files to change, relative to the config file's folder, as
+   * ESLint's own `files`; each is narrowed to the kit's TypeScript files.
+   */
+  files: readonly string[];
+
+  /** The options to change there, merged over the repo's `sortImports`. */
+  options: SortImportsOption;
+};
+
 /** Both import rules' entries, set to one merged options object. */
 export type SortImportsRules = {
   /** The kit's rule that reports a blank line inside an import group. */
@@ -67,35 +79,44 @@ export type SortImportsRules = {
 };
 
 /**
- * Merges a repo's `sortImports` over the kit's defaults, key by key, into the
- * one object both import rules take.
+ * Merges layers of `sort-imports` options over the kit's defaults, key by key,
+ * into the one object both import rules take; each layer wins over the ones
+ * before it.
  *
- * - A key set to `undefined` is dropped, so it keeps the kit's value:
+ * - A key set to `undefined` is dropped, so it keeps the value beneath it:
  *   perfectionist 5.14.0 throws on several keys set to `undefined`, such as
  *   `type`, `order` and `groups`, which a config without
  *   `exactOptionalPropertyTypes` can pass.
  *
- * @param overrides - the repo's `sortImports`.
+ * @param layers - the repo's `sortImports`, then any override's `options`.
  * @returns the options both rules take.
  */
 export function sortImportsOptions(
-  overrides: SortImportsOption
+  layers: readonly SortImportsOption[]
 ): SortImportsOption {
-  const defined = Object.fromEntries(
-    Object.entries(overrides as Record<string, unknown>).filter(
-      ([, value]) => value !== undefined
-    )
-  ) as SortImportsOption;
-  return { ...DEFAULT_SORT_IMPORTS_OPTIONS, ...defined };
+  return layers.reduce<SortImportsOption>(
+    (merged, layer) => ({
+      ...merged,
+      ...(Object.fromEntries(
+        Object.entries(layer as Record<string, unknown>).filter(
+          ([, value]) => value !== undefined
+        )
+      ) as SortImportsOption),
+    }),
+    DEFAULT_SORT_IMPORTS_OPTIONS
+  );
 }
 
 /**
- * Builds both import rules' entries for a later config object that changes
- * their options for some files, so the two still agree on where a group ends.
+ * Builds both import rules' entries for a config object a repo writes, so the
+ * two still agree on where a group ends.
  *
- * - The options are merged over the kit's defaults, as `createConfig`'s
- *   `sortImports` is, not over the repo's own `sortImports`, so spread that in
- *   too to keep it for those files.
+ * - For TypeScript files, `createConfig`'s `sortImportsOverrides` does this
+ *   and merges over the repo's `sortImports`; this helper is for what it
+ *   can't reach, such as a `.mjs` script the kit doesn't lint.
+ *
+ * - The options are merged over the kit's defaults, not over the repo's own
+ *   `sortImports`, which it can't see, so spread that in too to keep it.
  *
  * @param overrides - the options to change for those files.
  * @returns the two rules' entries, to spread into that object's `rules`.
@@ -104,7 +125,7 @@ export function sortImportsOptions(
 export function sortImportsRules(
   overrides: SortImportsOption = {}
 ): SortImportsRules {
-  const options = sortImportsOptions(overrides);
+  const options = sortImportsOptions([overrides]);
   return {
     "jj-kit/no-blank-line-in-import-group": ["error", options],
     "perfectionist/sort-imports": ["error", options],
@@ -113,8 +134,8 @@ export function sortImportsRules(
 
 /**
  * Builds the TypeScript configs: the plugins for every file, the typed presets
- * and the kit's rules for every TypeScript file, then `main`-last module
- * sorting for scripts.
+ * and the kit's rules for every TypeScript file, then per-glob import options
+ * and `main`-last module sorting for scripts.
  *
  * @returns the configs, in the order they apply.
  */
@@ -123,6 +144,7 @@ export function typescriptConfigs({
   booleanPrefixes,
   files,
   sortImports,
+  sortImportsOverrides,
   sortModulesMainLast,
   tsconfigRootDir,
 }: {
@@ -137,6 +159,9 @@ export function typescriptConfigs({
 
   /** The repo's `sortImports`, which both import rules take once merged. */
   sortImports: SortImportsOption;
+
+  /** Per-glob import options, each merged over `sortImports`. */
+  sortImportsOverrides: readonly SortImportsOverride[];
 
   /** Globs of scripts whose `main` sorts last. */
   sortModulesMainLast: readonly string[];
@@ -425,6 +450,33 @@ export function typescriptConfigs({
     },
   ];
 
+  /*
+   * Each entry changes both import rules' options for its globs, merged over
+   * the repo's `sortImports`, so the two rules still agree there.
+   *
+   * - Each glob is narrowed to the kit's TypeScript files, so a glob such as
+   *   `scripts/*` that also matches a `.json` file leaves it alone, where
+   *   ESLint refuses `jj-kit/no-blank-line-in-import-group`, and a `.mjs` file
+   *   keeps the rules off, as the kit leaves them.
+   *
+   * - One object per entry, named by its index so an ESLint error names it;
+   *   a file two entries reach takes the later one's options whole.
+   *
+   * - An entry with no globs adds nothing, since ESLint refuses an empty
+   *   `files`.
+   */
+  for (const [index, override] of sortImportsOverrides.entries()) {
+    if (override.files.length > 0) {
+      configs.push({
+        files: narrowToFiles({ files, globs: override.files }),
+        name: `jj-kit-eslint-config/sort-imports-overrides/${index}`,
+        rules: sortImportsRules(
+          sortImportsOptions([sortImports, override.options])
+        ),
+      });
+    }
+  }
+
   if (sortModulesMainLast.length > 0) {
     /*
      * A script reads top to bottom as helpers, then the `main` that uses
@@ -435,9 +487,7 @@ export function typescriptConfigs({
      *   alone, as every other TypeScript rule does.
      */
     configs.push({
-      files: sortModulesMainLast.flatMap((glob) =>
-        files.map((file) => [glob, file])
-      ),
+      files: narrowToFiles({ files, globs: sortModulesMainLast }),
       name: "jj-kit-eslint-config/main-last",
       rules: {
         "perfectionist/sort-modules": [
@@ -459,4 +509,24 @@ export function typescriptConfigs({
   }
 
   return configs;
+}
+
+/**
+ * Narrows a repo's globs to the kit's TypeScript files, pairing each glob with
+ * each extension's glob, which ESLint reads as both having to match.
+ *
+ * @returns the pairs, for a config object's `files`, such as `scripts/*` with
+ *   the `.ts` glob, then `scripts/*` with the `.mts` glob.
+ */
+function narrowToFiles({
+  files,
+  globs,
+}: {
+  /** One glob per TypeScript extension, matching at any depth. */
+  files: readonly string[];
+
+  /** The repo's globs, such as `scripts/*`. */
+  globs: readonly string[];
+}): string[][] {
+  return globs.flatMap((glob) => files.map((file) => [glob, file]));
 }

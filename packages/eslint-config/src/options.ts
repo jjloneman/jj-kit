@@ -1,5 +1,5 @@
 import type { GithubYamlKeys } from "./github-yaml.ts";
-import type { SortImportsOption } from "./typescript.ts";
+import type { SortImportsOption, SortImportsOverride } from "./typescript.ts";
 
 /** What a repo passes to `createConfig`; only `tsconfigRootDir` is required. */
 export type KitEslintOptions = {
@@ -76,6 +76,24 @@ export type KitEslintOptions = {
    * @example `{ groups: ["value-builtin", "value-external", "unknown"] }`
    */
   sortImports?: SortImportsOption | undefined;
+
+  /**
+   * Import options for some files, each entry's `options` merged key by key
+   * over `sortImports` for its `files`, which are narrowed to the kit's
+   * TypeScript files; none by default.
+   *
+   * - Both import rules take each entry's options, so they still agree.
+   *
+   * - The merge is shallow: an entry restates a key whole, such as `groups`,
+   *   and keys perfectionist checks together, such as `customGroups` and
+   *   `groups`, are restated together; a key set to `undefined` keeps the
+   *   repo's.
+   *
+   * - A file two entries reach takes the later entry's options whole.
+   *
+   * @example `[{ files: ["scripts/*"], options: { groups } }]`
+   */
+  sortImportsOverrides?: readonly SortImportsOverride[] | undefined;
 
   /**
    * Globs of scripts whose `main` function sorts last in

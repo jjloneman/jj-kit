@@ -82,22 +82,24 @@ export default defineConfig(
 
 ## ⚙️ Options
 
-| Option                | Default                                         | What it does                                                                                               |
-| --------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `tsconfigRootDir`     | none                                            | **Required.** The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it |
-| `allowDefaultProject` | `[]`                                            | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                                 |
-| `booleanPrefixes`     | 11 auxiliary verbs                              | The words a boolean name may open with, such as `is` and `has`                                             |
-| `githubYamlKeys`      | the kit's pins                                  | GitHub YAML pins to change, by mapping (`top`, `job`, `step`, `runs`); the others keep the kit's           |
-| `ignores`             | `[]`                                            | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                                       |
-| `jsoncFiles`          | `[]`                                            | Extra `.json` files whose tools read comments, linted as JSONC                                             |
-| `packageJsonKeys`     | `name`, `version`, `description`                | The keys `package.json` opens with, in order, before the rest alphabetized                                 |
-| `sortImports`         | `newlinesInside: "ignore"`, `asc`, alphabetical | `perfectionist/sort-imports` options to change, which `jj-kit/no-blank-line-in-import-group` takes too     |
-| `sortModulesMainLast` | `[]`                                            | Scripts whose `main` function sorts last, above the call that runs it                                      |
-| `tsx`                 | `false`                                         | Lints `.tsx` files as TypeScript too, test files included                                                  |
-| `vitest`              | `false`                                         | `true` for `*.test.{ts,mts}` files, or the test files' globs                                               |
+| Option                 | Default                                         | What it does                                                                                               |
+| ---------------------- | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `tsconfigRootDir`      | none                                            | **Required.** The repo's root, `import.meta.dirname`; the project service and `.gitignore` resolve from it |
+| `allowDefaultProject`  | `[]`                                            | Loose `.ts` files no `tsconfig.json` includes, linted in a default project                                 |
+| `booleanPrefixes`      | 11 auxiliary verbs                              | The words a boolean name may open with, such as `is` and `has`                                             |
+| `githubYamlKeys`       | the kit's pins                                  | GitHub YAML pins to change, by mapping (`top`, `job`, `step`, `runs`); the others keep the kit's           |
+| `ignores`              | `[]`                                            | Extra paths to leave out, beside `.gitignore`'s and `pnpm-lock.yaml`                                       |
+| `jsoncFiles`           | `[]`                                            | Extra `.json` files whose tools read comments, linted as JSONC                                             |
+| `packageJsonKeys`      | `name`, `version`, `description`                | The keys `package.json` opens with, in order, before the rest alphabetized                                 |
+| `sortImports`          | `newlinesInside: "ignore"`, `asc`, alphabetical | `perfectionist/sort-imports` options to change, which `jj-kit/no-blank-line-in-import-group` takes too     |
+| `sortImportsOverrides` | `[]`                                            | `{ files, options }` entries: import options for some TypeScript files, merged over `sortImports`          |
+| `sortModulesMainLast`  | `[]`                                            | Scripts whose `main` function sorts last, above the call that runs it                                      |
+| `tsx`                  | `false`                                         | Lints `.tsx` files as TypeScript too, test files included                                                  |
+| `vitest`               | `false`                                         | `true` for `*.test.{ts,mts}` files, or the test files' globs                                               |
 
-- `ignores`, `jsoncFiles`, `sortModulesMainLast` and `vitest`'s globs resolve
-  against the config file's folder, as ESLint's own `files` do.
+- `ignores`, `jsoncFiles`, `sortImportsOverrides`' `files`,
+  `sortModulesMainLast` and `vitest`'s globs resolve against the config file's
+  folder, as ESLint's own `files` do.
 - **`sortImports` sets both import rules at once**, since
   `jj-kit/no-blank-line-in-import-group` must take the same options as
   `perfectionist/sort-imports`: on different `groups`, the two disagree on where
@@ -111,17 +113,47 @@ export default defineConfig(
     `sort-imports`, so a comment there can't take the blank line
     `lines-around-comment` asks for; `partitionByNewLine` turns the kit rule
     off.
-- **A later config object that changes import options for some files** spreads
-  `sortImportsRules(options)` into its `rules`, which sets both rules to one
-  object merged the same way.
+- **`sortImportsOverrides` changes import options for some TypeScript files**:
+  each entry's `options` are merged over `sortImports` for its `files`, and both
+  import rules take the result.
+  - Each glob is narrowed to the kit's TypeScript files, `.tsx` too with `tsx`,
+    so `scripts/*` leaves a `.mjs`, `.json` or `.yaml` file beside them as it
+    was.
+  - The merge is key by key, not deep: an entry restates a key whole, such as
+    `groups`, and can't unset one of `sortImports`' keys; restate keys
+    perfectionist checks together, such as `customGroups` with `groups`, or
+    ESLint stops on perfectionist's error. A key set to `undefined` keeps the
+    repo's.
+  - A file two entries reach takes the later entry's options whole.
+  - Write each glob as ESLint reads `files`: relative, matching files, not
+    folders, and never negated, since a `!` pattern matches every other file.
+
+```ts
+import { createConfig } from "@jjloneman/jj-kit-eslint-config";
+
+export default createConfig({
+  sortImports: { internalPattern: ["^~/"] },
+  sortImportsOverrides: [
+    {
+      files: ["scripts/*"],
+      options: { groups: ["value-builtin", "value-external", "unknown"] },
+    },
+  ],
+  tsconfigRootDir: import.meta.dirname,
+});
+```
+
+- **A later config object that sets both import rules itself**, such as for a
+  `.mjs` script the kit doesn't lint, spreads `sortImportsRules(options)` into
+  its `rules`, which sets both rules to one object merged the same way.
   - It sets both to `"error"`; a severity alone, such as `"warn"`, in a later
     object still keeps the options.
   - Setting either rule's options by hand there, without the other, makes the
     two disagree on where a group ends, and `eslint --fix` loops between them.
-  - For those files, its options take the place of the repo's `sortImports`,
-    since they're merged over the kit's defaults rather than the repo's, so keep
-    the repo's own in one constant and spread it into both.
-  - Keep its `files` to JavaScript and TypeScript, as `scripts/*.{ts,mjs}` does,
+  - Its options are merged over the kit's defaults rather than the repo's
+    `sortImports`, which it can't see, so keep the repo's own in one constant
+    and spread it into both.
+  - Keep its `files` to JavaScript and TypeScript, as `scripts/*.mjs` does,
     since ESLint refuses `jj-kit/no-blank-line-in-import-group` on a `.json` or
     `.yaml` file.
 
@@ -141,7 +173,7 @@ export default defineConfig(
     tsconfigRootDir: import.meta.dirname,
   }),
   {
-    files: ["scripts/*.{ts,mjs}"],
+    files: ["scripts/*.mjs"],
     rules: {
       ...sortImportsRules({
         ...SORT_IMPORTS,
@@ -225,7 +257,7 @@ const GITHUB_YAML: Linter.Config = {
     `perfectionist/sort-imports`' `newlinesInside: "ignore"`, and any other
     blank line inside a group is reported and deleted by
     `jj-kit/no-blank-line-in-import-group`; `sortImports` changes both rules'
-    options at once.
+    options at once, and `sortImportsOverrides` does for some files.
 - **Vitest**, with `vitest`: `@vitest/eslint-plugin`'s `recommended`, `test`
   over `it`, `vi.mock(import("./x.ts"), …)` over a string path, and
   `expect(value, message)`.

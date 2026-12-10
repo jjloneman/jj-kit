@@ -316,6 +316,7 @@
 - **After editing the ruleset, reapply it** with
   `gh api --method PUT repos/jjloneman/jj-kit/rulesets/28043220 --input .github/rulesets/main.json`.
   - A `PUT` replaces the whole ruleset, so the file keeps every field.
+  - A required check's change waits for the time [CI](#-ci) gives.
 
 ## 🏷️ Labels and the AI banner
 
@@ -483,8 +484,12 @@
     and reapplying the ruleset.
   - **Never require `release.yml`'s jobs:** they run only on `main`, so they
     never report on a PR, and every PR would wait on them forever.
-  - **Reapply only after the new job has reported once on the PR**, or every PR
-    waits on a check that never reports.
+  - **Reapply from `main` right after the PR that adds a job merges**, once the
+    job has reported there under its exact name.
+    - Any sooner, every other PR waits on a check that never runs on it.
+    - A PR opened before then needs `main` merged in before it can merge.
+  - **A PR that renames or removes a job reapplies from its branch right before
+    it merges**, since its old name never reports on it.
 
 ## 🕒 7-day dependency moratorium
 

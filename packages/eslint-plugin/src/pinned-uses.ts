@@ -54,6 +54,19 @@ const REUSABLE_WORKFLOW = /\/\.github\/workflows\/[^/@]+@/u;
  */
 const TAG_COMMENT = /[ \t]+# v\d+\.\d+\.\d+(?:\r?\n|$)/uy;
 
+/**
+ * One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@`, with the
+ * action's name captured, in the characters the kit's Renovate preset reads.
+ */
+const KIT_ACTION = /^jjloneman\/jj-kit\/actions\/(?<name>[\w-]+)@/u;
+
+/**
+ * What follows a kit action's SHA pin up to the end of its line: the action's
+ * own `<name>@<x.y.z>` tag, with the name captured, which the kit's Renovate
+ * preset reads; sticky, as `TAG_COMMENT` is.
+ */
+const KIT_TAG_COMMENT = /[ \t]+# (?<name>[\w-]+)@\d+\.\d+\.\d+(?:\r?\n|$)/uy;
+
 /** The rule's options. */
 type Options = {
   /**
@@ -81,6 +94,31 @@ type UsesPair = {
 };
 
 /**
+ * Tells whether a kit action's SHA pin is followed by its own tag, such as
+ * `# setup@1.2.3` after `jjloneman/jj-kit/actions/setup@<sha>`.
+ *
+ * @returns whether the comment names the action in the pin's path.
+ */
+function hasKitTag({
+  end,
+  name,
+  text,
+}: {
+  /** Where the pin's value ends in the file. */
+  end: number;
+
+  /** The action's name, from the pin's path. */
+  name: string;
+
+  /** The file's text. */
+  text: string;
+}): boolean {
+  KIT_TAG_COMMENT.lastIndex = end;
+
+  return KIT_TAG_COMMENT.exec(text)?.groups?.name === name;
+}
+
+/**
  * Tells whether a `YAMLPair` node is `uses:`, read through any anchor or tag
  * on the key, with a value of any kind or none.
  *
@@ -102,6 +140,10 @@ function isUsesPair(pair: unknown): pair is UsesPair {
  * Reports a `uses:` that an upstream could move: one that's neither a local
  * path, a digest-pinned image nor a full-SHA pin with its `# vX.Y.Z` tag on the
  * same line.
+ *
+ * - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`,
+ *   passes with its own `# <name>@<x.y.z>` tag instead, the form the kit's
+ *   Renovate preset reads, as long as the name is the path's.
  *
  * - With `lockfile`, an exact tag passes too, since the lockfile pins it, but
  *   not a reusable workflow's, which a lockfile doesn't pin.
@@ -170,21 +212,36 @@ export const PINNED_USES: KitRule = {
           return;
         }
 
+        // A kit action's own message, so none asks for a `# vX.Y.Z` tag the
+        // kit doesn't have.
+        const kitName = KIT_ACTION.exec(uses)?.groups?.name;
+
         if (!SHA_PIN.test(uses)) {
+          const unpinned =
+            lockfile && !IMAGE_OR_LOCAL.test(uses) ? "locked" : "sha";
+
           context.report({
             data: { uses },
             loc: value.loc,
-            messageId:
-              lockfile && !IMAGE_OR_LOCAL.test(uses) ? "locked" : "sha",
+            messageId: kitName === undefined ? unpinned : "kit",
           });
 
           return;
         }
 
-        TAG_COMMENT.lastIndex = value.range[1];
+        const end = value.range[1];
+        const text = context.sourceCode.text;
 
-        if (!TAG_COMMENT.test(context.sourceCode.text)) {
+        TAG_COMMENT.lastIndex = end;
+
+        if (TAG_COMMENT.test(text)) {
+          return;
+        }
+
+        if (kitName === undefined) {
           context.report({ data: { uses }, loc: value.loc, messageId: "tag" });
+        } else if (!hasKitTag({ end, name: kitName, text })) {
+          context.report({ data: { uses }, loc: value.loc, messageId: "kit" });
         }
       },
     };
@@ -214,6 +271,11 @@ export const PINNED_USES: KitRule = {
       empty:
         "This `uses:` is empty. Write `uses: <action>@<sha> # vX.Y.Z`, the " +
         "SHA its tag points to.",
+      kit:
+        "`{{ uses }}` is one of jj-kit's own actions. Write " +
+        "`uses: jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>`, " +
+        "the SHA of the action's own `<name>@<x.y.z>` tag, for the kit's " +
+        "Renovate preset to update it.",
       locked:
         "`{{ uses }}` isn't pinned by an exact tag the lockfile can pin, or " +
         "by full commit SHA. Write `uses: <action>@vX.Y.Z`, or " +

@@ -17,6 +17,9 @@ RuleTester.itOnly = test.only;
 /** A 40-character commit SHA, fabricated. */
 const SHA = "0123456789abcdef0123456789abcdef01234567";
 
+/** The folder that holds jj-kit's own actions, as a consumer names them. */
+const KIT = "jjloneman/jj-kit/actions";
+
 /** Runs the rule's cases, one Vitest test each, as YAML. */
 const RULE_TESTER = new RuleTester({
   language: "yml/yaml",
@@ -230,6 +233,59 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       errors: [{ column: 15, line: 7, messageId: "sha" }],
       name: "a quoted tag, reported at its opening quote",
     },
+    {
+      code: workflow(`uses: ${KIT}/setup@${SHA}`),
+      errors: [
+        { data: { uses: `${KIT}/setup@${SHA}` }, line: 7, messageId: "kit" },
+      ],
+      name: "a kit action's full SHA with no comment",
+    },
+    ...[
+      ["another action's tag", "# pack-release@1.2.3"],
+      ["a tag for a name that only starts the same", "# set@1.2.3"],
+      ["a tag for a longer name", "# setup-x@1.2.3"],
+      ["a short version", "# setup@1"],
+      ["a version with a v", "# setup@v1.2.3"],
+      ["a prerelease", "# setup@1.2.3-rc.1"],
+      ["text after the tag", "# setup@1.2.3 and more"],
+      ["no space after the #", "#setup@1.2.3"],
+      ["two spaces after the #", "#  setup@1.2.3"],
+      ["a branch", "# main"],
+    ].map(([name = "", comment = ""]) => ({
+      code: workflow(`uses: ${KIT}/setup@${SHA} ${comment}`),
+      errors: [{ messageId: "kit" }],
+      name: `a kit action's full SHA with ${name}`,
+    })),
+    {
+      code: workflow(`uses: ${KIT}/setup@${SHA}\n        # setup@1.2.3`),
+      errors: [{ messageId: "kit" }],
+      name: "a kit action's full SHA whose tag is on the next line",
+    },
+    ...[
+      ["a branch", `${KIT}/setup@main`],
+      ["its own tag as the ref", `${KIT}/setup@setup@1.2.3`],
+      ["a short SHA", `${KIT}/setup@0123456`],
+    ].map(([name = "", uses = ""]) => ({
+      code: workflow(`uses: ${uses}`),
+      errors: [{ messageId: "kit" }],
+      name: `a kit action by ${name}, under a lockfile too`,
+      options: [{ lockfile: true }],
+    })),
+    {
+      code: workflow(`uses: a/b@${SHA} # b@1.2.3`),
+      errors: [{ messageId: "tag" }],
+      name: "another repo's full SHA with a <name>@<x.y.z> tag",
+    },
+    {
+      code: workflow(`uses: ${KIT.toUpperCase()}/setup@${SHA} # setup@1.2.3`),
+      errors: [{ messageId: "tag" }],
+      name: "a kit action's path in another case",
+    },
+    {
+      code: workflow(`uses: ${KIT}/setup/x@${SHA} # x@1.2.3`),
+      errors: [{ messageId: "tag" }],
+      name: "a path nested under a kit action",
+    },
   ],
   valid: [
     {
@@ -247,6 +303,27 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
     {
       code: workflow(`uses: a/b/pack@${SHA} # v1.2.3`),
       name: "a sub-action's full SHA with its tag",
+    },
+    {
+      code: workflow(`uses: ${KIT}/setup@${SHA} # setup@1.2.3`),
+      name: "a kit action's full SHA with its own tag",
+    },
+    {
+      code: workflow(`uses: ${KIT}/pack-release@${SHA} # pack-release@0.10.2`),
+      name: "a hyphenated kit action's full SHA with its own tag",
+    },
+    {
+      code: workflow(`uses: "${KIT}/setup@${SHA}"\t# setup@1.2.3\r\n`),
+      name: "a quoted kit pin, a tab before its tag and a CRLF ending",
+    },
+    {
+      code: workflow(`uses: ${KIT}/setup@${SHA} # setup@1.2.3`),
+      name: "a kit action's full SHA with its own tag under a lockfile",
+      options: [{ lockfile: true }],
+    },
+    {
+      code: workflow(`uses: ${KIT}/setup@${SHA} # v1.2.3`),
+      name: "a kit action's full SHA with a vX.Y.Z tag, left as before",
     },
     { code: workflow("uses: ./actions/setup"), name: "a local path" },
     {

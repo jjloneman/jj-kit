@@ -3,6 +3,11 @@
 # Fails when a third-party `uses:` pin's SHA isn't the commit its `# vX.Y.Z`
 # tag points to on that action's own repo.
 #
+# - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`, may
+#   name its own `# <name>@<x.y.z>` tag instead, as the rule allows; jj-kit's
+#   workflows run its actions as `$/actions/<name>`, so only the agreement
+#   test below reads one.
+#
 # - ESLint's `jj-kit/pinned-uses` checks the pin's form; this checks its value,
 #   which needs the network, so it runs in CI rather than in `pnpm lint`.
 #
@@ -50,6 +55,14 @@ readonly DOT_SEGMENT='(^|[/@])\.\.?(/|@)'
 
 # The comment after it, which `yq` reads without its `# `.
 readonly TAG='^v[0-9]+\.[0-9]+\.[0-9]+$'
+
+# One of jj-kit's own actions, with its name captured, in the rule's
+# characters for it.
+readonly KIT_ACTION='^jjloneman/jj-kit/actions/([A-Za-z0-9_-]+)@'
+
+# A kit action's own tag, `<name>@<x.y.z>`, after `yq` drops the `# `; its
+# name is compared with the path's apart, since an ERE has no backreference.
+readonly KIT_TAG='^([A-Za-z0-9_-]+)@[0-9]+\.[0-9]+\.[0-9]+$'
 
 # A `<owner>/<repo>[/<path>]@<tag>` value by an exact tag, or one with a
 # prefix, such as `verify/v0.5.1`, which a lockfile pins.
@@ -150,10 +163,27 @@ while IFS=$'\t' read -r shape line file value comment; do
     continue
   fi
 
+  # A kit action's name, and whether its comment is that action's own tag.
+  kit_name=''
+  is_tagged=false
+
+  if [[ $value =~ $KIT_ACTION ]]; then
+    kit_name=${BASH_REMATCH[1]}
+  fi
+
+  if [[ $comment =~ $TAG ]]; then
+    is_tagged=true
+  elif [[ -n $kit_name && $comment =~ $KIT_TAG &&
+    ${BASH_REMATCH[1]} == "$kit_name" ]]; then
+    is_tagged=true
+  fi
+
   # The pin is matched last, so `BASH_REMATCH` holds its groups after.
   if [[ $is_readable == false || $value =~ $DOT_SEGMENT ||
-    ! $comment =~ $TAG || ! $value =~ $PIN ]]; then
-    if [[ $is_lockable == true ]]; then
+    $is_tagged == false || ! $value =~ $PIN ]]; then
+    if [[ -n $kit_name ]]; then
+      echo "::error file=$file,line=$line::can't read this pin; write it as uses: jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>." >&2
+    elif [[ $is_lockable == true ]]; then
       echo "::error file=$file,line=$line::can't read this pin; write it as uses: <owner>/<repo>@vX.Y.Z, which the lockfile pins, or <owner>/<repo>@<sha> # vX.Y.Z for a reusable workflow." >&2
     else
       echo "::error file=$file,line=$line::can't read this pin; write it as uses: <owner>/<repo>@<sha> # vX.Y.Z." >&2

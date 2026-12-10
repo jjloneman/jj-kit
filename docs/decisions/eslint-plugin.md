@@ -70,7 +70,7 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T07:39:16Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T08:17:50Z }
 verified: { by: human:jjloneman, at: 2026-12-10T07:45:58Z }
 ---
 
@@ -387,11 +387,34 @@ verified: { by: human:jjloneman, at: 2026-12-10T07:45:58Z }
     its column, or moves one right where no space followed `//`.
   - **Two runs are reported without a fix:**
     - one holding `*/`, which would end the block early;
-    - one that a `@ts-expect-error` or `@ts-ignore` above it still reaches, with
-      only blank lines and comments between, read in any kind of comment
-      TypeScript reads it in, a trailing one included, since TypeScript doesn't
-      look past a block's lines to find it (run on 2026-11-30 with TypeScript
-      6.0.3, in [#62]'s run).
+    - one that a `@ts-expect-error` or `@ts-ignore` above it still reaches, read
+      in any kind of comment TypeScript reads it in, a trailing one included,
+      since TypeScript doesn't look past a block's lines to find it (run on
+      2026-11-30 with TypeScript 6.0.3, in [#62]'s run).
+  - **A suppression reaches a run as TypeScript's walk back reaches it**
+    ([#101]): past lines that are blank or open with `//` once trimmed, read as
+    text, as TypeScript 6.0.3's `markPrecedingCommentDirectiveLine` walks back
+    from an error's line, stopping at any other line.
+    - So a line of a block or of code between stops it, but not one that opens
+      with `//`, such as a template literal's, a string's, JSX text's or a
+      block's later line.
+    - Only the latest suppression above a run counts, since an earlier one is
+      reached only through the latest one's line.
+    - Lines below the run aren't read: a block or code between the run and the
+      error stops TypeScript, but the run still counts as reached, which only
+      leaves it unfixed.
+    - A shebang isn't read as a suppression, since TypeScript reads none there.
+    - Checked on 2026-12-10 with TypeScript 6.0.3, in [#101]'s run, by a probe
+      that type-checked 110 cases, 22 shapes over five line breaks, before and
+      after a fold by hand and by `--fix`: on `main` the rule's reach differed
+      from TypeScript's in 55 and its fix changed TypeScript's errors in 20, and
+      with the change in none.
+    - **Rejected: counting any comment between as reaching**, the rule before
+      [#101], which left a run past a block unfixed and folded one past a code
+      line that opens with `//`, turning the suppression off.
+    - **Rejected: also stopping at a block's line but keeping the
+      code-ends-below check**, which still misses a code line that opens with
+      `//`.
   - **A block's `@ts-expect-error` or `@ts-ignore` is read where TypeScript's
     scanner reads it** ([#83]): a one-line block's from its start, after any `/`
     and `*`, and a multi-line block's only from its last line, after its indent
@@ -400,8 +423,7 @@ verified: { by: human:jjloneman, at: 2026-12-10T07:45:58Z }
       unfixed, and one that opens with `@ts-ignore` and goes on to prose
       doesn't.
     - The directive still reaches a run when code follows it on its own line,
-      since TypeScript reads the directive's line whatever else it holds; only
-      code ending on a later line stops it.
+      since TypeScript reads the directive's line whatever else it holds.
     - Checked on 2026-12-10 with TypeScript 6.0.3, in [#83]'s run, by two
       probes: one compared the rule's read with the scanner's
       `commentDirectives` over 27 block shapes, and one type-checked 14 files
@@ -847,4 +869,5 @@ verified: { by: human:jjloneman, at: 2026-12-10T07:45:58Z }
 [#87]: https://github.com/jjloneman/jj-kit/pull/87
 [#89]: https://github.com/jjloneman/jj-kit/issues/89
 [#94]: https://github.com/jjloneman/jj-kit/issues/94
+[#101]: https://github.com/jjloneman/jj-kit/issues/101
 [#109]: https://github.com/jjloneman/jj-kit/issues/109

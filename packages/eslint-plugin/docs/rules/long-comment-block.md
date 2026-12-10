@@ -31,13 +31,20 @@
 - **Reports without a fix**:
   - a run holding `*/`, which would end the block early;
   - a run that a `@ts-expect-error` or `@ts-ignore` above it, in any kind of
-    comment TypeScript reads it in, still reaches, past blank lines and
-    comments, since TypeScript doesn't look past a block's lines to find it.
+    comment TypeScript reads it in, still reaches, since a block between would
+    stop TypeScript finding it.
+    - It reaches past lines that are blank or open with `//` once trimmed, and
+      stops at any other, as TypeScript's walk back from an error's line does.
+    - TypeScript reads each line as text, so a line of a block or of code stops
+      it, but a template literal's, a string's, JSX text's or a block's later
+      line that opens with `//` doesn't.
     - TypeScript reads one in a block from the block's start when it's one line,
       and only from its last line when it's more, so a block that opens with one
       and goes on to prose reaches nothing.
     - Code after the directive on the directive's line doesn't stop it reaching
       the run, since TypeScript reads the directive's line whatever follows it.
+    - A shebang is no place TypeScript reads one, so `#! @ts-ignore` reaches
+      nothing.
 - **Reports a multi-line block comment that isn't starred**, with no fix: one
   whose `/*` or `*/` shares a line with text, or whose lines between don't open
   with `*`.

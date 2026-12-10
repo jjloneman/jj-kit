@@ -80,6 +80,11 @@ okf_version: "0.2"
   `prettier-plugin-sh` kept to shell files, named `OVERRIDES` and `PLUGINS`
   exports to add to, and a `createZshConfig` variant; it leaves `package.json`
   order to ESLint and Markdown wrap to each repo.
+- [Which badges each package README shows](readme-badges.md) - Each published
+  package's README opens with one row of shields.io badges, sorted by label
+  ignoring case and a leading emoji, nearly all read live from npm or GitHub,
+  with Simple Icons logos where one exists, and absolute links so the row works
+  on npmjs.com.
 - [Which token opens the version PR](version-pr-token.md) - The rolling version
   PR is opened with the workflow's own `GITHUB_TOKEN`, so its CI run needs one
   approval click per release and each repo allows GitHub Actions to create pull
@@ -195,6 +200,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `agents`: How coding agents draft, read and update records.
 - `approvals`: Runs and PRs that wait for someone to approve them.
 - `attw`: Are the Types Wrong, which checks a package's published types.
+- `badges`: The shields.io badges atop each package's README.
 - `build`: How packages are built into `dist/`.
 - `bundler`: Code a bundler builds, and the settings for it.
 - `bundles`: OKF bundles and how they're laid out.

@@ -68,11 +68,31 @@ const DENO_TYPES_PRAGMA = new RegExp(
 );
 
 /**
+ * JSX pragmas, `@jsx`, `@jsxFrag`, `@jsxImportSource`, `@jsxRuntime` and Deno's
+ * `@jsxImportSourceTypes`, by their whole name, anywhere in a comment.
+ *
+ * - TypeScript, Deno and swc read one only in a block, so a fold turns a `//`
+ *   one on, and starring a block can change the value they read.
+ *
+ * - TypeScript reads one anywhere in a block's line, and each tool takes a
+ *   bare name's value from the next text, so the name ends at whitespace as
+ *   Deno reads it, which takes U+0085, or at the line's end.
+ *
+ * - The `i` flag folds as Deno's `(?i)` does, and covers TypeScript's
+ *   lowercasing and swc's exact case; it also takes `@jſx`, which no tool
+ *   reads, which only ends a run.
+ */
+const JSX_PRAGMA = new RegExp(
+  String.raw`@jsx(?:Frag|ImportSource(?:Types)?|Runtime)?(?=[\s\u0085]|$)`,
+  "iu"
+);
+
+/**
  * A block comment's opening text that makes it a tool's directive rather than
  * prose, so its shape is the tool's to decide: based on stylistic's list, as of
  * 6.0.1, with the other linters' suppressions and `#region` that a `//` line's
  * list has; Deno's type pragmas, matched apart by `DENO_TYPES_PRAGMA`, count
- * too.
+ * too, and so does a block holding a JSX pragma anywhere, by `JSX_PRAGMA`.
  *
  * - A block can afford the broad list, since a prose block rarely opens with
  *   `global` or `exported` and a directive block always does.
@@ -131,7 +151,8 @@ const TS_PRAGMA = String.raw`@${TS_PRAGMA_PREFIX}${TS_PRAGMA_NAME}(?=[\s:]|$)`;
  *
  * - Other linters' suppressions count too, Biome's, oxlint's, Deno's and
  *   TSLint's, since each reads only a comment that opens with it, and so do
- *   Deno's type pragmas, matched apart by `DENO_TYPES_PRAGMA`.
+ *   Deno's type pragmas and JSX pragmas, matched apart by `DENO_TYPES_PRAGMA`
+ *   and `JSX_PRAGMA`.
  *
  * - `#region` and `#endregion` are editors' folding markers, which a block
  *   would hide.
@@ -371,7 +392,8 @@ function opensWithAny(alternatives: readonly string[]): RegExp {
  *   TypeScript reads it: however its name runs on, such as `@ts-ignore-next`,
  *   and in a multi-line block only from its last line. A `@ts-nocheck` or
  *   `@ts-check` ends a run in any case, and so does a Deno type pragma, such
- *   as `@ts-types=`.
+ *   as `@ts-types=`, or a JSX pragma anywhere in the line, such as
+ *   `@jsxImportSource`, which a block would turn on.
  *
  * - The fix keeps each line's column: ` * ` takes the place of `// `.
  *
@@ -384,8 +406,8 @@ function opensWithAny(alternatives: readonly string[]): RegExp {
  * - It also reports a multi-line block comment on its own line that isn't
  *   starred, unfixed, leaving out `/**` doc blocks and `/*!` license blocks,
  *   which TSDoc and Prettier shape, and directive blocks: one that opens
- *   with a tool's directive, or holds a TypeScript suppression on its last
- *   line.
+ *   with a tool's directive, holds a JSX pragma, or holds a TypeScript
+ *   suppression on its last line.
  */
 export const LONG_COMMENT_BLOCK: KitRule = {
   /**
@@ -489,6 +511,7 @@ export const LONG_COMMENT_BLOCK: KitRule = {
               !/^[!*]/u.test(comment.value) &&
               !BLOCK_DIRECTIVE.test(comment.value) &&
               !DENO_TYPES_PRAGMA.test(comment.value) &&
+              !JSX_PRAGMA.test(comment.value) &&
               !isTsSuppression &&
               !isStarredBlock(comment)
             ) {
@@ -506,6 +529,7 @@ export const LONG_COMMENT_BLOCK: KitRule = {
             isTsSuppression ||
             LINE_DIRECTIVE.test(comment.value) ||
             DENO_TYPES_PRAGMA.test(comment.value) ||
+            JSX_PRAGMA.test(comment.value) ||
             SOURCE_URL.test(comment.value) ||
             comment.value.startsWith("/")
           ) {

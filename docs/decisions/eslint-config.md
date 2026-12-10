@@ -41,9 +41,18 @@ sources:
   - id: jsonc-sort-keys
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
+  - id: tseslint-type-side-effects
+    resource: https://typescript-eslint.io/rules/no-import-type-side-effects
+    title: typescript-eslint docs, no-import-type-side-effects
+  - id: import-group-comments
+    resource: https://perfectionist.dev/rules/sort-imports
+    title: eslint-plugin-perfectionist docs, sort-imports
+  - id: multiline-comment-style
+    resource: https://eslint.style/rules/multiline-comment-style
+    title: ESLint Stylistic docs, multiline-comment-style
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T03:34:11Z }
-verified: { by: human:jjloneman, at: 2026-12-10T03:45:56Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:25:23Z }
+verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 ---
 
 # What the shared ESLint config holds

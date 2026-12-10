@@ -13,6 +13,11 @@ okf_version: "0.2"
   and scope of the commit that added it, as okf-tools does, and adds one
   `Updated dependencies` line per dependency release; it reads git from the
   current directory, and jj-kit loads its source while consumers load `dist/`.
+- [How GitHub YAML keys are ordered](github-yaml-order.md) -
+  `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
+  file, except a few keys pinned for a stated reason: identity and the
+  conditions on whether a thing runs first, and its long block last, so nothing
+  hides beneath it.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
   columns, frontmatter included, through a `proseWrap` override for Markdown
   files only that leaves changesets unwrapped, so each summary reaches
@@ -27,11 +32,6 @@ okf_version: "0.2"
   reads and updates, while jj-kit's workflows name exact tags that GitHub's
   workflow lockfile pins; never by a tag alone, which the upstream can move
   under every consumer at once.
-- [How the monorepo is built](workspace-tooling.md) - A plain pnpm workspace
-  with Changesets, and no monorepo framework such as Nx, Turborepo or Lerna;
-  shared versions live in a pnpm catalog, packages depend on each other as
-  `workspace:*`, tsdown builds them and publint plus attw check what they
-  publish.
 - [How the ESLint plugin is shaped](eslint-plugin.md) - `jj-kit-eslint-plugin`
   registers its rules under the `jj-kit` namespace, set as `meta.namespace` too,
   exports the plugin as its default and each rule by name, turns on in
@@ -47,11 +47,11 @@ okf_version: "0.2"
   its `meta.docs.url` names; `max-regex-length` parses with
   `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
   range.
-- [How GitHub YAML keys are ordered](github-yaml-order.md) -
-  `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
-  file, except a few keys pinned for a stated reason: identity and the
-  conditions on whether a thing runs first, and its long block last, so nothing
-  hides beneath it.
+- [How the monorepo is built](workspace-tooling.md) - A plain pnpm workspace
+  with Changesets, and no monorepo framework such as Nx, Turborepo or Lerna;
+  shared versions live in a pnpm catalog, packages depend on each other as
+  `workspace:*`, tsdown builds them and publint plus attw check what they
+  publish.
 - [How the repo and its packages are named](naming.md) - The repo is `jj-kit`,
   and each package is `@jjloneman/jj-kit-<name>` under the owner's existing npm
   scope, so the packages sort together and Renovate can group them by prefix.
@@ -91,8 +91,9 @@ okf_version: "0.2"
 - [Why decisions and references are two OKF bundles](okf-bundles.md) - Why the
   kit works the way it does lives in `docs/decisions/` (`type: Decision`), and
   how it's built and consumed lives in `docs/references/` (`type: Reference`),
-  as two Open Knowledge Format v0.2 bundles that agents draft and the owner
-  signs off with okf-tools' `okf-verify`.
+  as two Open Knowledge Format v0.2 bundles that agents draft, CI checks with
+  okf-tools' `okf check --strict` and its house rules, and the owner signs off
+  with okf-tools' `okf-verify`.
 - [Why each package is versioned on its own](independent-versions.md) - Each
   package has its own SemVer version, changelog and `<name>@<version>` tag, with
   no Changesets `fixed` or `linked` groups, so a breaking change in one package
@@ -239,7 +240,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `npm`: The npm registry and package metadata.
 - `npm-scope`: The `@jjloneman` npm scope.
 - `okf`: The Open Knowledge Format.
-- `okf-tools`: okf-tools and its `okf-verify` command.
+- `okf-tools`: okf-tools and its `okf check` and `okf-verify` commands.
 - `package-json`: A `package.json`'s fields and their order.
 - `packages`: The kit's npm packages as a set.
 - `peer-dependencies`: A package's `peerDependencies` and their ranges.

@@ -16,7 +16,7 @@
     "@jjloneman/jj-kit-eslint-config": "workspace:*",
     "@jjloneman/jj-kit-eslint-plugin": "workspace:*",
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
-    "@jjloneman/okf-tools": "0.1.0",
+    "@jjloneman/okf-tools": "0.3.0",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",
@@ -43,12 +43,23 @@
       "docs/references"
     ],
     "rules": {
+      "index-entry-missing": "error",
+      "index-entry-order": "error",
+      "index-entry-stale": "error",
       "issue-links": [
         "error",
         {
           "url": "https://github.com/jjloneman/jj-kit/issues/"
         }
-      ]
+      ],
+      "tags-layout": [
+        "error",
+        {
+          "layout": "block"
+        }
+      ],
+      "tags-required": "error",
+      "tags-sorted": "error"
     },
     "verifiedBy": "human:jjloneman"
   },
@@ -61,12 +72,13 @@
   "scripts": {
     "build": "pnpm -r --if-present build",
     "changeset": "changeset",
-    "check": "pnpm lint:fix && pnpm format && pnpm typecheck && pnpm test:coverage && pnpm lint:package",
+    "check": "pnpm lint:fix && pnpm format && pnpm typecheck && pnpm test:coverage && pnpm lint:package && pnpm okf:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --cache --cache-strategy content",
     "lint:fix": "eslint . --fix",
     "lint:package": "pnpm -r --if-present lint:package",
+    "okf:check": "okf check --strict",
     "okf:verify": "okf-verify",
     "prepare": "git config core.hooksPath .githooks || true",
     "test": "vitest run",

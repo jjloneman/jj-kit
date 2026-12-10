@@ -363,7 +363,8 @@
 - **Run `pnpm check` before committing**, every gate CI requires except
   `🦋 Changeset`, `🚀 Release install` and `🔒 Actions lockfile`:
   - it fixes lint and formatting;
-  - then runs the typecheck, the tests with coverage and the package checks.
+  - then runs the typecheck, the tests with coverage, the package checks and
+    `pnpm okf:check`.
   - It rewrites files, so read the diff after.
 - **`pnpm install` points `core.hooksPath` at `.githooks/`**, whose hooks run
   `jj-kit-git-hooks`' commands from source:
@@ -390,7 +391,9 @@
     release job does, and runs `changeset version` on a fabricated changeset;
   - `🔒 Actions lockfile`, GitHub's own verify action, which fails when
     `.github/workflows/actions.lock` misses an action the workflows use, or a
-    locked pin no longer verifies upstream.
+    locked pin no longer verifies upstream;
+  - `📚 OKF records`, `pnpm okf:check` over a full-history checkout, since
+    `okf check` diffs each record against `origin/main`.
 - **On a PR it also runs `🦋 Changeset`**, through the kit's own
   [require-changeset](actions/require-changeset/action.yml) action, which fails
   when the PR adds or edits no changeset, judged by `changeset status`'s own
@@ -644,6 +647,11 @@
 - **They're signed off with [okf-tools](https://github.com/jjloneman/okf-tools)'
   `okf-verify`**, configured by `okf.bundles` and `okf.verifiedBy` in
   `package.json`.
+- **`pnpm okf:check` runs okf-tools' `okf check --strict`** over both bundles,
+  with the house rules `okf.rules` turns on, such as `issue-links`, and fails on
+  a warning too.
+  - So every footnote in a record needs a `sources` entry with its id, and a
+    `generated.at` ahead of the clock fails.
 - **Base a record on the code and the closed threads**, not on memory.
   - Re-read the code before stating a setting or a fallback.
   - Date-stamp facts that can drift ("as of 2026-11-25").

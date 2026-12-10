@@ -1,0 +1,277 @@
+---
+type: Reference
+title: Maintaining jj-kit
+description:
+  The procedures and details behind AGENTS.md's rules for working on jj-kit
+  itself, from the layout's finer points, package exports, action pins, the
+  `main` ruleset, dependencies, releases and the OKF records.
+tags:
+  - actions
+  - changesets
+  - ci
+  - dogfooding
+  - git-tags
+  - layout
+  - moratorium
+  - npm
+  - okf-tools
+  - packages
+  - pinning
+  - releases
+  - renovate
+  - rulesets
+  - testing
+  - type-stripping
+  - version-pr
+  - workflow-lockfile
+  - workspace
+status: draft
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T21:17:19Z }
+---
+
+# Maintaining jj-kit
+
+- [AGENTS.md](../../AGENTS.md) holds the rules an agent follows while editing
+  jj-kit; this page holds the procedures and details behind them, so AGENTS.md
+  stays under 24 KiB, since Codex stops reading AGENTS.md files at 32 KiB
+  combined.
+- [Architecture](architecture.md) describes each package and action; this page
+  adds what it leaves out.
+- Update this page in the same PR as a change to what it describes.
+
+## Layout
+
+- **`actions/`:**
+  - `version-or-release`'s one file of its own is `resolve-changesets-cli.sh`,
+    its check that the Changesets CLI resolves, which `ci.yml` runs too.
+  - `lib/` holds code the two TypeScript actions share, such as annotations,
+    reading the release plan and the Node check; it isn't an action.
+    - The actions import it by relative path (`../../lib/src/…`), since a
+      consumer's runner has the whole repo at the pinned SHA but no
+      `node_modules`.
+    - `pack-release` and `require-changeset` each depend on it as `workspace:*`,
+      so a release of `lib` also releases both; `setup` and `version-or-release`
+      don't use it.
+  - An action with logic of its own keeps it as zero-dependency TypeScript in
+    its `src/`, with its own `tsconfig.json`, which Node runs unbuilt under type
+    stripping, so it keeps `.ts` import specifiers.
+- **`packages/`, how each package tests itself:**
+  - `eslint-config` lints fabricated files in a temp folder with its own
+    `tsconfig.json`;
+  - `git-hooks` runs real git, ESLint and Prettier in scratch repos;
+  - `prettier-config` formats fabricated files through a scratch folder's
+    `prettier.config.ts`;
+  - `tsconfig` writes fixture projects to a temp folder and runs tsc over them.
+- **The tsconfig bases:**
+  - `lib.json` brings `isolatedDeclarations`, which enforces the declared return
+    types AGENTS.md's Code style asks for; no ESLint rule does.
+  - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
+    the actions', `changesets-changelog`'s, `git-hooks`' and `prettier-config`'s
+    source unbuilt, and the root's `.ts` configs load from source too.
+- **`.github/`:**
+  - `workflows/` holds `ci.yml`, `release.yml` and `actions.lock`, the workflow
+    lockfile `gh actions-lock` writes;
+  - `rulesets/main.json` protects `main`;
+  - `scripts/check-action-pins.sh` checks each third-party pin's SHA against its
+    tag, run by `ci.yml`'s `🧹 Lint & format`.
+- **`renovate/`:** `actions.json` is the Renovate preset that updates consumers'
+  action pins, extended as `github>jjloneman/jj-kit//renovate/actions`, and
+  `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`;
+  Renovate reads both from `main`, unversioned, so a change reaches every
+  consumer at once.
+- **`.githooks/`:** each hook ends in one `exec node` line that runs
+  `jj-kit-git-hooks`' command from `packages/git-hooks/src/`, found beside the
+  hook, or at the repo root for a copy of the hook elsewhere.
+- **Root configs:**
+  - `eslint.config.ts` is a `createConfig` call on `jj-kit-eslint-config`, which
+    also stamps a hash of `jj-kit-eslint-plugin`'s `src/` on its version, so a
+    rule edit invalidates `.eslintcache`;
+  - `prettier.config.ts` spreads `jj-kit-prettier-config`'s base from its `src/`
+    by relative path, so formatting needs no build, and adds jj-kit's own
+    Markdown wrap;
+  - `tsconfig.json` covers the root's own files only;
+  - `vitest.config.ts` has one Vitest project per package and action;
+  - `pnpm-workspace.yaml` holds the workspace, the shared `catalog` of
+    dependency versions, dev and runtime alike (referenced as `catalog:`), and
+    the moratorium.
+
+## Packages
+
+- **A built package that another kit package or a root config imports by name
+  points its `exports` at `src/`**, and `publishConfig` swaps in `dist/` for
+  `exports` and `types` when pnpm packs it, so nothing in the workspace needs a
+  build first.
+  - `publishConfig.exports` replaces the whole object, so it repeats
+    `./package.json`.
+  - Its `lint:package` runs `attw` on a `pnpm pack` tarball, since `attw --pack`
+    runs `npm pack`, which ignores `publishConfig`.
+  - See [What the shared ESLint config holds](../decisions/eslint-config.md).
+- **Each ESLint rule's docs page** is its own
+  `packages/eslint-plugin/docs/rules/<rule>.md`, which its `meta.docs.url` names
+  through `ruleDocsUrl` and the plugin README's rules table links in one row.
+
+## Action pins
+
+- **Take a pin's SHA from the commit its tag points to**, peeled for an
+  annotated tag: `gh api repos/<owner>/<repo>/commits/<tag> -q .sha`.
+- **Sub-actions of one repo share one SHA and move together**, such as
+  `changesets/action/pack` and `changesets/action/publish`.
+- **A pin bump updates each comment or doc that describes the current pin:**
+  grep the repo for the old tag, such as `v2.1.2`.
+  - Leave dated statements and record sources alone, since they name the version
+    they were checked against; re-check a record's claim before moving it to the
+    new version.
+- **Two checks enforce the pins:**
+  - `jj-kit/pinned-uses` fails a `uses:` that's neither a local path, a
+    digest-pinned image nor a full SHA with its `# vX.Y.Z`, or a kit action's
+    own `# <name>@<x.y.z>`, on the same line; jj-kit's root `eslint.config.ts`
+    turns on its `lockfile` option for the workflows, where an exact tag passes
+    too;
+  - `.github/scripts/check-action-pins.sh`, in `🧹 Lint & format`, fails a SHA
+    that isn't the commit its tag names, which needs the network; it reads each
+    `uses:` through `yq` v4, which GitHub's Ubuntu runners ship, skips a
+    workflow's exact tag while the lockfile is tracked, and fails a third-party
+    pin it can't read.
+- **`pinned-uses.agreement.test.ts`, in `jj-kit-eslint-plugin`, runs both checks
+  over one set of `uses:` forms**, offline, through a fake `gh`; each fixture
+  names what both say, or where they're meant to differ and why.
+- **`gh actions-lock`** comes from
+  `gh extension install github/gh-actions-lock`; it also pins the actions the
+  locked actions use, through their own SHA pins, and a reusable workflow keeps
+  a SHA pin, since the lockfile doesn't pin it.
+- See
+  [How the actions' own dependencies are pinned](../decisions/action-pins.md).
+
+## The ruleset
+
+- **Reapply it after editing** `.github/rulesets/main.json`:
+  `gh api --method PUT repos/jjloneman/jj-kit/rulesets/28043220 --input .github/rulesets/main.json`.
+  - A `PUT` replaces the whole ruleset, so the file keeps every field.
+- **Every `ci.yml` job is a required check, by its display name,** so renaming
+  or adding one means updating `required_status_checks` there and reapplying it.
+  - **Never require `release.yml`'s jobs:** they run only on `main`, so they
+    never report on a PR, and every PR would wait on them forever.
+  - **Reapply from `main` right after the PR that adds a job merges**, once the
+    job has reported there under its exact name.
+    - Any sooner, every other PR waits on a check that never runs on it.
+    - A PR opened before then needs `main` merged in before it can merge.
+  - **A PR that renames or removes a job reapplies from its branch right before
+    it merges**, since its old name never reports on it.
+
+## Dependencies
+
+- **Pick the newest version that is at least 7 days old**, checked with
+  `npm view <package> time`; if the lockfile fails the check, downgrade the
+  entry rather than relaxing the floor.
+- **The owner's own `@jjloneman/*` packages skip the floor** through
+  `minimumReleaseAgeExclude`, so a kit release is usable the day it ships; their
+  own dependencies still go through it.
+- **The floor doesn't apply to git dependencies**, which have no publish date,
+  so don't add one.
+- **`pnpm pack` writes the catalog's exact version into the published
+  `package.json`**, so a runtime dependency from the catalog still reaches
+  consumers pinned.
+- **The exact-pinning exception**, such as `jj-kit-prettier-config`'s
+  `sh-syntax`, or `jj-kit-eslint-plugin`'s `@eslint-community/regexpp`, which
+  its peer ESLint depends on: see
+  [What the shared Prettier config holds](../decisions/prettier-config.md) and
+  [How the ESLint plugin is shaped](../decisions/eslint-plugin.md).
+
+## Releasing
+
+- **`release.yml` runs on every push to `main`**, and by hand from "Run
+  workflow", in two jobs:
+  - `📦 Plan and pack`, with `contents: read` alone, runs the kit's own
+    `pack-release` action, which decides, builds and packs;
+  - `🦋 Version PR or publish`, holding the write permissions, runs
+    `version-or-release` only while there's something to do, with no build.
+- **The release job installs only the root's `dependencies`**, through `setup`'s
+  `install: root`; see
+  [Why the release builds without write access](../decisions/unprivileged-release-build.md).
+- **Empty changesets never release:** `release.yml` opens no version PR while
+  every pending changeset is empty; instead `pack-release` publishes past them
+  whenever `changeset publish-plan` lists a version npm or the git tags lack,
+  and with nothing listed it builds nothing and ends green. The next real one's
+  version PR deletes them all.
+- **The version PR**, `chore(release): 🚀 version packages`, stays open while
+  changesets are pending, labeled `🚀 release` and assigned to `jjloneman`.
+  - Its CI run is started by `github-actions[bot]`, so it waits for approval:
+    approve it on the PR before merging, since `main` requires every check.
+  - Squash-merging it bumps each package's `package.json` and writes its
+    `CHANGELOG.md`.
+  - Its squash commit takes this shape, with one `- release` bullet per package
+    or action and one `Refs:` line per issue:
+
+    ```text
+    chore(release): 🚀 version packages (#<pr>)
+
+    - release @jjloneman/jj-kit-changesets-changelog@<version>
+
+    Refs: #<issue>
+    Co-authored-by: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>
+    ```
+
+  - The run on that merge builds with `pnpm build` and packs in the plan job,
+    then publishes the packed tarballs from the release job, every package
+    version npm doesn't have yet, and tags each as `<name>@<version>`, such as
+    `@jjloneman/jj-kit-tsconfig@1.0.0`; each action is tagged the same way, such
+    as `require-changeset@1.0.0`, with nothing published.
+- **If a version PR's merge published nothing, a newer push cancelled its run**,
+  since the concurrency group doesn't queue: the next push to `main` with no
+  releasing changeset pending publishes it; to publish sooner, start
+  `release.yml` on `main` from Actions → "Run workflow".
+  - "Re-run jobs" on an old run acts on that run's commit, so it could publish
+    from a stale commit or rebuild the version PR without later changes.
+- **A red `🦋 Version PR or publish` job on a docs or CI merge means a version
+  is waiting to publish** and its publish failed, usually a new package's first
+  version whose trusted publisher isn't set up yet; each push to `main` with
+  only empty changesets retries it, so it stays red until fixed. Fix the publish
+  rather than the run; see
+  [Why empty changesets don't block a publish](../decisions/publish-past-empty-changesets.md).
+- **Publishing uses npm trusted publishing** (OIDC, `id-token: write`), so no
+  npm token exists, and provenance is signed by the same identity.
+
+### A package's first version
+
+- Trusted publishing can only be set up for a package that already exists, so
+  the automated publish of a package npm has never seen fails partway; its first
+  version is published by hand, before the first version PR that bumps it
+  merges.
+- **Publish it as a `0.0.1-stage` placeholder with `--tag stage`**, set with
+  `npm pkg set version=0.0.1-stage` and reverted after, never committed.
+  - As of 2026-11-26 npm reserves `0.0.0-stage` for its staged publishing and
+    refuses it with a 403.
+- **Build it if it has a build, `pnpm pack` it, revert the version, then publish
+  the tarball** with
+  `npm publish <tarball> --tag stage --provenance=false --access public`.
+  - Only `pnpm pack` swaps in `publishConfig`'s `exports` and `types` and
+    resolves `workspace:*` and `catalog:`; `npm publish` from the package folder
+    would ship a package's `src/` exports, such as `eslint-config`'s, and those
+    specifiers as they are.
+- The placeholder is staged for about four minutes, as of 2026-12-10, before
+  `npm view` sees it; meanwhile the package page shows npm's own `0.0.0-stage`,
+  and its settings already work, so the trusted publisher can be added at once.
+- **The owner then adds `release.yml` as its trusted publisher**, with "Allow
+  npm publish" ticked, in an external browser, since the Claude desktop app's
+  browser pane can't answer npm's security-key 2FA.
+  - It stays "Pending validation" until a publish goes through it, with a
+    deadline about two days out, so merge the version PR before then.
+
+## Records
+
+- **A record's `tags`** each come from its bundle's tag vocabulary in
+  `index.md`; add a new tag there first.
+- **Records are signed off with okf-tools' `okf-verify`**, configured by
+  `okf.bundles` and `okf.verifiedBy` in `package.json`.
+- **`pnpm okf:check` runs `okf check --strict`** over both bundles, with the
+  house rules `okf.rules` turns on, such as `issue-links`, and fails on a
+  warning too, so every footnote needs a `sources` entry with its id, and a
+  `generated.at` ahead of the clock fails.
+- **A `generated.at` ahead of the clock doesn't take a sign-off**, since
+  okf-tools reads a record as changed while `generated.at` is later than
+  `verified.at`.
+- **`pnpm okf:verify --yes <paths>`** names the files rather than passing
+  `--changed`, unless the owner asked for every changed record; it commits the
+  stamp itself, such as `docs(decisions): 📝 verify 1 decision record`, and
+  never pushes, so push it after, or pass `--no-commit` to leave the edit
+  uncommitted.

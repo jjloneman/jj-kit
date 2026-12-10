@@ -31,7 +31,7 @@ tags:
   - workspace
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T07:32:52Z }
-verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
+verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
 ---
 
 # Architecture

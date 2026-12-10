@@ -33,6 +33,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
     jsoncFiles = [],
     packageJsonKeys = DEFAULT_PACKAGE_JSON_KEYS,
     sortImports = {},
+    sortImportsOverrides = [],
     sortModulesMainLast = [],
     tsconfigRootDir,
     tsx = false,
@@ -52,6 +53,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
       booleanPrefixes,
       files: extensions.map((extension) => `**/*.${extension}`),
       sortImports,
+      sortImportsOverrides,
       sortModulesMainLast,
       tsconfigRootDir,
     }),
@@ -107,6 +109,10 @@ export type { PackageJsonSortOption } from "./package-json.ts";
 
 export { DEFAULT_PACKAGE_JSON_KEYS, packageJsonOrder } from "./package-json.ts";
 
-export type { SortImportsOption, SortImportsRules } from "./typescript.ts";
+export type {
+  SortImportsOption,
+  SortImportsOverride,
+  SortImportsRules,
+} from "./typescript.ts";
 
 export { sortImportsRules } from "./typescript.ts";

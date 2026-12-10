@@ -1,6 +1,13 @@
+import { ESLint, type Linter } from "eslint";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, test } from "vitest";
 
-import { sortImportsRules } from "../src/index.ts";
+import {
+  createConfig,
+  type KitEslintOptions,
+  sortImportsRules,
+} from "../src/index.ts";
 import {
   type SortImportsOption,
   sortImportsOptions,
@@ -37,11 +44,28 @@ function importReports(reports: Report[]): string[] {
     );
 }
 
+/**
+ * Builds the config and keeps its `sortImportsOverrides` objects.
+ *
+ * @param options - what to pass `createConfig` besides `tsconfigRootDir`.
+ * @returns those objects, in order.
+ */
+function overrideObjects(
+  options: Omit<KitEslintOptions, "tsconfigRootDir">
+): Linter.Config[] {
+  return createConfig({
+    ...options,
+    tsconfigRootDir: path.join(tmpdir(), "kit-eslint-overrides"),
+  }).filter(({ name }) =>
+    name?.startsWith("jj-kit-eslint-config/sort-imports-overrides/")
+  );
+}
+
 describe("sortImportsOptions", () => {
   test("keeps the kit's defaults beside a repo's groups", () => {
     // Given - a repo's own groups alone
     // When - they're merged over the kit's defaults
-    const options = sortImportsOptions(BUILTIN_APART);
+    const options = sortImportsOptions([BUILTIN_APART]);
 
     // Then - the kit's newlinesInside, order and type stay
     expect(options).toStrictEqual({
@@ -55,7 +79,7 @@ describe("sortImportsOptions", () => {
   test("lets a repo's own key win over the kit's", () => {
     // Given - a repo that sorts by line length
     // When - it's merged over the kit's defaults
-    const options = sortImportsOptions({ type: "line-length" });
+    const options = sortImportsOptions([{ type: "line-length" }]);
 
     // Then - the repo's type wins
     expect(options).toHaveProperty("type", "line-length");
@@ -75,7 +99,7 @@ describe("sortImportsOptions", () => {
     } as unknown as SortImportsOption;
 
     // When - they're merged over the kit's defaults
-    const options = sortImportsOptions(overrides);
+    const options = sortImportsOptions([overrides]);
 
     // Then - only the kit's defaults are left
     expect(options).toStrictEqual({
@@ -83,6 +107,36 @@ describe("sortImportsOptions", () => {
       order: "asc",
       type: "alphabetical",
     });
+  });
+
+  test("lets a later layer win, key by key", () => {
+    // Given - a repo's order and groups, then an override's own groups
+    const layers: SortImportsOption[] = [
+      { groups: ["unknown"], order: "desc" },
+      BUILTIN_APART,
+    ];
+
+    // When - they're merged over the kit's defaults
+    const options = sortImportsOptions(layers);
+
+    // Then - the override's groups win, and the repo's order stays
+    expect(options).toStrictEqual({
+      groups: ["value-builtin", "value-external", "unknown"],
+      newlinesInside: "ignore",
+      order: "desc",
+      type: "alphabetical",
+    });
+  });
+
+  test("keeps the layer beneath for a key set to undefined", () => {
+    // Given - an override that sets the repo's order to undefined
+    const override = { order: undefined } as unknown as SortImportsOption;
+
+    // When - it's merged over the repo's options
+    const options = sortImportsOptions([{ order: "desc" }, override]);
+
+    // Then - the repo's order stays, not the kit's
+    expect(options).toHaveProperty("order", "desc");
   });
 });
 
@@ -279,3 +333,194 @@ describe("createConfig's sortImports", { timeout: TIMEOUT }, () => {
     expect(importReports(reports)).toStrictEqual([]);
   });
 });
+
+describe("createConfig's sortImportsOverrides", () => {
+  test("merges each entry over the repo's options", () => {
+    // Given - a repo that sorts descending, and an override with its groups
+    // When - the config is built
+    const objects = overrideObjects({
+      sortImports: { order: "desc" },
+      sortImportsOverrides: [{ files: ["scripts/*"], options: BUILTIN_APART }],
+    });
+
+    // Then - one object, narrowed to TypeScript, sets both rules alike
+    const options = {
+      groups: ["value-builtin", "value-external", "unknown"],
+      newlinesInside: "ignore",
+      order: "desc",
+      type: "alphabetical",
+    };
+
+    expect(objects).toStrictEqual([
+      {
+        files: [
+          ["scripts/*", "**/*.ts"],
+          ["scripts/*", "**/*.mts"],
+        ],
+        name: "jj-kit-eslint-config/sort-imports-overrides/0",
+        rules: {
+          "jj-kit/no-blank-line-in-import-group": ["error", options],
+          "perfectionist/sort-imports": ["error", options],
+        },
+      },
+    ]);
+  });
+
+  test.each([
+    {
+      description: "adds the .tsx pair with tsx",
+      expected: [
+        ["scripts/*", "**/*.ts"],
+        ["scripts/*", "**/*.mts"],
+        ["scripts/*", "**/*.tsx"],
+      ],
+      tsx: true,
+    },
+    {
+      description: "leaves .tsx out by default",
+      expected: [
+        ["scripts/*", "**/*.ts"],
+        ["scripts/*", "**/*.mts"],
+      ],
+      tsx: false,
+    },
+  ])("$description", ({ expected, tsx }) => {
+    // Given - one override, with or without tsx
+    // When - the config is built
+    const objects = overrideObjects({
+      sortImportsOverrides: [{ files: ["scripts/*"], options: {} }],
+      tsx,
+    });
+
+    // Then - its globs are paired with each TypeScript extension's
+    expect(objects.map(({ files }) => files)).toStrictEqual([expected]);
+  });
+
+  test("gives a file two entries reach the later one's options", async () => {
+    // Given - two entries over one script, the later with its own order
+    const root = path.join(tmpdir(), "kit-eslint-overrides");
+    const eslint = new ESLint({
+      cwd: root,
+      overrideConfig: createConfig({
+        sortImportsOverrides: [
+          { files: ["scripts/*"], options: BUILTIN_APART },
+          { files: ["scripts/a.ts"], options: { order: "desc" } },
+        ],
+        tsconfigRootDir: root,
+      }),
+      overrideConfigFile: true,
+    });
+
+    // When - the script's config is worked out
+    const config = (await eslint.calculateConfigForFile(
+      path.join(root, "scripts/a.ts")
+    )) as Linter.Config;
+
+    // Then - it takes the later entry's options whole, without the groups
+    const options = {
+      newlinesInside: "ignore",
+      order: "desc",
+      type: "alphabetical",
+    };
+
+    expect(config.rules).toMatchObject({
+      "jj-kit/no-blank-line-in-import-group": [2, options],
+      "perfectionist/sort-imports": [2, options],
+    });
+
+    expect(config.rules?.["perfectionist/sort-imports"]).not.toHaveProperty([
+      1,
+      "groups",
+    ]);
+  });
+
+  test("names each entry by its index, in order", () => {
+    // Given - an entry with no globs between two others
+    // When - the config is built
+    const objects = overrideObjects({
+      sortImportsOverrides: [
+        { files: ["scripts/*"], options: { order: "desc" } },
+        { files: [], options: {} },
+        { files: ["scripts/a.ts"], options: { order: "asc" } },
+      ],
+    });
+
+    // Then - the empty entry adds nothing, and the later one comes last
+    expect(objects.map(({ name }) => name)).toStrictEqual([
+      "jj-kit-eslint-config/sort-imports-overrides/0",
+      "jj-kit-eslint-config/sort-imports-overrides/2",
+    ]);
+  });
+
+  test("adds nothing by default", () => {
+    // Given - no overrides
+    // When - the config is built
+    const objects = overrideObjects({});
+
+    // Then - no override object
+    expect(objects).toStrictEqual([]);
+  });
+});
+
+describe(
+  "createConfig's sortImportsOverrides when linting",
+  { timeout: TIMEOUT },
+  () => {
+    test("applies the repo's keys under the override's", async () => {
+      // Given - one text in a .ts, a .mjs and a .json file under scripts/
+      const text = source(
+        'import { a } from "alpha";',
+        'import { b } from "beta";',
+        'import fs from "node:fs";',
+        "",
+        "export { a, b, fs };"
+      );
+      const files = {
+        "scripts/a.ts": text,
+        "scripts/b.mjs": text,
+        "scripts/c.json": '{ "a": 1 }\n',
+        "src/a.ts": text,
+      };
+
+      // When - it's fixed with a descending repo and the scripts' own groups
+      const { outputs, reports } = await fixProject({
+        files,
+        options: {
+          allowDefaultProject: ["scripts/*.ts"],
+          sortImports: { order: "desc" },
+          sortImportsOverrides: [
+            { files: ["scripts/*"], options: BUILTIN_APART },
+          ],
+        },
+      });
+
+      /*
+       * Then - the script takes the repo's order in the override's groups.
+       *
+       * - src/ takes the repo's order in the kit's groups, and the .mjs and
+       *   .json files are left as they were.
+       */
+      const apart = source(
+        'import fs from "node:fs";',
+        "",
+        'import { b } from "beta";',
+        'import { a } from "alpha";',
+        "",
+        "export { a, b, fs };"
+      );
+      const joined = source(
+        'import fs from "node:fs";',
+        'import { b } from "beta";',
+        'import { a } from "alpha";',
+        "",
+        "export { a, b, fs };"
+      );
+
+      expect(outputs).toHaveProperty(["scripts/a.ts"], apart);
+      expect(outputs).toHaveProperty(["scripts/b.mjs"], text);
+      expect(outputs).toHaveProperty(["scripts/c.json"], '{ "a": 1 }\n');
+      expect(outputs).toHaveProperty(["src/a.ts"], joined);
+      expect(reports).toStrictEqual([]);
+    });
+  }
+);

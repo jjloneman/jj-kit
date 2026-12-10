@@ -41,8 +41,8 @@ sources:
     resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
     title: eslint-plugin-jsonc docs, jsonc/sort-keys
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:33:00Z }
-verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T02:30:52Z }
+verified: { by: human:jjloneman, at: 2026-12-10T03:06:12Z }
 ---
 
 # What the shared ESLint config holds
@@ -83,9 +83,10 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
     information".
   - A repo that registers its own copy of one of them now gets "Cannot redefine
     plugin" on every file, not only on TypeScript.
-  - **Rejected: a per-glob `createConfig` option for import options**, which
-    narrows only those two rules' globs, so any other plugin rule still stops
-    ESLint; filed as [#91] for its merge over the repo's `sortImports`.
+  - **Rejected: a per-glob `createConfig` option for import options** in place
+    of registering the plugins, which narrows only those two rules' globs, so
+    any other plugin rule still stops ESLint; [#91] adds one beside it, for its
+    merge over the repo's `sortImports` (see `sortImportsOverrides` below).
   - **Rejected: registering them for JavaScript and TypeScript globs only**,
     which brings back "Could not find plugin" on a `.json` file in place of the
     language error naming the rule, and keeps perfectionist off a `.vue` or
@@ -167,7 +168,50 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
           already keeps the options.
         - **Rejected: returning the whole config object, `files` included**,
           which could narrow the globs to TypeScript only by knowing `tsx`, an
-          option of `createConfig` it can't see.
+          option of `createConfig` it can't see; `sortImportsOverrides`, below,
+          narrows them from inside `createConfig`.
+      - **For TypeScript files, a repo sets import options per glob through a
+        `createConfig` option, `sortImportsOverrides: [{ files, options }]`**
+        ([#91], chosen in its run, which the owner delegated).
+        - Each entry's `options` are merged key by key over the repo's
+          `sortImports`, which is merged over the kit's defaults, by the same
+          function, and both rules take the result through `sortImportsRules`,
+          so a repo no longer spreads its `sortImports` in by hand.
+        - A key set to `undefined` in a layer keeps the value beneath it, the
+          repo's for an entry, since the layers are merged with `undefined`
+          dropped from each, not spread over one another first.
+        - The merge is shallow: an entry restates a key whole and can't unset
+          one of `sortImports`' keys, and perfectionist 5.14.0 throws at lint
+          time on keys it checks together left apart, such as `customGroups` and
+          `groups` (run on 2026-12-10).
+        - Each glob is narrowed to the kit's TypeScript files, `.tsx` too with
+          `tsx`, by pairing it with each extension's glob, as
+          `sortModulesMainLast` does, so a `.json` or `.yaml` file under
+          `scripts/*` no longer stops ESLint, and a `.mjs` file keeps the rules
+          off, as the kit leaves them (run on 2026-12-10).
+        - One config object per entry, in order, named
+          `jj-kit-eslint-config/sort-imports-overrides/<index>` so ESLint's
+          errors name the entry; a file two entries reach takes the later one's
+          options whole, and an entry with no globs adds nothing.
+        - **`sortImportsRules` stays beside it**, for an object a repo writes
+          itself, such as one that turns both rules on for a `.mjs` script.
+          - **Rejected: replacing the helper with the option**, which drops the
+            one way to set both rules for a JavaScript file in one object; as of
+            2026-12-10 the package was unpublished, so it would have cost no
+            major then.
+        - **Rejected: leaving it to the helper**, where each repo spreads its
+          `sortImports` in by hand, and a glob that reaches a `.json` file stops
+          ESLint.
+        - **Rejected: an object keyed by glob**, whose keys perfectionist's
+          `sort-objects` reorders in `eslint.config.ts`, changing which entry
+          wins, and whose entry can't name several globs.
+        - **Rejected: narrowing to JavaScript too**, which would turn both rules
+          on for a `.mjs` file the kit doesn't sort, so an override would add
+          rules.
+        - **Rejected: ANDing an entry's negated globs into each pair, or
+          throwing on one**, which would read `files` unlike ESLint's own and
+          `sortModulesMainLast`'s, where each pattern is OR'd, so a `!` pattern
+          matches every other file; the README says to write positive globs.
       - **Rejected: `partitionByComment`**, which starts a new sort partition at
         each comment, so a mis-sorted pair across one passes, and so does a
         local import above the external group.
@@ -292,6 +336,8 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
   - `tsconfigRootDir`, required;
   - `ignores`, `jsoncFiles`, `booleanPrefixes` and `sortModulesMainLast`, the
     `entry-point` custom group three of the owner's repos define;
+  - `sortImports` and `sortImportsOverrides`, both import rules' options, for
+    every TypeScript file and per glob (see above);
   - `tsx`, which widens every TypeScript glob at once, test files included;
   - `vitest`, `true` or globs, with `@vitest/eslint-plugin` 1.6.28's
     `recommended`, `test` over `it`, `prefer-import-in-mock` and `valid-expect`
@@ -396,7 +442,7 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
 - [#79], which built both rules' entries for a later config object.
 - [#71], which turned on the long-regex rule.
 - [#82], which registered the plugins for every file.
-- [#91], a per-glob option for import options.
+- [#91], which set import options per glob.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:

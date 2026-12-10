@@ -622,7 +622,18 @@
     `npm pkg set version=0.0.1-stage` and reverted after, never committed.
     - As of 2026-11-26 npm reserves `0.0.0-stage` for its staged publishing and
       refuses it with a 403.
-    - The placeholder is staged for a minute or two before `npm view` sees it.
+    - **Build it if it has a build, `pnpm pack` it, revert the version, then
+      publish the tarball** with
+      `npm publish <tarball> --tag stage --provenance=false --access public`.
+      - Only `pnpm pack` swaps in `publishConfig`'s `exports` and `types` and
+        resolves `workspace:*` and `catalog:`; `npm publish` from the package
+        folder would ship a package's `src/` exports, such as `eslint-config`'s,
+        and those specifiers as they are (see
+        [What the shared ESLint config holds](docs/decisions/eslint-config.md)).
+    - The placeholder is staged for about four minutes, as of 2026-12-10, before
+      `npm view` sees it.
+      - Meanwhile the package page shows npm's own `0.0.0-stage`, and its
+        settings already work, so the trusted publisher can be added at once.
   - The owner then adds `release.yml` as its trusted publisher, with "Allow npm
     publish" ticked, in an external browser: the Claude desktop app's browser
     pane can't answer npm's security-key 2FA.

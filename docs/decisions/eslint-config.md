@@ -4,8 +4,9 @@ title: What the shared ESLint config holds
 description:
   "`jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order, `jj-kit/long-comment-block`, `jj-kit/max-regex-length`
-  and `jj-kit/no-blank-line-in-import-group` for TypeScript,
+  `description` order, `jj-kit/lines-around-comment`,
+  `jj-kit/long-comment-block`, `jj-kit/max-regex-length` and
+  `jj-kit/no-blank-line-in-import-group` for TypeScript,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
@@ -51,7 +52,7 @@ sources:
     resource: https://eslint.style/rules/multiline-comment-style
     title: ESLint Stylistic docs, multiline-comment-style
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T06:22:25Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T19:54:59Z }
 verified: { by: human:jjloneman, at: 2026-12-10T06:28:31Z }
 ---
 
@@ -110,20 +111,42 @@ verified: { by: human:jjloneman, at: 2026-12-10T06:28:31Z }
     `types: ["boolean"]` twin of each destructured entry, since an entry with
     `types` outranks one without;
   - `no-unused-vars` with `^_` ignore patterns, on for every TypeScript file;
-  - `@stylistic/lines-around-comment`, a blank line before a comment unless it's
-    first in its block, and `@stylistic/padding-line-between-statements` around
-    a statement that wraps, both from `@stylistic/eslint-plugin` 6.0.1;
+  - a blank line before a comment unless it's first in its block, and
+    `@stylistic/padding-line-between-statements` around a statement that wraps,
+    from `@stylistic/eslint-plugin` 6.0.1;
     - **Rejected: core ESLint's `padding-line-between-statements`**, deprecated
       since ESLint 8.53 in favor of `@stylistic`'s.
-    - A comment before a call's first argument can't pass: the rule has no
-      `allow…Start` option there, and Prettier 3.10.1 deletes the blank line it
-      would add after `(` (run on 2026-11-28), so such a comment moves above the
-      call.
+    - **The blank line above a comment is `jj-kit-eslint-plugin`'s
+      `jj-kit/lines-around-comment`**, on the options
+      `@stylistic/lines-around-comment` had, in its place ([#123], the owner
+      chose on 2026-12-10).
+      - It runs stylistic's rule inside it and drops its report on a comment
+        that opens a value or a list, right under `=`, `(`, `{`, `<`, an
+        operator or the like, where Prettier 3.10.1 deletes the blank line (a
+        probe of 60 positions, run on 2026-12-10);
+        [How the ESLint plugin is shaped](eslint-plugin.md) lists the tokens.
+      - Before it, `pnpm format` and `pnpm lint` never agreed on such a comment,
+        such as a doc comment above a union's first member, right after a type
+        alias's `=`, and a comment before a call's first argument had to move
+        above the call.
+      - Stylistic's options can't say where a comment sits: `ignorePattern`
+        tests the comment's text, and `allowTypeStart` covers only a `{ … }`
+        type literal, read in its `dist/rules/lines-around-comment.js`.
+      - A repo's own `@stylistic/lines-around-comment` directive or override no
+        longer reaches the check, and names `jj-kit/lines-around-comment`
+        instead.
+      - **Rejected: exempting only a type alias's `=`**, the issue's own case,
+        which leaves every other opener fighting Prettier.
+      - **Rejected: swapping the wrapped rule into the `@stylistic` object the
+        config registers**, which keeps the rule's ID but runs changed behavior
+        under stylistic's name, where its docs don't describe it.
+      - **Rejected: a plugin of the config's own**, which adds a second kit
+        namespace beside `jj-kit`.
       - **Rejected: dropping `lines-around-comment`**, which leaves the
-        convention unenforced everywhere for one rare position.
-      - **Rejected: turning it off for config files**, where the pattern is
-        commonest, which hides the convention where a copied config most needs
-        it (the owner chose on 2026-11-28).
+        convention unenforced everywhere for a few positions.
+      - **Rejected: turning it off for config files**, where a comment before a
+        call's first argument is commonest, which hides the convention where a
+        copied config most needs it (the owner chose on 2026-11-28).
     - **A comment between two imports of one group takes the blank line above it
       too**, through `perfectionist/sort-imports`' `newlinesInside: "ignore"`
       ([#56], chosen in its run, which the owner delegated); with its default
@@ -234,6 +257,9 @@ verified: { by: human:jjloneman, at: 2026-12-10T06:28:31Z }
         `after…` switches, its options are the `allow…Start` and `allow…End`
         positions, `ignorePattern` on the comment's text,
         `applyDefaultIgnorePatterns` and `afterHashbangComment`.
+        - `jj-kit/lines-around-comment` ([#123]) now drops its report where
+          Prettier deletes the blank line, but Prettier keeps one between two
+          imports, so a comment there still takes it.
       - **Rejected: `settings.perfectionist.newlinesInside`**, which reaches
         every perfectionist rule that takes the option, such as `sort-modules`
         and `sort-exports`, not only imports.
@@ -478,6 +504,7 @@ verified: { by: human:jjloneman, at: 2026-12-10T06:28:31Z }
 - [#71], which turned on the long-regex rule.
 - [#82], which registered the plugins for every file.
 - [#91], which set import options per glob.
+- [#123], which let a comment open a value or a list.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -532,3 +559,4 @@ verified: { by: human:jjloneman, at: 2026-12-10T06:28:31Z }
 [#82]: https://github.com/jjloneman/jj-kit/issues/82
 [#91]: https://github.com/jjloneman/jj-kit/issues/91
 [#92]: https://github.com/jjloneman/jj-kit/issues/92
+[#123]: https://github.com/jjloneman/jj-kit/issues/123

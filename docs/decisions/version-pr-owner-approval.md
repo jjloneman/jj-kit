@@ -12,8 +12,9 @@ tags:
   - github-actions
   - rulesets
   - version-pr
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T22:41:05Z }
+verified: { by: human:jjloneman, at: 2026-12-10T22:50:43Z }
 ---
 
 # Why the version PR waits for the owner's approval

@@ -18,6 +18,7 @@ tags:
   - pinning
   - renovate
   - rulesets
+  - scorecard
   - setup-action
   - supply-chain
   - testing
@@ -70,7 +71,7 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T21:43:30Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
 verified: { by: human:jjloneman, at: 2026-12-10T22:00:24Z }
 ---
 
@@ -329,6 +330,18 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:00:24Z }
   lockfile rather than by SHA pins.
   - `release.yml`'s jobs hold `id-token: write` and write access, so a moved tag
     there could publish to npm.
+  - `scorecard.yml`'s job holds `id-token: write` too, but runs
+    `ossf/scorecard-action`, a Docker action whose image the action names by
+    tag, `ghcr.io/ossf/scorecard-action:v2.6.0`, as of 2026-12-10, so the
+    lockfile pins the action's commit but not the image.
+    - `gh actions-lock` and its verify report it as a warning, which leaves
+      `🔒 Actions lockfile` green, and neither `jj-kit/pinned-uses` nor
+      `check-action-pins.sh` reads an action's image.
+    - Accepted, since that token can't publish to npm, whose trusted publishers
+      name `release.yml`, and the job has no `contents` write; the risk left is
+      a forged Scorecard result and forged code-scanning alerts, through its
+      `security-events: write` (see
+      [How jj-kit scans its own security](security-scanning.md)).
   - **Rejected: pinning only the actions**, which leaves the jobs with the most
     access on movable tags.
 - **Renovate's built-in `github-actions` manager reads these pins and proposes

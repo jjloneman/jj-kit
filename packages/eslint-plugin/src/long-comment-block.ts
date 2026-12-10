@@ -47,10 +47,32 @@ const REGION = `#(?:end)?region${WORD_END}`;
 const OTHER_SUPPRESSIONS = ["biome-ignore", "deno-lint-ignore", "tslint:"];
 
 /**
+ * Whitespace as Deno's Rust regexes read it, whose Unicode `\s` takes U+0085,
+ * which JavaScript's lacks.
+ */
+const DENO_SPACE = String.raw`[\s\u0085]*`;
+
+/**
+ * Deno's type pragmas, `@ts-types`, `@ts-self-types` and the legacy
+ * `@deno-types`, by their opening through `=`, in either kind of comment.
+ *
+ * - Deno reads one only at the comment's start, in any case, so a starred
+ *   block's `* @ts-types=` line hides it.
+ *
+ * - The `i` flag folds as Deno's `(?i)` does, Unicode's simple case folding,
+ *   so `@tſ-types=` counts, which is why it's a pattern of its own.
+ */
+const DENO_TYPES_PRAGMA = new RegExp(
+  String.raw`^${DENO_SPACE}@(?:deno-types|ts-(?:self-)?types)${DENO_SPACE}=`,
+  "iu"
+);
+
+/**
  * A block comment's opening text that makes it a tool's directive rather than
  * prose, so its shape is the tool's to decide: based on stylistic's list, as of
  * 6.0.1, with the other linters' suppressions and `#region` that a `//` line's
- * list has.
+ * list has; Deno's type pragmas, matched apart by `DENO_TYPES_PRAGMA`, count
+ * too.
  *
  * - A block can afford the broad list, since a prose block rarely opens with
  *   `global` or `exported` and a directive block always does.
@@ -108,7 +130,8 @@ const TS_PRAGMA = String.raw`@${TS_PRAGMA_PREFIX}${TS_PRAGMA_NAME}(?=[\s:]|$)`;
  * `exported` and bare `eslint` patterns match prose such as `// global state`.
  *
  * - Other linters' suppressions count too, Biome's, oxlint's, Deno's and
- *   TSLint's, since each reads only a comment that opens with it.
+ *   TSLint's, since each reads only a comment that opens with it, and so do
+ *   Deno's type pragmas, matched apart by `DENO_TYPES_PRAGMA`.
  *
  * - `#region` and `#endregion` are editors' folding markers, which a block
  *   would hide.
@@ -347,7 +370,8 @@ function opensWithAny(alternatives: readonly string[]): RegExp {
  * - A `@ts-expect-error` or `@ts-ignore` that leaves a run unfixed is read as
  *   TypeScript reads it: however its name runs on, such as `@ts-ignore-next`,
  *   and in a multi-line block only from its last line. A `@ts-nocheck` or
- *   `@ts-check` ends a run in any case.
+ *   `@ts-check` ends a run in any case, and so does a Deno type pragma, such
+ *   as `@ts-types=`.
  *
  * - The fix keeps each line's column: ` * ` takes the place of `// `.
  *
@@ -464,6 +488,7 @@ export const LONG_COMMENT_BLOCK: KitRule = {
               start.line !== end.line &&
               !/^[!*]/u.test(comment.value) &&
               !BLOCK_DIRECTIVE.test(comment.value) &&
+              !DENO_TYPES_PRAGMA.test(comment.value) &&
               !isTsSuppression &&
               !isStarredBlock(comment)
             ) {
@@ -480,6 +505,7 @@ export const LONG_COMMENT_BLOCK: KitRule = {
           if (
             isTsSuppression ||
             LINE_DIRECTIVE.test(comment.value) ||
+            DENO_TYPES_PRAGMA.test(comment.value) ||
             SOURCE_URL.test(comment.value) ||
             comment.value.startsWith("/")
           ) {

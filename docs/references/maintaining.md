@@ -25,8 +25,9 @@ tags:
   - version-pr
   - workflow-lockfile
   - workspace
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T21:17:19Z }
+verified: { by: human:jjloneman, at: 2026-12-10T21:27:05Z }
 ---
 
 # Maintaining jj-kit

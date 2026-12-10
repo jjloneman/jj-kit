@@ -29,8 +29,8 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T04:11:10Z }
-verified: { by: human:jjloneman, at: 2026-12-10T04:38:08Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T07:45:39Z }
+verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
 ---
 
 # Consuming the kit
@@ -314,7 +314,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T04:38:08Z }
     - A repo that sets `enabledManagers` lists `custom.regex` in it, or the
       kit's pins get no updates and no warning.
   - The preset is read from jj-kit's `main`, unversioned, so a change to it
-    reaches every consumer on Renovate's next run.
+    reaches every consumer on Renovate's next run; so is the lockfile preset
+    below.
 
 - **A repo may lock its workflows too**, with GitHub's workflow lockfile,
   `.github/workflows/actions.lock`, as jj-kit does (see
@@ -326,9 +327,20 @@ verified: { by: human:jjloneman, at: 2026-12-10T04:38:08Z }
       `$/<path>`, which the runner reads from the running commit.
     - It rewrites a third-party SHA pin whose comment is a `vX.Y.Z` tag to that
       tag, and pins its SHA in the lockfile.
-    - As of 2026-12-10, with `gh-actions-lock` v0.5.1, it leaves a kit pin,
-      `@<sha> # <name>@<version>`, as it is, so the kit's preset still updates
-      it, and locks the actions the kit's action uses through that SHA.
+    - As of 2026-12-10, with `gh-actions-lock` v0.5.1, a first run leaves a kit
+      pin, `@<sha> # <name>@<version>`, as it is, so the kit's preset still
+      updates it, and locks the actions the kit's action uses through that SHA.
+  - **Pass `--no-narrow` to every later run**, as `gh actions-lock --no-narrow`,
+    and never rerun it plain.
+    - It keeps a ref such as `@v4` as written, so write a new action at its
+      exact tag, as `jj-kit/pinned-uses`' `lockfile` option requires.
+    - A kit commit often carries several tags, some of them a package's, such as
+      `@jjloneman/jj-kit-tsconfig@0.1.0`, and the lockfile records one of them
+      as the pin's `ref`.
+    - Run on 2026-12-10 with v0.5.1, a second plain run then rewrote the pin to
+      `uses: jjloneman/jj-kit/actions/setup@@jjloneman/jj-kit-changesets-changelog@0.1.1`,
+      a ref the tool itself reports the Actions backend rejects; `--no-narrow`
+      left the pin as it was, and `--verify` passed.
   - Add a job that runs GitHub's verify action after a checkout, and make it a
     required check:
 
@@ -356,11 +368,55 @@ verified: { by: human:jjloneman, at: 2026-12-10T04:38:08Z }
     }
     ```
 
-  - **Rerun `gh actions-lock` on a Renovate branch that bumps a kit pin**:
-    Renovate's built-in `github-actions` manager regenerates the lockfile when
-    it bumps an action, but the kit's preset updates through `custom.regex`,
-    which, unchecked, doesn't, so the verify job fails until the lockfile is
-    regenerated.
+  - **Extend the kit's lockfile preset too**, so a Renovate branch that bumps a
+    kit pin regenerates the lockfile:
+
+    ```json
+    {
+      "extends": [
+        "github>jjloneman/jj-kit//renovate/actions",
+        "github>jjloneman/jj-kit//renovate/actions-lockfile"
+      ]
+    }
+    ```
+
+    - Renovate's built-in `github-actions` manager regenerates the lockfile only
+      for its own bumps, and the kit's pins update through `custom.regex`, so
+      without it the verify job fails on each kit bump.
+    - It reruns `gh actions-lock` as a post-upgrade task, once per branch, with
+      the flags Renovate's own regeneration passes, `--no-narrow` among them,
+      less `--json=findings`, and commits only the lockfile; in a repo with no
+      lockfile, it writes nothing.
+    - It installs the extension on every kit bump, lockfile or not, since a
+      post-upgrade command runs with no shell to test for the file first.
+
+  - **It needs a self-hosted Renovate, 44.249.1 or later**; before it, a branch
+    whose first update isn't a kit pin, such as a group, skips the task.
+  - **The runner's admin config sets:**
+    - `allowedCommands` matching both of its commands, such as
+      `"^gh extension install github/gh-actions-lock --force --pin v0\\.5\\.1$"`
+      and
+      `"^gh actions-lock --no-interactive --no-onboard --no-narrow --ignore-local-actions$"`;
+    - a `GH_TOKEN` in `customEnvVariables`, since a post-upgrade command gets
+      none of Renovate's own; it reaches every command Renovate runs, so give it
+      read access only to the repos whose actions the workflows use, which for
+      public actions is none at all;
+    - `binarySource` `install`, the Renovate image's default, so Renovate
+      installs `gh`; with `docker` or `global`, `gh` must already be on `PATH`.
+  - **Opt in only once the runner allows the commands**: Renovate marks each
+    command it may not run as an artifact error on the PR, and holds the PR
+    while the release is under two hours old.
+    - The hosted Mend app can't allow them, so a repo on it reruns
+      `gh actions-lock --no-narrow` on each such branch by hand.
+    - GitHub Enterprise Server isn't supported: `gh-actions-lock` v0.5.1's help
+      says it isn't.
+  - **A later `packageRules` entry that sets `postUpgradeTasks` for the kit's
+    pins replaces the relock**, since Renovate doesn't merge the option.
+  - **If the task fails partway**, such as when the extension's download fails,
+    the branch keeps a stale lockfile until the PR is rebased from its checkbox,
+    or `gh actions-lock --no-narrow` is rerun on it by hand.
+  - The extension's tag, `v0.5.1`, moves with the verify action's above, by
+    hand.
 
 - **Run `setup` before the others**, after the checkout, so they find pnpm, Node
   26 and the workspace installed.

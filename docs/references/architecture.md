@@ -30,8 +30,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:25:23Z }
-verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T07:32:52Z }
+verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
 ---
 
 # Architecture
@@ -66,6 +66,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
     imported by relative path; it's a private package, but not an action.
 - `renovate/actions.json`: the Renovate preset that updates consumers' action
   pins, read from `main` with no version of its own.
+- `renovate/actions-lockfile.json`: an opt-in preset, read the same way, that
+  regenerates a consumer's workflow lockfile after a kit pin bump.
 - `docs/decisions/` and `docs/references/`: the two OKF bundles.
 - `.changeset/`: pending changesets and the Changesets config.
 - `.github/`: `workflows/ci.yml`, `workflows/release.yml` and the ruleset

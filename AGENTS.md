@@ -101,8 +101,9 @@
   - `scripts/check-action-pins.sh` — checks each third-party pin's SHA against
     its tag, run by `ci.yml`'s `🧹 Lint & format`.
 - `renovate/actions.json` — the Renovate preset that updates consumers' action
-  pins, extended as `github>jjloneman/jj-kit//renovate/actions`.
-  - Renovate reads it from `main`, unversioned, so a change to it reaches every
+  pins, extended as `github>jjloneman/jj-kit//renovate/actions`, and
+  `actions-lockfile.json`, the opt-in one that then reruns `gh actions-lock`.
+  - Renovate reads them from `main`, unversioned, so a change reaches every
     consumer at once; its PR takes an empty changeset.
 - `.githooks/` — the `pre-commit` and `pre-push` hooks, each ending in one
   `exec node` line that runs `jj-kit-git-hooks`' command from

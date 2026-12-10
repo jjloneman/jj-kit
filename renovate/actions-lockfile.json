@@ -1,0 +1,20 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Regenerate .github/workflows/actions.lock after a bump of a jj-kit action pin, which the custom manager in renovate/actions.json makes and Renovate's own lockfile support skips. Needs a self-hosted runner that allows both commands.",
+  "packageRules": [
+    {
+      "description": "Rerun gh actions-lock once per branch with the flags Renovate's own regeneration passes, less --json=findings, and commit only the lockfile; with no lockfile, it writes nothing. --no-narrow keeps a kit pin's SHA, which a plain run may rewrite to one of its commit's tags.",
+      "matchManagers": ["custom.regex"],
+      "matchPackageNames": ["jjloneman/jj-kit"],
+      "postUpgradeTasks": {
+        "commands": [
+          "gh extension install github/gh-actions-lock --force --pin v0.5.1",
+          "gh actions-lock --no-interactive --no-onboard --no-narrow --ignore-local-actions"
+        ],
+        "executionMode": "branch",
+        "fileFilters": [".github/workflows/actions.lock"],
+        "installTools": { "gh": {} }
+      }
+    }
+  ]
+}

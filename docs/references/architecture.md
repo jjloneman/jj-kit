@@ -30,7 +30,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T07:32:52Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T22:25:52Z }
 verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
 ---
 
@@ -70,8 +70,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
   regenerates a consumer's workflow lockfile after a kit pin bump.
 - `docs/decisions/` and `docs/references/`: the two OKF bundles.
 - `.changeset/`: pending changesets and the Changesets config.
-- `.github/`: `workflows/ci.yml`, `workflows/release.yml` and the ruleset
-  protecting `main`.
+- `.github/`: `workflows/ci.yml`, `workflows/owner-approval.yml`,
+  `workflows/release.yml` and the ruleset protecting `main`.
 - Root configs:
   - ESLint, a `createConfig` call on `jj-kit-eslint-config`, which loads it and
     `jj-kit-eslint-plugin` from source through their workspace `exports`;
@@ -142,6 +142,10 @@ graph LR
     bundles (see
     [Why decisions and references are two OKF bundles](../decisions/okf-bundles.md));
   - `🦋 Changeset`, on PRs only, through `$/actions/require-changeset`.
+- `owner-approval.yml` runs on every PR and every review: its one job,
+  `🔏 Owner approval`, fails the version PR until the owner approves its head
+  commit, and skips every other PR (see
+  [Why the version PR waits for the owner's approval](../decisions/version-pr-owner-approval.md)).
 - `release.yml` runs on every push to `main`, in two jobs:
   - `📦 Plan and pack`, with `contents: read` alone, runs
     `$/actions/pack-release`;
@@ -159,8 +163,8 @@ graph LR
 - The workflows' third-party actions are exact tags that
   `.github/workflows/actions.lock` pins, and the actions' own are SHA pins (see
   [How the actions' own dependencies are pinned](../decisions/action-pins.md)).
-- Every `ci.yml` job is a required check on `main`, through
-  `.github/rulesets/main.json`.
+- Every `ci.yml` and `owner-approval.yml` job is a required check on `main`,
+  through `.github/rulesets/main.json`.
 
 ## Release flow
 
@@ -169,7 +173,7 @@ graph TD
   pr["PR adds a changeset"] --> merge["Squash-merge to main"]
   merge --> plan["release.yml's plan job, read-only"]
   plan -->|"changesets pending"| versionpr["Rolling version PR"]
-  versionpr -->|"approve its CI, squash-merge"| pack["plan job builds and packs"]
+  versionpr -->|"approve its CI and the PR, squash-merge"| pack["plan job builds and packs"]
   pack --> publish["release job publishes the pack"]
   publish --> npm["npm, with provenance"]
   publish --> tag["git tag name@version"]
@@ -181,8 +185,9 @@ graph TD
    `version-or-release`, keeps a rolling `chore(release): 🚀 version packages`
    PR open while non-empty changesets are pending, labeled `🚀 release` and
    assigned to `jjloneman`.
-3. **The version PR's CI run waits for approval**, since `GITHUB_TOKEN` opened
-   it; the owner approves it, then squash-merges it.
+3. **The version PR's CI runs wait for approval**, since `GITHUB_TOKEN` opened
+   it, and `🔏 Owner approval` fails until the owner approves the PR's head
+   commit with a review; the owner approves both, then squash-merges it.
 4. **That merge bumps each package's version and writes its `CHANGELOG.md`.**
    - Each line comes from `jj-kit-changesets-changelog`, which jj-kit loads from
      its source under Node's type stripping, so versioning needs no build.

@@ -26,7 +26,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T21:17:19Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T22:36:47Z }
 verified: { by: human:jjloneman, at: 2026-12-10T21:27:05Z }
 ---
 
@@ -70,8 +70,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T21:27:05Z }
     the actions', `changesets-changelog`'s, `git-hooks`' and `prettier-config`'s
     source unbuilt, and the root's `.ts` configs load from source too.
 - **`.github/`:**
-  - `workflows/` holds `ci.yml`, `release.yml` and `actions.lock`, the workflow
-    lockfile `gh actions-lock` writes;
+  - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml` and
+    `actions.lock`, the workflow lockfile `gh actions-lock` writes;
   - `rulesets/main.json` protects `main`;
   - `scripts/check-action-pins.sh` checks each third-party pin's SHA against its
     tag, run by `ci.yml`'s `🧹 Lint & format`.
@@ -148,14 +148,17 @@ verified: { by: human:jjloneman, at: 2026-12-10T21:27:05Z }
 - **Reapply it after editing** `.github/rulesets/main.json`:
   `gh api --method PUT repos/jjloneman/jj-kit/rulesets/28043220 --input .github/rulesets/main.json`.
   - A `PUT` replaces the whole ruleset, so the file keeps every field.
-- **Every `ci.yml` job is a required check, by its display name,** so renaming
-  or adding one means updating `required_status_checks` there and reapplying it.
+- **Every `ci.yml` and `owner-approval.yml` job is a required check, by its
+  display name,** so renaming or adding one means updating
+  `required_status_checks` there and reapplying it.
   - **Never require `release.yml`'s jobs:** they run only on `main`, so they
     never report on a PR, and every PR would wait on them forever.
   - **Reapply from `main` right after the PR that adds a job merges**, once the
     job has reported there under its exact name.
     - Any sooner, every other PR waits on a check that never runs on it.
     - A PR opened before then needs `main` merged in before it can merge.
+    - **A workflow that runs only on PRs, such as `owner-approval.yml`, never
+      reports on `main`,** so its added job is reapplied right after the merge.
   - **A PR that renames or removes a job reapplies from its branch right before
     it merges**, since its old name never reports on it.
 
@@ -196,8 +199,23 @@ verified: { by: human:jjloneman, at: 2026-12-10T21:27:05Z }
   version PR deletes them all.
 - **The version PR**, `chore(release): 🚀 version packages`, stays open while
   changesets are pending, labeled `🚀 release` and assigned to `jjloneman`.
-  - Its CI run is started by `github-actions[bot]`, so it waits for approval:
-    approve it on the PR before merging, since `main` requires every check.
+  - Its CI runs are started by `github-actions[bot]`, so they wait for approval:
+    approve them on the PR, since `main` requires every check.
+  - **It merges only once the owner approves it with a review** of its head
+    commit, which `🔏 Owner approval` checks on each push and each review (see
+    [Why the version PR waits for the owner's approval](../decisions/version-pr-owner-approval.md)).
+    - The owner approves both the runs and the review, and an agent never does
+      either on their behalf, since GitHub can't tell the two apart; nor does an
+      agent push to `changeset-release/main`, since each run uses the PR's own
+      copy of the check.
+    - A new push to the PR needs a new approval.
+    - The PR may still list a failing run of the check from before the review
+      beside the passing one; `gh pr view --json mergeStateStatus` says whether
+      it can merge.
+    - If the check still fails after an approval, such as when a run was
+      dropped, rerun its job.
+    - It gates only the version PR: another PR that changes a published
+      `version` publishes on merge without it, which [#148] covers.
   - Squash-merging it bumps each package's `package.json` and writes its
     `CHANGELOG.md`.
   - Its squash commit takes this shape, with one `- release` bullet per package
@@ -276,3 +294,5 @@ verified: { by: human:jjloneman, at: 2026-12-10T21:27:05Z }
   stamp itself, such as `docs(decisions): 📝 verify 1 decision record`, and
   never pushes, so push it after, or pass `--no-commit` to leave the edit
   uncommitted.
+
+[#148]: https://github.com/jjloneman/jj-kit/issues/148

@@ -131,6 +131,11 @@ okf_version: "0.2"
   `id-token: write` to open the version PR or publish the packed tarballs,
   installing only the root's `dependencies`; neither restores the pnpm store
   cache.
+- [Why the version PR waits for the owner's approval](version-pr-owner-approval.md) -
+  The version PR can't merge until the owner approves its head commit with a
+  review, checked by a required job in its own workflow that reruns on each
+  review, since no ruleset setting can require a review on one PR without
+  blocking the owner's own.
 
 # About this bundle
 

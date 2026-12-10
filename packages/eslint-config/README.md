@@ -327,7 +327,8 @@ const GITHUB_YAML: Linter.Config = {
     with an emoji;
   - [`jj-kit/pinned-uses`](../eslint-plugin/docs/rules/pinned-uses.md), so every
     `uses:` is a `./` or `$/` path inside the repo, a `docker://` image pinned
-    by digest, or a full SHA with its `# vX.Y.Z` tag;
+    by digest, or a full SHA with its `# vX.Y.Z` tag or, for a kit action, its
+    own `# <name>@<x.y.z>` tag;
     - its `lockfile` option also passes an exact tag a workflow lockfile pins,
       such as `@v7.0.1`, though not a reusable workflow's; `createConfig` leaves
       it off, so a repo that commits `.github/workflows/actions.lock` turns it

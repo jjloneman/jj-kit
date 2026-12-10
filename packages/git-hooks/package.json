@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-git-hooks",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "🪝 The jj-kit-pre-commit and jj-kit-pre-push commands, so each repo's git hook is one line.",
   "author": {
     "name": "JJ Loneman",

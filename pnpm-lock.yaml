@@ -176,6 +176,9 @@ catalogs:
     '@arethetypeswrong/cli':
       specifier: 0.18.5
       version: 0.18.5
+    '@stylistic/eslint-plugin':
+      specifier: 6.0.1
+      version: 6.0.1
     '@types/node':
       specifier: 26.6.6
       version: 26.6.6
@@ -355,7 +358,7 @@ importers:
         specifier: workspace:*
         version: link:../eslint-plugin
       '@stylistic/eslint-plugin':
-        specifier: 6.0.1
+        specifier: 'catalog:'
         version: 6.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
       '@vitest/eslint-plugin':
         specifier: 1.6.28
@@ -413,6 +416,9 @@ importers:
       '@jjloneman/jj-kit-tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@stylistic/eslint-plugin':
+        specifier: 'catalog:'
+        version: 6.0.1(eslint@10.15.0(jiti@2.7.0)(supports-color@7.2.0))
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6

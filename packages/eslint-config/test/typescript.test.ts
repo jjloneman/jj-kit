@@ -12,11 +12,17 @@ import { fixProject, lintProject, reportsOf, source } from "./lint.ts";
  * fatal error, which would skip a file's rules unseen.
  */
 const IMPORT_COMMENT_RULES: (null | string)[] = [
-  "@stylistic/lines-around-comment",
+  "jj-kit/lines-around-comment",
   "jj-kit/no-blank-line-in-import-group",
   "perfectionist/sort-imports",
   null,
 ];
+
+/** The rules that want blank lines around comments and wrapped statements. */
+const PADDING: ReadonlySet<string> = new Set([
+  "@stylistic/padding-line-between-statements",
+  "jj-kit/lines-around-comment",
+]);
 
 /** Typed linting starts a TypeScript program per test, so allow it time. */
 const TIMEOUT = 60_000;
@@ -224,12 +230,12 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
 
     // Then - the comment and the wrapped call are both reported
     expect(
-      reports.filter(({ ruleId }) => ruleId?.startsWith("@stylistic/"))
+      reports.filter(({ ruleId }) => ruleId !== null && PADDING.has(ruleId))
     ).toStrictEqual([
       {
         file: "src/padding.ts",
         line: 3,
-        ruleId: "@stylistic/lines-around-comment",
+        ruleId: "jj-kit/lines-around-comment",
       },
       {
         file: "src/padding.ts",
@@ -242,6 +248,28 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
         ruleId: "@stylistic/padding-line-between-statements",
       },
     ]);
+  });
+
+  test("lets a comment open a value, as Prettier leaves it", async () => {
+    // Given - doc comments above a union's members, the first right after =
+    const files = {
+      "src/union.ts": source(
+        "/** Where an installed `SKILL.md` stands. */",
+        "export type SkillState =",
+        "  /** It matches the installed version's text. */",
+        '  | "current"',
+        "",
+        "  /** Something is there that `okf init` didn't write. */",
+        '  | "foreign";'
+      ),
+    };
+
+    // When - it's linted and fixed
+    const { outputs, reports } = await fixProject({ files });
+
+    // Then - nothing is reported, and the file stays as Prettier wrote it
+    expect(reports).toStrictEqual([]);
+    expect(outputs["src/union.ts"]).toBe(files["src/union.ts"]);
   });
 
   test("wants a long comment as a block, but a test's phases apart", async () => {

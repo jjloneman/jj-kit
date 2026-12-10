@@ -15,6 +15,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
+    "@stylistic/eslint-plugin": "catalog:",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "eslint-plugin-perfectionist": "catalog:",
@@ -42,6 +43,7 @@
   ],
   "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin#readme",
   "keywords": [
+    "comments",
     "eslint",
     "eslint-plugin",
     "eslintplugin",
@@ -52,11 +54,15 @@
   ],
   "license": "MIT",
   "peerDependencies": {
+    "@stylistic/eslint-plugin": "^6.0.1",
     "eslint": "^10.2.0",
     "eslint-plugin-perfectionist": "^5.14.0",
     "eslint-plugin-yml": "^3.0.0"
   },
   "peerDependenciesMeta": {
+    "@stylistic/eslint-plugin": {
+      "optional": true
+    },
     "eslint-plugin-perfectionist": {
       "optional": true
     },

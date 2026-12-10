@@ -10,7 +10,7 @@
   - A blank line there reads like a group boundary that isn't one, and a re-sort
     by `eslint --fix` can leave one behind.
   - A blank line above a comment, an ESLint directive included, passes, as
-    `@stylistic/lines-around-comment` asks for one there.
+    `jj-kit/lines-around-comment` asks for one there.
   - It checks only the groups whose `newlinesInside` is `"ignore"`, so a comment
     can sit inside them: the global option, from the options or
     `settings.perfectionist`, or a group's own, in a group object or a custom

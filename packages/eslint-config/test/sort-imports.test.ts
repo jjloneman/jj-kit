@@ -21,7 +21,7 @@ const BUILTIN_APART: SortImportsOption = {
 
 /** The rules that judge where an import group ends. */
 const IMPORT_RULES: (null | string)[] = [
-  "@stylistic/lines-around-comment",
+  "jj-kit/lines-around-comment",
   "jj-kit/no-blank-line-in-import-group",
   "perfectionist/sort-imports",
   null,

@@ -8,10 +8,12 @@ description:
   is `true`, and is loaded from source through its workspace `exports`;
   `pinned-uses`, which reads YAML, joined it from `eslint-rules/`, and
   `no-blank-line-in-import-group` reuses perfectionist's own `sort-imports`
-  grouping; `long-comment-block`, in `recommended`, reports a stacked `//`
-  comment of three lines or more, fixing it into a starred block where it's
-  safe, and a multi-line block that isn't starred; the plugin's YAML rules,
-  `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, and
+  grouping; `lines-around-comment` runs stylistic's own rule, minus its report
+  on a comment that opens a value or a list; `long-comment-block`, in
+  `recommended`, reports a stacked `//` comment of three lines or more, fixing
+  it into a starred block where it's safe, and a multi-line block that isn't
+  starred; the plugin's YAML rules, `pinned-uses`, `multi-key-item-spacing` and
+  `emoji-job-step-names`, and `lines-around-comment` and
   `no-blank-line-in-import-group` stay out of `recommended`; each rule's docs
   are their own `docs/rules/<rule>.md`, which its `meta.docs.url` names;
   `max-regex-length` parses with `@eslint-community/regexpp`, its one runtime
@@ -70,8 +72,8 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T08:17:50Z }
-verified: { by: human:jjloneman, at: 2026-12-10T15:51:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T19:54:59Z }
+verified: { by: human:jjloneman, at: 2026-12-10T20:04:38Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -361,6 +363,55 @@ verified: { by: human:jjloneman, at: 2026-12-10T15:51:03Z }
   - **Rejected: no rule**, leaving [#56]'s line as the answer: a blank line
     inside a group reads like a group boundary that isn't one, and a re-sort by
     `--fix` can leave one behind.
+- **`lines-around-comment` wants a blank line above a comment, as
+  `@stylistic/lines-around-comment` does, except where the comment opens a value
+  or a list** ([#123], the owner chose on 2026-12-10).
+  - **As of 2026-12-10,** against `@stylistic/eslint-plugin` 6.0.1, read in its
+    `dist/rules/lines-around-comment.js`, and Prettier 3.10.1, through a probe
+    of 60 comment positions, each formatted by Prettier, then linted.
+  - Prettier deletes a blank line right after a token that leaves a value or a
+    list open, so stylistic's rule and `pnpm format` undid each other there;
+    stylistic's options can't say where a comment sits, since `ignorePattern`
+    tests its text and `allowTypeStart` covers only a `{ … }` type literal.
+  - **It runs stylistic's own rule inside its `create`**, as
+    `no-blank-line-in-import-group` runs `sort-imports`, through a context that
+    inherits from its own with `report` replaced, and takes stylistic's options
+    schema, so it takes the same options.
+    - It drops only a `before` report on the comment's node whose previous token
+      leaves a value or a list open: any punctuator but `,`, `;`, `)`, `]`, `}`,
+      `.`, `?.` and `...`; `as`, `satisfies`, `in` and `instanceof`; a comma in
+      type parameters, type arguments or a sequence expression, which Prettier
+      joins with no blank line; a template's `${`; and a JSX element's name
+      above its first attribute.
+    - A punctuator or word that's the last token of the innermost node holding
+      it ends an operand instead, so the report stands: a postfix `!`, `++` or
+      `--`, a `>` closing type arguments, the `:` of a `case` with no
+      statements, and a variable named `as`, after each of which Prettier keeps
+      the blank line, as in a non-null member chain or a file formatted with
+      `semi: false`.
+    - After the excluded punctuators Prettier keeps the blank line, between
+      statements, arguments, elements, a union's members and a member chain's
+      links, so the report stands; a comment under a brace-less `if` still
+      fights, but `jj-kit-eslint-config` turns on `curly: "all"`.
+    - Every other report, `after` included, passes through with its fix, and so
+      does a report by a `loc` or a plain message, so a stylistic release that
+      changes its reports' shape falls back to stylistic's own checks; a test
+      pins 6.0.1's messages and schema.
+  - `@stylistic/eslint-plugin` is an optional peer at `^6.0.1`, loaded through
+    `createRequire` when the rule is first read, and its schema falls back to
+    `false` without it, as `no-blank-line-in-import-group`'s does for
+    perfectionist.
+  - It stays out of `recommended`, which would turn it on with stylistic's
+    default options and need the optional peer.
+  - A test runs it and stylistic's rule over a corpus of positions formatted by
+    Prettier, so it never asks for a blank line Prettier deletes, and
+    stylistic's reports show where each exemption is needed.
+  - **Rejected: wrapping stylistic's rule only for a type alias's `=`**, the
+    issue's own case, which leaves every other opener fighting Prettier.
+  - **Rejected: writing the rule from scratch**, which copies stylistic's line
+    logic to change one report.
+  - **Rejected: asking stylistic for an option**, which would wait on a release
+    jj-kit doesn't control; the kit rule can go if one ships.
 - **`no-dotted-jsdoc-param` is not fixable**, as every copy before it was:
   moving the text means finding the matching property, deleting rather than
   moving it when the type is imported, and re-wrapping prose.
@@ -767,8 +818,9 @@ verified: { by: human:jjloneman, at: 2026-12-10T15:51:03Z }
   for TypeScript, with `long-comment-block`'s `partitionPattern` set so a test's
   `Given - `, `When - ` and `Then - ` lines stay apart,
   `no-blank-line-in-import-group` on with its `sort-imports` options,
-  `multi-key-item-spacing` on for every YAML file, and `emoji-job-step-names`
-  and `pinned-uses` on for GitHub's YAML.
+  `lines-around-comment` on in place of stylistic's, `multi-key-item-spacing` on
+  for every YAML file, and `emoji-job-step-names` and `pinned-uses` on for
+  GitHub's YAML.
 
 ## Links
 
@@ -788,6 +840,7 @@ verified: { by: human:jjloneman, at: 2026-12-10T15:51:03Z }
 - [#89], which checks `max-regex-length`'s measure against Prettier.
 - [#94], which ended a run at Deno's type pragmas.
 - [#109], which ended a run at JSX pragmas, which a fold turns on.
+- [#123], which added `lines-around-comment`.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -871,3 +924,4 @@ verified: { by: human:jjloneman, at: 2026-12-10T15:51:03Z }
 [#94]: https://github.com/jjloneman/jj-kit/issues/94
 [#101]: https://github.com/jjloneman/jj-kit/issues/101
 [#109]: https://github.com/jjloneman/jj-kit/issues/109
+[#123]: https://github.com/jjloneman/jj-kit/issues/123

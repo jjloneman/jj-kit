@@ -30,6 +30,8 @@
   rule's `meta.languages`.
 - [eslint-plugin-perfectionist](https://perfectionist.dev) 5.14 or a later 5.x,
   an optional peer, only for `no-blank-line-in-import-group`.
+- [`@stylistic/eslint-plugin`](https://eslint.style) 6.0.1 or a later 6.x, an
+  optional peer, only for `lines-around-comment`.
 - [eslint-plugin-yml](https://ota-meshi.github.io/eslint-plugin-yml/) 3.x, an
   optional peer, only for the YAML rules, which run on its `yml/yaml` language.
 - It installs
@@ -57,6 +59,9 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   - `no-blank-line-in-import-group` needs eslint-plugin-perfectionist and the
     options you give `perfectionist/sort-imports`, so `recommended` leaves it
     out too; turn it on beside `sort-imports`, as `jj-kit-eslint-config` does.
+  - `lines-around-comment` needs `@stylistic/eslint-plugin` and the options you
+    give it, so `recommended` leaves it out too; turn it on in place of
+    stylistic's own, as `jj-kit-eslint-config` does.
 
 ```ts
 import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
@@ -120,12 +125,13 @@ export default defineConfig(
 - Each rule's own page, under [`docs/rules/`](docs/rules), says what it reports
   and why, any options, and a failing and a passing example.
 
-| Rule                                                                           | Reports                                                       | In `recommended` | Fixable |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------- | ---------------- | ------- |
-| [`emoji-job-step-names`](docs/rules/emoji-job-step-names.md)                   | A GitHub Actions job's or step's `name` with no leading emoji | No               | No      |
-| [`long-comment-block`](docs/rules/long-comment-block.md)                       | A comment of three lines or more as stacked `//`              | Yes              | Yes     |
-| [`max-regex-length`](docs/rules/max-regex-length.md)                           | A regex that runs past 80 columns                             | Yes              | Yes     |
-| [`multi-key-item-spacing`](docs/rules/multi-key-item-spacing.md)               | A multi-key YAML list item with no blank line beside it       | No               | Yes     |
-| [`no-blank-line-in-import-group`](docs/rules/no-blank-line-in-import-group.md) | A blank line inside an import group with no comment under it  | No               | Yes     |
-| [`no-dotted-jsdoc-param`](docs/rules/no-dotted-jsdoc-param.md)                 | A dotted TSDoc `@param` name                                  | Yes              | No      |
-| [`pinned-uses`](docs/rules/pinned-uses.md)                                     | A GitHub Actions `uses:` an upstream can move                 | No               | No      |
+| Rule                                                                           | Reports                                                        | In `recommended` | Fixable |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------- | ------- |
+| [`emoji-job-step-names`](docs/rules/emoji-job-step-names.md)                   | A GitHub Actions job's or step's `name` with no leading emoji  | No               | No      |
+| [`lines-around-comment`](docs/rules/lines-around-comment.md)                   | A comment with no blank line above it, unless it opens a value | No               | Yes     |
+| [`long-comment-block`](docs/rules/long-comment-block.md)                       | A comment of three lines or more as stacked `//`               | Yes              | Yes     |
+| [`max-regex-length`](docs/rules/max-regex-length.md)                           | A regex that runs past 80 columns                              | Yes              | Yes     |
+| [`multi-key-item-spacing`](docs/rules/multi-key-item-spacing.md)               | A multi-key YAML list item with no blank line beside it        | No               | Yes     |
+| [`no-blank-line-in-import-group`](docs/rules/no-blank-line-in-import-group.md) | A blank line inside an import group with no comment under it   | No               | Yes     |
+| [`no-dotted-jsdoc-param`](docs/rules/no-dotted-jsdoc-param.md)                 | A dotted TSDoc `@param` name                                   | Yes              | No      |
+| [`pinned-uses`](docs/rules/pinned-uses.md)                                     | A GitHub Actions `uses:` an upstream can move                  | No               | No      |

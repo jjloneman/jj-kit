@@ -29,7 +29,7 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T03:21:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T04:11:10Z }
 verified: { by: human:jjloneman, at: 2026-12-10T03:35:57Z }
 ---
 
@@ -151,10 +151,9 @@ verified: { by: human:jjloneman, at: 2026-12-10T03:35:57Z }
   );
   ```
 
-  - Its [README](../../packages/eslint-config/README.md) has every option:
-    `ignores`, `jsoncFiles`, `packageJsonKeys`, `githubYamlKeys`,
-    `booleanPrefixes`, `sortModulesMainLast`, `tsx`, `vitest` and
-    `allowDefaultProject`.
+  - Its README's
+    [options table](../../packages/eslint-config/README.md#️-options) lists every
+    option, with its default and what it does.
   - Keep rules only the repo needs, and drop each block the config now covers.
   - Don't register a plugin the config brings from another copy, for any file:
     ESLint refuses two different objects under one key, and the config registers

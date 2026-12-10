@@ -89,9 +89,12 @@ export default defineConfig(
 - **Every linted `.ts` file must belong to a project**: the project service
   walks up to the nearest config named exactly `tsconfig.json`, so add a new
   folder to its `include`, or name a loose file in `allowDefaultProject`.
-- **Put a comment above a call, not before its first argument**:
-  `lines-around-comment` wants a blank line above a comment, and Prettier
-  deletes one after `(`, so `lint:fix` and `format` would undo each other.
+- **The blank line above a comment is `jj-kit/lines-around-comment`'s**, not
+  `@stylistic/lines-around-comment`'s, so name the kit's in an `eslint-disable`
+  comment or a later config object.
+  - It wraps stylistic's and lets a comment open a value or a list, such as
+    right after `=`, `(` or an operator, where Prettier deletes the blank line,
+    so `lint:fix` and `format` agree.
 - **Lint uncached in CI**: `.eslintcache` keys a file by its own content, so a
   typed rule's verdict goes stale when only an imported type changed.
 
@@ -282,7 +285,8 @@ const GITHUB_YAML: Linter.Config = {
     `SCREAMING_SNAKE_CASE`, with destructured bindings exempt;
   - an unused name kept with a `_` prefix, and numbers allowed in template
     strings;
-  - a blank line before a comment, unless it's first in its block, and around a
+  - a blank line before a comment, unless it's first in its block or opens a
+    value or a list, through `jj-kit/lines-around-comment`, and around a
     statement that wraps;
   - a comment of three lines or more as a starred `/* … */` block, through
     `jj-kit/long-comment-block`, with each `Given - `, `When - ` and `Then - `

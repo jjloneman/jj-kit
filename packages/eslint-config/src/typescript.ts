@@ -246,32 +246,6 @@ export function typescriptConfigs({
         tsdoc: tsdocPlugin,
       },
       rules: {
-        /*
-         * A blank line before a comment, unless it's the first thing in its
-         * block, object, array, class, type or module.
-         *
-         * - A comment right under another comment continues it, so needs none.
-         *
-         * - A comment before a call's first argument has no `allow…Start`
-         *   option, and Prettier deletes the blank line the rule would add
-         *   after `(`, so such a comment moves above the call.
-         */
-        "@stylistic/lines-around-comment": [
-          "error",
-          {
-            allowArrayStart: true,
-            allowBlockStart: true,
-            allowClassStart: true,
-            allowEnumStart: true,
-            allowInterfaceStart: true,
-            allowModuleStart: true,
-            allowObjectStart: true,
-            allowTypeStart: true,
-            beforeBlockComment: true,
-            beforeLineComment: true,
-          },
-        ],
-
         // A statement that wraps, such as an `expect(…)` or `vi.mock(…)`,
         // gets a blank line above and below it; declarations stay grouped.
         "@stylistic/padding-line-between-statements": [
@@ -380,6 +354,32 @@ export function typescriptConfigs({
         // A brace-less guard reads fine until a second statement is added to
         // it, at which point that one runs unconditionally.
         curly: ["error", "all"],
+
+        /*
+         * A blank line before a comment, unless it's the first thing in its
+         * block, object, array, class, type or module.
+         *
+         * - A comment right under another comment continues it, so needs none.
+         *
+         * - The kit's rule wraps stylistic's and also lets a comment open a
+         *   value or a list, such as after `=`, `(` or an operator, where
+         *   Prettier deletes the blank line stylistic's would add.
+         */
+        "jj-kit/lines-around-comment": [
+          "error",
+          {
+            allowArrayStart: true,
+            allowBlockStart: true,
+            allowClassStart: true,
+            allowEnumStart: true,
+            allowInterfaceStart: true,
+            allowModuleStart: true,
+            allowObjectStart: true,
+            allowTypeStart: true,
+            beforeBlockComment: true,
+            beforeLineComment: true,
+          },
+        ],
 
         /*
          * A comment of three lines or more is a starred block, with each

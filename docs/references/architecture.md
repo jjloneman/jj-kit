@@ -19,15 +19,17 @@ tags:
   - layout
   - npm
   - packages
+  - pinning
   - releases
   - renovate
   - setup-action
   - testing
   - type-stripping
   - version-pr
+  - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:33:00Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T03:21:55Z }
 verified: { by: human:jjloneman, at: 2026-12-03T04:35:14Z }
 ---
 
@@ -131,21 +133,26 @@ graph LR
   - `📦 Package`, which builds each package and checks it with publint and attw;
   - `🚀 Release install`, which installs only the root's `dependencies`, as the
     release job does, and runs `changeset version` on a fabricated changeset;
-  - `🦋 Changeset`, on PRs only, through `./actions/require-changeset`.
+  - `🔒 Actions lockfile`, which runs GitHub's verify action over
+    `.github/workflows/actions.lock`;
+  - `🦋 Changeset`, on PRs only, through `$/actions/require-changeset`.
 - `release.yml` runs on every push to `main`, in two jobs:
   - `📦 Plan and pack`, with `contents: read` alone, runs
-    `./actions/pack-release`;
+    `$/actions/pack-release`;
   - `🦋 Version PR or publish`, with the write permissions, runs
-    `./actions/version-or-release` while there's something to do (see
+    `$/actions/version-or-release` while there's something to do (see
     [Why the release builds without write access](../decisions/unprivileged-release-build.md)).
-- Every job that runs a pnpm script installs through `./actions/setup` first.
+- Every job that runs a pnpm script installs through `$/actions/setup` first.
   - `ci.yml`'s jobs cache the pnpm store; both `release.yml` jobs pass
     `cache: false`, so no store a CI job saved reaches the build that's
     published or the job that can push and publish.
   - The release job also passes `install: root`, so it installs only the root's
     `dependencies`, the Changesets CLI, and none of the dev tools.
-- jj-kit uses its own actions by local path, so a PR's CI runs them as the PR
-  changes them.
+- jj-kit uses its own actions by `$/` path, which the runner reads from the
+  running commit, so a PR's CI runs them as the PR changes them.
+- The workflows' third-party actions are exact tags that
+  `.github/workflows/actions.lock` pins, and the actions' own are SHA pins (see
+  [How the actions' own dependencies are pinned](../decisions/action-pins.md)).
 - Every `ci.yml` job is a required check on `main`, through
   `.github/rulesets/main.json`.
 

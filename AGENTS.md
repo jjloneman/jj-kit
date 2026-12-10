@@ -95,7 +95,8 @@
 - `.changeset/` — pending changesets (see
   [Versioning & releases](#-versioning--releases)).
 - `.github/`:
-  - `workflows/` — `ci.yml` and `release.yml`;
+  - `workflows/` — `ci.yml`, `release.yml` and `actions.lock`, the workflow
+    lockfile `gh actions-lock` writes;
   - `rulesets/main.json` — protects `main`;
   - `scripts/check-action-pins.sh` — checks each third-party pin's SHA against
     its tag, run by `ci.yml`'s `🧹 Lint & format`.
@@ -360,7 +361,7 @@
 ## ✅ Pre-commit checks
 
 - **Run `pnpm check` before committing**, every gate CI requires except
-  `🦋 Changeset` and `🚀 Release install`:
+  `🦋 Changeset`, `🚀 Release install` and `🔒 Actions lockfile`:
   - it fixes lint and formatting;
   - then runs the typecheck, the tests with coverage and the package checks.
   - It rewrites files, so read the diff after.
@@ -386,7 +387,10 @@
   - `🧪 Tests`, with coverage;
   - `📦 Package`, `pnpm lint:package` in each package that defines it;
   - `🚀 Release install`, which installs only the root's `dependencies`, as the
-    release job does, and runs `changeset version` on a fabricated changeset.
+    release job does, and runs `changeset version` on a fabricated changeset;
+  - `🔒 Actions lockfile`, GitHub's own verify action, which fails when
+    `.github/workflows/actions.lock` misses an action the workflows use, or a
+    locked pin no longer verifies upstream.
 - **On a PR it also runs `🦋 Changeset`**, through the kit's own
   [require-changeset](actions/require-changeset/action.yml) action, which fails
   when the PR adds or edits no changeset, judged by `changeset status`'s own
@@ -418,11 +422,23 @@
   - `🦋 Version PR or publish`, holding the write permissions, runs
     [version-or-release](actions/version-or-release/action.yml) only while
     there's something to do, with no build.
-- **jj-kit uses its actions by local path** (`./actions/<name>`), so a PR's CI
-  runs the actions as that PR changes them.
-- **Every third-party action is pinned by full commit SHA, with its exact
-  `vX.Y.Z` tag in a comment**, as `uses: <action>@<sha> # vX.Y.Z`, in
-  `actions/*/action.yml` and in the workflows alike.
+- **jj-kit's workflows use its actions by `$/actions/<name>`**, which the runner
+  reads from the running commit with no checkout, so a PR's CI runs the actions
+  as that PR changes them.
+- **Every third-party action in a workflow is pinned by the workflow lockfile**,
+  `.github/workflows/actions.lock`, and its `uses:` is an exact tag, as
+  `uses: <action>@vX.Y.Z`.
+  - `gh actions-lock` (`gh extension install github/gh-actions-lock`) writes it;
+    never edit it by hand.
+  - It also pins the actions those actions use, through their own SHA pins.
+  - **Rerun `gh actions-lock` after any pin change**, in a workflow or an
+    `action.yml`, and commit the lockfile with it; `🔒 Actions lockfile` fails
+    until you do.
+  - A reusable workflow keeps a SHA pin, since a lockfile doesn't pin it.
+- **Every third-party action in `actions/*/action.yml` is pinned by full commit
+  SHA, with its exact `vX.Y.Z` tag in a comment**, as
+  `uses: <action>@<sha> # vX.Y.Z`, since a consumer with no lockfile runs
+  whatever it names.
   - Take the SHA the tag points to, peeled for an annotated tag:
     `gh api repos/<owner>/<repo>/commits/<tag> -q .sha`.
   - Sub-actions of one repo, such as `changesets/action/pack` and
@@ -437,10 +453,13 @@
   - **Two checks enforce it:**
     - `jj-kit/pinned-uses` fails a `uses:` that's neither a local path, a
       digest-pinned image nor a full SHA with its `# vX.Y.Z` on the same line;
+      jj-kit's root `eslint.config.ts` turns on its `lockfile` option for the
+      workflows, where an exact tag passes too;
     - `.github/scripts/check-action-pins.sh`, in `🧹 Lint & format`, fails a SHA
       that isn't the commit its tag names, which needs the network; it reads
-      each `uses:` through `yq` v4, which GitHub's Ubuntu runners ship, and
-      fails a third-party pin it can't read.
+      each `uses:` through `yq` v4, which GitHub's Ubuntu runners ship, skips a
+      workflow's exact tag while the lockfile is tracked, and fails a
+      third-party pin it can't read.
   - **`pinned-uses.agreement.test.ts`, in `jj-kit-eslint-plugin`, runs both
     checks over one set of `uses:` forms**, offline, through a fake `gh`.
     - Each fixture names what both say, or where they're meant to differ and

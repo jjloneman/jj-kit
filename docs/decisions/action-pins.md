@@ -2,25 +2,42 @@
 type: Decision
 title: How the actions' own dependencies are pinned
 description:
-  Every third-party action the kit's actions and jj-kit's workflows use is
-  pinned by full commit SHA with its exact tag in a comment, which Renovate's
-  built-in `github-actions` manager reads and updates; not by tag, which the
-  upstream can move under every consumer at once.
+  Every third-party action the kit's actions use is pinned by full commit SHA
+  with its exact tag in a comment, which Renovate's built-in `github-actions`
+  manager reads and updates, while jj-kit's workflows name exact tags that
+  GitHub's workflow lockfile pins; never by a tag alone, which the upstream can
+  move under every consumer at once.
 tags:
   - actions
   - changesets
+  - ci
   - consumers
   - dogfooding
+  - eslint
   - github-actions
   - pinning
   - renovate
+  - rulesets
   - setup-action
   - supply-chain
   - testing
+  - workflow-lockfile
 sources:
   - id: gh-actions-lock
     resource: https://github.com/github/gh-actions-lock
     title: github/gh-actions-lock, the lockfile CLI extension
+  - id: gh-actions-lock-verify
+    resource: https://github.com/github/gh-actions-lock/blob/verify/v0.5.1/verify/README.md
+    title: github/gh-actions-lock, the verify action
+  - id: github-enforce-lockfiles
+    resource: https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles
+    title: GitHub Docs, enforcing workflow lockfiles
+  - id: github-lock-how-to
+    resource: https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies
+    title: GitHub Docs, locking workflow dependencies
+  - id: github-lockfiles-ga
+    resource: https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/
+    title: GitHub Changelog, workflow lockfiles are generally available
   - id: github-actions-hardening
     resource: https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions
     title: GitHub Docs, secure use of third-party actions
@@ -40,7 +57,7 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:49:12Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T03:30:27Z }
 verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
 ---
 
@@ -61,9 +78,9 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
 
 ## Decision
 
-- **As of 2026-11-27,** from `actions/*/action.yml` and `.github/workflows/`.
-- **Every third-party action is pinned by full commit SHA, with its exact tag in
-  a comment:**
+- **As of 2026-12-10,** from `actions/*/action.yml` and `.github/workflows/`.
+- **Every third-party action in an `action.yml` is pinned by full commit SHA,
+  with its exact tag in a comment:**
 
   ```yaml
   uses: actions/setup-node@<sha> # v7.1.0
@@ -88,26 +105,80 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
     - Nothing in `uses:` shows or enforces it, so a tag pin would need a list of
       trusted actions, kept by hand, and would lose its protection silently if
       an action stopped opting in.
-  - **Rejected: a workflow lockfile, for now**, which the same docs recommend
-    over SHA pins for a repo that can adopt one.
-    - It's `.github/workflows/actions.lock`, written by the `gh actions-lock`
-      CLI extension, and covers the actions an action itself
-      uses[^github-workflow-lockfiles], so `uses:` could go back to readable
-      tags.
-    - It protects only the repo that adopts it, and a composite action can't
-      carry a lockfile of its own yet[^gh-actions-lock]: a consumer with no
-      lockfile still runs whatever the kit's `action.yml` names, so the kit's
-      actions keep SHA pins either way.
-    - It works alongside SHA pins: with GitHub's SHA-pinning policy on,
-      `gh actions-lock` leaves them in place, and Renovate regenerates the
-      lockfile whenever it bumps an action[^renovate-github-actions].
-    - It doesn't follow a `./` local action, and one that uses remote actions,
-      as each of jj-kit's workflows does through `./actions/setup`, blocks the
-      lockfile until it's moved to `$/` or ignored.
-      - `uses: $/<path>` is runner syntax that runs the action from the
-        workflow's own commit, with no checkout first[^github-workflow-syntax].
-    - Adopting it, `$/` included, is a change across the owner's repos of its
-      own, so it's tracked apart from this record.
+  - **Rejected: a workflow lockfile in place of these pins:** it protects only
+    the repo that adopts it, and a composite action can't carry a lockfile of
+    its own yet[^gh-actions-lock], so a consumer with no lockfile still runs
+    whatever the kit's `action.yml` names.
+
+- **jj-kit's workflows name each third-party action by its exact tag, which
+  GitHub's workflow lockfile pins** ([#42]):
+
+  ```yaml
+  uses: actions/checkout@v7.0.1
+  ```
+
+  - The lockfile is `.github/workflows/actions.lock`, written by the
+    `gh actions-lock` CLI extension; it records each action's commit and its
+    repo's IDs, and the actions an action itself uses, through their own SHA
+    pins[^github-workflow-lockfiles].
+  - **The runner enforces it:** a job whose action has no entry fails at that
+    step, and a locked commit its ref no longer reaches is
+    refused[^github-lock-how-to].
+  - As of 2026-12-10 it's generally available on every
+    plan[^github-lockfiles-ga], but `gh actions-lock` is pre-1.0, v0.5.1, and
+    its README warns its format and flags may change[^gh-actions-lock].
+  - **An exact tag is `vX.Y.Z`,** or one with a prefix, such as `verify/v0.5.1`;
+    the tool narrows a partial tag such as `v4` to one when it first locks
+    it[^github-lock-how-to].
+  - **A reusable workflow keeps a SHA pin with its comment**, since a caller's
+    lockfile doesn't pin it[^github-workflow-lockfiles]; jj-kit's workflows call
+    none.
+  - **Rejected: SHA pins in the workflows beside the lockfile.**
+    - Run on 2026-12-10, `gh actions-lock` rewrote each workflow's
+      `actions/checkout@<sha> # v7.0.1` to `@v7.0.1`; only GitHub's SHA-pinning
+      policy, off for jj-kit, keeps them, so every regeneration, Renovate's
+      included, would fight them.
+    - The lockfile already pins the same commit, and the runner checks it.
+  - **Rejected: turning `jj-kit/pinned-uses` off for the workflows,** which
+    drops its empty, alias and dot-segment checks there.
+  - **Rejected: keeping `./actions/<name>` with `--ignore-local-actions`,**
+    which leaves the actions `setup` uses unlocked in jj-kit's workflows.
+  - Run on 2026-12-10, `gh actions-lock` left every `actions/*/action.yml`
+    unchanged.
+
+- **`🔒 Actions lockfile`, a required `ci.yml` job, runs GitHub's verify
+  action**, `github/gh-actions-lock@verify/v0.5.1`, after a checkout.
+  - It downloads the `gh-actions-lock` release its tag names and checks it
+    against the checksums it ships, then runs `--verify`, which fails when the
+    lockfile misses an action or a locked pin no longer verifies
+    upstream[^gh-actions-lock-verify].
+  - The action's own tag is locked like any other, so the CLI's version moves
+    only with a lockfile change.
+  - **Rejected: `gh extension install --pin v0.5.1` in the job,** which pins a
+    movable release tag on a pre-1.0 binary with no checksum.
+  - **Rejected: a step in `🧹 Lint & format`,** which avoids a ruleset change
+    but ties a network check to the pnpm install and hides which check failed.
+  - Its `GITHUB_TOKEN` reads public actions only; a private action from another
+    repo would need an App token[^gh-actions-lock-verify].
+  - The ruleset has no bypass, so a GitHub outage blocks every PR on it; the
+    owner's way out is to drop it from `required_status_checks` and reapply.
+
+- **"Require lockfile" is for jj-kit's repository only**, turned on by the owner
+  once [#42] was closed.
+  - It blocks a workflow the lockfile doesn't cover, one with no `uses:`
+    included[^github-enforce-lockfiles].
+  - **Rejected: turning it on account-wide,** which would block every repo not
+    yet onboarded; GitHub's docs name enterprise, organization and repository
+    policies, none for a personal account (unchecked).
+
+- **jj-kit's own actions are `$/actions/<name>` in its workflows**, so a PR's CI
+  runs them as that PR changes them.
+  - `uses: $/<path>` is runner syntax that runs the action from the repo at the
+    running commit, with no checkout first and no `@ref`, and needs no lockfile
+    entry[^github-workflow-syntax].
+  - A `./` local action that uses remote actions, as each of jj-kit's workflows
+    did through `./actions/setup`, blocks the lockfile, since the tool doesn't
+    follow `./`; `gh actions-lock --migrate-local-actions` rewrote them.
 
 - **Two checks enforce it:**
   - the ESLint rule `jj-kit/pinned-uses`, from `jj-kit-eslint-plugin`, which
@@ -122,6 +193,13 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
     - a local path may run through a dot folder, such as
       `./.github/workflows/ci.yml`, where GitHub keeps reusable workflows, but
       not through a `.` or `..` segment;
+    - a local path is `./<path>` or `$/<path>`, and a bare `$/` or one with an
+      `@ref` is reported;
+    - **its `lockfile` option passes an exact tag too**, but not a reusable
+      workflow's; jj-kit's root `eslint.config.ts` turns it on for
+      `.github/workflows/*.{yml,yaml}`, after `createConfig(…)`;
+      - **Rejected: reading the lockfile from disk in the rule,** since an
+        ESLint cache keyed on each file's content can't see a lockfile appear;
   - `.github/scripts/check-action-pins.sh`, a step of `ci.yml`'s
     `🧹 Lint & format`, asks GitHub for each tag's commit and fails a SHA that
     doesn't match, such as a SHA copied from the wrong tag or repo.
@@ -136,9 +214,12 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
         pin it can't read, since a block scalar's comment sits on the line above
         the value, and `yq` names a tagged quoted or block scalar's style
         `<unknown>`.
-    - **It skips what isn't a third-party pin**: an alias, a local path and a
-      `docker://` image, whose form the rule judges in the same job, and a
-      mapping or a sequence, as the rule does.
+    - **It skips what isn't a third-party pin**: an alias, a `./` or `$/` local
+      path and a `docker://` image, whose form the rule judges in the same job,
+      and a mapping or a sequence, as the rule does.
+    - **It skips an exact tag in a workflow directly under `.github/workflows/`
+      while `.github/workflows/actions.lock` is tracked**, which
+      `🔒 Actions lockfile` checks; a reusable workflow's tag still fails.
     - **Rejected: reading pins with bash regexes,** which missed four forms the
       rule accepts and failed `uses:` text in a `run: |` block, on a 21-case
       corpus run on 2026-11-28 ([#10]).
@@ -154,14 +235,22 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
       fixture, with a fake `gh` that logs each lookup and prints the fixtures'
       one SHA, so it runs offline; it needs the real `yq` v4 and bash 4 or
       later, and fails rather than skipping without them.
-    - As of 2026-11-30, the two are meant to differ only where:
-      - the script skips an alias, a local path or an image, whose form the rule
-        judges;
+    - A fixture may name its file and be `locked`, which tracks a lockfile
+      beside it and lints it with the root config's `lockfile` option, so a tag
+      in a workflow, a workflow's subfolder and an `action.yml` are each
+      checked.
+    - As of 2026-12-10, the two are meant to differ only where:
+      - the script skips an alias, a `./` or `$/` local path or an image, whose
+        form the rule judges;
+      - the rule takes its `lockfile` option from the config's glob and the
+        script from a tracked lockfile, so a repo that sets one without the
+        other gets a tag passed by one check and failed by the other;
       - the rule's parser refuses a duplicate key or lone `\r` line endings,
         which `yq` reads;
       - the tag comment follows a bare anchor or tag on the key's line, above
         the value, which `yq` gives the value and the rule rejects;
-      - the script fails a tagged quoted value closed, which the rule accepts;
+      - the script fails a tagged quoted value closed, which the rule accepts,
+        and a locked workflow's exact tag written as a block scalar;
       - only the script sees that a SHA isn't its tag's commit.
     - Both check an input named `uses`, such as under `with:`, as a pin when its
       value is a string or empty, since neither can tell it from a step's.
@@ -173,16 +262,26 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
   - **Rejected: a workflow auditor such as zizmor**, for now; it audits much
     more than pins, and adopting it is a CI change of its own.
 
-- **jj-kit's own workflows pin the same way**, such as `actions/checkout` in
-  `ci.yml` and `release.yml`.
+- **jj-kit's own workflows are locked as tightly as the actions**, by the
+  lockfile rather than by SHA pins.
   - `release.yml`'s jobs hold `id-token: write` and write access, so a moved tag
     there could publish to npm.
   - **Rejected: pinning only the actions**, which leaves the jobs with the most
-    access on tags.
-- **The kit's own actions stay local paths** in jj-kit's workflows,
-  `./actions/<name>`, so a PR's CI runs them as that PR changes them.
+    access on movable tags.
 - **Renovate's built-in `github-actions` manager reads these pins and proposes
   their updates**[^renovate-github-actions].
+  - With a lockfile, it regenerates it with `gh actions-lock` whenever it bumps
+    an action, installing the extension itself unless `binarySource=global`; the
+    feature is marked experimental[^renovate-github-actions].
+  - The central Renovate runner, a personal project, uses Renovate's default
+    binary source, so it needs no change; its first run on jj-kit is the first
+    real test (unchecked until then).
+  - **The kit's preset for consumers' kit pins updates through `custom.regex`**,
+    which, unchecked, doesn't regenerate a consumer's lockfile, so
+    `consuming.md` says to rerun `gh actions-lock` on that Renovate branch.
+  - Run on 2026-12-10 in a scratch repo, `gh actions-lock` v0.5.1 left a kit
+    pin, `jjloneman/jj-kit/actions/setup@<sha> # setup@0.1.0`, as it was, and
+    locked `setup`'s own actions through that SHA.
   - Checked on 2026-11-27 with Renovate 44.255.2, in a `--platform=local` dry
     run:
     - on the branch, it read every pin in the three actions and the two
@@ -195,8 +294,8 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
       keep them together.
     - A lookup dry run stops before writing a branch, so the rewrite of the SHA
       and its comment wasn't run; it rests on Renovate's docs.
-  - As of 2026-11-27, Renovate doesn't run on jj-kit, so the pins are bumped by
-    hand until it does.
+  - As of 2026-12-10, Renovate doesn't run on jj-kit, so the pins are bumped by
+    hand until it does, and each bump reruns `gh actions-lock`.
 
 ## Why
 
@@ -207,6 +306,9 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
     instead, and `@changesets/cli` is whatever the consumer installed.
 - The tag comment keeps the version readable in review, and is what Renovate
   reads to find the next release.
+- In jj-kit's own workflows the lockfile pins the same commits, the actions' own
+  steps included, and the runner enforces it, so `uses:` can read as a plain
+  version.
 
 ## Consequences
 
@@ -214,6 +316,8 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
   a changeset releasing that action, a Renovate PR's included.
 - A bump in a workflow alone ships nothing: a Renovate PR passes the
   `🦋 Changeset` check with no changeset, and any other PR takes an empty one.
+- Any pin change, in a workflow or an `action.yml`, regenerates the lockfile in
+  the same PR, or `🔒 Actions lockfile` fails.
 - A bump also updates each comment or doc that describes the current pin, but
   leaves dated statements and record sources, which name the version they were
   checked against, until their claim is re-checked.
@@ -225,6 +329,7 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
 - [#24], which added the Renovate preset for consumers' pins of the kit's
   actions.
 - [#55], which runs both checks over one set of fixtures.
+- [#42], which adopted the workflow lockfile.
 
 [^github-actions-hardening]:
     For a repo that can't adopt a workflow lockfile, the docs advise pinning an
@@ -236,11 +341,33 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
     `# v4.0.0` and updates the SHA to the tag it names; a bare SHA pin with no
     version comment is disabled by default. When a repo has a
     `.github/workflows/actions.lock`, Renovate regenerates it with
-    `gh actions-lock` whenever it updates an action.
+    `gh actions-lock` whenever it updates an action, installing the extension
+    itself unless `binarySource=global`; the docs mark this experimental.
 
 [^gh-actions-lock]:
     The extension's README says composite actions can't carry their own lockfile
-    yet, and that reusable workflows from other repos aren't locked.
+    yet, that reusable workflows from other repos aren't locked, and that the
+    tool is pre-1.0, so its format and flags may change.
+
+[^gh-actions-lock-verify]:
+    The verify action downloads the CLI release its `checksums.json` names,
+    checks it against the checksum recorded there, and runs `--verify`; it needs
+    a checkout first, and the default `GITHUB_TOKEN` can't read private actions
+    in other repositories.
+
+[^github-enforce-lockfiles]:
+    "Require lockfile" is a protection in an Actions policy, set for an
+    enterprise, an organization or a repository, and blocks targeted workflows
+    that aren't onboarded.
+
+[^github-lock-how-to]:
+    The how-to says the tool narrows a partial version tag to a full one, warns
+    when a branch or partial tag moves, and errors when a full tag moves; a job
+    fails at a step whose action the lockfile lacks.
+
+[^github-lockfiles-ga]:
+    Workflow lockfiles became generally available on 2026-10-28, on Free, Team
+    and Enterprise Cloud plans.
 
 [^github-workflow-syntax]:
     A `$/` path resolves to the repo at the commit of the running workflow or
@@ -265,4 +392,5 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:08:16Z }
 [#10]: https://github.com/jjloneman/jj-kit/issues/10
 [#24]: https://github.com/jjloneman/jj-kit/issues/24
 [#39]: https://github.com/jjloneman/jj-kit/issues/39
+[#42]: https://github.com/jjloneman/jj-kit/issues/42
 [#55]: https://github.com/jjloneman/jj-kit/issues/55

@@ -51,7 +51,7 @@ sources:
     resource: https://eslint.style/rules/multiline-comment-style
     title: ESLint Stylistic docs, multiline-comment-style
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:25:23Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T06:22:25Z }
 verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 ---
 
@@ -241,8 +241,9 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
         group, which every consumer would hit with no doc of jj-kit's in sight.
   - **A comment of three lines or more is a starred `/* … */` block**, never
     stacked `//` lines, through `jj-kit-eslint-plugin`'s
-    `jj-kit/long-comment-block`, which `--fix` converts with ([#62], chosen in
-    its run, which the owner delegated).
+    `jj-kit/long-comment-block` ([#62], chosen in its run, which the owner
+    delegated); [How the ESLint plugin is shaped](eslint-plugin.md) records how
+    it reads and fixes.
     - The config sets its `partitionPattern` to `^\s*(?:Given|When|Then) - `,
       with the hyphen AGENTS.md's testing rule puts after each, so each phase of
       a test stays its own `//` comment and a phase that wraps to three lines is
@@ -255,11 +256,6 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
     - Two-line `//` comments stay allowed: 90 of them, besides stacked test
       phases, were in the repo when it was added, and a block would double each
       one's height.
-    - A run that a `@ts-expect-error` or `@ts-ignore` above it, in any kind of
-      comment TypeScript reads it in, still reaches, past blank lines and
-      comments, and one holding `*/`, are reported without a fix, since
-      TypeScript doesn't look past a block's lines (run on 2026-11-30 with
-      TypeScript 6.0.3); a bare multi-line block is reported too, with none.
     - Whether the block opens with a sentence and then bullets is left to
       review; no rule can judge prose.
     - **Rejected: `@stylistic/multiline-comment-style` with `starred-block`**,

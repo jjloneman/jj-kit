@@ -1,10 +1,10 @@
 # jj-kit
 
 [![CI](https://img.shields.io/github/actions/workflow/status/jjloneman/jj-kit/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/jjloneman/jj-kit/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/github/license/jjloneman/jj-kit?color=blue)](LICENSE)
+[![License: MIT](https://img.shields.io/github/license/jjloneman/jj-kit?logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![Node >=26](https://img.shields.io/badge/node-%3E%3D26-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![pnpm 12](https://img.shields.io/badge/pnpm-12-F69220?logo=pnpm&logoColor=white)](https://pnpm.io/)
-[![TypeScript 6.0](https://img.shields.io/badge/TypeScript-6.0-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![pnpm version jj-kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjjloneman%2Fjj-kit%2Fmain%2Fpackage.json&search=%22packageManager%22%3A%20%22pnpm%40%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29&replace=%241&label=pnpm&color=F69220&logo=pnpm&logoColor=white)](https://pnpm.io/)
+[![TypeScript version jj-kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjjloneman%2Fjj-kit%2Fmain%2Fpnpm-workspace.yaml&search=%5Cn%20%20typescript%3A%20%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29%5Cn&replace=%241&label=TypeScript&color=3178C6&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![ESLint](https://img.shields.io/badge/lint-ESLint-4B32C3?logo=eslint&logoColor=white)](https://eslint.org/)
 [![Vitest](https://img.shields.io/badge/tests-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
 
@@ -45,7 +45,9 @@ repo inherits
 - [Consuming the kit](docs/references/consuming.md) shows how to install and
   wire each one.
 
-### jj-kit-changesets-changelog
+### [jj-kit-changesets-changelog](packages/changesets-changelog)
+
+[![jj-kit-changesets-changelog on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-changesets-changelog?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-changesets-changelog)
 
 - A Changesets changelog formatter that prefixes each line with the gitmoji and
   scope of the commit that added the changeset, which after a squash merge is
@@ -53,7 +55,9 @@ repo inherits
 - Its [README](packages/changesets-changelog/README.md) has the line format, the
   config line and a sample changelog.
 
-### jj-kit-eslint-config
+### [jj-kit-eslint-config](packages/eslint-config)
+
+[![jj-kit-eslint-config on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-eslint-config?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-config)
 
 - A typed, flat ESLint config, which jj-kit's own `eslint.config.ts` calls:
   - strict typed TypeScript, with booleans named as questions and blank lines
@@ -80,7 +84,9 @@ repo inherits
 - Its [README](packages/eslint-config/README.md) has every option and its
   default.
 
-### jj-kit-eslint-plugin
+### [jj-kit-eslint-plugin](packages/eslint-plugin)
+
+[![jj-kit-eslint-plugin on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-eslint-plugin?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-plugin)
 
 - The kit's own ESLint rules, under the `jj-kit/` namespace, with a
   `recommended` config that turns its JavaScript rules on.
@@ -109,7 +115,9 @@ repo inherits
 - Its [README](packages/eslint-plugin/README.md) has the setup and a table
   linking each rule's page, which has a failing and a passing example.
 
-### jj-kit-prettier-config
+### [jj-kit-prettier-config](packages/prettier-config)
+
+[![jj-kit-prettier-config on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-prettier-config?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-prettier-config)
 
 - A shared Prettier config, which jj-kit's own `prettier.config.ts` spreads:
   - git hooks formatted as shell, and JSONC free of trailing commas;
@@ -124,7 +132,9 @@ repo inherits
 - Its [README](packages/prettier-config/README.md) has both usages and how to
   add overrides.
 
-### jj-kit-tsconfig
+### [jj-kit-tsconfig](packages/tsconfig)
+
+[![jj-kit-tsconfig on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-tsconfig?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-tsconfig)
 
 - Shared `tsconfig` bases, split by how the code runs, which jj-kit's own
   configs extend:
@@ -139,7 +149,9 @@ repo inherits
 - Its [README](packages/tsconfig/README.md) has what each sets and how to
   compose two.
 
-### jj-kit-git-hooks
+### [jj-kit-git-hooks](packages/git-hooks)
+
+[![jj-kit-git-hooks on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-git-hooks?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-git-hooks)
 
 - The `jj-kit-pre-commit` and `jj-kit-pre-push` commands, which jj-kit's own
   `.githooks/` run from source, so each repo's hook is one line:
@@ -185,7 +197,7 @@ repo inherits
     release job passes `install: root`.
 - [Consuming the kit](docs/references/consuming.md) shows how to wire each one.
 
-### require-changeset
+### [require-changeset](actions/require-changeset)
 
 - Fails a PR that adds or edits no changeset, judged by
   `changeset status --output`, so an empty changeset passes.
@@ -220,7 +232,7 @@ repo inherits
 | `skip-branches`      | none                  | Newline-separated globs of head branches that skip the check                       |
 | `version-pr-authors` | `github-actions[bot]` | Newline-separated logins whose `changeset-release/<base>` PR is the version PR     |
 
-### pack-release
+### [pack-release](actions/pack-release)
 
 - Decides what a release run does, in a job **without write access**, since the
   build runs every dev dependency's code:
@@ -248,7 +260,7 @@ repo inherits
 - **Outputs** `next`, and `pack-dir-artifact-id` when publishing, for
   `version-or-release`.
 
-### version-or-release
+### [version-or-release](actions/version-or-release)
 
 - Runs in the job after `pack-release`'s, only while its `next` isn't `none`:
   - `version` keeps the rolling version PR open through
@@ -290,7 +302,7 @@ repo inherits
 - **Outputs** `pr-number`, `published` and `published-packages`, passed through
   from `changesets/action`'s sub-actions.
 
-### setup
+### [setup](actions/setup)
 
 - Installs pnpm, Node and the frozen-lockfile dependency tree: the prelude every
   CI job that runs a pnpm script shares.

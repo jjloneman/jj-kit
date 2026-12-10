@@ -12,7 +12,7 @@
   "dependencies": {
     "@eslint/js": "10.0.1",
     "@jjloneman/jj-kit-eslint-plugin": "workspace:*",
-    "@stylistic/eslint-plugin": "6.0.1",
+    "@stylistic/eslint-plugin": "catalog:",
     "@vitest/eslint-plugin": "1.6.28",
     "eslint-plugin-jsonc": "3.4.2",
     "eslint-plugin-perfectionist": "catalog:",

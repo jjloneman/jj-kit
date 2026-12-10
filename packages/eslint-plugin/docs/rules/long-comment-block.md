@@ -12,16 +12,20 @@
   - A directive (`eslint-…`, TypeScript's `@ts-expect-error`, `@ts-ignore`,
     `@ts-nocheck` or `@ts-check`, these two in any case, `prettier-ignore`, a
     coverage `ignore`, `#region`, Biome's, oxlint's, Deno's or TSLint's
-    suppression, or one of Deno's type pragmas), a `//# sourceMappingURL=` or
-    `//# sourceURL=` line or its legacy `//@` form, a `///` line, a block
-    comment or a gap ends a run, and a comment after code on its line is never
-    part of one.
+    suppression, one of Deno's type pragmas, or a JSX pragma anywhere in the
+    line), a `//# sourceMappingURL=` or `//# sourceURL=` line or its legacy
+    `//@` form, a `///` line, a block comment or a gap ends a run, and a comment
+    after code on its line is never part of one.
   - `@ts-expect-error` and `@ts-ignore` end a run however their name runs on,
     such as `@ts-ignore-next`, since TypeScript reads those too, but
     `//* @ts-ignore` doesn't, since TypeScript doesn't.
   - Deno's type pragmas are `@ts-types=`, `@ts-self-types=` and the legacy
     `@deno-types=`, in any case and with any spacing before the `=`, since Deno
     reads one only at a comment's start, which a starred block's `*` hides.
+  - JSX pragmas are `@jsx`, `@jsxFrag`, `@jsxImportSource`, `@jsxRuntime` and
+    Deno's `@jsxImportSourceTypes`, in any case, ending at whitespace or the
+    line's end, since TypeScript, Deno and swc read one only in a block comment,
+    so a fold would turn a `//` one on.
   - The fix keeps each line's column, since `*` takes the place of `// `, and
     the file's own line break.
 - **Reports without a fix**:
@@ -43,9 +47,9 @@
     directive, a TypeScript `@ts-` directive, one of Deno's type pragmas,
     `prettier-ignore`, a coverage `ignore`, `global`, `exported`, `jshint`,
     `jslint`, a webpack magic comment or `#region`, such as
-    `/* eslint-disable … */`, or holds a `@ts-expect-error` or `@ts-ignore` on
-    its last line, which a starred block would move off the line TypeScript
-    reads.
+    `/* eslint-disable … */`, or holds a JSX pragma anywhere, whose value
+    starring can change, or a `@ts-expect-error` or `@ts-ignore` on its last
+    line, which a starred block would move off the line TypeScript reads.
 - **Options:**
   - `minLines`, the fewest stacked lines reported, `3` by default and at least
     `2`;

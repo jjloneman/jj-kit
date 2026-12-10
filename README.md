@@ -169,6 +169,13 @@ repo inherits
 - **Let Renovate update the pins** by extending the kit's preset,
   `github>jjloneman/jj-kit//renovate/actions`, since Renovate's built-in
   `github-actions` manager can't read them.
+  - **A repo with a workflow lockfile**, `.github/workflows/actions.lock`, also
+    extends the opt-in preset
+    `github>jjloneman/jj-kit//renovate/actions-lockfile`, so a Renovate branch
+    that bumps a kit pin regenerates the lockfile.
+  - That preset needs a self-hosted Renovate whose admin config allows its
+    commands; [Consuming the kit](docs/references/consuming.md#actions) gives
+    the settings, under "A repo may lock its workflows too".
 - **Run `setup` first**, after checking out the repo, so the others find pnpm,
   Node 26 and the workspace installed.
   - It installs only what the repo's lockfile lists, so the repo itself depends

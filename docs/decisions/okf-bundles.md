@@ -29,7 +29,7 @@ sources:
     title: okf-tools 0.3.0 README
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:34:18Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 ---
 
 # Why decisions and references are two OKF bundles

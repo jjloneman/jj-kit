@@ -50,6 +50,47 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       name: "a tag",
     },
     {
+      code: workflow("uses: a/b@v1.2.3"),
+      errors: [{ messageId: "sha" }],
+      name: "an exact tag with the lockfile option off",
+      options: [{ lockfile: false }],
+    },
+    ...[
+      ["a major tag", "a/b@v1"],
+      ["a minor tag", "a/b@v1.2"],
+      ["a branch", "a/b@main"],
+      ["a tag without its v", "a/b@1.2.3"],
+      ["a prerelease tag", "a/b@v1.2.3-rc.1"],
+      ["a tag behind two prefixes", "a/b@x/y/v1.2.3"],
+      ["a tag behind a .. prefix", "a/b@../v1.2.3"],
+      ["a tag with a .. path segment", "a/../b@v1.2.3"],
+      ["a reusable workflow's tag", "a/b/.github/workflows/c.yml@v1.2.3"],
+      ["a short SHA", "a/b@0123456"],
+    ].map(([name = "", uses = ""]) => ({
+      code: workflow(`uses: ${uses}`),
+      errors: [{ data: { uses }, line: 7, messageId: "locked" }],
+      name: `${name} under a lockfile`,
+      options: [{ lockfile: true }],
+    })),
+    {
+      code: workflow(`uses: a/b@${SHA}`),
+      errors: [{ messageId: "tag" }],
+      name: "a full SHA with no tag under a lockfile",
+      options: [{ lockfile: true }],
+    },
+    ...[
+      ["a bare $/", "$/"],
+      ["a $/ path that climbs out", "$/../x"],
+      ["a $/ path through a . segment", "$/a/./b"],
+      ["a $/ path with a space", '"$/a b"'],
+      ["a $/ path with a ref", "$/a@v1.2.3"],
+      ["a $ path with no slash", "$actions/setup"],
+    ].map(([name = "", uses = ""]) => ({
+      code: workflow(`uses: ${uses}`),
+      errors: [{ messageId: "sha" }],
+      name,
+    })),
+    {
       code: workflow("uses:"),
       errors: [{ column: 9, line: 7, messageId: "empty" }],
       name: "an empty uses",
@@ -139,6 +180,16 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       errors: [{ messageId: "sha" }],
       name: "an image by tag",
     },
+    ...[
+      ["an image by tag", "docker://alpine:3"],
+      ["a $/ path that climbs out", "$/../x"],
+      ["a ./ path that climbs out", "./../x"],
+    ].map(([name = "", uses = ""]) => ({
+      code: workflow(`uses: ${uses}`),
+      errors: [{ messageId: "sha" }],
+      name: `${name} under a lockfile`,
+      options: [{ lockfile: true }],
+    })),
     {
       code: workflow(`uses: a/b@${SHA}`),
       errors: [{ messageId: "tag" }],
@@ -199,8 +250,41 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
     },
     { code: workflow("uses: ./actions/setup"), name: "a local path" },
     {
+      code: workflow("uses: $/actions/setup"),
+      name: "a path from the running commit",
+    },
+    {
+      code: workflow('uses: "$/actions/setup"'),
+      name: "a quoted path from the running commit",
+    },
+    {
       code: workflow("uses: ./.github/workflows/ci.yml"),
       name: "a local reusable workflow under .github",
+    },
+    {
+      code: workflow("uses: a/b@v1.2.3"),
+      name: "an exact tag under a lockfile",
+      options: [{ lockfile: true }],
+    },
+    {
+      code: workflow("uses: a/b/pack@verify/v0.5.1"),
+      name: "a prefixed exact tag under a lockfile",
+      options: [{ lockfile: true }],
+    },
+    {
+      code: workflow(`uses: a/b@${SHA} # v1.2.3`),
+      name: "a full SHA with its tag under a lockfile",
+      options: [{ lockfile: true }],
+    },
+    {
+      code: workflow(`uses: a/b/.github/workflows/c.yml@${SHA} # v1.2.3`),
+      name: "a reusable workflow's full SHA under a lockfile",
+      options: [{ lockfile: true }],
+    },
+    {
+      code: workflow("uses: $/actions/setup"),
+      name: "a path from the running commit under a lockfile",
+      options: [{ lockfile: true }],
     },
     {
       code: workflow("uses: ./.github/actions/setup"),

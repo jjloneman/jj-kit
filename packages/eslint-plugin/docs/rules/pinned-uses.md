@@ -7,9 +7,12 @@
 - **Reports a `uses:` that an upstream could move**, in a workflow or an
   action's `action.yml`.
 - **It passes three forms:**
-  - a local path inside the repo, such as `./actions/setup` or
-    `./.github/workflows/ci.yml`, with no `.` or `..` segment that could climb
-    out of it;
+  - a local path inside the repo, with no `.` or `..` segment that could climb
+    out of it:
+    - `./<path>`, read from the checkout, such as `./actions/setup` or
+      `./.github/workflows/ci.yml`;
+    - `$/<path>`, which the runner reads from the running commit with no
+      checkout, such as `$/actions/setup`;
   - a container image pinned by digest, `docker://<image>@sha256:<64 hex>`;
   - a full 40-character commit SHA with its exact tag on the same line, as
     `# vX.Y.Z`, which Renovate reads to update the pin, and no `.` or `..` as
@@ -24,6 +27,27 @@
   `gh api repos/<owner>/<repo>/commits/<tag> -q .sha`.
 - It reads YAML through eslint-plugin-yml's `yml/yaml` language, so ESLint stops
   with a config error if it's turned on for another language.
+- **Options:**
+  - `lockfile`, `false` by default: turn it on for the workflows a workflow
+    lockfile, `.github/workflows/actions.lock`, pins, and an exact tag passes
+    there too, since the lockfile pins it to its commit and GitHub's runner
+    enforces it.
+    - An exact tag is `@vX.Y.Z`, or one with one prefix, such as
+      `@verify/v0.5.1`; not `@v1`, `@main` or a prerelease.
+    - A reusable workflow, `<owner>/<repo>/.github/workflows/<file>@<ref>`,
+      still needs its SHA, since a lockfile doesn't pin it.
+    - A SHA pin with its tag still passes.
+    - The option is set by glob, not read from disk, so turn it on only where
+      the lockfile is committed, and keep `gh actions-lock --verify` in CI.
+
+```ts
+export default defineConfig({
+  files: [".github/workflows/*.{yml,yaml}"],
+  rules: {
+    "jj-kit/pinned-uses": ["error", { lockfile: true }],
+  },
+});
+```
 
 - ❌ Fails:
 

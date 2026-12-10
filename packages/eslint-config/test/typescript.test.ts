@@ -1,8 +1,11 @@
 import perfectionistPlugin from "eslint-plugin-perfectionist";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { describe, expect, test } from "vitest";
 
+import { createConfig } from "../src/index.ts";
 import { MODULE_GROUPS } from "../src/typescript.ts";
-import { lintProject, reportsOf, source } from "./lint.ts";
+import { fixProject, lintProject, reportsOf, source } from "./lint.ts";
 
 /**
  * The rules that judge a blank line inside an import group, and `null` for a
@@ -538,29 +541,108 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual(expected);
   });
 
-  test("narrows a main-last glob to TypeScript files", async () => {
-    // Given - a glob that also matches a `.mjs` file beside the script
+  test("narrows a main-last glob to TypeScript and JavaScript", async () => {
+    // Given - `main` above its helper in scripts of each language, and others
+    const script = source(
+      "function main() {",
+      "  run();",
+      "}",
+      "",
+      "function run() {",
+      '  console.info("ran");',
+      "}",
+      "",
+      "main();"
+    );
     const files = {
-      "src/build.mjs": source("export const X = 1;"),
-      "src/script.ts": source(
-        "/** Runs the script. */",
-        "function main(): void {",
-        '  console.info("ran");',
+      "src/a.ts": script.replaceAll("() {", "(): void {"),
+      "src/b.mjs": script,
+      "src/c.cjs": script,
+      "src/d.js": script,
+      "src/e.jsx": source("export const VIEW = <b />;"),
+      "src/f.json": source('{ "b": 1, "a": 2 }'),
+      "src/g.yaml": source("b: 1", "a: 2"),
+    };
+
+    // When - it's linted with `src/*` as a main-last glob
+    const reports = await lintProject({
+      files,
+      options: { sortModulesMainLast: ["src/*"] },
+    });
+
+    // Then - `main` is out of order in each script, and ESLint stops on no file
+    expect(
+      reports.filter(({ ruleId }) =>
+        [null, "perfectionist/sort-modules"].includes(ruleId)
+      )
+    ).toStrictEqual(
+      ["src/a.ts", "src/b.mjs", "src/c.cjs", "src/d.js"].map((file) => ({
+        file,
+        line: 5,
+        ruleId: "perfectionist/sort-modules",
+      }))
+    );
+  });
+
+  test.each([
+    {
+      description: "pairs a main-last glob with .tsx too with tsx",
+      expected: ["ts", "mts", "tsx", "cjs", "js", "mjs"],
+      tsx: true,
+    },
+    {
+      description: "pairs a main-last glob with TS and JS extensions only",
+      expected: ["ts", "mts", "cjs", "js", "mjs"],
+      tsx: false,
+    },
+  ])("$description", ({ expected, tsx }) => {
+    // Given - one main-last glob, with or without tsx
+    // When - the config is built
+    const objects = createConfig({
+      sortModulesMainLast: ["scripts/*"],
+      tsconfigRootDir: path.join(tmpdir(), "kit-eslint-main-last"),
+      tsx,
+    }).filter(({ name }) => name === "jj-kit-eslint-config/main-last");
+
+    // Then - it's paired with each extension's glob, none for JSON or YAML
+    expect(objects.map(({ files }) => files)).toStrictEqual([
+      expected.map((extension) => ["scripts/*", `**/*.${extension}`]),
+    ]);
+  });
+
+  test("fixes main last in a JavaScript script", async () => {
+    // Given - a CommonJS script whose `main` comes before its helper
+    const files = {
+      "src/run.cjs": source(
+        "function main() {",
+        "  run();",
         "}",
+        "",
+        "function run() {}",
         "",
         "main();"
       ),
     };
 
-    // When - it's linted with `src/*` as a main-last glob
-    const reports = await reportsOf({
+    // When - it's fixed with `src/*.cjs` as a main-last glob
+    const { outputs } = await fixProject({
       files,
-      options: { sortModulesMainLast: ["src/*"] },
-      ruleId: "perfectionist/sort-modules",
+      options: { sortModulesMainLast: ["src/*.cjs"] },
     });
 
-    // Then - ESLint lints rather than stopping on the `.mjs` file
-    expect(reports).toStrictEqual([]);
+    // Then - `main` moves below the helper, above the call
+    expect(outputs).toHaveProperty(
+      ["src/run.cjs"],
+      source(
+        "function run() {}",
+        "",
+        "function main() {",
+        "  run();",
+        "}",
+        "",
+        "main();"
+      )
+    );
   });
 
   test("stops on a file no tsconfig.json includes", async () => {

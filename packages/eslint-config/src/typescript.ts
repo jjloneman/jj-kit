@@ -25,6 +25,12 @@ export const DEFAULT_BOOLEAN_PREFIXES: readonly string[] = [
 ];
 
 /**
+ * The JavaScript files ESLint 10 lints with no `files` naming them, which a
+ * main-last glob reaches beside the kit's TypeScript files.
+ */
+const JAVASCRIPT_FILES: readonly string[] = ["**/*.cjs", "**/*.js", "**/*.mjs"];
+
+/**
  * `perfectionist/sort-modules`' default groups, as of 5.14.0, which a custom
  * group's `groups` list has to restate; a test fails when a bump changes them.
  */
@@ -113,7 +119,7 @@ export function sortImportsOptions(
  *
  * - For TypeScript files, `createConfig`'s `sortImportsOverrides` does this
  *   and merges over the repo's `sortImports`; this helper is for what it
- *   can't reach, such as a `.mjs` script the kit doesn't lint.
+ *   can't reach, such as a `.mjs` script, whose imports the kit doesn't sort.
  *
  * - The options are merged over the kit's defaults, not over the repo's own
  *   `sortImports`, which it can't see, so spread that in too to keep it.
@@ -482,12 +488,20 @@ export function typescriptConfigs({
      * A script reads top to bottom as helpers, then the `main` that uses
      * them, then the call that runs it.
      *
-     * - Each glob is narrowed to the kit's TypeScript files, so a glob such
-     *   as `scripts/*` that also matches a `.mjs` or `.json` file leaves it
-     *   alone, as every other TypeScript rule does.
+     * - Each glob is narrowed to the kit's TypeScript files and ESLint's
+     *   default JavaScript files, so a `.mjs` script under `scripts/*` sorts
+     *   its modules too, while a `.json` or `.yaml` file beside it is left
+     *   alone.
+     *
+     * - `.jsx` stays out, since ESLint lints it only when a glob names it,
+     *   and its default parser stops on JSX; a repo that parses `.jsx` itself
+     *   writes its own `sort-modules` object.
      */
     configs.push({
-      files: narrowToFiles({ files, globs: sortModulesMainLast }),
+      files: narrowToFiles({
+        files: [...files, ...JAVASCRIPT_FILES],
+        globs: sortModulesMainLast,
+      }),
       name: "jj-kit-eslint-config/main-last",
       rules: {
         "perfectionist/sort-modules": [
@@ -512,8 +526,8 @@ export function typescriptConfigs({
 }
 
 /**
- * Narrows a repo's globs to the kit's TypeScript files, pairing each glob with
- * each extension's glob, which ESLint reads as both having to match.
+ * Narrows a repo's globs to some file types, pairing each glob with each
+ * extension's glob, which ESLint reads as both having to match.
  *
  * @returns the pairs, for a config object's `files`, such as `scripts/*` with
  *   the `.ts` glob, then `scripts/*` with the `.mts` glob.
@@ -522,7 +536,7 @@ function narrowToFiles({
   files,
   globs,
 }: {
-  /** One glob per TypeScript extension, matching at any depth. */
+  /** One glob per extension to keep, matching at any depth. */
   files: readonly string[];
 
   /** The repo's globs, such as `scripts/*`. */

@@ -100,7 +100,11 @@ export type KitEslintOptions = {
    * `perfectionist/sort-modules`, just above the call that runs it, rather
    * than among the other functions; none by default.
    *
-   * @example `["scripts/*.ts"]`
+   * - Each glob is narrowed to the kit's TypeScript files and to `.js`,
+   *   `.mjs` and `.cjs` files, where it turns `sort-modules` on, so it sorts
+   *   their other functions and classes too.
+   *
+   * @example `["scripts/*"]`
    */
   sortModulesMainLast?: readonly string[] | undefined;
 

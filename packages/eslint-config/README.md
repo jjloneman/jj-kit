@@ -93,7 +93,7 @@ export default defineConfig(
 | `packageJsonKeys`      | `name`, `version`, `description`                | The keys `package.json` opens with, in order, before the rest alphabetized                                 |
 | `sortImports`          | `newlinesInside: "ignore"`, `asc`, alphabetical | `perfectionist/sort-imports` options to change, which `jj-kit/no-blank-line-in-import-group` takes too     |
 | `sortImportsOverrides` | `[]`                                            | `{ files, options }` entries: import options for some TypeScript files, merged over `sortImports`          |
-| `sortModulesMainLast`  | `[]`                                            | Scripts whose `main` function sorts last, above the call that runs it                                      |
+| `sortModulesMainLast`  | `[]`                                            | TypeScript and JavaScript scripts whose `main` function sorts last, above the call that runs it            |
 | `tsx`                  | `false`                                         | Lints `.tsx` files as TypeScript too, test files included                                                  |
 | `vitest`               | `false`                                         | `true` for `*.test.{ts,mts}` files, or the test files' globs                                               |
 
@@ -144,8 +144,9 @@ export default createConfig({
 ```
 
 - **A later config object that sets both import rules itself**, such as for a
-  `.mjs` script the kit doesn't lint, spreads `sortImportsRules(options)` into
-  its `rules`, which sets both rules to one object merged the same way.
+  `.mjs` script, whose imports the kit doesn't sort, spreads
+  `sortImportsRules(options)` into its `rules`, which sets both rules to one
+  object merged the same way.
   - It sets both to `"error"`; a severity alone, such as `"warn"`, in a later
     object still keeps the options.
   - Setting either rule's options by hand there, without the other, makes the
@@ -183,6 +184,27 @@ export default defineConfig(
   }
 );
 ```
+
+- **`sortModulesMainLast` sorts a script's `main` function last**, below the
+  helpers it calls and above the call that runs it, through
+  `perfectionist/sort-modules`' `entry-point` group.
+  - Each glob is narrowed to the kit's TypeScript files, `.tsx` too with `tsx`,
+    and to `.js`, `.mjs` and `.cjs` files, the JavaScript ESLint lints with no
+    `files` naming it, so `scripts/*` leaves a `.json` or `.yaml` file beside
+    them as it was.
+  - In a JavaScript file it turns `sort-modules` on, which the kit leaves off
+    there otherwise, so it sorts the file's other functions and classes too;
+    leave out a generated or vendored file under the glob with `ignores`, or
+    name the extension, as `scripts/*.ts`.
+  - Write each glob as ESLint reads `files`: never negated, since a `!` pattern
+    matches every other file, so it would turn `sort-modules` on for every
+    `.js`, `.mjs` and `.cjs` file in the repo.
+  - A `.jsx`, `.vue` or `.svelte` file stays out: ESLint lints `.jsx` only when
+    a glob names it, and its default parser stops on JSX, while the others need
+    a parser of their own; a repo that lints them writes its own `sort-modules`
+    object.
+  - Only a `function main` declaration sorts last; a `const main = () => …`
+    arrow sorts as a variable, which `sort-modules` leaves in place.
 
 - **A repo that wires `jsonc/sort-keys` itself** spreads `packageJsonOrder`
   after the severity, since its own options replace the kit's rather than adding

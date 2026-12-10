@@ -63,7 +63,7 @@ sources:
     title: "TSLint docs, Rule Flags"
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:25:57Z }
-verified: { by: human:jjloneman, at: 2026-12-10T05:02:05Z }
+verified: { by: human:jjloneman, at: 2026-12-10T05:41:40Z }
 ---
 
 # How the ESLint plugin is shaped

@@ -250,9 +250,9 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
       output: null,
     },
     {
-      code: "\t/aaaaaaaaaaaaaaaaaa/.test(s);",
+      code: "/\taaaaaaaaaaaaaaaaaa/.test(s);",
       errors: [{ data: { column: "21", max: "20" }, messageId: "long" }],
-      name: "a tab, counted as one column",
+      name: "a tab in a regex, counted as one column",
       options: SHORT,
       output: null,
     },
@@ -406,8 +406,11 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
         '  "aaaaaaaaaaaaaaaaaaaa"',
         "}`);",
       ].join("\n"),
-      errors: [{ line: 2, messageId: "long" }],
-      name: "a string in a template's substitution, but not the short piece",
+      errors: [
+        { line: 2, messageId: "long" },
+        { line: 3, messageId: "long" },
+      ],
+      name: "a string in a template's substitution, which Prettier joins",
       options: TINY,
       output: null,
     },
@@ -743,10 +746,9 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
         "};",
       ].join("\n"),
       errors: [
-        { data: { column: "110", max: "80" }, line: 1, messageId: "longPiece" },
         { data: { column: "82", max: "80" }, line: 4, messageId: "longPiece" },
       ],
-      name: "a Pattern key's string, measured on its own line past its key",
+      name: "a Pattern key's string past its key, but not an unbroken object",
       output: null,
     },
     {
@@ -769,10 +771,9 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
         "};",
       ].join("\n"),
       errors: [
-        { data: { column: "107", max: "80" }, line: 2, messageId: "longPiece" },
         { data: { column: "99", max: "80" }, line: 3, messageId: "longPiece" },
       ],
-      name: "a key two brackets deep, and an acronym before Pattern",
+      name: "an acronym before Pattern, but not brackets Prettier would break",
       output: null,
     },
     {
@@ -1027,4 +1028,15 @@ describe("max-regex-length's fix", () => {
       expect(fixed.flags).toBe(original.flags);
     }
   );
+});
+
+describe("max-regex-length's meta", () => {
+  test("is a suggestion, since a long regex works as written", () => {
+    // Given - the rule
+    // When - its type is read
+    const { type } = MAX_REGEX_LENGTH.meta;
+
+    // Then - it's a suggestion, not a problem or layout
+    expect(type).toBe("suggestion");
+  });
 });

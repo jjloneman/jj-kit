@@ -3,31 +3,13 @@ import type { Rule, SourceCode } from "eslint";
 import { type AST, RegExpParser } from "@eslint-community/regexpp";
 
 import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
+import { reachOf } from "./regex-reach.ts";
 
 /**
  * The options a repo leaves out, which ESLint merges into its own: `max` is
  * the kit's 80-column limit, Prettier's `printWidth`.
  */
 const DEFAULT_OPTIONS: Options = { max: 80 };
-
-/**
- * The indent Prettier gives an expression it moves to a line of its own, two
- * spaces, its default `tabWidth`.
- */
-const CONTINUATION_INDENT = 2;
-
-/**
- * The code before a unit on its line, up to the last point Prettier can break
- * at: after `=`, `+`, `&&`, `||`, `??`, `?`, an opening `(`, `[` or `{`, a
- * comma or a semicolon; an arrow's `=>` breaks at its `=`.
- *
- * - Not after a template's `${`, whose inside Prettier never breaks, nor
- *   after a short key's `:` or a type assertion's `>`, which it keeps with
- *   what follows.
- *
- * - What's between that point and the unit, such as `return `, moves with it.
- */
-const UP_TO_BREAK = /^.*(?:[&(+,;=?[|]|(?<!\$)\{)/su;
 
 /** An identifier's last character, which a fix's `new` can't follow. */
 const IDENTIFIER_END = /[\p{ID_Continue}$\u200C\u200D]$/u;
@@ -171,41 +153,6 @@ type WholeSource = {
   /** The pattern's text, as the regex engine reads it. */
   pattern: string;
 };
-
-/**
- * Finds the declarator, class field or property a template is the whole value
- * of, which Prettier never breaks after its `=` or `:`, as its assignment
- * layout in Prettier 3.10.1 does for a template.
- *
- * @param unit - what Prettier moves with a piece.
- * @returns the declarator, field or property, or `undefined` when the unit
- *   isn't a template or isn't such a value.
- */
-function assignmentHolding(unit: Rule.Node): Rule.Node | undefined {
-  if (
-    unit.type !== "TemplateLiteral" &&
-    unit.type !== "TaggedTemplateExpression"
-  ) {
-    return undefined;
-  }
-
-  const { parent } = unit;
-
-  // A declarator's name is never a template, but a computed key can be.
-  if (parent.type === "VariableDeclarator") {
-    return parent;
-  }
-
-  /*
-   * An `accessor` field has a property's `value`.
-   *
-   * - An assignment's value isn't read, since its target isn't a `const`.
-   */
-  return (parent.type === "Property" || FIELDS.has(parent.type)) &&
-    (parent as Keyed).value === unit
-    ? parent
-    : undefined;
-}
 
 /**
  * Builds the expression a split pattern becomes: its alternatives as
@@ -654,30 +601,6 @@ function joinCallOf(array: Rule.Node): Rule.Node | undefined {
 }
 
 /**
- * Finds the property a string is the value of, which Prettier moves to a line
- * of its own, two columns past the property's, since Prettier 3.10.1 keeps a
- * string beside a key only when the key is under five columns wide, its
- * `tabWidth` plus three.
- *
- * - Only a `*Pattern` or `pattern` key's string is read as regex text, and
- *   both names are wider than that, so any such key counts.
- *
- * @param unit - what Prettier moves with a piece.
- * @returns the property, or `undefined` when the unit isn't a string, or
- *   isn't a property's value, such as a key.
- */
-function keyHolding(unit: Rule.Node): Rule.Node | undefined {
-  const { parent } = unit;
-
-  return unit.type === "Literal" &&
-    typeof unit.value === "string" &&
-    parent?.type === "Property" &&
-    parent.value === unit
-    ? parent
-    : undefined;
-}
-
-/**
  * Reads the name a property or a field is keyed by, written as a name or as a
  * string, computed or not.
  *
@@ -716,50 +639,6 @@ function lineBefore({
     sourceCode.getIndexFromLoc({ column: 0, line }),
     sourceCode.getRange(node)[0]
   );
-}
-
-/**
- * Finds where the text Prettier keeps on one line with a unit starts: its
- * mover's, after any decorator, which Prettier keeps on a line of its own.
- *
- * - A comment between the mover and the unit keeps them on lines of their
- *   own, so the unit starts it then.
- *
- * @returns the index the text starts at.
- */
-function moverStart({
-  mover,
-  sourceCode,
-  unit,
-}: {
-  /** The declarator, field or property the unit moves with, or the unit. */
-  mover: Rule.Node;
-
-  /** The file's source code. */
-  sourceCode: SourceCode;
-
-  /** What Prettier moves with a piece. */
-  unit: Rule.Node;
-}): number {
-  const [unitStart] = sourceCode.getRange(unit);
-  const { decorators = [] } = mover as { decorators?: Node[] };
-  const lastDecorator = decorators.at(-1);
-  const afterDecorators =
-    lastDecorator === undefined
-      ? sourceCode.getRange(mover)[0]
-      : sourceCode.getRange(lastDecorator)[1];
-  const gap = sourceCode.text.slice(afterDecorators, unitStart);
-  const start = afterDecorators + gap.length - gap.trimStart().length;
-
-  return sourceCode
-    .getCommentsInside(mover)
-    .some(
-      (comment) =>
-        sourceCode.getRange(comment)[0] >= start &&
-        sourceCode.getRange(comment)[1] <= unitStart
-    )
-    ? unitStart
-    : start;
 }
 
 /**
@@ -943,110 +822,6 @@ function rawPiece(text: string): string {
 }
 
 /**
- * Measures how far a piece reaches once Prettier has wrapped the code before
- * it: on one line with the unit it moves with, a unit after a point Prettier
- * breaks at would move, with the code between, to a line of its own,
- * `CONTINUATION_INDENT` past the line's indent.
- *
- * - `pnpm lint:fix` and a pre-commit hook run ESLint before Prettier, so a
- *   short regex on a long line Prettier will wrap isn't reported, or split.
- *
- * - The unit is the smallest thing Prettier moves whole: a literal itself,
- *   or the template, or `String.raw` and its template, that a piece is in.
- *
- * - A unit with no such point before it on its line, such as one that opens
- *   the line or follows only `return `, is measured where it ends.
- *
- * - A template that's a whole assigned value moves only with its assignment,
- *   since Prettier never breaks after the `=` before one.
- *
- * - A string that's a property's value moves to a line of its own after the
- *   key's `:`, as `keyHolding` says.
- *
- * @returns how far it reaches, and where it ends now, its widest line's
- *   width.
- */
-function reachOf({
-  piece,
-  sourceCode,
-  unit,
-}: {
-  /** The literal, or a template's piece. */
-  piece: Node;
-
-  /** The file's source code. */
-  sourceCode: SourceCode;
-
-  /** What Prettier moves with the piece, which may be the piece itself. */
-  unit: Rule.Node;
-}): { reach: number; width: number } {
-  const width = widthOf({ node: piece, sourceCode });
-
-  if (
-    sourceCode.getLoc(unit).start.line !== sourceCode.getLoc(piece).end.line
-  ) {
-    return { reach: width, width };
-  }
-
-  const property = keyHolding(unit);
-  const start = moverStart({
-    mover: property ?? assignmentHolding(unit) ?? unit,
-    sourceCode,
-    unit,
-  });
-  const { text } = sourceCode;
-  const before = text.slice(
-    sourceCode.getIndexFromLoc({
-      column: 0,
-      line: sourceCode.getLocFromIndex(start).line,
-    }),
-    start
-  );
-  const indent = before.length - before.trimStart().length;
-
-  // Prettier joins an assignment broken before its template back onto a line.
-  const joined =
-    text.slice(start, sourceCode.getRange(unit)[0]).replaceAll(/\s+/gu, " ") +
-    text.slice(sourceCode.getRange(unit)[0], sourceCode.getRange(piece)[1]);
-  const whole = Array.from(before + joined).length;
-
-  if (property !== undefined) {
-    // The key's own text moves with it, so only the string is measured.
-    const own = sourceCode.text.slice(
-      sourceCode.getRange(unit)[0],
-      sourceCode.getRange(piece)[1]
-    );
-    const propertyIndent =
-      indent +
-      CONTINUATION_INDENT * unclosedBefore({ node: property, sourceCode });
-
-    return {
-      reach: Math.min(
-        whole,
-        propertyIndent + CONTINUATION_INDENT + Array.from(own).length
-      ),
-      width,
-    };
-  }
-
-  const [upToBreak] = UP_TO_BREAK.exec(before) ?? [];
-
-  if (upToBreak === undefined) {
-    return { reach: whole, width };
-  }
-
-  const own = before.slice(upToBreak.length).trimStart() + joined;
-
-  return {
-    reach: Math.min(
-      whole,
-      indent + CONTINUATION_INDENT + Array.from(own).length
-    ),
-    width,
-  };
-}
-
-/**
  * Cuts a whole pattern at its outermost alternation, when the fix can rewrite
  * it with its text and flags unchanged.
  *
@@ -1083,77 +858,6 @@ function splitSource({
   } catch {
     return undefined;
   }
-}
-
-/**
- * Counts the brackets and braces left open before a node on its line, each of
- * which Prettier breaks after, so the node moves one indent further per each.
- *
- * - An opening `(` isn't counted, since Prettier hugs an object or array
- *   that's a call's last argument, such as `foo({`.
- *
- * @returns how many `[` and `{` before the node on its line stay open there.
- */
-function unclosedBefore({
-  node,
-  sourceCode,
-}: {
-  /** The node whose line to read. */
-  node: Node;
-
-  /** The file's source code. */
-  sourceCode: SourceCode;
-}): number {
-  const { line } = sourceCode.getLoc(node).start;
-  let closed = 0;
-  let unclosed = 0;
-
-  for (
-    let token = sourceCode.getTokenBefore(node);
-    token !== null && token.loc.end.line === line;
-    token = sourceCode.getTokenBefore(token)
-  ) {
-    if (token.value === "]" || token.value === "}") {
-      closed += 1;
-    } else if (token.value === "[" || token.value === "{") {
-      if (closed > 0) {
-        closed -= 1;
-      } else {
-        unclosed += 1;
-      }
-    }
-  }
-
-  return unclosed;
-}
-
-/**
- * Measures the widest line a node reaches, up to its end, in code points, so
- * an astral character counts once and a tab counts as one.
- *
- * @returns the column the node ends at, on its widest line.
- */
-function widthOf({
-  node,
-  sourceCode,
-}: {
-  /** The literal, or a template's piece. */
-  node: Node;
-
-  /** The file's source code. */
-  sourceCode: SourceCode;
-}): number {
-  const { end, start } = sourceCode.getLoc(node);
-  const lines = sourceCode.lines.slice(start.line - 1, end.line);
-
-  return Math.max(
-    ...lines.map(
-      (text, index) =>
-        Array.from(
-          index === lines.length - 1 ? text.slice(0, end.column) : text
-        ).length
-    )
-  );
 }
 
 /**

@@ -59,8 +59,8 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T02:23:48Z }
-verified: { by: human:jjloneman, at: 2026-12-10T03:06:13Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T04:33:56Z }
+verified: { by: human:jjloneman, at: 2026-12-10T05:02:05Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -525,42 +525,65 @@ verified: { by: human:jjloneman, at: 2026-12-10T03:06:13Z }
   - It measures where the literal ends, its closing quote, backtick or slash, a
     template piece's `${` and a regex literal's flags included, in code points,
     with a tab as one.
-    - After a point Prettier breaks at, after `=`, `+`, `&&`, `||`, `??`, `?`,
-      an opening `(`, `[` or `{`, a comma or a semicolon, but not a key's `:` or
-      a type assertion's `>`, which Prettier keeps with what follows, it takes
-      the smaller of that and where it would end on a line of its own, with the
-      template or `String.raw` call it's in, which Prettier never splits, and
-      any code between, such as `return `, two columns past the line's indent,
-      since `pnpm lint:fix` and the pre-commit hook run ESLint's fix before
-      Prettier, which would otherwise split a short regex on an unformatted
-      line.
-    - With no such point before it on its line, such as when it opens the line
-      or follows only `return `, it takes where it ends; a template's `${` isn't
-      such a point, since Prettier never breaks inside a template.
-    - A template, or `String.raw` and its template, that's a `const`'s, a class
-      field's or a key's whole value is measured with its name and `=` or `:`
-      ([#86]), since Prettier 3.10.1's assignment layout never breaks after the
-      `=` or `:` before a template, so a named piece ending up to its name's
-      length past the limit had passed; [#89] checks the rest of the measure
-      against Prettier.
-      - One broken after its `=` or `:` is measured joined back onto one line,
-        as Prettier writes it, from after any decorator, and not at all past a
-        comment, which Prettier keeps on lines of their own.
-    - A string that's a `*Pattern` or `pattern` key's value is measured on a
-      line of its own, two columns past its key's, with the key two columns past
-      the line's indent for each `[` or `{` still open before it there ([#86]),
-      since Prettier 3.10.1 keeps a string beside a key only when the key is
-      under its `tabWidth` plus three columns wide, and both names are wider.
-      - An open `(` isn't counted, since Prettier hugs an object that's a call's
-        last argument, so a key in an earlier argument can end a few columns
-        past the limit unreported.
-      - A regex literal after a long key, which Prettier breaks the same way, is
-        still measured where it ends, an over-report [#89] takes on.
-      - **Rejected: discounting only after an operator or bracket, not a brace
-        or semicolon,** which reported a short regex after `{ return ` in an
-        unformatted one-liner that Prettier splits into statements.
-    - The cost: where Prettier's own continuation indent is deeper than two
-      columns, a regex can end a few columns past the limit unreported.
+    - It takes the smaller of that and a floor on where Prettier leaves it
+      ([#89]): never further right than Prettier puts it, and exactly there on
+      code Prettier has formatted, since `pnpm lint:fix` and the pre-commit hook
+      run ESLint's fix before Prettier, which would otherwise split a short
+      regex on an unformatted line.
+      - The floor walks up from the regex, through what Prettier keeps on its
+        line, such as a call's callee, a binary's first operand, a short key or
+        `return `, to the first point Prettier can break at, such as after `=`,
+        a binary operator, `?`, `:`, an opening bracket or a comma, and measures
+        the code from there to the regex's end, joined onto one line, two
+        columns past the line's indent.
+      - Prettier 3.10.1 keeps a template, `String.raw` call or regex in a
+        template's `${}` with the `=` or `:` before it, a value beside a key
+        under its `tabWidth` plus three columns wide unless the value is a
+        binary, and parentheses Prettier drops out of the count, such as
+        `(/re/)!`'s.
+      - The line's indent is the smaller of the indent it has and the levels
+        Prettier can add on the way from its statement, one per node that opens
+        a line of its own, and one per `.` a member chain breaks before; a
+        binary's later operand in an assignment, a key's value, `return` or a
+        statement's test shares its binary's indent.
+      - A regex on a line of its own takes the line as it is, with no break
+        point to move it.
+      - On unformatted code it can miss a regex Prettier would leave past the
+        limit, such as one in an object Prettier must break, which a lint of the
+        formatted file, such as CI's, reports.
+    - **A corpus test, `max-regex-length.prettier.test.ts`, runs the rule and
+      Prettier over the same regexes**, with the kit's own Prettier config:
+      - contexts, each a regex or a regex's string in one position, swept from
+        36 to 90 columns long;
+      - each linted as Prettier formats it, where the rule must report exactly
+        the regexes Prettier leaves past 80;
+      - and as written on one line, joined back onto one line at its formatted
+        indent, with a hanging indent eight columns deeper, and with four-space
+        indents, where it must never report one Prettier fits.
+      - The contexts cover assignments, several declarators, `return`, `throw`,
+        `export`, arrows, keys of each width, computed and quoted keys, the
+        `&&`, `||`, `??`, `+`, `*` and `in` operators and their chains,
+        parenthesized binaries and sequences, ternaries, calls, member chains,
+        arrays, spreads, templates and `String.raw`, comments, type assertions,
+        class fields and parameter properties, defaults, `case`, `for … of`,
+        enums, JSX, `RegExp` calls, named pieces, `*Pattern` keys, and
+        unformatted spacing such as `! /re/`.
+      - "Exactly" holds for the corpus's contexts; a position it lacks can still
+        be off by a level, which a new context there shows.
+      - It leaves out a sequence's last item before a member, such as
+        `(a, /re/).source`, which Prettier 3.10.1 prints at column 0.
+      - [#87]'s fourth-round measure fixes, a key's `:` kept with its value and
+        a type assertion's `>` as a break point, each have a context.
+    - **Rejected: modeling Prettier's layout exactly,** a second Prettier inside
+      the rule, which drifts with every Prettier release and still can't see the
+      layout of code that isn't formatted yet.
+    - **Rejected: running Prettier from the rule,** since Prettier 3's `format`
+      is async and an ESLint rule is synchronous.
+    - **Rejected: patching the old break-point list case by case**, `=`, `+`,
+      `&&` and the rest, which the corpus found wrong both ways, up to 27
+      columns, before [#89].
+    - **Rejected: a corpus of formatted code alone,** which can't catch a fix
+      that rewrites a short regex on an unformatted line.
     - **Rejected: the end column alone,** which rewrote a 28-column regex on an
       unformatted line in a probe.
     - **Rejected: the literal's own width alone,** which misses a regex Prettier
@@ -722,4 +745,5 @@ verified: { by: human:jjloneman, at: 2026-12-10T03:06:13Z }
 [#81]: https://github.com/jjloneman/jj-kit/issues/81
 [#83]: https://github.com/jjloneman/jj-kit/issues/83
 [#86]: https://github.com/jjloneman/jj-kit/issues/86
+[#87]: https://github.com/jjloneman/jj-kit/pull/87
 [#89]: https://github.com/jjloneman/jj-kit/issues/89

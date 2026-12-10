@@ -28,6 +28,7 @@ tags:
   - peer-dependencies
   - pinning
   - regex
+  - typescript
   - yaml
 sources:
   - id: eslint-plugin-meta
@@ -45,9 +46,21 @@ sources:
   - id: yaml-chomping
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
+  - id: oxlint-ignore-comments
+    resource: https://oxc.rs/docs/guide/usage/linter/ignore-comments.html#inline-ignore-comments
+    title: "oxc docs, Ignore comments: Inline ignore comments"
+  - id: biome-suppressions
+    resource: https://biomejs.dev/analyzer/suppressions/#write-a-suppression-comment
+    title: "Biome docs, Suppressions: Write a suppression comment"
+  - id: deno-lint-ignore-directives
+    resource: https://github.com/denoland/deno_lint/blob/main/src/ignore_directives.rs
+    title: deno_lint source, ignore_directives.rs
+  - id: tslint-rule-flags
+    resource: https://palantir.github.io/tslint/usage/rule-flags/
+    title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-03T04:28:43Z }
-verified: { by: human:jjloneman, at: 2026-12-03T04:30:07Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T02:23:48Z }
+verified: { by: human:jjloneman, at: 2026-12-10T03:06:13Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -343,7 +356,7 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:30:07Z }
 - **`long-comment-block` wants a comment of three lines or more to be a starred
   `/* … */` block, not stacked `//` lines**, as AGENTS.md's code style states
   ([#62], decided in its run, which the owner delegated).
-  - **As of 2026-12-03,** read from its source and `RuleTester` rows; why
+  - **As of 2026-12-10,** read from its source and `RuleTester` rows; why
     `jj-kit-eslint-config` turns it on with a `partitionPattern`, and why not
     `@stylistic/multiline-comment-style`, wrapped or not, is in
     [What the shared ESLint config holds](eslint-config.md).
@@ -368,19 +381,39 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:30:07Z }
       TypeScript reads it in, a trailing one included, since TypeScript doesn't
       look past a block's lines to find it (run on 2026-11-30 with TypeScript
       6.0.3, in [#62]'s run).
-  - **It misses a TypeScript directive on a multi-line block's last line**,
-    which TypeScript reads, so `--fix` can put it out of reach ([#83]).
+  - **A block's `@ts-expect-error` or `@ts-ignore` is read where TypeScript's
+    scanner reads it** ([#83]): a one-line block's from its start, after any `/`
+    and `*`, and a multi-line block's only from its last line, after its indent
+    and any `/` and `*`, a `/**` or `/*!` block's included.
+    - So a block whose last line is `@ts-expect-error */` leaves the run below
+      unfixed, and one that opens with `@ts-ignore` and goes on to prose
+      doesn't.
+    - The directive still reaches a run when code follows it on its own line,
+      since TypeScript reads the directive's line whatever else it holds; only
+      code ending on a later line stops it.
+    - Checked on 2026-12-10 with TypeScript 6.0.3, in [#83]'s run, by two
+      probes: one compared the rule's read with the scanner's
+      `commentDirectives` over 27 block shapes, and one type-checked 14 files
+      before and after `--fix`; on `main` 9 and 8 differed, and with the change
+      none.
+    - **Rejected: reading a suppression anywhere in a block**, since a block
+      that only names `@ts-ignore` in prose would leave a later run unfixed for
+      nothing.
   - **A multi-line block on its own line that isn't starred is reported too,
     with no fix**: starred means `/*` and `*/` on lines of their own, and `*`
     opening every line between.
     - A `/**` doc block, a `/*!` license block, a directive block, a one-line
       block and a block after code are left alone.
+    - A block that holds a `@ts-expect-error` or `@ts-ignore` on its last line
+      is a directive block too, since starring it would leave ` */` alone on its
+      last line, moving the directive off the line TypeScript reads ([#83]).
     - **Rejected: fixing a bare block,** since none was in the repo when the
       rule was added, and rebuilding its indentation is guesswork.
   - **It reads directives from two lists:**
     - a block that opens with one from a broad list, such as `eslint-disable`,
-      `global`, `exported`, `jshint`, `istanbul` or a webpack magic comment, is
-      that tool's to shape;
+      `global`, `exported`, `jshint`, `istanbul`, a webpack magic comment, or
+      one of the `//` list's other linters' suppressions or `#region`, is that
+      tool's to shape;
     - a `//` line ends a run only on a narrower one: ESLint's and oxlint's
       `enable` and `disable` comments, TypeScript's `@ts-` directives,
       `prettier-ignore`, coverage `ignore`s and `node:coverage` comments,
@@ -399,9 +432,30 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:30:07Z }
       `eslint`, such as prose naming `eslint-plugin-yml`, has `jscs`, names each
       webpack magic comment, and reads `node:coverage` only before `disable`,
       `enable` or `ignore next`.
-    - The broad list lacks the other linters' suppressions and `#region`, so a
-      multi-line, unstarred `/* oxlint-disable … */` is reported as bare
-      ([#83]).
+    - **The broad list takes oxlint's `enable` and `disable` keywords, Biome's,
+      Deno's and TSLint's suppressions and `#region` from the `//` list**
+      ([#83]), though not every one is read in a block, as of 2026-12-10:
+      - oxlint reads "line comments (`//`) and block comments
+        (`/* */`)"[^oxlint-ignore-comments];
+      - Deno reads `deno-lint-ignore` in a block, but not
+        `deno-lint-ignore-file`, by `parse_ignore_comment`'s
+        `allow_block_comment`[^deno-lint-ignore-directives];
+      - TSLint shows `/* tslint:disable */` in a block, and its `disable-line`
+        and `disable-next-line` only after `//`[^tslint-rule-flags];
+      - Biome's docs show a block suppression only for CSS[^biome-suppressions];
+        a JS one is unchecked;
+      - TypeScript's outlining reads `#region` only after `//`, by
+        `parseRegionDelimiter` in TypeScript 6.0.3.
+      - **Rejected: adding only those a tool reads in a block,** since a match
+        only leaves a block out of the bare report, and a prose block rarely
+        opens with these words.
+      - oxlint's bare `oxlint` config comments aren't in it, as a bare `eslint`
+        is, so `/* oxlint … */` prose stays bare.
+    - **TypeScript's four `@ts-` names stay in the broad list** though
+      TypeScript reads none at a block's opening when it has more than one line,
+      and never reads `@ts-nocheck` or `@ts-check` in a block, whose pragmas it
+      marks `SingleLine` in TypeScript 6.0.3: a match only leaves a block out of
+      the bare report, which is safe.
   - **Options:**
     - `minLines`, an integer of at least 2, 3 by default; the report counts the
       run's lines, while `meta.docs.description` states the default;
@@ -606,7 +660,8 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:30:07Z }
 - [#72], which gave each rule its own docs page.
 - [#71], which added `max-regex-length` and its runtime dependency.
 - [#81], which ended a run at a `//` TypeScript directive whose name runs on.
-- [#83], the block directives `long-comment-block` misreads.
+- [#83], which read a block's TypeScript directive from its last line and added
+  the other linters' block directives.
 - [#86], which made `max-regex-length` read a named piece.
 - [#89], which checks `max-regex-length`'s measure against Prettier.
 - [#1], the roadmap.
@@ -636,6 +691,21 @@ verified: { by: human:jjloneman, at: 2026-12-03T04:30:07Z }
 [^eslint-configure-plugins]:
     The docs register `eslint-plugin-jsdoc` under the key `jsd`, so its rules
     take that prefix.
+
+[^oxlint-ignore-comments]:
+    The docs show `/* oxlint-disable */` and say oxlint also reads the `eslint-`
+    forms, for compatibility (read on 2026-12-10).
+
+[^deno-lint-ignore-directives]:
+    `parse_line_ignore_directives` passes `allow_block_comment` as `true`, for
+    JSX children such as `{/* deno-lint-ignore … */}`, and
+    `parse_file_ignore_directives` passes `false` (read on `main` on
+    2026-12-10).
+
+[^tslint-rule-flags]: TSLint is deprecated; the page was read on 2026-12-10.
+
+[^biome-suppressions]:
+    Every JavaScript example on the page uses `//` (read on 2026-12-10).
 
 [#1]: https://github.com/jjloneman/jj-kit/issues/1
 [#9]: https://github.com/jjloneman/jj-kit/issues/9

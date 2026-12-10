@@ -11,9 +11,10 @@
     line counts toward it.
   - A directive (`eslint-…`, TypeScript's `@ts-expect-error`, `@ts-ignore`,
     `@ts-nocheck` or `@ts-check`, these two in any case, `prettier-ignore`, a
-    coverage `ignore`, `#region`, a `//# sourceMappingURL=`, or Biome's,
-    oxlint's, Deno's or TSLint's suppression), a `///` line, a block comment or
-    a gap ends a run, and a comment after code on its line is never part of one.
+    coverage `ignore`, `#region`, or Biome's, oxlint's, Deno's or TSLint's
+    suppression), a `//# sourceMappingURL=` or `//# sourceURL=` line or its
+    legacy `//@` form, a `///` line, a block comment or a gap ends a run, and a
+    comment after code on its line is never part of one.
   - `@ts-expect-error` and `@ts-ignore` end a run however their name runs on,
     such as `@ts-ignore-next`, since TypeScript reads those too, but
     `//* @ts-ignore` doesn't, since TypeScript doesn't.
@@ -24,11 +25,22 @@
   - a run that a `@ts-expect-error` or `@ts-ignore` above it, in any kind of
     comment TypeScript reads it in, still reaches, past blank lines and
     comments, since TypeScript doesn't look past a block's lines to find it.
+    - TypeScript reads one in a block from the block's start when it's one line,
+      and only from its last line when it's more, so a block that opens with one
+      and goes on to prose reaches nothing.
+    - Code after the directive on the directive's line doesn't stop it reaching
+      the run, since TypeScript reads the directive's line whatever follows it.
 - **Reports a multi-line block comment that isn't starred**, with no fix: one
   whose `/*` or `*/` shares a line with text, or whose lines between don't open
   with `*`.
   - It leaves alone a `/**` doc block, a `/*!` license block, a directive block
-    such as `/* eslint-disable … */`, and a block after code on its line.
+    and a block after code on its line.
+  - A directive block opens with ESLint's, oxlint's, Biome's, Deno's or TSLint's
+    directive, a TypeScript `@ts-` directive, `prettier-ignore`, a coverage
+    `ignore`, `global`, `exported`, `jshint`, `jslint`, a webpack magic comment
+    or `#region`, such as `/* eslint-disable … */`, or holds a
+    `@ts-expect-error` or `@ts-ignore` on its last line, which a starred block
+    would move off the line TypeScript reads.
 - **Options:**
   - `minLines`, the fewest stacked lines reported, `3` by default and at least
     `2`;

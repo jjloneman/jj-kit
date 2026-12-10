@@ -1,5 +1,19 @@
 # @jjloneman/jj-kit-eslint-plugin
 
+[![CI status on main](https://img.shields.io/github/actions/workflow/status/jjloneman/jj-kit/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/jjloneman/jj-kit/actions/workflows/ci.yml?query=branch%3Amain)
+[![Test coverage, enforced at 100%](https://img.shields.io/badge/coverage-100%25-brightgreen?logo=vitest&logoColor=white)](https://github.com/jjloneman/jj-kit/actions/workflows/ci.yml?query=branch%3Amain)
+[![npm downloads per month](https://img.shields.io/npm/dm/@jjloneman/jj-kit-eslint-plugin?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-plugin)
+[![Source on GitHub](https://img.shields.io/badge/GitHub-jjloneman%2Fjj--kit-181717?logo=github&logoColor=white)](https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-plugin)
+[![Last published](https://img.shields.io/npm/last-update/@jjloneman/jj-kit-eslint-plugin?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-plugin)
+[![License](https://img.shields.io/npm/l/@jjloneman/jj-kit-eslint-plugin?logo=opensourceinitiative&logoColor=white)](https://github.com/jjloneman/jj-kit/blob/main/LICENSE)
+[![Node.js engine range](https://img.shields.io/node/v/@jjloneman/jj-kit-eslint-plugin?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![npm version](https://img.shields.io/npm/v/@jjloneman/jj-kit-eslint-plugin?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-plugin)
+[![Design decisions in OKF](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjjloneman%2Fjj-kit%2Fmain%2Fdocs%2Fdecisions%2Findex.md&search=okf_version%3A%20%22%28.%2A%29%22&replace=v%241&label=%F0%9F%93%9A%20OKF)](https://github.com/jjloneman/jj-kit/blob/main/docs/decisions/eslint-plugin.md)
+[![ESLint peer range](https://img.shields.io/npm/dependency-version/@jjloneman/jj-kit-eslint-plugin/peer/eslint?label=peer%20ESLint&logo=eslint&logoColor=white)](https://eslint.org/)
+[![Provenance signed](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40jjloneman%2Fjj-kit-eslint-plugin%2Flatest&search=%22predicateType%22%3A%22https%3A%2F%2Fslsa%5C.dev%2Fprovenance%2Fv%5B0-9%5D%2B%22&replace=signed&label=provenance&color=brightgreen&logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-plugin)
+[![Types bundled](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40jjloneman%2Fjj-kit-eslint-plugin%2Flatest&search=%22types%22%3A%22%5B%5E%22%5D%2B%5C.d%5C.%5Bcm%5D%3Fts%22&replace=bundled&label=types&logo=typescript&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-plugin)
+[![Unpacked size](https://img.shields.io/npm/unpacked-size/@jjloneman/jj-kit-eslint-plugin?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-plugin)
+
 - The kit's own [ESLint](https://eslint.org) rules, for flat config, under the
   `jj-kit/` namespace.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.

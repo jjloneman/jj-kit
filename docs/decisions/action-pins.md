@@ -63,7 +63,7 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T07:42:31Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T18:18:46Z }
 verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
 ---
 
@@ -201,6 +201,21 @@ verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
       not through a `.` or `..` segment;
     - a local path is `./<path>` or `$/<path>`, and a bare `$/` or one with an
       `@ref` is reported;
+    - **a consumer's pin of a kit action passes with the action's own tag**,
+      `jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>`, the form the
+      kit's Renovate preset reads, but only when the comment's name is the
+      path's, which the preset can't check ([#122]);
+      - the tag is an exact `x.y.z`, stricter than the preset, which also reads
+        a prerelease and any spacing after the `#`;
+      - a kit pin with `# vX.Y.Z` still passes the rule, though the kit has no
+        such tag, so the script's lookup fails it and the preset never updates
+        it;
+      - a kit path pinned any other way gets a message naming the kit's form,
+        not `# vX.Y.Z`;
+      - **Rejected: accepting any `# <x>@<x.y.z>` without checking the name**,
+        since a mismatched comment is the one mistake only the rule can catch;
+      - **Rejected: an owner or repo option, for a fork of the kit**, since the
+        preset names `jjloneman/jj-kit` too;
     - **its `lockfile` option passes an exact tag too**, but not a reusable
       workflow's; jj-kit's root `eslint.config.ts` turns it on for
       `.github/workflows/*.{yml,yaml}`, after `createConfig(…)`;
@@ -220,6 +235,11 @@ verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
         pin it can't read, since a block scalar's comment sits on the line above
         the value, and `yq` names a tagged quoted or block scalar's style
         `<unknown>`.
+    - It reads a kit pin's `# <name>@<x.y.z>` as the rule does, and looks up
+      that tag on `jjloneman/jj-kit`; jj-kit's own workflows name its actions as
+      `$/actions/<name>`, so only the agreement test reads one.
+      - Run on 2026-12-10, `gh api repos/jjloneman/jj-kit/commits/setup@0.2.0`
+        returned the tag's commit, the `@` needing no escape.
     - **It skips what isn't a third-party pin**: an alias, a `./` or `$/` local
       path and a `docker://` image, whose form the rule judges in the same job,
       and a mapping or a sequence, as the rule does.
@@ -464,3 +484,4 @@ verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
 [#42]: https://github.com/jjloneman/jj-kit/issues/42
 [#55]: https://github.com/jjloneman/jj-kit/issues/55
 [#104]: https://github.com/jjloneman/jj-kit/issues/104
+[#122]: https://github.com/jjloneman/jj-kit/issues/122

@@ -457,9 +457,10 @@
       it to the new version.
   - **Two checks enforce it:**
     - `jj-kit/pinned-uses` fails a `uses:` that's neither a local path, a
-      digest-pinned image nor a full SHA with its `# vX.Y.Z` on the same line;
-      jj-kit's root `eslint.config.ts` turns on its `lockfile` option for the
-      workflows, where an exact tag passes too;
+      digest-pinned image nor a full SHA with its `# vX.Y.Z`, or a kit action's
+      own `# <name>@<x.y.z>`, on the same line; jj-kit's root `eslint.config.ts`
+      turns on its `lockfile` option for the workflows, where an exact tag
+      passes too;
     - `.github/scripts/check-action-pins.sh`, in `🧹 Lint & format`, fails a SHA
       that isn't the commit its tag names, which needs the network; it reads
       each `uses:` through `yq` v4, which GitHub's Ubuntu runners ship, skips a

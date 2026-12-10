@@ -29,7 +29,7 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T07:45:39Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T18:18:46Z }
 verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
 ---
 
@@ -305,6 +305,13 @@ verified: { by: human:jjloneman, at: 2026-12-10T07:52:14Z }
     the path's action and doesn't check the comment, so
     `setup@<sha> # pack-release@0.3.0` would get `setup`'s version under
     `pack-release`'s name.
+  - **`jj-kit/pinned-uses` passes a kit pin in that form** and reports one whose
+    comment names another action, or isn't an exact `<name>@<x.y.z>`.
+    - It still passes a kit pin with `# vX.Y.Z`, though the kit has no such tag
+      and the preset never updates it; write the action's own tag.
+    - It reads the pin as YAML, so it also passes forms the preset's one-line
+      match skips, such as a pin through an anchor or on the line after `uses:`;
+      write each kit pin plainly on its `uses:` line.
   - **Its updates come from the `custom.regex` manager**, with the package name
     `jjloneman/jj-kit` and the dep type `action`.
     - A `packageRules` entry keyed on `matchManagers: ["github-actions"]`

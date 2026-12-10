@@ -52,7 +52,7 @@ sources:
     title: ESLint Stylistic docs, multiline-comment-style
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T06:22:25Z }
-verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
+verified: { by: human:jjloneman, at: 2026-12-10T06:28:31Z }
 ---
 
 # What the shared ESLint config holds

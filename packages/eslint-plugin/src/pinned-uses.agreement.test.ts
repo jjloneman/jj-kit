@@ -29,6 +29,15 @@ type Fixture = {
   /** Names the form, for the test's title. */
   description: string;
 
+  /** The file's path in the repo, `.github/workflows/x.yml` by default. */
+  file?: string;
+
+  /**
+   * Whether the repo tracks `.github/workflows/actions.lock`, and the rule
+   * runs with `lockfile` on for the workflows, as jj-kit's root config sets.
+   */
+  locked?: boolean;
+
   /** How many pins the script looks up, each `a/b` at `v1.2.3`. */
   lookups: number;
 
@@ -112,6 +121,21 @@ const LINT_CONFIG: Linter.Config[] = [
     rules: { "jj-kit/pinned-uses": "error" },
   },
 ];
+
+/** The same, with `lockfile` on for the workflows, as jj-kit's root sets. */
+const LOCKED_LINT_CONFIG: Linter.Config[] = [
+  ...LINT_CONFIG,
+  {
+    files: [".github/workflows/*.{yml,yaml}"],
+    rules: { "jj-kit/pinned-uses": ["error", { lockfile: true }] },
+  },
+];
+
+/** Where a fixture goes when it names no file. */
+const WORKFLOW_FILE = ".github/workflows/x.yml";
+
+/** The lockfile the script looks for. */
+const LOCKFILE = ".github/workflows/actions.lock";
 
 /**
  * Builds a one-job workflow whose one step, on line 7, is `step`.
@@ -283,6 +307,115 @@ const FIXTURES: Fixture[] = [
     lookups: 0,
     rejects: [],
     yaml: workflow("uses: ./.github/workflows/ci.yml"),
+  },
+  {
+    description: "a path from the running commit",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow("uses: $/actions/setup"),
+  },
+  {
+    description: "a quoted path from the running commit",
+    lookups: 0,
+    rejects: [],
+    yaml: workflow('uses: "$/actions/setup"'),
+  },
+  ...[
+    ["a bare $/", "uses: $/"],
+    ["a $/ path that climbs out", "uses: $/../x"],
+    ["a $/ path with a space", 'uses: "$/a b"'],
+    ["a $/ path with a ref", "uses: $/a@v1.2.3"],
+  ].map(([description = "", step = ""]) => ({
+    description,
+    lookups: 0,
+    rejects: [7],
+    script: {
+      reason: "the script skips $/ paths, whose form is the rule's",
+      rejects: [],
+    },
+    yaml: workflow(step),
+  })),
+  {
+    description: "an exact tag in a locked workflow",
+    locked: true,
+    lookups: 0,
+    rejects: [],
+    yaml: workflow("uses: a/b@v1.2.3"),
+  },
+  {
+    description: "a prefixed exact tag in a locked workflow",
+    locked: true,
+    lookups: 0,
+    rejects: [],
+    yaml: workflow("uses: a/b/c@verify/v1.2.3"),
+  },
+  {
+    description: "a quoted exact tag in a locked workflow",
+    locked: true,
+    lookups: 0,
+    rejects: [],
+    yaml: workflow('uses: "a/b@v1.2.3"'),
+  },
+  ...[
+    ["a folded block scalar", ">-"],
+    ["a literal block scalar", "|-"],
+  ].map(([form = "", header = ""]) => ({
+    description: `an exact tag as ${form} in a locked workflow`,
+    locked: true,
+    lookups: 0,
+    rejects: [],
+    script: {
+      reason: "the script fails a block scalar closed, which the rule reads",
+      rejects: [7],
+    },
+    yaml: workflow(`uses: ${header}\n${VALUE_INDENT}a/b@v1.2.3`),
+  })),
+  {
+    description: "a SHA pin with its tag in a locked workflow",
+    locked: true,
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${PIN} # v1.2.3`),
+  },
+  {
+    description: "a path from the running commit in a locked workflow",
+    locked: true,
+    lookups: 0,
+    rejects: [],
+    yaml: workflow("uses: $/actions/setup"),
+  },
+  ...[
+    ["a major tag", "a/b@v1"],
+    ["a branch", "a/b@main"],
+    ["a prerelease tag", "a/b@v1.2.3-rc.1"],
+    ["a tag without its v", "a/b@1.2.3"],
+    ["a tag behind two prefixes", "a/b@x/y/v1.2.3"],
+    ["a tag behind a .. prefix", "a/b@../v1.2.3"],
+    ["a .. path segment", "a/b/../c@v1.2.3"],
+    ["a reusable workflow's tag", "a/b/.github/workflows/c.yml@v1.2.3"],
+    ["a SHA pin with no tag", PIN],
+  ].map(([form = "", uses = ""]) => ({
+    description: `${form} in a locked workflow`,
+    locked: true,
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow(`uses: ${uses}`),
+  })),
+  {
+    description: "an exact tag in an action, with a locked workflow beside it",
+    file: "actions/x/action.yml",
+    locked: true,
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: a/b@v1.2.3"),
+  },
+  {
+    description: "an exact tag in a workflow's subfolder, with a lockfile",
+    file: ".github/workflows/x/y.yml",
+    locked: true,
+    lookups: 0,
+    rejects: [7],
+    yaml: workflow("uses: a/b@v1.2.3"),
   },
   {
     description: "an image pinned by digest",
@@ -729,12 +862,25 @@ let scratch = "";
 let scriptEnv: NodeJS.ProcessEnv = {};
 
 /**
- * Runs the script over a scratch repo holding a fixture as its one workflow.
+ * Runs the script over a scratch repo holding a fixture as its one file,
+ * beside a tracked lockfile when the fixture is `locked`.
  *
- * @param yaml - the fixture's text.
  * @returns what the script says, and the `gh` calls it made.
  */
-async function check(yaml: string): Promise<{
+async function check({
+  file,
+  locked,
+  yaml,
+}: {
+  /** The fixture's path in the repo. */
+  file: string;
+
+  /** Whether the repo tracks `.github/workflows/actions.lock`. */
+  locked: boolean;
+
+  /** The fixture's text. */
+  yaml: string;
+}): Promise<{
   /** Each `gh` call's arguments, in order. */
   calls: string[];
 
@@ -748,14 +894,22 @@ async function check(yaml: string): Promise<{
   const log = path.join(repo, "gh.log");
   const env = { ...scriptEnv, GH_LOG: log };
 
+  const tracked = locked ? [file, LOCKFILE] : [file];
+
   await mkdir(path.join(repo, ".github/workflows"), { recursive: true });
-  await writeFile(path.join(repo, ".github/workflows/x.yml"), yaml);
+  await mkdir(path.dirname(path.join(repo, file)), { recursive: true });
+  await writeFile(path.join(repo, file), yaml);
   await writeFile(log, "");
+
+  if (locked) {
+    await writeFile(path.join(repo, LOCKFILE), "version: 'v0.0.3'\n");
+  }
+
   await EXEC_FILE("git", ["init", "--quiet"], { cwd: repo, env });
 
   await EXEC_FILE(
     "git",
-    ["-c", "core.autocrlf=false", "add", "--force", ".github"],
+    ["-c", "core.autocrlf=false", "add", "--force", "--", ...tracked],
     { cwd: repo, env }
   );
 
@@ -809,13 +963,29 @@ async function check(yaml: string): Promise<{
 }
 
 /**
- * Lints a fixture with the rule alone.
+ * Lints a fixture with the rule alone, at its path in the repo.
  *
- * @param yaml - the fixture's text.
  * @returns the lines the rule rejects, or `unparsed`.
  */
-function lint(yaml: string): Verdict {
-  const messages = LINTER.verify(yaml, LINT_CONFIG, "x.yml");
+function lint({
+  file,
+  locked,
+  yaml,
+}: {
+  /** The fixture's path in the repo. */
+  file: string;
+
+  /** Whether the rule runs with `lockfile` on for the workflows. */
+  locked: boolean;
+
+  /** The fixture's text. */
+  yaml: string;
+}): Verdict {
+  const messages = LINTER.verify(
+    yaml,
+    locked ? LOCKED_LINT_CONFIG : LINT_CONFIG,
+    file
+  );
 
   if (messages.some((message) => message.fatal === true)) {
     return "unparsed";
@@ -874,12 +1044,15 @@ describe("pinned-uses and check-action-pins.sh", () => {
   // concurrent test asserts through its own `expect`.
   test.concurrent.for(FIXTURES)(
     "$description",
-    async ({ lookups, rejects, script, yaml }, { expect }) => {
+    async (
+      { file = WORKFLOW_FILE, locked = false, lookups, rejects, script, yaml },
+      { expect }
+    ) => {
       // Given - a fixture, and what each check should say about it
 
       // When - each check reads it
-      const ruleVerdict = lint(yaml);
-      const { calls, checked, verdict } = await check(yaml);
+      const ruleVerdict = lint({ file, locked, yaml });
+      const { calls, checked, verdict } = await check({ file, locked, yaml });
 
       // Then - both say what the fixture names, and the script looked up
       // only `a/b`'s `v1.2.3`

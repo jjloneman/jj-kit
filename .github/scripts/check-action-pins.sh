@@ -22,6 +22,12 @@
 # - Fails closed: a third-party `uses:` it can't read as a pin, or a file
 #   `yq` can't parse, is an error rather than a line it skips.
 #
+# - Skips an exact tag, `@vX.Y.Z` or a prefixed one such as `@verify/v0.5.1`,
+#   in a workflow directly under `.github/workflows/` while
+#   `.github/workflows/actions.lock` is tracked: the lockfile pins it, and the
+#   `🔒 Actions lockfile` job checks it. A reusable workflow's tag isn't
+#   skipped, since a lockfile doesn't pin it.
+#
 # - `pinned-uses.agreement.test.ts`, in `jj-kit-eslint-plugin`, runs this and
 #   the rule over one set of fixtures, and names where the two differ.
 
@@ -38,12 +44,30 @@ readonly SEGMENT='[A-Za-z0-9_.-]+'
 # A `<owner>/<repo>[/<path>]@<sha>` value, captured as repo and SHA.
 readonly PIN="^($SEGMENT/$SEGMENT)(/$SEGMENT)*@([0-9a-f]{40})\$"
 
-# A `.` or `..` segment, which the rule rejects, and which would send a path
-# that climbs out of `repos/` to the API.
-readonly DOT_SEGMENT='(^|/)\.\.?(/|@)'
+# A `.` or `..` segment, in the path or a tag's prefix, which the rule
+# rejects, and which would send a path that climbs out of `repos/` to the API.
+readonly DOT_SEGMENT='(^|[/@])\.\.?(/|@)'
 
 # The comment after it, which `yq` reads without its `# `.
 readonly TAG='^v[0-9]+\.[0-9]+\.[0-9]+$'
+
+# A `<owner>/<repo>[/<path>]@<tag>` value by an exact tag, or one with a
+# prefix, such as `verify/v0.5.1`, which a lockfile pins.
+readonly TAG_PIN="^$SEGMENT/$SEGMENT(/$SEGMENT)*@($SEGMENT/)?v[0-9]+\.[0-9]+\.[0-9]+\$"
+
+# A reusable workflow's path, which a lockfile doesn't pin.
+readonly REUSABLE_WORKFLOW='/\.github/workflows/[^/@]+@'
+
+# A workflow GitHub runs, directly under `.github/workflows/`.
+readonly WORKFLOW='^\.github/workflows/[^/]+\.ya?ml$'
+
+# Whether a workflow lockfile is tracked, so a workflow's tag pins are its.
+is_locked=false
+
+if git ls-files --error-unmatch -- .github/workflows/actions.lock \
+  > /dev/null 2>&1; then
+  is_locked=true
+fi
 
 # The files to read, which `git ls-files` lists; `:(glob)` makes `*` stop at
 # `/`, as ESLint's globs do, and `core.quotePath=false` lists a non-ASCII name
@@ -111,13 +135,30 @@ while IFS=$'\t' read -r shape line file value comment; do
   esac
 
   case $value in
-    ./* | docker://*) continue ;;
+    ./* | \$/* | docker://*) continue ;;
   esac
+
+  is_lockable=false
+
+  if [[ $is_locked == true && $file =~ $WORKFLOW ]]; then
+    is_lockable=true
+  fi
+
+  if [[ $is_lockable == true && $is_readable == true &&
+    ! $value =~ $DOT_SEGMENT && ! $value =~ $REUSABLE_WORKFLOW &&
+    $value =~ $TAG_PIN ]]; then
+    continue
+  fi
 
   # The pin is matched last, so `BASH_REMATCH` holds its groups after.
   if [[ $is_readable == false || $value =~ $DOT_SEGMENT ||
     ! $comment =~ $TAG || ! $value =~ $PIN ]]; then
-    echo "::error file=$file,line=$line::can't read this pin; write it as uses: <owner>/<repo>@<sha> # vX.Y.Z." >&2
+    if [[ $is_lockable == true ]]; then
+      echo "::error file=$file,line=$line::can't read this pin; write it as uses: <owner>/<repo>@vX.Y.Z, which the lockfile pins, or <owner>/<repo>@<sha> # vX.Y.Z for a reusable workflow." >&2
+    else
+      echo "::error file=$file,line=$line::can't read this pin; write it as uses: <owner>/<repo>@<sha> # vX.Y.Z." >&2
+    fi
+
     failures=$((failures + 1))
     continue
   fi

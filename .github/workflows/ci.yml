@@ -44,13 +44,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       # The full history, so the base branch exists to diff against.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: ./actions/setup
-      - uses: ./actions/require-changeset
+      - uses: $/actions/setup
+      - uses: $/actions/require-changeset
 
   lint:
     name: 🧹 Lint & format
@@ -58,11 +58,11 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
-      - uses: ./actions/setup
+      - uses: $/actions/setup
 
       # Uncached, unlike `pnpm lint`: typed linting makes a file's verdict
       # depend on the types it imports, which a content-keyed cache can't see.
@@ -71,11 +71,30 @@ jobs:
       # After ESLint, so the richer error surfaces first when both fail.
       - run: pnpm format:check
 
-      # Each third-party pin's SHA must be the commit its tag names, which
-      # ESLint can't check offline.
+      # Each third-party SHA pin must be the commit its tag names, which ESLint
+      # can't check offline; a workflow's tag pins are the lockfile job's.
       - env:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/check-action-pins.sh
+
+  # `.github/workflows/actions.lock` must cover every action the workflows
+  # use, transitive ones included, and each locked pin must still verify
+  # upstream; see docs/decisions/action-pins.md.
+  #
+  # - GitHub's own verify action downloads the `gh-actions-lock` release its
+  #   tag names and checks it against the checksums it ships, so the CLI is
+  #   pinned through the action's lockfile entry.
+  lockfile:
+    name: 🔒 Actions lockfile
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: github/gh-actions-lock@verify/v0.5.1
 
   package:
     name: 📦 Package
@@ -83,11 +102,11 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
-      - uses: ./actions/setup
+      - uses: $/actions/setup
 
       # Builds and checks every package that defines `lint:package`; passes
       # with nothing to pack.
@@ -111,11 +130,11 @@ jobs:
       # Shallow, like the release job's checkout, so `changeset version` runs
       # the same `git fetch --deepen` the release job does to find each
       # changeset's commit.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
-      - uses: ./actions/setup
+      - uses: $/actions/setup
         with:
           cache: false
           install: root
@@ -150,11 +169,11 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
-      - uses: ./actions/setup
+      - uses: $/actions/setup
       - run: pnpm test:coverage
 
   typecheck:
@@ -163,9 +182,9 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@v7.0.1
         with:
           persist-credentials: false
 
-      - uses: ./actions/setup
+      - uses: $/actions/setup
       - run: pnpm typecheck

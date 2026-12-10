@@ -55,12 +55,15 @@ sources:
   - id: deno-lint-ignore-directives
     resource: https://github.com/denoland/deno_lint/blob/main/src/ignore_directives.rs
     title: deno_lint source, ignore_directives.rs
+  - id: deno-graph-type-pragmas
+    resource: https://github.com/denoland/deno_graph/blob/c8786dc541753ffd12222890d3be24c4113a0102/src/analysis.rs
+    title: deno_graph 0.111.1 source, analysis.rs
   - id: tslint-rule-flags
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T04:33:56Z }
-verified: { by: human:jjloneman, at: 2026-12-10T05:02:05Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:25:57Z }
+verified: { by: human:jjloneman, at: 2026-12-10T05:41:40Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -456,6 +459,35 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:02:05Z }
       and never reads `@ts-nocheck` or `@ts-check` in a block, whose pragmas it
       marks `SingleLine` in TypeScript 6.0.3: a match only leaves a block out of
       the bare report, which is safe.
+    - **Deno's type pragmas, `@ts-types=`, `@ts-self-types=` and the legacy
+      `@deno-types=`, end a `//` run and make a block a directive block**
+      ([#94]), through a pattern of their own beside both lists, since Deno
+      reads one only at a comment's start, which a starred block's `*` hides, as
+      of 2026-12-10[^deno-graph-type-pragmas]:
+      - `@ts-types` and `@deno-types` from only the last leading comment of each
+        dependency deno_graph collects, such as an `import`, an `export … from`
+        or a `require()`, and `@ts-self-types` from any leading comment of a
+        JavaScript file's first statement, of either kind;
+      - in any case, with the `i` flag, since Rust's case-insensitive search
+        uses Unicode's simple case folding, as JavaScript's `iu` does, so
+        `@tſ-types=` counts, unlike TypeScript's `@ts-nocheck`, whose letters
+        are spelled out for `toLowerCase`;
+      - with `[\s\u0085]` for whitespace, since Rust's Unicode `\s` takes U+0085
+        and JavaScript's doesn't; JavaScript's extra U+FEFF only ends a run Deno
+        wouldn't read.
+      - It matches through the `=`, not the value, as the other suppressions are
+        read by their opening, so prose naming one without its `=` still folds,
+        and a malformed one only leaves its run unfixed.
+      - Checked by a probe of `--fix` against a port of deno_graph's read over
+        20 shapes, CRLF, a shebang and a dynamic `import()` included: on `main`
+        14 changed Deno's read and 3 blocks Deno reads were reported bare; with
+        the change none.
+      - **Rejected: the `//` list alone,** since the bare report would ask for a
+        block Deno reads to be starred, which hides it.
+      - **Rejected: JavaScript's `\s` alone,** since it misses U+0085, which
+        Deno reads, so the rule would fold that pragma.
+      - Deno's `@jsxImportSource`, which it reads only in a block through
+        `^[\s*]*`, so a fold turns a `//` one on, is left to [#109].
   - **Options:**
     - `minLines`, an integer of at least 2, 3 by default; the report counts the
       run's lines, while `meta.docs.description` states the default;
@@ -687,6 +719,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:02:05Z }
   the other linters' block directives.
 - [#86], which made `max-regex-length` read a named piece.
 - [#89], which checks `max-regex-length`'s measure against Prettier.
+- [#94], which ended a run at Deno's type pragmas.
+- [#109], Deno's `@jsxImportSource`, which a fold turns on.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -725,6 +759,13 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:02:05Z }
     `parse_file_ignore_directives` passes `false` (read on `main` on
     2026-12-10).
 
+[^deno-graph-type-pragmas]:
+    `find_ts_types`, `find_ts_self_types` and `find_deno_types` anchor each
+    pattern with `(?i)^\s*`, and `src/ast/mod.rs`'s `analyze_ts_or_deno_types`
+    and `analyze_ts_self_types` pick the comments; deno_graph 0.111.1, tagged at
+    `c8786dc`, is the version Deno v2.9.9's `Cargo.toml` pins (read on
+    2026-12-10).
+
 [^tslint-rule-flags]: TSLint is deprecated; the page was read on 2026-12-10.
 
 [^biome-suppressions]:
@@ -747,3 +788,5 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:02:05Z }
 [#86]: https://github.com/jjloneman/jj-kit/issues/86
 [#87]: https://github.com/jjloneman/jj-kit/pull/87
 [#89]: https://github.com/jjloneman/jj-kit/issues/89
+[#94]: https://github.com/jjloneman/jj-kit/issues/94
+[#109]: https://github.com/jjloneman/jj-kit/issues/109

@@ -660,6 +660,70 @@ RULE_TESTER.run("long-comment-block", LONG_COMMENT_BLOCK, {
       name: "a block whose lines don't open with a star",
       output: null,
     },
+    {
+      code: [
+        "// One.",
+        "// Two.",
+        "// Three.",
+        '// @ts-types="npm:@types/foo"',
+        'import foo from "foo";',
+      ].join("\n"),
+      errors: [{ data: { count: "3" }, endLine: 3, messageId: "stacked" }],
+      name: "a run above a Deno type pragma, which folds and leaves it a line",
+      output: [
+        "/*",
+        " * One.",
+        " * Two.",
+        " * Three.",
+        " */",
+        '// @ts-types="npm:@types/foo"',
+        'import foo from "foo";',
+      ].join("\n"),
+    },
+    {
+      code: [
+        "// @ts-types is Deno's pragma,",
+        '// as in @ts-types="npm:@types/foo",',
+        "// read only at the start.",
+      ].join("\n"),
+      errors: [{ data: { count: "3" }, messageId: "stacked" }],
+      name: "prose naming a Deno type pragma without its = or past the start",
+      output: [
+        "/*",
+        " * @ts-types is Deno's pragma,",
+        ' * as in @ts-types="npm:@types/foo",',
+        " * read only at the start.",
+        " */",
+      ].join("\n"),
+    },
+    {
+      code: [
+        "// One.",
+        "// Two.",
+        '// @ts-self-types="./mod.d.ts"',
+        "// Three.",
+        "// Four.",
+        "export const answer = 1;",
+      ].join("\n"),
+      errors: [
+        { line: 1, messageId: "stacked" },
+        { line: 4, messageId: "stacked" },
+      ],
+      name: "a Deno self-types pragma mid-run, which splits it in two",
+      options: [{ minLines: 2 }],
+      output: [
+        "/*",
+        " * One.",
+        " * Two.",
+        " */",
+        '// @ts-self-types="./mod.d.ts"',
+        "/*",
+        " * Three.",
+        " * Four.",
+        " */",
+        "export const answer = 1;",
+      ].join("\n"),
+    },
   ],
   valid: [
     {
@@ -755,6 +819,22 @@ RULE_TESTER.run("long-comment-block", LONG_COMMENT_BLOCK, {
     },
     {
       code: [
+        '// @ts-types="npm:@types/foo"',
+        "// One.",
+        '//@TS-Self-Types = "./mod.d.ts"',
+        "// Two.",
+        "// @deno-types=./foo.d.ts",
+        "// Three.",
+        '// @t\u017F-types="npm:@types/bar"',
+        "// Four.",
+        '//\u0085@ts-types\u0085="npm:@types/baz"',
+        'import foo from "foo";',
+      ].join("\n"),
+      name: "Deno's type pragmas in any case and spacing, which split a run",
+      options: [{ minLines: 2 }],
+    },
+    {
+      code: [
         "run();",
         "// One.",
         "// Two.",
@@ -798,6 +878,18 @@ RULE_TESTER.run("long-comment-block", LONG_COMMENT_BLOCK, {
         "  helpers */",
       ].join("\n"),
       name: "other linters' and region markers' multi-line directive blocks",
+    },
+    {
+      code: [
+        '/* @ts-types="npm:@types/foo"',
+        "  for foo */",
+        "/*",
+        '@ts-self-types="./mod.d.ts"',
+        "  for mod */",
+        "/* @DENO-TYPES = ./foo.d.ts",
+        "  legacy */",
+      ].join("\n"),
+      name: "multi-line blocks that open with a Deno type pragma",
     },
     {
       code: ["run(/* One,", "  two. */ 1);"].join("\n"),

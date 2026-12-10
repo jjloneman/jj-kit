@@ -239,7 +239,8 @@ type Run = {
 
   /**
    * Whether a `@ts-expect-error` or `@ts-ignore` above the run still reaches
-   * the code under it, with only blank lines and comments between.
+   * the code under it, with only blank lines and lines that open with `//`
+   * between.
    */
   isUnderTsDirective: boolean;
 
@@ -368,6 +369,21 @@ function isStarredBlock(comment: Comment): boolean {
 }
 
 /**
+ * Tells whether a line stops TypeScript's walk back from an error's line to a
+ * suppression above it, as its `markPrecedingCommentDirectiveLine` does: any
+ * line but a blank one or one that opens with `//` once trimmed, read as text,
+ * so a template literal's line that opens with `//` passes too.
+ *
+ * @param line - the line's text, without its line break.
+ * @returns `true` when the walk stops at the line.
+ */
+function isTsWalkStop(line: string): boolean {
+  const text = line.trim();
+
+  return text !== "" && !text.startsWith("//");
+}
+
+/**
  * Builds a pattern for text that opens, after any whitespace, with one of
  * the given alternatives.
  *
@@ -398,10 +414,10 @@ function opensWithAny(alternatives: readonly string[]): RegExp {
  * - The fix keeps each line's column: ` * ` takes the place of `// `.
  *
  * - A run holding the block's closing delimiter, or one that a
- *   `@ts-expect-error` or `@ts-ignore` above it still reaches past
- *   blank lines and comments, is reported without a fix: the first would end
- *   the block early, and the second would put a block between the directive
- *   and its code, which TypeScript doesn't look past.
+ *   `@ts-expect-error` or `@ts-ignore` above it still reaches past blank
+ *   lines and lines that open with `//`, is reported without a fix: the first
+ *   would end the block early, and the second would put a block between the
+ *   directive and its code, which TypeScript doesn't look past.
  *
  * - It also reports a multi-line block comment on its own line that isn't
  *   starred, unfixed, leaving out `/**` doc blocks and `/*!` license blocks,
@@ -464,7 +480,21 @@ export const LONG_COMMENT_BLOCK: KitRule = {
        */
       Program() {
         let run: Run | undefined;
-        let tsDirective: Comment | undefined;
+
+        /*
+         * How far TypeScript's walk back to the latest suppression above
+         * reaches, read one line at a time as runs open below it.
+         *
+         * - Only the latest counts: an earlier one is reached only through the
+         *   latest one's line and the lines after it, so it reaches no run the
+         *   latest doesn't.
+         *
+         * - `reachedLine` is the last line, counted from 1, the walk is known
+         *   to pass, and `isReachStopped` says a line after it stops the walk,
+         *   so each line is read once per suppression.
+         */
+        let isReachStopped = true;
+        let reachedLine = 0;
 
         /** Reports the open run, if any, and closes it. */
         function closeRun(): void {
@@ -475,26 +505,50 @@ export const LONG_COMMENT_BLOCK: KitRule = {
           run = undefined;
         }
 
+        /**
+         * Tells whether TypeScript's walk back from a line reaches the latest
+         * suppression above it.
+         *
+         * @param line - the line to walk back from, counted from 1.
+         * @returns `true` when no line between stops the walk.
+         */
+        function reachesTsDirective(line: number): boolean {
+          if (!isReachStopped) {
+            const stop = sourceCode.lines
+              .slice(reachedLine, line - 1)
+              .findIndex(isTsWalkStop);
+
+            isReachStopped = stop !== -1;
+            reachedLine = isReachStopped ? reachedLine + stop : line - 1;
+          }
+
+          return !isReachStopped;
+        }
+
         for (const comment of sourceCode.getAllComments()) {
+          const { end, start } = sourceCode.getLoc(comment);
+
+          /*
+           * A shebang is a comment to ESLint, but neither a `//` line nor a
+           * place TypeScript reads a suppression.
+           */
+          if (start.line === 1 && sourceCode.text.startsWith("#!")) {
+            continue;
+          }
+
           /*
            * TypeScript reads a suppression in any kind of comment, own-line or
-           * after code, a doc or license block included, and a block between
-           * it and its code leaves the run unfixed too, which is safe.
+           * after code, a doc or license block included, and on the comment's
+           * last line.
            */
           const isTsSuppression = holdsTsSuppression(comment);
 
           if (isTsSuppression) {
-            tsDirective = comment;
+            isReachStopped = false;
+            reachedLine = end.line;
           }
 
           if (!isOwnLine({ comment, sourceCode })) {
-            continue;
-          }
-
-          const { end, start } = sourceCode.getLoc(comment);
-
-          // A shebang is a comment to ESLint, but no `//` line.
-          if (start.line === 1 && sourceCode.text.startsWith("#!")) {
             continue;
           }
 
@@ -561,21 +615,10 @@ export const LONG_COMMENT_BLOCK: KitRule = {
 
           closeRun();
 
-          /*
-           * The directive reaches the run while no code ends on a line below
-           * the directive's, since TypeScript reads a directive's line even
-           * when code follows it there.
-           */
-          const codeBefore = sourceCode.getTokenBefore(comment);
-
           run = {
             comments: [comment],
             first: comment,
-            isUnderTsDirective:
-              tsDirective !== undefined &&
-              (codeBefore === null ||
-                sourceCode.getLoc(codeBefore).end.line <=
-                  sourceCode.getLoc(tsDirective).end.line),
+            isUnderTsDirective: reachesTsDirective(start.line),
             last: comment,
             lineBreak: "",
           };

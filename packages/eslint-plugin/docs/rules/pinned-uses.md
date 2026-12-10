@@ -17,21 +17,28 @@
   - a full 40-character commit SHA with its exact tag on the same line, as
     `# vX.Y.Z`, which Renovate reads to update the pin, and no `.` or `..` as
     its owner, repo or a path segment.
-    - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`, may
-      name the action's own tag instead, as `# <name>@<x.y.z>`, the form the
+    - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`,
+      names the action's own tag instead, as `# <name>@<x.y.z>`, the form the
       kit's Renovate preset reads; the name must be the path's, so
       `setup@<sha> # pack-release@1.0.0` is reported.
     - The kit's tag is an exact `x.y.z`, with one space after the `#` and
-      nothing after it; a kit path it reports gets a message naming this form.
-    - A kit pin with `# vX.Y.Z` still passes, as does a kit exact tag under
-      `lockfile`, though the kit has no `v` tags and its Renovate preset never
-      updates either.
+      nothing after it.
+    - **A kit pin passes only as the preset reads it**, since the preset turns
+      Renovate's built-in manager off for every path in jj-kit's repo, so a pin
+      in any other form never moves:
+      - on the `uses:` line, the value bare or quoted, with no anchor, tag or
+        escape on it, and the key unquoted; a tag or an anchor on the key
+        passes, since the preset reads past it;
+      - the path in lowercase, as `jjloneman/jj-kit/actions/<name>`;
+      - so a kit pin with `# vX.Y.Z`, a kit exact tag under `lockfile`, and any
+        other path in jj-kit's repo, in any case, are reported, each with a
+        message naming the kit's form.
 - **It reports an empty `uses:`**, a bare anchor or tag included, as it does
   `uses: ~`; a mapping or a sequence is some other key, such as an input named
   `uses`, so it's left alone.
-- **It reads through a YAML anchor or tag**, such as `uses: &checkout …`, and
-  reports an alias, `uses: *checkout`, since it can't follow one to its anchor;
-  write the pinned value where it's used.
+- **It reads through a YAML anchor or tag**, such as `uses: &checkout …`, except
+  on a kit pin's value, and reports an alias, `uses: *checkout`, since it can't
+  follow one to its anchor; write the pinned value where it's used.
 - **Not fixable**: the SHA has to be looked up from the tag, with
   `gh api repos/<owner>/<repo>/commits/<tag> -q .sha`.
 - It reads YAML through eslint-plugin-yml's `yml/yaml` language, so ESLint stops

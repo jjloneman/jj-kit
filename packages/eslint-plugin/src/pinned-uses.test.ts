@@ -276,16 +276,50 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       errors: [{ messageId: "tag" }],
       name: "another repo's full SHA with a <name>@<x.y.z> tag",
     },
+    ...[
+      ["in another case", `${KIT.toUpperCase()}/setup@${SHA} # setup@1.2.3`],
+      ["in another case with a vX.Y.Z tag", `JJLONEMAN/JJ-KIT@${SHA} # v1.2.3`],
+      ["nested under an action", `${KIT}/setup/x@${SHA} # x@1.2.3`],
+      [
+        "with its action's name in another case",
+        `${KIT}/Setup@${SHA} # Setup@1.2.3`,
+      ],
+      ["at the repo's root", `jjloneman/jj-kit@${SHA} # v1.2.3`],
+      [
+        "to a reusable workflow",
+        `jjloneman/jj-kit/.github/workflows/x.yml@${SHA} # v1.2.3`,
+      ],
+    ].map(([name = "", uses = ""]) => ({
+      code: workflow(`uses: ${uses}`),
+      errors: [{ messageId: "kit" }],
+      name: `a kit path ${name}`,
+    })),
     {
-      code: workflow(`uses: ${KIT.toUpperCase()}/setup@${SHA} # setup@1.2.3`),
-      errors: [{ messageId: "tag" }],
-      name: "a kit action's path in another case",
+      code: workflow(`uses: ${KIT}/setup@${SHA} # v1.2.3`),
+      errors: [{ messageId: "kit" }],
+      name: "a kit action's full SHA with a vX.Y.Z tag",
     },
     {
-      code: workflow(`uses: ${KIT}/setup/x@${SHA} # x@1.2.3`),
-      errors: [{ messageId: "tag" }],
-      name: "a path nested under a kit action",
+      code: workflow(`uses: ${KIT}/setup@v1.2.3`),
+      errors: [{ data: { uses: `${KIT}/setup@v1.2.3` }, messageId: "kit" }],
+      name: "a kit action's exact tag under a lockfile",
+      options: [{ lockfile: true }],
     },
+    ...[
+      ["a quoted key", `"uses": ${KIT}/setup@${SHA}`],
+      ["a single-quoted key", `'uses': ${KIT}/setup@${SHA}`],
+      ["an explicit key", `? uses\n        : ${KIT}/setup@${SHA}`],
+      ["a tagged value", `uses: !!str ${KIT}/setup@${SHA}`],
+      ["an anchored value", `uses: &v ${KIT}/setup@${SHA}`],
+      ["a value on the next line", `uses:\n          ${KIT}/setup@${SHA}`],
+      ["a folded value", `uses: >-\n          ${KIT}/setup@${SHA}`],
+      ["an escaped @", `uses: "${KIT}/setup\\x40${SHA}"`],
+      ["an escaped line break", `uses: "${KIT}/setup@\\\n          ${SHA}"`],
+    ].map(([name = "", step = ""]) => ({
+      code: workflow(`${step} # setup@1.2.3`),
+      errors: [{ messageId: "kit" }],
+      name: `a kit pin behind ${name}`,
+    })),
   ],
   valid: [
     {
@@ -321,9 +355,27 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       name: "a kit action's full SHA with its own tag under a lockfile",
       options: [{ lockfile: true }],
     },
+    ...[
+      ["a single-quoted value", `uses: '${KIT}/setup@${SHA}'`],
+      ["a tagged key", `!!str uses: ${KIT}/setup@${SHA}`],
+      ["an anchored key", `&k uses: ${KIT}/setup@${SHA}`],
+      ["a key with a tag and an anchor", `&k !!str uses: ${KIT}/setup@${SHA}`],
+      ["a tab after the key", `uses:\t${KIT}/setup@${SHA}`],
+    ].map(([name = "", step = ""]) => ({
+      code: workflow(`${step} # setup@1.2.3`),
+      name: `a kit pin with ${name}, which the preset reads`,
+    })),
     {
-      code: workflow(`uses: ${KIT}/setup@${SHA} # v1.2.3`),
-      name: "a kit action's full SHA with a vX.Y.Z tag, left as before",
+      code: workflow(`{uses: ${KIT}/setup@${SHA} # setup@1.2.3\n        }`),
+      name: "a kit pin in a flow mapping",
+    },
+    {
+      code: `base: &b\n  uses: ${KIT}/setup@${SHA} # setup@1.2.3\njob:\n  <<: *b\n`,
+      name: "a merge key over a plain kit pin",
+    },
+    {
+      code: workflow(`uses: jjloneman/jj-kit-other/a@${SHA} # v1.2.3`),
+      name: "another repo whose name starts with the kit's",
     },
     { code: workflow("uses: ./actions/setup"), name: "a local path" },
     {

@@ -3,10 +3,16 @@
 # Fails when a third-party `uses:` pin's SHA isn't the commit its `# vX.Y.Z`
 # tag points to on that action's own repo.
 #
-# - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`, may
-#   name its own `# <name>@<x.y.z>` tag instead, as the rule allows; jj-kit's
-#   workflows run its actions as `$/actions/<name>`, so only the agreement
-#   test below reads one.
+# - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`,
+#   names its own `# <name>@<x.y.z>` tag instead, as the rule requires; any
+#   other path in jj-kit's repo, in any case, fails, since the kit's Renovate
+#   preset never updates it. jj-kit's workflows run its actions as
+#   `$/actions/<name>`, so only the agreement test below reads one.
+#
+# - How a kit pin is written, such as a tag or an anchor on its value or the
+#   value on the next line, is the rule's to judge: `yq` reads the parsed
+#   value, and a line number to read the source by drifts after a U+2028 in a
+#   string.
 #
 # - ESLint's `jj-kit/pinned-uses` checks the pin's form; this checks its value,
 #   which needs the network, so it runs in CI rather than in `pnpm lint`.
@@ -20,9 +26,9 @@
 #   Ubuntu runners ship.
 #
 # - Reads every `uses:` through `yq`, a real YAML parse, so any form the rule
-#   accepts is read the same way: a quoted or tagged key, an anchored value,
-#   a value on the next line, a flow mapping, CRLF endings; text inside a
-#   `run: |` block isn't a key, so it's left alone.
+#   accepts for a third-party pin is read the same way: a quoted or tagged
+#   key, an anchored value, a value on the next line, a flow mapping, CRLF
+#   endings; text inside a `run: |` block isn't a key, so it's left alone.
 #
 # - Fails closed: a third-party `uses:` it can't read as a pin, or a file
 #   `yq` can't parse, is an error rather than a line it skips.
@@ -56,9 +62,14 @@ readonly DOT_SEGMENT='(^|[/@])\.\.?(/|@)'
 # The comment after it, which `yq` reads without its `# `.
 readonly TAG='^v[0-9]+\.[0-9]+\.[0-9]+$'
 
-# One of jj-kit's own actions, with its name captured, in the rule's
-# characters for it.
-readonly KIT_ACTION='^jjloneman/jj-kit/actions/([A-Za-z0-9_-]+)@'
+# Any path in jj-kit's own repo, matched against a lowercased copy of the
+# value, since the kit's Renovate preset turns the built-in manager off for
+# each in any case.
+readonly KIT_REPO='^jjloneman/jj-kit[/@]'
+
+# One of jj-kit's own actions, with its name captured, in lowercase, as the
+# kit's tags are, and in the characters the kit's Renovate preset reads.
+readonly KIT_ACTION='^jjloneman/jj-kit/actions/([a-z0-9_-]+)@'
 
 # A kit action's own tag, `<name>@<x.y.z>`, after `yq` drops the `# `; its
 # name is compared with the path's apart, since an ERE has no backreference.
@@ -151,37 +162,46 @@ while IFS=$'\t' read -r shape line file value comment; do
     ./* | \$/* | docker://*) continue ;;
   esac
 
+  # Whether it's a path in jj-kit's repo, which the lockfile never lets
+  # through, since the kit's Renovate preset turns its update off.
+  is_kit=false
+
+  if [[ ${value,,} =~ $KIT_REPO ]]; then
+    is_kit=true
+  fi
+
   is_lockable=false
 
   if [[ $is_locked == true && $file =~ $WORKFLOW ]]; then
     is_lockable=true
   fi
 
-  if [[ $is_lockable == true && $is_readable == true &&
+  if [[ $is_kit == false && $is_lockable == true && $is_readable == true &&
     ! $value =~ $DOT_SEGMENT && ! $value =~ $REUSABLE_WORKFLOW &&
     $value =~ $TAG_PIN ]]; then
     continue
   fi
 
-  # A kit action's name, and whether its comment is that action's own tag.
-  kit_name=''
+  # Whether its comment is its tag: a kit action's own `<name>@<x.y.z>`, by
+  # the path's name, or a third-party `vX.Y.Z`.
   is_tagged=false
 
-  if [[ $value =~ $KIT_ACTION ]]; then
-    kit_name=${BASH_REMATCH[1]}
-  fi
+  if [[ $is_kit == true ]]; then
+    if [[ $value =~ $KIT_ACTION ]]; then
+      kit_name=${BASH_REMATCH[1]}
 
-  if [[ $comment =~ $TAG ]]; then
-    is_tagged=true
-  elif [[ -n $kit_name && $comment =~ $KIT_TAG &&
-    ${BASH_REMATCH[1]} == "$kit_name" ]]; then
+      if [[ $comment =~ $KIT_TAG && ${BASH_REMATCH[1]} == "$kit_name" ]]; then
+        is_tagged=true
+      fi
+    fi
+  elif [[ $comment =~ $TAG ]]; then
     is_tagged=true
   fi
 
   # The pin is matched last, so `BASH_REMATCH` holds its groups after.
   if [[ $is_readable == false || $value =~ $DOT_SEGMENT ||
     $is_tagged == false || ! $value =~ $PIN ]]; then
-    if [[ -n $kit_name ]]; then
+    if [[ $is_kit == true ]]; then
       echo "::error file=$file,line=$line::can't read this pin; write it as uses: jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>." >&2
     elif [[ $is_lockable == true ]]; then
       echo "::error file=$file,line=$line::can't read this pin; write it as uses: <owner>/<repo>@vX.Y.Z, which the lockfile pins, or <owner>/<repo>@<sha> # vX.Y.Z for a reusable workflow." >&2

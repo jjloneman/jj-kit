@@ -15,6 +15,8 @@ on:
   push:
     branches: [main]
   schedule:
+    # Every Sunday at 14:15 UTC, upstream's example time: minute 15, hour 14,
+    # any day of the month, any month, weekday 0 (Sunday).
     - cron: 15 14 * * 0
 
 # Blocks all cache access, as upstream's example does; the publish API accepts

@@ -28,8 +28,8 @@ sources:
     resource: https://github.com/jjloneman/okf-tools/blob/v0.3.0/README.md
     title: okf-tools 0.3.0 README
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:34:18Z }
-verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T20:03:31Z }
+verified: { by: human:jjloneman, at: 2026-12-11T20:23:02Z }
 ---
 
 # Why decisions and references are two OKF bundles
@@ -50,8 +50,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
   `okf.bundles` and `okf.verifiedBy: human:jjloneman`, and run as
   `pnpm okf:verify`.
 - **`okf check --strict` checks both bundles**, as `pnpm okf:check`, in CI's
-  `📚 OKF records` job, a required check, and in `pnpm check`, as of 2026-12-10
-  on okf-tools 0.3.0[^okf-tools-check].
+  `📚 OKF records` job, a required check, and in `pnpm check`, as of 2026-12-11
+  on okf-tools 0.5.0.
   - It fails on a warning too, so every footnote needs a `sources` entry with
     its id, and a `generated.at` ahead of the clock fails.
   - The job checks out the full history, since `okf check` diffs each record
@@ -79,16 +79,16 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
   - `sources-sorted`, `key-order`, `tags-count` and `source-uncited`: nothing
     here asks for them, and each would edit signed-off records that it reports:
     5, 19 with `key-order`'s `order` as `type`, `title`, `description`, `tags`,
-    `status`, `generated`, `verified`, 14 and 1 of them;
+    `status`, `generated`, `verified`, 14 and 1 of them[^okf-tools-check];
   - `tags-vocabulary`: the vocabulary lives in each `index.md`, and a second
     copy in `package.json` would drift;
   - `tags-kebab-case` and `wikilink`: nothing here asks for them.
 - **Markdown outside the bundles gets no check:** `issue-links` reads only
   records, and as of 2026-12-10 no README or other Markdown cites a bare issue
   number outside code, so AGENTS.md's rule and review guard it.
-- **The bundles stay OKF v0.2:** okf-tools 0.3.0 follows v0.3 but checks them
-  with no errors, and `okf migrate --check` lists the move, which needs each
-  `index.md` to gain a `description`, as a change of its own.
+- **The bundles stay OKF v0.2:** okf-tools 0.5.0 follows v0.3 but checks them
+  with no errors, and `okf migrate --check` lists the move, as of 2026-12-11,
+  which needs each `index.md` to gain a `description`, as a change of its own.
 - **An agent drafts a record as `status: draft`** and records itself in
   `generated`; it never adds a `verified` entry on its own.
 - **A record is updated in the same PR as the behavior it describes**,
@@ -121,6 +121,7 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 - [#3], which records this decision.
 - [#54], which turned on the `issue-links` rule.
 - [#63], which bumped okf-tools to 0.3.0 and runs `okf check` in CI.
+- [#177], which bumped okf-tools to 0.5.0.
 
 [^okf-spec]:
     OKF v0.2 defines a bundle as a folder of Markdown records with YAML
@@ -138,3 +139,4 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 [#12]: https://github.com/jjloneman/jj-kit/issues/12
 [#54]: https://github.com/jjloneman/jj-kit/issues/54
 [#63]: https://github.com/jjloneman/jj-kit/issues/63
+[#177]: https://github.com/jjloneman/jj-kit/issues/177

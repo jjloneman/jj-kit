@@ -237,8 +237,8 @@ importers:
         specifier: workspace:*
         version: link:packages/tsconfig
       '@jjloneman/okf-tools':
-        specifier: 0.3.0
-        version: 0.3.0
+        specifier: 0.5.0
+        version: 0.5.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -725,8 +725,8 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@jjloneman/okf-tools@0.3.0':
-    resolution: {integrity: sha512-q2VfkiC6ieFPT0rb2Ae7U4I499idP1yAhKOHUjqyNLLMGWtV99K6BcFtDtNh5+XgefCEcT6WoGIfMvgfFZzEvA==}
+  '@jjloneman/okf-tools@0.5.0':
+    resolution: {integrity: sha512-CTbuiXZG0VN9PNOi3T0SOq7JH9iGD3SYKsotFPugP9KiqSqlsvQ4MZbhmJBh+iYslDAi+JKHtFvv8M80iK4W0Q==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1375,6 +1375,7 @@ packages:
   dts-resolver@3.0.0:
     resolution: {integrity: sha512-1T1f+z+4tl9XD+m+0HBgWoL/nm0bOIffyWaUuUSBlFg/86IWvfx+wjNaO/ybU0AJzG9/Mi5hBUgGV6zCmWEN7Q==}
     engines: {node: ^22.18.0 || >=24.0.0}
+    deprecated: 'Deprecated: oxc-resolver now has a built-in .d.ts resolver. Use ResolverFactory#resolveDtsSync from oxc-resolver >= 11.25.0 instead. See https://github.com/sxzz/dts-resolver#migration'
     peerDependencies:
       oxc-resolver: '>=11.0.0'
     peerDependenciesMeta:
@@ -1647,6 +1648,9 @@ packages:
 
   js-tokens@10.0.0:
     resolution: {integrity: sha512-lM/UBzQmfJRo9ABXbPWemivdCW8V2G8FHaHdypQaIy523snUjog0W71ayWXTjiR+ixeMyVHN2XcpnTd/liPg/Q==}
+
+  js-tokens@10.0.2:
+    resolution: {integrity: sha512-DXL98F5NsFBwDz7kcb4UUlrg9ePDgBCPjK4inUYi5gahxsTrKNW8Oh6F3WAuh7hntbP41EL/DkUYccRsDfLQLQ==}
 
   json-schema-traverse@0.4.1:
     resolution: {integrity: sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg==}
@@ -2518,11 +2522,12 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@jjloneman/okf-tools@0.3.0':
+  '@jjloneman/okf-tools@0.5.0':
     dependencies:
       '@clack/prompts': 1.8.1
       '@octokit/core': 7.0.8
       es-module-lexer: 3.0.5
+      js-tokens: 10.0.2
       luxon: 3.7.2
       picomatch: 4.0.7
       yaml: 2.9.1
@@ -3332,6 +3337,8 @@ snapshots:
   jju@1.4.0: {}
 
   js-tokens@10.0.0: {}
+
+  js-tokens@10.0.2: {}
 
   json-schema-traverse@0.4.1: {}
 

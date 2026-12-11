@@ -82,14 +82,17 @@ const OTHER_SHA = "89abcdef0123456789abcdef0123456789abcdef";
 /** A pin the script reads, without its tag comment. */
 const PIN = `a/b@${SHA}`;
 
+/** What the script passes `gh` before each lookup's path. */
+const LOOKUP_PREFIX = "api -H Accept: application/vnd.github.sha";
+
 /** The arguments the script passes `gh` to look up `PIN`'s tag. */
-const LOOKUP = "api repos/a/b/commits/v1.2.3 --jq .sha";
+const LOOKUP = `${LOOKUP_PREFIX} repos/a/b/commits/v1.2.3`;
 
 /** A pin of one of jj-kit's own actions, without its tag comment. */
 const KIT_PIN = `jjloneman/jj-kit/actions/setup@${SHA}`;
 
 /** The arguments the script passes `gh` to look up `KIT_PIN`'s own tag. */
-const KIT_LOOKUP = "api repos/jjloneman/jj-kit/commits/setup@1.2.3 --jq .sha";
+const KIT_LOOKUP = `${LOOKUP_PREFIX} repos/jjloneman/jj-kit/commits/setup@1.2.3`;
 
 /** The form the script's error names for a kit pin it can't read. */
 const KIT_ERROR = "jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>";

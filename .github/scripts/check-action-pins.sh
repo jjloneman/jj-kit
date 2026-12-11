@@ -39,8 +39,14 @@
 #   `🔒 Actions lockfile` job checks it. A reusable workflow's tag isn't
 #   skipped, since a lockfile doesn't pin it.
 #
+# - Tells a missing tag from a failed lookup: GitHub's 404 or 422 is a tag
+#   that isn't there, and any other failure, such as a 5xx, a rate limit or
+#   a network error, is tried again with a short backoff, then reported as a
+#   lookup that failed, with `gh`'s error, rather than as a missing tag.
+#
 # - `pinned-uses.agreement.test.ts`, in `jj-kit-eslint-plugin`, runs this and
-#   the rule over one set of fixtures, and names where the two differ.
+#   the rule over one set of fixtures, and names where the two differ;
+#   `check-action-pins.test.ts`, beside it, checks the tag lookup.
 
 set -euo pipefail
 
@@ -84,6 +90,108 @@ readonly REUSABLE_WORKFLOW='/\.github/workflows/[^/@]+@'
 
 # A workflow GitHub runs, directly under `.github/workflows/`.
 readonly WORKFLOW='^\.github/workflows/[^/]+\.ya?ml$'
+
+# The media type that makes GitHub's commits endpoint answer with the bare
+# SHA, so no `--jq` runs, which would fail on an HTML error body before `gh`
+# names its status.
+readonly SHA_MEDIA_TYPE='Accept: application/vnd.github.sha'
+
+# `gh api`'s error line, `gh: <message> (HTTP <code>)`, or `gh: HTTP <code>`
+# for a body with no message, with the code in the second or third group.
+readonly HTTP_STATUS='^gh: (.* \(HTTP ([0-9]{3})\)|HTTP ([0-9]{3}))$'
+
+# The statuses GitHub answers a tag or repo that doesn't exist with: 422 for
+# a missing tag, 404 for a missing repo.
+readonly MISSING_STATUS='^(404|422)$'
+
+# The exit code `gh` gives an API or network error, the only failure tried
+# again; another, such as 4 for no token, never passes on a retry.
+readonly GH_API_ERROR=1
+
+# How many times a lookup is tried before it's reported as failed: enough for
+# a blip, such as the 503s that failed PR #150's CI on 2026-12-10.
+readonly LOOKUP_TRIES=3
+
+# The seconds to wait before the first retry, doubled before each after it.
+readonly FIRST_RETRY_DELAY=2
+
+# Looks up the commit a tag points to, trying again after a failure that may
+# pass.
+#
+# - Sets `lookup_sha` to the commit, `lookup_error` to `gh`'s error line and
+#   `lookup_tries` to how many times it ran `gh`.
+#
+# - Returns 0 when it found the tag, 1 when GitHub says the tag or the repo
+#   doesn't exist, and 2 when the lookup failed.
+#
+# - Runs in the script's own shell, so its result reaches the globals; its
+#   caller's `||` turns `set -e` off in it, so it checks each exit itself.
+#
+# - `gh` and `sleep` read `/dev/null`, so neither can read the rows the loop
+#   below reads from its stdin.
+#
+# - `gh` runs with `GH_DEBUG` emptied, which turns its debug logs off, since
+#   they put request lines and the error body on stderr, before its error.
+look_up_tag() {
+  local repo=$1
+  local tag=$2
+  local delay=$FIRST_RETRY_DELAY
+  local exit_code
+  local error_line
+  local status
+
+  lookup_tries=0
+
+  while true; do
+    lookup_tries=$((lookup_tries + 1))
+    lookup_error=''
+    exit_code=0
+    lookup_sha=$(GH_DEBUG='' gh api -H "$SHA_MEDIA_TYPE" \
+      "repos/$repo/commits/$tag" < /dev/null 2> "$error_file") \
+      || exit_code=$?
+
+    if ((exit_code == 0)); then
+      return 0
+    fi
+
+    # The first `gh: ` line, since a hint such as a missing scope can follow
+    # it, or else the first line, such as a network error's.
+    while IFS= read -r error_line || [[ -n $error_line ]]; do
+      error_line=${error_line//$'\r'/}
+
+      if [[ $error_line == 'gh: '* ]]; then
+        lookup_error=$error_line
+        break
+      fi
+
+      if [[ -z $lookup_error ]]; then
+        lookup_error=$error_line
+      fi
+    done < "$error_file"
+
+    if [[ -z $lookup_error ]]; then
+      lookup_error="gh exited $exit_code"
+    fi
+
+    status=''
+
+    if [[ $lookup_error =~ $HTTP_STATUS ]]; then
+      status=${BASH_REMATCH[2]}${BASH_REMATCH[3]}
+    fi
+
+    if [[ $status =~ $MISSING_STATUS ]]; then
+      return 1
+    fi
+
+    if ((exit_code != GH_API_ERROR || lookup_tries == LOOKUP_TRIES)); then
+      return 2
+    fi
+
+    echo "$repo $tag: $lookup_error; trying again in $delay seconds." >&2
+    sleep "$delay" < /dev/null
+    delay=$((delay * 2))
+  done
+}
 
 # Whether a workflow lockfile is tracked, so a workflow's tag pins are its.
 is_locked=false
@@ -129,6 +237,12 @@ rows=$(yq --no-doc '.. | select(kind == "map" and has("uses")) | .uses
 
 failures=0
 checked=0
+
+# Where `gh` writes its errors, made here rather than in `look_up_tag`, where
+# `set -e` is off; the template names `TMPDIR`, which macOS's bare `mktemp`
+# ignores.
+error_file=$(mktemp "${TMPDIR:-/tmp}/check-action-pins.XXXXXX")
+trap 'rm -f -- "$error_file"' EXIT
 
 while IFS=$'\t' read -r shape line file value comment; do
   # Skipped, since the ESLint rule judges their form and none has a SHA to
@@ -218,16 +332,34 @@ while IFS=$'\t' read -r shape line file value comment; do
   tag=$comment
   checked=$((checked + 1))
 
-  if ! actual=$(gh api "repos/$repo/commits/$tag" --jq .sha); then
-    echo "::error file=$file,line=$line::$repo has no tag $tag." >&2
+  lookup_status=0
+  look_up_tag "$repo" "$tag" || lookup_status=$?
+
+  # `gh`'s error, with `%` escaped, since a workflow command reads it as the
+  # start of an escape.
+  gh_error=${lookup_error//[%]/%25}
+
+  # A 404 names gh's line too, since GitHub also answers 404 for a repo the
+  # token can't read.
+  if ((lookup_status == 1)); then
+    echo "::error file=$file,line=$line::$repo has no tag $tag ($gh_error)." >&2
     failures=$((failures + 1))
-  elif [[ $actual != "$sha" ]]; then
-    echo "::error file=$file,line=$line::$repo $tag is $actual, not $sha." >&2
+  elif ((lookup_status != 0)); then
+    tries="$lookup_tries tries"
+
+    if ((lookup_tries == 1)); then
+      tries="1 try"
+    fi
+
+    echo "::error file=$file,line=$line::couldn't look up $repo $tag after $tries: $gh_error." >&2
+    failures=$((failures + 1))
+  elif [[ $lookup_sha != "$sha" ]]; then
+    echo "::error file=$file,line=$line::$repo $tag is $lookup_sha, not $sha." >&2
     failures=$((failures + 1))
   fi
 done <<< "$rows"
 
-echo "Checked $checked pins; $failures don't match their tags or can't be read."
+echo "Checked $checked pins; $failures don't match their tags, can't be read or couldn't be looked up."
 
 if ((failures > 0)); then
   exit 1

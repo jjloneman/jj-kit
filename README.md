@@ -358,6 +358,8 @@ repo inherits
 
 - Node 26 and pnpm 12 are required.
 - [AGENTS.md](AGENTS.md) holds the full conventions.
+- **Report a vulnerability privately**, as [SECURITY.md](SECURITY.md) says,
+  never with its details in a public issue.
 
 ```sh
 pnpm install

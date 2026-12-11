@@ -6,7 +6,8 @@ description:
   weekly, publishing its score for a shields.io badge in the root README, and
   CodeQL runs through GitHub's default setup with no workflow file; neither is a
   required check, and the failing Scorecard checks a solo maintainer can't or
-  needn't fix are accepted, not traded for a score.
+  needn't fix are accepted, not traded for a score; a root `SECURITY.md` sends
+  reporters to GitHub's private vulnerability reporting.
 tags:
   - badges
   - ci
@@ -15,6 +16,7 @@ tags:
   - permissions
   - rulesets
   - scorecard
+  - security-policy
   - supply-chain
   - workflow-lockfile
 sources:
@@ -27,12 +29,15 @@ sources:
   - id: scorecard-checks
     resource: https://github.com/ossf/scorecard/blob/main/docs/checks.md
     title: OpenSSF Scorecard, checks
+  - id: scorecard-policy
+    resource: https://github.com/ossf/scorecard/blob/main/checks/raw/security_policy.go
+    title: OpenSSF Scorecard, the Security-Policy check's source
   - id: scorecard-verifier
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
-verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:16:14Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:21:57Z }
 ---
 
 # How jj-kit scans its own security
@@ -125,6 +130,29 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 - **Neither is CodeQL's**: the ruleset has no bypass actors, so a CodeQL outage
   would block every PR; a code-scanning merge rule is a separate decision.
 
+### Security policy
+
+- **As of 2026-12-11**, a root `SECURITY.md` names GitHub's private
+  vulnerability reporting form as the one channel, which [#145] adds.
+  - It covers the npm packages, the actions and the Renovate presets, and
+    supports the latest release of each, and `main` for the presets.
+  - It promises an acknowledgement within 14 days and a fix or a plan within 90,
+    best effort, which a solo maintainer can keep.
+  - Private vulnerability reporting is a repository setting, the owner's step;
+    until it's on, a reporter likely finds no form at the link, which is
+    unchecked, since only a non-maintainer's view shows it.
+  - A reporter without a GitHub account opens a public issue asking for a
+    private contact, with no details.
+- Scorecard's Security-Policy check reads `SECURITY.md`, `.github/SECURITY.md`
+  or `docs/SECURITY.md` in the repo, and only with none falls back to the
+  owner's `.github` repo; it scores 6 for a link or an email, 3 for text beyond
+  them and 1 for a number or the words disclosure or
+  vulnerability[^scorecard-policy].
+- **Rejected: an email address**, which publishes a personal address; the form's
+  link earns the same points.
+- **Rejected: a policy in a `.github` profile repo**, which would cover the
+  owner's other repos too, a separate decision; jj-kit has none to fall back to.
+
 ### The Scorecard checks
 
 - **Estimated by hand from the check docs**[^scorecard-checks] before the first
@@ -147,7 +175,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 | Pinned-Dependencies    | low          | accept: never trade the lockfile design for a score                                 |
 | SAST                   | 0 or pass    | fixed by CodeQL default setup                                                       |
 | SBOM                   | 0            | accept: npm provenance covers what consumers check                                  |
-| Security-Policy        | 0            | fix: [#145]                                                                         |
+| Security-Policy        | 0            | fixed by `SECURITY.md` ([#145]), expected 10                                        |
 | Signed-Releases        | inconclusive | leave: the provenance is on npm, not the GitHub releases                            |
 | Token-Permissions      | high         | —                                                                                   |
 | Vulnerabilities        | unknown      | —                                                                                   |
@@ -187,7 +215,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ## Links
 
 - [#144], which adds Scorecard and CodeQL.
-- [#145], which adds the security policy.
+- [#145], which adds the security policy, `SECURITY.md`.
 - [#153], which readies jj-kit for the central Renovate runner.
 
 [^codeql-default-setup]:
@@ -201,6 +229,10 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 
 [^scorecard-checks]:
     Each check's docs say what it looks for and how it scores; read 2026-12-10.
+
+[^scorecard-policy]:
+    Read in `ossf/scorecard`'s `checks/raw/security_policy.go` and
+    `checks/evaluation/security_policy.go` on 2026-12-11.
 
 [^scorecard-verifier]:
     Read at `ossf/scorecard-infra` commit `0e16c86` on 2026-12-10, with

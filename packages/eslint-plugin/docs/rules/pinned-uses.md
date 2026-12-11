@@ -46,12 +46,18 @@
         message naming the kit's form.
 - **It reports an empty `uses:`**, a bare anchor or tag included, as it does
   `uses: ~`; a mapping or a sequence is some other key, such as an input named
-  `uses`, so it's left alone.
+  `uses`, so it's left alone, unless its key is an alias or sits in a mapping
+  key, as below.
 - **It reads through a YAML anchor or tag** to tell what a `uses:` names, and
   then reports one on a pin's value, such as `uses: &checkout …`, or on a
   third-party pin's key, where Renovate can't read past it, though a kit pin's
   key may carry one, as above; it reports an alias, `uses: *checkout`, since it
-  can't follow one to its anchor; write the pinned value where it's used.
+  doesn't follow one to its anchor; write the pinned value where it's used.
+- **It reports a `uses` key written as an alias**, such as `*u : <pin>` after
+  `x: &u uses`, **and a `uses:` inside a mapping key**, such as `? uses: <pin>`,
+  whatever the value, since Renovate never reads one, and `check-action-pins.sh`
+  misses a `uses:` in a key and reads an alias key only by its anchor's name;
+  write a plain `uses:` key.
 - **Not fixable**: the SHA has to be looked up from the tag, with
   `gh api repos/<owner>/<repo>/commits/<tag> -q .sha`.
 - It reads YAML through eslint-plugin-yml's `yml/yaml` language, so ESLint stops

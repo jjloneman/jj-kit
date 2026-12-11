@@ -129,10 +129,25 @@ type Options = {
 /** The options a repo leaves out, which ESLint merges into its own. */
 const DEFAULT_OPTIONS: Options = { lockfile: false };
 
+/** A pair ESLint visited, with what the rule needs to read its key. */
+type PairCheck = {
+  /** Each anchor seen so far, by name, mapped to the node holding it. */
+  anchors: Map<string, unknown>;
+
+  /** The pair node. */
+  pair: unknown;
+};
+
 /** A `uses: <value>` pair with a value of any kind. */
 type UsesPair = {
-  /** The pair's `uses` key, which may carry an anchor or a tag. */
+  /**
+   * The pair's `uses` key, which may carry an anchor or a tag, or an alias
+   * whose anchor marks `uses`.
+   */
   key: YamlNode;
+
+  /** The node that holds the pair, such as its mapping. */
+  parent: unknown;
 
   /**
    * The pair's value: a scalar such as `actions/checkout@<sha>`, one wrapped
@@ -141,6 +156,49 @@ type UsesPair = {
    */
   value: null | YamlNode;
 };
+
+/** An anchor, such as `&u`, as the YAML parser gives it. */
+type YamlAnchor = {
+  /** The anchor's name, without its `&`. */
+  name: string;
+
+  /** The `YAMLWithMeta` node that holds it and the node it marks. */
+  parent: unknown;
+};
+
+/**
+ * Tells whether a YAML node is an alias, such as `*u`.
+ *
+ * @param node - the node to check.
+ * @returns whether it's an alias, with the anchor name it repeats.
+ */
+function isAlias(node: YamlNode): node is { name: string } & YamlNode {
+  return node.type === "YAMLAlias";
+}
+
+/**
+ * Tells whether a node sits inside a pair's key, such as the `uses:` in
+ * `? uses: <pin>`, by walking up to the document: a pair's child that isn't
+ * its value is its key.
+ *
+ * @param node - the node to check, such as a `uses:` pair.
+ * @returns whether any pair above it holds it in its key.
+ */
+function isInKey(node: { parent: unknown }): boolean {
+  let child: unknown = node;
+  let parent = node.parent;
+
+  while (isNode(parent)) {
+    if (parent.type === "YAMLPair" && parent.value !== child) {
+      return true;
+    }
+
+    child = parent;
+    parent = parent.parent;
+  }
+
+  return false;
+}
 
 /**
  * Tells whether a path in jj-kit's repo is pinned in the one form the kit's
@@ -234,18 +292,25 @@ function isManagerPin({
 
 /**
  * Tells whether a `YAMLPair` node is `uses:`, read through any anchor or tag
- * on the key, with a value of any kind or none.
+ * on the key, or through an alias key to its anchor, with a value of any kind
+ * or none.
  *
- * @param pair - the pair node ESLint visited.
+ * @param check - the pair ESLint visited, with the anchors seen before it.
  * @returns whether the rule checks it.
  */
-function isUsesPair(pair: unknown): pair is UsesPair {
+function isUsesPair(check: PairCheck): check is { pair: UsesPair } & PairCheck {
+  const { anchors, pair } = check;
+
   return (
     typeof pair === "object" &&
     pair !== null &&
     "key" in pair &&
     "value" in pair &&
-    keyOf(pair.key) === "uses" &&
+    keyOf(
+      isNode(pair.key) && isAlias(pair.key)
+        ? anchors.get(pair.key.name)
+        : pair.key
+    ) === "uses" &&
     (pair.value === null || isNode(pair.value))
   );
 }
@@ -287,7 +352,25 @@ export const PINNED_USES: KitRule = {
     // ESLint merges `meta.defaultOptions` into the options a repo sets.
     const [{ lockfile }] = context.options as [Options];
 
+    // Each anchor seen so far in the file, by name, for alias keys.
+    const anchors = new Map<string, unknown>();
+
     return {
+      /**
+       * Records an anchor, such as `&u`, under its name, so a later alias key
+       * resolves to the latest anchor of that name before it, as YAML reads
+       * one; ESLint visits nodes in source order.
+       *
+       * - The map is never cleared between documents, since the YAML parser
+       *   and `yq` both carry an anchor across `---`, so an alias key there
+       *   is reported, as `yq`'s `explode` reads it.
+       *
+       * @param anchor - a YAML anchor node.
+       */
+      YAMLAnchor(anchor: YamlAnchor) {
+        anchors.set(anchor.name, anchor.parent);
+      },
+
       /**
        * Checks one `key: value` pair, when its key is `uses`.
        *
@@ -297,16 +380,37 @@ export const PINNED_USES: KitRule = {
        *   Renovate can't read past it; a kit pin's key may carry one, which
        *   the kit's preset reads past.
        *
-       * - An alias is reported, since the rule can't follow it to its anchor,
-       *   so an unpinned value can't hide behind one.
+       * - An alias key whose anchor marks `uses`, or a `uses:` inside a
+       *   mapping key, is reported whatever its value, since Renovate never
+       *   reads one, and `check-action-pins.sh` misses a `uses:` in a key and
+       *   reads an alias key only by its anchor's name.
+       *
+       * - An alias value is reported, since the rule doesn't follow it to its
+       *   anchor, so an unpinned value can't hide behind one.
        *
        * - An empty value, or a bare anchor or tag, is reported, as `~` is,
        *   since GitHub can't run it.
        *
-       * @param pair - a YAML pair node.
+       * @param node - a YAML pair node.
        */
-      YAMLPair(pair: unknown) {
-        if (!isUsesPair(pair)) {
+      YAMLPair(node: unknown) {
+        const check = { anchors, pair: node };
+
+        if (!isUsesPair(check)) {
+          return;
+        }
+
+        const { pair } = check;
+
+        if (isAlias(pair.key)) {
+          context.report({ loc: pair.key.loc, messageId: "aliasKey" });
+
+          return;
+        }
+
+        if (isInKey(pair)) {
+          context.report({ loc: pair.key.loc, messageId: "inKey" });
+
           return;
         }
 
@@ -415,11 +519,18 @@ export const PINNED_USES: KitRule = {
     languages: ["yml/yaml"],
     messages: {
       alias:
-        "This `uses:` is an alias, which the rule can't follow to its " +
+        "This `uses:` is an alias, which the rule doesn't follow to its " +
         "anchor. Write the value here, `uses: <action>@<sha> # vX.Y.Z`.",
+      aliasKey:
+        "This key is an alias of `uses`, which Renovate doesn't read, and " +
+        "the pin check reads only by the anchor's name. Write the key as " +
+        "`uses:`.",
       empty:
         "This `uses:` is empty. Write `uses: <action>@<sha> # vX.Y.Z`, the " +
         "SHA its tag points to.",
+      inKey:
+        "This `uses:` is inside a mapping key, which neither Renovate nor " +
+        "the pin check reads. Write it as a plain `uses:` key.",
       kit:
         "`{{ uses }}` is in jj-kit's own repo. Write " +
         "`uses: jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>`, " +

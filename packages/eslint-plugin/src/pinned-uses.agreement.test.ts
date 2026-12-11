@@ -978,6 +978,57 @@ const FIXTURES: Fixture[] = [
     yaml: workflow(`uses: &v ${PIN} # v1.2.3\n      - uses: *v`),
   },
   {
+    description: "an alias key, with a SHA that isn't its tag's",
+    lookups: 0,
+    rejects: [8],
+    script: {
+      reason:
+        "yq reads an alias key by its anchor's name, here u, not by what " +
+        "it marks; the rule reports every one whose anchor marks uses, " +
+        "whatever its value",
+      rejects: [],
+    },
+    yaml: `a: &u uses\n${workflow(`*u : a/b@${OTHER_SHA} # v1.2.3`)}`,
+  },
+  {
+    description: "an alias key named uses whose anchor marks another key",
+    lookups: 0,
+    rejects: [],
+    script: {
+      reason:
+        "yq reads an alias key by its anchor's name, so it checks *uses as " +
+        "a pin, whatever &uses marks, which fails closed",
+      rejects: [8],
+    },
+    yaml: `a: &uses foo\n${workflow("*uses : a/b@v1")}`,
+  },
+  {
+    description: "an alias key with no anchor before it",
+    lookups: 0,
+    rejects: [],
+    script: {
+      reason:
+        "yq refuses an alias it can't resolve, which fails the same job; " +
+        "the rule's parser reads it, and the rule can't tell it's uses",
+      rejects: "unparsed",
+    },
+    yaml: workflow(`*u : ${PIN} # v1.2.3`),
+  },
+  {
+    description: "a uses inside a mapping key, with a SHA that isn't its tag's",
+    lookups: 0,
+    rejects: [8],
+    script: {
+      reason:
+        "yq's .. never descends into a key; the rule reports every uses " +
+        "inside one, whatever its value",
+      rejects: [],
+    },
+    yaml: workflow(
+      `?\n${KEY_INDENT}  uses: a/b@${OTHER_SHA} # v1.2.3\n${KEY_INDENT}: x`
+    ),
+  },
+  {
     description: "a local path that climbs out",
     lookups: 0,
     rejects: [7],

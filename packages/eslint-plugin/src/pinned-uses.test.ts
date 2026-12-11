@@ -179,6 +179,101 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       name: "an alias, which the rule can't follow",
     },
     ...[
+      ["an unpinned value", "*u : a/b@v1"],
+      ["a SHA pin", `*u : a/b@${SHA} # v1.2.3`],
+      ["a kit pin", `*u : ${KIT}/setup@${SHA} # setup@1.2.3`],
+      ["a local path", "*u : ./x"],
+      ["an empty value", "*u :"],
+      ["a flow mapping", "{ *u : a/b@v1 }"],
+      ["an explicit key", "? *u\n        : a/b@v1"],
+    ].map(([name = "", step = ""]) => ({
+      code: `a: &u uses\n${workflow(step)}`,
+      errors: [{ line: 8, messageId: "aliasKey" }],
+      name: `an alias key with ${name}`,
+    })),
+    ...[
+      ["a tag", "!!str &u uses"],
+      ["a double-quoted value", '&u "uses"'],
+      ["a single-quoted value", "&u 'uses'"],
+      ["a redefinition", "&u name\nb: &u uses"],
+    ].map(([name = "", anchored = ""]) => ({
+      code: `a: ${anchored}\n${workflow("*u : a/b@v1")}`,
+      errors: [{ messageId: "aliasKey" }],
+      name: `an alias key to an anchor with ${name}`,
+    })),
+    {
+      code: `a: &u |-\n  uses\n${workflow("*u : a/b@v1")}`,
+      errors: [{ line: 9, messageId: "aliasKey" }],
+      name: "an alias key to a block scalar",
+    },
+    {
+      code: `a: &u uses\nb: &v a/b@v1\n${workflow("*u : *v")}`,
+      errors: [{ line: 9, messageId: "aliasKey" }],
+      name: "an alias key with an alias value, reported once",
+    },
+    {
+      code: `a: &u uses\n${workflow("*u : a/b@v1.2.3")}`,
+      errors: [{ line: 8, messageId: "aliasKey" }],
+      name: "an alias key to an exact tag under lockfile",
+      options: [{ lockfile: true }],
+    },
+    {
+      code: `a: &u uses\n---\n${workflow("*u : a/b@v1")}`,
+      errors: [{ line: 9, messageId: "aliasKey" }],
+      name: "an alias key to an anchor in an earlier document, as yq reads it",
+    },
+    {
+      code: [
+        "a: &u uses",
+        workflow("*u : a/b@v1").trimEnd(),
+        "      - b: &u name",
+        "      - *u : a/b@v1",
+        "",
+      ].join("\n"),
+      errors: [{ line: 8, messageId: "aliasKey" }],
+      name: "an anchor redefined between two alias keys",
+    },
+    {
+      code: workflow("&u uses: ./x\n        with:\n          *u : x"),
+      errors: [{ line: 9, messageId: "aliasKey" }],
+      name: "an alias of an anchored uses key, under with",
+    },
+    ...[
+      ["on the ? line", "? uses: a/b@v1\n        : x", 7],
+      ["a local path", "? uses: ./x\n        : x", 7],
+      [
+        "a kit pin",
+        `? uses: ${KIT}/setup@${SHA} # setup@1.2.3\n        : x`,
+        7,
+      ],
+      [
+        "a SHA pin on its own line",
+        `?\n          uses: a/b@${SHA} # v1.2.3\n        : x`,
+        8,
+      ],
+      [
+        "a kit pin on its own line",
+        `?\n          uses: ${KIT}/setup@${SHA} # setup@1.2.3\n        : x`,
+        8,
+      ],
+      ["a flow key", "{ {uses: a/b@v1}: x }", 7],
+      [
+        "a sequence key",
+        `?\n          - uses: a/b@${SHA} # v1.2.3\n        : x`,
+        8,
+      ],
+    ].map(([name = "", step = "", line = 0]) => ({
+      code: workflow(String(step)),
+      errors: [{ line: Number(line), messageId: "inKey" }],
+      name: `a uses inside a mapping key, ${String(name)}`,
+    })),
+    {
+      code: workflow("?\n          uses: a/b@v1.2.3\n        : x"),
+      errors: [{ line: 8, messageId: "inKey" }],
+      name: "a uses inside a mapping key, an exact tag under lockfile",
+      options: [{ lockfile: true }],
+    },
+    ...[
       ["a tagged key", `!!str uses: a/b@${SHA}`],
       ["an anchored key", `&k uses: a/b@${SHA}`],
       ["a quoted key", `"uses": a/b@${SHA}`],
@@ -379,6 +474,30 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
     })),
   ],
   valid: [
+    {
+      code: `a: &u name\n${workflow("uses: ./x\n        *u : build")}`,
+      name: "an alias key to another name",
+    },
+    {
+      code: `a: &m { k: v }\n${workflow("uses: ./x\n        *m : y")}`,
+      name: "an alias key to a mapping",
+    },
+    {
+      code: workflow("*u : a/b@v1"),
+      name: "an alias key with no anchor, which yq fails as unparsed",
+    },
+    {
+      code: `${workflow("*u : a/b@v1")}x: &u uses\n`,
+      name: "an alias key before its anchor, which yq fails as unparsed",
+    },
+    {
+      code: workflow("? [uses]\n        : a/b@v1"),
+      name: "a sequence key holding uses, which isn't a uses key",
+    },
+    {
+      code: workflow("uses: ./x\n        ?\n        : y"),
+      name: "an empty explicit key",
+    },
     {
       code: workflow(`uses: a/b@${SHA} # v1.2.3`),
       name: "a full SHA with its tag",

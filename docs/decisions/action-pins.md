@@ -77,8 +77,8 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T04:37:06Z }
-verified: { by: human:jjloneman, at: 2026-12-11T04:54:13Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T05:13:49Z }
+verified: { by: human:jjloneman, at: 2026-12-11T05:29:58Z }
 ---
 
 # How the actions' own dependencies are pinned
@@ -206,10 +206,30 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:54:13Z }
     that's neither a local path, an image pinned by `sha256` digest nor a full
     SHA with its `# vX.Y.Z` on the same line;
     - it reads through an anchor or a tag on the key or the value to tell what a
-      `uses:` names, reports one on a pin's line, as below, and reports an
-      alias, which it can't follow to its anchor, and an empty value;
+      `uses:` names, reports one on a pin's line, as below, and reports an alias
+      value, which it doesn't follow to its anchor, and an empty value;
+    - **it reports a `uses` key written as an alias, and a `uses:` inside a
+      mapping key, whatever the value** ([#143]), since neither Renovate nor the
+      script reads either form, so an unpinned value there would pass both
+      checks;
+      - the script's `yq` reads an alias key by its anchor's name, not by what
+        the anchor marks, so it reads `*uses :` alone, and checks its pin
+        whatever `&uses` marks, a stricter check that fails closed;
+      - it resolves an alias key to the latest anchor of that name before it, as
+        YAML does, across `---` too, as the YAML parser and `yq`'s `explode` do;
+        an alias key with no anchor before it isn't resolved, which `yq`
+        refuses, so the script fails the file;
+      - **Rejected: making `yq` read them**, with `...` or `explode(.)`, which
+        finds each in a probe, since the rule rejects every pin either would
+        look up;
+      - **Rejected: an agreement fixture alone for a mapping key**, since a SHA
+        or kit pin with `uses:` on its own line after `?` passed the rule while
+        the script never saw it;
+      - **Rejected: resolving a value alias**, since its anchor is an anchored
+        pin, which the rule already reports where it's written;
     - it skips a mapping or a sequence, which GitHub never reads as `uses:`, so
-      it's some other key, such as an input named `uses`;
+      it's some other key, such as an input named `uses`, unless its key is an
+      alias or sits in a mapping key, as above;
     - a pin's owner, repo and path segments are `[\w.-]`, but not `.` or `..`;
     - a local path may run through a dot folder, such as
       `./.github/workflows/ci.yml`, where GitHub keeps reusable workflows, but
@@ -300,8 +320,9 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:54:13Z }
     - It reads the same tracked files the ESLint rule lints, `.yml` or `.yaml`,
       and reads each `uses:` through `yq` v4, a real YAML parse, so it reads a
       pin in any form, quoted or tagged keys, values on the next line, flow
-      mappings and CRLF endings, but not text in a `run: |` block, and leaves
-      the form to the rule.
+      mappings and CRLF endings, but not text in a `run: |` block, a `uses:`
+      inside a mapping key or an alias key whose anchor isn't named `uses`,
+      which the rule reports ([#143]), and leaves the form to the rule.
     - It fails closed: a third-party pin it can't read, or a file `yq` can't
       parse, fails the step.
       - It reads a pin's owner, repo and path with the rule's characters, under
@@ -392,6 +413,12 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:54:13Z }
         what the rule says, since a tagged quoted value and a locked workflow's
         exact tag as a block scalar, which the script fails closed, are now the
         rule's rejects too;
+      - the rule reports a `uses:` inside a mapping key, which `yq` never
+        reaches, and an alias key whose anchor marks `uses`, which `yq` reads
+        only when the anchor is named `uses`; the script checks an alias key
+        named `*uses` whatever its anchor marks, which the rule passes when it
+        marks another key; and the rule passes an alias key with no anchor
+        before it, which `yq` refuses ([#143]);
       - only the script sees that a SHA isn't its tag's commit.
     - Both check an input named `uses`, such as under `with:`, as a pin when its
       value is a string or empty, since neither can tell it from a step's.
@@ -638,6 +665,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:54:13Z }
 [#122]: https://github.com/jjloneman/jj-kit/issues/122
 [#131]: https://github.com/jjloneman/jj-kit/issues/131
 [#142]: https://github.com/jjloneman/jj-kit/issues/142
+[#143]: https://github.com/jjloneman/jj-kit/issues/143
 [#152]: https://github.com/jjloneman/jj-kit/issues/152
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#171]: https://github.com/jjloneman/jj-kit/issues/171

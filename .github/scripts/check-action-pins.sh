@@ -30,6 +30,9 @@
 #   any form, such as a quoted or tagged key, an anchored value, a value on the
 #   next line, a flow mapping or CRLF endings, and leaves the form to the rule;
 #   text inside a `run: |` block isn't a key, so it's left alone.
+#   - `yq`'s `..` never reaches a `uses:` inside a mapping key, and reads an
+#     alias key by its anchor's name, not by what the anchor marks, so it
+#     misses `*u :` after `&u uses`; the rule reports both.
 #
 # - Fails closed: a third-party `uses:` it can't read as a pin, or a file
 #   `yq` can't parse, is an error rather than a line it skips.

@@ -40,8 +40,9 @@ sources:
   - id: scorecard-dependency-update-tool
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 ---
 
 # How jj-kit's own Renovate config is shaped

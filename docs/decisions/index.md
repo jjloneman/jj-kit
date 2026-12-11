@@ -18,6 +18,12 @@ okf_version: "0.2"
   file, except a few keys pinned for a stated reason: identity and the
   conditions on whether a thing runs first, and its long block last, so nothing
   hides beneath it.
+- [How jj-kit scans its own security](security-scanning.md) - OpenSSF Scorecard
+  runs in its own `scorecard.yml` on pushes to `main` and weekly, publishing its
+  score for a shields.io badge in the root README, and CodeQL runs through
+  GitHub's default setup with no workflow file; neither is a required check, and
+  the failing Scorecard checks a solo maintainer can't or needn't fix are
+  accepted, not traded for a score.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
   columns, frontmatter included, through a `proseWrap` override for Markdown
   files only that leaves changesets unwrapped, so each summary reaches
@@ -219,6 +225,8 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `changelog`: Each package's `CHANGELOG.md`.
 - `changesets`: Changeset files, their config, and the `changeset` commands.
 - `ci`: CI jobs and required checks.
+- `code-scanning`: GitHub code scanning, CodeQL and the SARIF it shows in the
+  Security tab.
 - `comments`: Comments in source code and how they're shaped.
 - `commits`: Commit subjects and the conventions they follow.
 - `compiler-options`: TypeScript compiler options.
@@ -278,6 +286,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `renovate`: Renovate's dependency updates.
 - `rulesets`: The branch rules that protect `main`.
 - `runners`: The GitHub Actions runners a job runs on.
+- `scorecard`: OpenSSF Scorecard, its checks and its published score.
 - `semver`: Semantic versioning and what counts as breaking.
 - `setup-action`: The action that installs pnpm, Node and dependencies.
 - `shell`: Shell scripts and running commands through a shell.

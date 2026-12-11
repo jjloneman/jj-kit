@@ -38,6 +38,8 @@ okf_version: "0.2"
 - `changelog`: Each package's `CHANGELOG.md`.
 - `changesets`: Changeset files, their config, and the `changeset` commands.
 - `ci`: CI jobs and required checks.
+- `code-scanning`: GitHub code scanning, CodeQL and the SARIF it shows in the
+  Security tab.
 - `consumers`: Repos that install the kit's packages or use its actions.
 - `dogfooding`: jj-kit using its own packages and actions.
 - `git-tags`: The git tags a release makes.
@@ -60,6 +62,7 @@ okf_version: "0.2"
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
 - `rulesets`: The ruleset that protects `main` and its required checks.
+- `scorecard`: OpenSSF Scorecard, its checks and its published score.
 - `setup-action`: The action that installs pnpm, Node and dependencies.
 - `testing`: Tests and the coverage gate.
 - `type-stripping`: Node running TypeScript by stripping its types.

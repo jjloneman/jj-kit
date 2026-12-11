@@ -308,7 +308,7 @@
   `permissions: {}`.
 - **Every `ci.yml` and `owner-approval.yml` job is a required check** in
   [.github/rulesets/main.json](.github/rulesets/main.json), by its display name;
-  never require `release.yml`'s jobs.
+  never require a job no PR runs.
   - Adding or renaming one updates `required_status_checks` and reapplies the
     ruleset: right after the merge for an added job, right before it for a
     renamed or removed one, as

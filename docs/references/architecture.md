@@ -8,6 +8,7 @@ tags:
   - actions
   - changesets
   - ci
+  - code-scanning
   - dogfooding
   - git-tags
   - jj-kit-changesets-changelog
@@ -23,6 +24,7 @@ tags:
   - pinning
   - releases
   - renovate
+  - scorecard
   - setup-action
   - testing
   - type-stripping
@@ -30,8 +32,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T22:25:52Z }
-verified: { by: human:jjloneman, at: 2026-12-10T22:50:43Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ---
 
 # Architecture
@@ -71,7 +73,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:50:43Z }
 - `docs/decisions/` and `docs/references/`: the two OKF bundles.
 - `.changeset/`: pending changesets and the Changesets config.
 - `.github/`: `workflows/ci.yml`, `workflows/owner-approval.yml`,
-  `workflows/release.yml` and the ruleset protecting `main`.
+  `workflows/release.yml`, `workflows/scorecard.yml` and the ruleset protecting
+  `main`.
 - Root configs:
   - ESLint, a `createConfig` call on `jj-kit-eslint-config`, which loads it and
     `jj-kit-eslint-plugin` from source through their workspace `exports`;
@@ -152,6 +155,12 @@ graph LR
   - `🦋 Version PR or publish`, with the write permissions, runs
     `$/actions/version-or-release` while there's something to do (see
     [Why the release builds without write access](../decisions/unprivileged-release-build.md)).
+- `scorecard.yml` runs on every push to `main` and weekly: its one job,
+  `🛡️ Scorecard`, runs OpenSSF Scorecard, uploads its findings to the Security
+  tab and publishes its score for the root README's badge.
+- CodeQL runs through GitHub's default setup, a repository setting with no
+  workflow file, on PRs, pushes to `main` and weekly (see
+  [How jj-kit scans its own security](../decisions/security-scanning.md)).
 - Every job that runs a pnpm script installs through `$/actions/setup` first.
   - `ci.yml`'s jobs cache the pnpm store; both `release.yml` jobs pass
     `cache: false`, so no store a CI job saved reaches the build that's
@@ -164,7 +173,9 @@ graph LR
   `.github/workflows/actions.lock` pins, and the actions' own are SHA pins (see
   [How the actions' own dependencies are pinned](../decisions/action-pins.md)).
 - Every `ci.yml` and `owner-approval.yml` job is a required check on `main`,
-  through `.github/rulesets/main.json`.
+  through `.github/rulesets/main.json`; `release.yml`'s and `scorecard.yml`'s
+  never run on a PR, so they aren't, and CodeQL's check isn't either (see
+  [How jj-kit scans its own security](../decisions/security-scanning.md)).
 
 ## Release flow
 

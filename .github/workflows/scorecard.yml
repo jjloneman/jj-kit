@@ -1,0 +1,80 @@
+name: 🛡️ Scorecard
+
+# OpenSSF Scorecard grades the repo's supply-chain practices and publishes the
+# result for the README's badge; see docs/decisions/security-scanning.md.
+#
+# - Adapted from `ossf/scorecard-action`'s `examples/scorecard.yml`; the
+#   action supports only `push` and `schedule` on the default branch, so it
+#   never runs on a PR and is never a required check.
+#
+# - `branch_protection_rule`, kept from the example, fires for classic branch
+#   protection rules, and whether it fires for the ruleset on `main` is
+#   unchecked, so the weekly run is what keeps the score current.
+on:
+  branch_protection_rule: {}
+  push:
+    branches: [main]
+  schedule:
+    # Every Sunday at 14:15 UTC, upstream's example time: minute 15, hour 14,
+    # any day of the month, any month, weekday 0 (Sunday).
+    - cron: 15 14 * * 0
+
+# Blocks all cache access, as upstream's example does; the publish API accepts
+# this key, which its workflow linter would otherwise reject.
+cache-mode: none
+
+# Upstream's example: a newer run on the same ref supersedes an older one,
+# since each run grades the repo as it stands, not one commit.
+concurrency:
+  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+# Nothing by default; the job grants only what it uses.
+permissions: {}
+
+# The publish API rejects results from a workflow that breaks its rules: no
+# top-level `env` or `defaults`, no write permission at the top level, no
+# `run` step, and only checkout, upload-artifact, codeql-action's upload-sarif,
+# scorecard-action and harden-runner in the job, so it can't share `ci.yml`.
+jobs:
+  analysis:
+    name: 🛡️ Scorecard
+    if: ${{ github.event.repository.default_branch == github.ref_name }}
+    permissions:
+      # Signs the results it publishes to api.scorecard.dev.
+      id-token: write
+
+      # Uploads the SARIF to code scanning.
+      security-events: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: 📥 Check out the repo
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      # Fails the step when the API rejects the results; a network error or a
+      # 5xx still only warns.
+      - name: 🛡️ Run the analysis
+        uses: ossf/scorecard-action@v2.6.0
+        with:
+          fail_on_publish_error: true
+          publish_results: true
+          results_file: results.sarif
+          results_format: sarif
+
+      # `always()`, as upstream's example has, so a rejected publish still
+      # uploads the results.
+      - name: 📦 Upload the SARIF as an artifact
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: SARIF file
+          path: results.sarif
+          retention-days: 5
+
+      - name: 🔍 Upload the SARIF to code scanning
+        if: ${{ always() }}
+        uses: github/codeql-action/upload-sarif@v4.39.3
+        with:
+          sarif_file: results.sarif

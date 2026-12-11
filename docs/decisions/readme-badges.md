@@ -29,6 +29,7 @@ tags:
   - pnpm
   - regex
   - releases
+  - scorecard
   - supply-chain
   - testing
   - typescript
@@ -49,8 +50,8 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T22:36:14Z }
-verified: { by: human:jjloneman, at: 2026-12-10T22:41:13Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ---
 
 # Which badges the READMEs show
@@ -153,7 +154,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:41:13Z }
 ### The root README
 
 - **It keeps its own row, in its own order**, not sorted by label: `CI`,
-  `license`, `node`, `pnpm`, `TypeScript`, `lint`, `tests`.
+  `license`, `OpenSSF Scorecard`, `node`, `pnpm`, `TypeScript`, `lint`, `tests`.
+  - The repo-level badges stay together, before the toolchain ones.
   - The root package is `private` and never on npm, so its README shows only on
     GitHub, and its links stay relative where they reach the repo.
 - `license`: `github/license`, since npm has no root package to read, with the
@@ -161,6 +163,13 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:41:13Z }
   license, as every package's `license` badge shows.
   - **Rejected: keeping `color=blue`**, which made it the one blue license badge
     in the kit.
+- `OpenSSF Scorecard`: the score `scorecard.yml` publishes, read through
+  shields.io's `ossf-scorecard` route with its label set, since the route's
+  default label is `score`, linking to the result in Scorecard's viewer.
+  - It has no logo, since Simple Icons has no OpenSSF icon.
+  - **Rejected: `api.scorecard.dev`'s own badge**, which shows the same score in
+    a look unlike the rest of the row (see
+    [How jj-kit scans its own security](security-scanning.md)).
 - `pnpm`: the version in the root `package.json`'s `packageManager` on `main`,
   read through the regex badge, capturing only `MAJOR.MINOR.PATCH`, so a
   corepack `+sha512` suffix would never show.
@@ -189,7 +198,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:41:13Z }
 
 ### Every README
 
-- **Every logo is a Simple Icons slug with `logoColor=white`.**
+- **Every logo is a Simple Icons slug with `logoColor=white`**; a badge whose
+  tool Simple Icons lacks has none, such as `OpenSSF Scorecard`.
   - An icon missing from shields.io's pinned `simple-icons` draws the badge with
     no logo, rather than breaking it.
 - **Every badge has alt text naming it**, such as `npm version`.
@@ -238,6 +248,7 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:41:13Z }
 
 - [#124], which adds the badges.
 - [#127], which brings a Sigstore icon to the `provenance` badge.
+- [#144], which adds the `OpenSSF Scorecard` badge.
 - [#149], which fixes the root README's badges and links its headings.
 
 [^github-section-links]:
@@ -264,4 +275,5 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:41:13Z }
 
 [#124]: https://github.com/jjloneman/jj-kit/issues/124
 [#127]: https://github.com/jjloneman/jj-kit/issues/127
+[#144]: https://github.com/jjloneman/jj-kit/issues/144
 [#149]: https://github.com/jjloneman/jj-kit/issues/149

@@ -25,8 +25,8 @@ sources:
     resource: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms
     title: GitHub docs, Syntax for issue forms
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T08:22:46Z }
-verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:34:17Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ---
 
 # How GitHub YAML keys are ordered
@@ -57,13 +57,13 @@ verified: { by: human:jjloneman, at: 2026-11-30T08:24:03Z }
 
 ### A workflow's top level: `name`, `run-name`, `on`, …, `jobs`
 
-| Key                                             | Place        | Why                                                                   |
-| ----------------------------------------------- | ------------ | --------------------------------------------------------------------- |
-| `name`                                          | first        | Identity: the workflow's label in the Actions list and on every check |
-| `run-name`                                      | second       | Identity: each run's title in that list, so it pairs with `name`      |
-| `on`                                            | third        | Condition: when the workflow runs at all                              |
-| `concurrency`, `defaults`, `env`, `permissions` | alphabetical | Settings for the jobs, of equal weight, all still above `jobs`        |
-| `jobs`                                          | last         | Long block: it can run hundreds of lines                              |
+| Key                                                           | Place        | Why                                                                   |
+| ------------------------------------------------------------- | ------------ | --------------------------------------------------------------------- |
+| `name`                                                        | first        | Identity: the workflow's label in the Actions list and on every check |
+| `run-name`                                                    | second       | Identity: each run's title in that list, so it pairs with `name`      |
+| `on`                                                          | third        | Condition: when the workflow runs at all                              |
+| `cache-mode`, `concurrency`, `defaults`, `env`, `permissions` | alphabetical | Settings for the jobs, of equal weight, all still above `jobs`        |
+| `jobs`                                                        | last         | Long block: it can run hundreds of lines                              |
 
 - `permissions` isn't pinned beside `on`: with `jobs` last it already sits in
   the short header, above every job.

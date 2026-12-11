@@ -9,6 +9,7 @@ tags:
   - actions
   - changesets
   - ci
+  - code-scanning
   - dogfooding
   - git-tags
   - layout
@@ -20,14 +21,15 @@ tags:
   - releases
   - renovate
   - rulesets
+  - scorecard
   - testing
   - type-stripping
   - version-pr
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T22:36:47Z }
-verified: { by: human:jjloneman, at: 2026-12-10T22:50:43Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:34:17Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ---
 
 # Maintaining jj-kit
@@ -70,8 +72,9 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:50:43Z }
     the actions', `changesets-changelog`'s, `git-hooks`' and `prettier-config`'s
     source unbuilt, and the root's `.ts` configs load from source too.
 - **`.github/`:**
-  - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml` and
-    `actions.lock`, the workflow lockfile `gh actions-lock` writes;
+  - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml`,
+    `scorecard.yml` and `actions.lock`, the workflow lockfile `gh actions-lock`
+    writes;
   - `rulesets/main.json` protects `main`;
   - `scripts/check-action-pins.sh` checks each third-party pin's SHA against its
     tag, run by `ci.yml`'s `🧹 Lint & format`.
@@ -151,8 +154,12 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:50:43Z }
 - **Every `ci.yml` and `owner-approval.yml` job is a required check, by its
   display name,** so renaming or adding one means updating
   `required_status_checks` there and reapplying it.
-  - **Never require `release.yml`'s jobs:** they run only on `main`, so they
-    never report on a PR, and every PR would wait on them forever.
+  - **Never require a job no PR runs, such as `release.yml`'s or
+    `scorecard.yml`'s:** they run only on `main`, so they never report on a PR,
+    and every PR would wait on them forever.
+  - **Nor CodeQL's check:** the ruleset has no bypass actors, so a CodeQL outage
+    would block every PR (see
+    [How jj-kit scans its own security](../decisions/security-scanning.md)).
   - **Reapply from `main` right after the PR that adds a job merges**, once the
     job has reported there under its exact name.
     - Any sooner, every other PR waits on a check that never runs on it.

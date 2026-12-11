@@ -369,6 +369,7 @@ pnpm check
 - **`pnpm check` runs every gate CI requires except `🦋 Changeset`,
   `🚀 Release install` and `🔒 Actions lockfile`:**
   - it fixes lint and formatting;
+  - then checks `AGENTS.md`'s size with `pnpm agents:size`;
   - then runs the typecheck, the tests with coverage, the package checks and
     `pnpm okf:check`.
 - **Every PR adds or edits a changeset**, and CI's `🦋 Changeset` job fails a PR

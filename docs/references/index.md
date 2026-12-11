@@ -35,6 +35,7 @@ okf_version: "0.2"
 ## Tag vocabulary
 
 - `actions`: The kit's composite GitHub Actions.
+- `agent-docs`: `AGENTS.md` and its byte budget.
 - `changelog`: Each package's `CHANGELOG.md`.
 - `changesets`: Changeset files, their config, and the `changeset` commands.
 - `ci`: CI jobs and required checks.

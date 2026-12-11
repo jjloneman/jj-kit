@@ -76,6 +76,9 @@ jobs:
       # After ESLint, so the richer error surfaces first when both fail.
       - run: pnpm format:check
 
+      # After the format check, so it measures AGENTS.md as Prettier wraps it.
+      - run: pnpm agents:size
+
       # Each third-party SHA pin must be the commit its tag names, which ESLint
       # can't check offline; a workflow's tag pins are the lockfile job's.
       - env:

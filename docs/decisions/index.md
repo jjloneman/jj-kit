@@ -23,7 +23,8 @@ okf_version: "0.2"
   score for a shields.io badge in the root README, and CodeQL runs through
   GitHub's default setup with no workflow file; neither is a required check, and
   the failing Scorecard checks a solo maintainer can't or needn't fix are
-  accepted, not traded for a score.
+  accepted, not traded for a score; a root `SECURITY.md` sends reporters to
+  GitHub's private vulnerability reporting.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
   columns, frontmatter included, through a `proseWrap` override for Markdown
   files only that leaves changesets unwrapped, so each summary reaches
@@ -287,6 +288,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `rulesets`: The branch rules that protect `main`.
 - `runners`: The GitHub Actions runners a job runs on.
 - `scorecard`: OpenSSF Scorecard, its checks and its published score.
+- `security-policy`: `SECURITY.md` and how a vulnerability is reported.
 - `semver`: Semantic versioning and what counts as breaking.
 - `setup-action`: The action that installs pnpm, Node and dependencies.
 - `shell`: Shell scripts and running commands through a shell.

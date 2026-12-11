@@ -165,19 +165,76 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
     },
     {
       code: workflow(`uses: &co a/b@${SHA}`),
-      errors: [{ messageId: "tag" }],
+      errors: [{ messageId: "manager" }],
       name: "an anchored SHA with no comment",
     },
     {
       code: [
+        `pin: &co a/b@${SHA} # v1.2.3`,
         "steps:",
-        `  - uses: &co a/b@${SHA} # v1.2.3`,
         "  - uses: *co",
         "",
       ].join("\n"),
       errors: [{ line: 3, messageId: "alias" }],
       name: "an alias, which the rule can't follow",
     },
+    ...[
+      ["a tagged key", `!!str uses: a/b@${SHA}`],
+      ["an anchored key", `&k uses: a/b@${SHA}`],
+      ["a quoted key", `"uses": a/b@${SHA}`],
+      ["a single-quoted key", `'uses': a/b@${SHA}`],
+      ["an explicit key", `? uses\n        : a/b@${SHA}`],
+      ["a tagged value", `uses: !!str a/b@${SHA}`],
+      ["an anchored value", `uses: &v a/b@${SHA}`],
+      ["a value on the next line", `uses:\n          a/b@${SHA}`],
+      ["an anchor alone on the key's line", `uses: &v\n          a/b@${SHA}`],
+      ["an escaped @", `uses: "a/b\\x40${SHA}"`],
+      ["an escaped line break", `uses: "a/b@\\\n          ${SHA}"`],
+      ["a flow mapping", `{uses: a/b@${SHA} # v1.2.3\n        }`],
+    ].map(([name = "", step = ""]) => ({
+      code: workflow(step.includes(" # ") ? step : `${step} # v1.2.3`),
+      errors: [{ messageId: "manager" }],
+      name: `a SHA pin behind ${name}, which the manager skips`,
+    })),
+    {
+      code: `uses: a/b@${SHA} # v1.2.3\n`,
+      errors: [{ data: { uses: `a/b@${SHA}` }, line: 1, messageId: "manager" }],
+      name: "a SHA pin under an unindented key, which the manager skips",
+    },
+    {
+      code: `- uses: a/b@${SHA} # v1.2.3\n`,
+      errors: [{ messageId: "manager" }],
+      name: "a SHA pin in a list at the line's start, which the manager skips",
+    },
+    ...[
+      ["a tab", "\t# v1.2.3"],
+      ["a space then a tab", " \t# v1.2.3"],
+    ].map(([name = "", comment = ""]) => ({
+      code: workflow(`uses: a/b@${SHA}${comment}`),
+      errors: [{ messageId: "tag" }],
+      name: `a SHA pin with ${name} before its tag's #`,
+    })),
+    ...[
+      ["a tagged value", "uses: !!str a/b@v1.2.3"],
+      ["an anchored value", "uses: &v a/b@v1.2.3"],
+      ["a quoted key", `"uses": a/b@v1.2.3`],
+      ["a value on the next line", "uses:\n          a/b@v1.2.3"],
+      ["an escaped @", `uses: "a/b\\x40v1.2.3"`],
+      ["a one-line flow mapping", "{uses: a/b@v1.2.3}"],
+      ["a flow mapping's brace after it", "{\n          uses: a/b@v1.2.3 }"],
+      [
+        "a flow mapping's comma after it",
+        "{\n          uses: a/b@v1.2.3,\n        }",
+      ],
+      ["a tab before its comment", "uses: a/b@v1.2.3\t# note"],
+      ["a space then a tab before its comment", "uses: a/b@v1.2.3 \t# note"],
+      ["a quoted tag, a tab before its comment", `uses: "a/b@v1.2.3"\t# note`],
+    ].map(([name = "", step = ""]) => ({
+      code: workflow(step),
+      errors: [{ data: { uses: "a/b@v1.2.3" }, messageId: "managerLocked" }],
+      name: `an exact tag behind ${name} under a lockfile`,
+      options: [{ lockfile: true }],
+    })),
     {
       code: workflow("uses: docker://alpine:3"),
       errors: [{ messageId: "sha" }],
@@ -331,9 +388,42 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       name: "a full SHA with its tag before a CRLF line ending",
     },
     {
-      code: `uses: a/b@${SHA} # v1.2.3`,
+      code: `x:\n  uses: a/b@${SHA} # v1.2.3`,
       name: "a full SHA with its tag at the end of the file",
     },
+    ...[
+      ["two spaces before its #", `uses: a/b@${SHA}  # v1.2.3`],
+      ["a tab then a space before its #", `uses: a/b@${SHA}\t # v1.2.3`],
+      ["a tab after the key", `uses:\ta/b@${SHA} # v1.2.3`],
+      ["a space before the colon", `uses : a/b@${SHA} # v1.2.3`],
+      ["a single-quoted value", `uses: 'a/b@${SHA}' # v1.2.3`],
+      ["a double-quoted value", `uses: "a/b@${SHA}" # v1.2.3`],
+      [
+        "a flow mapping that starts it on its own line",
+        `{\n          uses: a/b@${SHA} # v1.2.3\n        }`,
+      ],
+      [
+        "a key after the step's first",
+        `name: x\n        uses: a/b@${SHA} # v1.2.3`,
+      ],
+    ].map(([name = "", step = ""]) => ({
+      code: workflow(step),
+      name: `a SHA pin with ${name}, which the manager reads`,
+    })),
+    {
+      code: `title: "a\u2028b"\n${workflow(`uses: a/b@${SHA} # v1.2.3`)}`,
+      name: "a SHA pin after a U+2028 in an earlier line",
+    },
+    ...[
+      ["a comment", "uses: a/b@v1.2.3 # note"],
+      ["a tab then a space before its comment", "uses: a/b@v1.2.3\t # note"],
+      ["spaces after it", "uses: a/b@v1.2.3  "],
+      ["a CRLF ending", "uses: 'a/b@v1.2.3'\r\n"],
+    ].map(([name = "", step = ""]) => ({
+      code: workflow(step),
+      name: `an exact tag with ${name} under a lockfile`,
+      options: [{ lockfile: true }],
+    })),
     {
       code: workflow(`uses: a/b/pack@${SHA} # v1.2.3`),
       name: "a sub-action's full SHA with its tag",
@@ -418,10 +508,6 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
     {
       code: workflow("uses: ./.github/actions/setup"),
       name: "a local action under .github",
-    },
-    {
-      code: workflow(`uses: &co a/b@${SHA} # v1.2.3`),
-      name: "an anchored full SHA with its tag",
     },
     { code: workflow("uses: &co {}"), name: "an anchored mapping" },
     {

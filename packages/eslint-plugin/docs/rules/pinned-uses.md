@@ -17,6 +17,17 @@
   - a full 40-character commit SHA with its exact tag on the same line, as
     `# vX.Y.Z`, which Renovate reads to update the pin, and no `.` or `..` as
     its owner, repo or a path segment.
+    - **A third-party pin passes only as Renovate's github-actions manager reads
+      it**, one line at a time, since a pin it can't read never moves:
+      - on an indented `uses:` key's own line, with at most one `- ` before an
+        unquoted key that has no anchor or tag;
+      - the value bare or quoted, with no anchor, tag or escape on it;
+      - a space right before the tag's `#`, since the manager finds the comment
+        at ` #`;
+      - so a quoted, tagged or anchored key, a value on the next line, a
+        one-line flow mapping, an explicit `? uses` key, a key at the line's
+        start and a tab right before the `#` are reported, with a message naming
+        the plain form.
     - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`,
       names the action's own tag instead, as `# <name>@<x.y.z>`, the form the
       kit's Renovate preset reads; the name must be the path's, so
@@ -36,9 +47,11 @@
 - **It reports an empty `uses:`**, a bare anchor or tag included, as it does
   `uses: ~`; a mapping or a sequence is some other key, such as an input named
   `uses`, so it's left alone.
-- **It reads through a YAML anchor or tag**, such as `uses: &checkout …`, except
-  on a kit pin's value, and reports an alias, `uses: *checkout`, since it can't
-  follow one to its anchor; write the pinned value where it's used.
+- **It reads through a YAML anchor or tag** to tell what a `uses:` names, and
+  then reports one on a pin's value, such as `uses: &checkout …`, or on a
+  third-party pin's key, where Renovate can't read past it, though a kit pin's
+  key may carry one, as above; it reports an alias, `uses: *checkout`, since it
+  can't follow one to its anchor; write the pinned value where it's used.
 - **Not fixable**: the SHA has to be looked up from the tag, with
   `gh api repos/<owner>/<repo>/commits/<tag> -q .sha`.
 - It reads YAML through eslint-plugin-yml's `yml/yaml` language, so ESLint stops
@@ -50,6 +63,9 @@
     enforces it.
     - An exact tag is `@vX.Y.Z`, or one with one prefix, such as
       `@verify/v0.5.1`; not `@v1`, `@main` or a prerelease.
+    - The tag is written as the manager reads it too, as above, with nothing
+      after it on its line but a ` #` comment, so a tab before the `#`, or a
+      flow mapping's `}` or `,`, is reported.
     - A reusable workflow, `<owner>/<repo>/.github/workflows/<file>@<ref>`,
       still needs its SHA, since a lockfile doesn't pin it.
     - A SHA pin with its tag still passes.

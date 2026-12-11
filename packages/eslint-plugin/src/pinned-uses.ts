@@ -49,10 +49,39 @@ const REUSABLE_WORKFLOW = /\/\.github\/workflows\/[^/@]+@/u;
 
 /**
  * What follows a SHA pin up to the end of its line: its exact tag, which
- * Renovate reads; sticky, so it tests from the pin's end without copying the
- * rest of the file.
+ * Renovate's github-actions manager reads once it finds ` #`, so a space comes
+ * right before the `#`; sticky, so it tests from the pin's end without copying
+ * the rest of the file.
  */
-const TAG_COMMENT = /[ \t]+# v\d+\.\d+\.\d+(?:\r?\n|$)/uy;
+const TAG_COMMENT = /[ \t]* # v\d+\.\d+\.\d+(?:\r?\n|$)/uy;
+
+/**
+ * What may follow an exact tag a lockfile pins, up to the end of its line:
+ * spaces or tabs, then nothing or a comment the github-actions manager finds
+ * at ` #`, since it reads anything else as part of the tag; sticky, as
+ * `TAG_COMMENT` is.
+ */
+const LOCKED_TAG_END = /[ \t]*(?: #[^\r\n]*)?(?:\r?\n|$)/uy;
+
+/**
+ * A `uses:` line's start as the github-actions manager matches it: indented,
+ * at most one `- ` before an unquoted `uses` key with no tag or anchor, and
+ * spaces or tabs around its colon, which stand for the manager's `\s` on one
+ * line.
+ */
+const MANAGER_KEY = String.raw`^[ \t]+(?:-[ \t]+)?uses[ \t]*:[ \t]*`;
+
+/**
+ * A value as the manager unquotes it: bare or in matching quotes, with no
+ * escape decoded, so the captured value is compared with the parsed one.
+ */
+const MANAGER_VALUE = String.raw`(?<quote>["']?)(?<value>[^\s"']+)\k<quote>$`;
+
+/**
+ * The source text from the start of a `uses:` key's line to its value's end,
+ * as Renovate's github-actions manager reads it, one line at a time.
+ */
+const MANAGER_LINE = new RegExp(`${MANAGER_KEY}${MANAGER_VALUE}`, "u");
 
 /**
  * Any path in jj-kit's own repo, `jjloneman/jj-kit` then `/` or `@`, in any
@@ -78,8 +107,7 @@ const USES_KEY = "uses";
  * quotes, with no tag or anchor before it; the value is compared apart, so an
  * escape in a quoted one doesn't match.
  */
-const PLAIN_KIT_PIN =
-  /^uses:[ \t]*(?<quote>["']?)(?<value>[^\s"']+)\k<quote>$/u;
+const PLAIN_KIT_PIN = new RegExp(String.raw`^uses:[ \t]*${MANAGER_VALUE}`, "u");
 
 /**
  * What follows a kit action's SHA pin up to the end of its line: the action's
@@ -168,6 +196,43 @@ function isKitPin({
 }
 
 /**
+ * Tells whether a third-party pin is written as Renovate's github-actions
+ * manager reads it: on the `uses:` key's own line, as `MANAGER_LINE` matches
+ * it from the line's start, so a quoted, tagged or anchored key, a tag, anchor
+ * or escape on the value, a flow mapping's `{`, an explicit key, a value on
+ * the next line and a key at the line's start all fail.
+ *
+ * - The line starts after the last `\n` before the key, never at the key's
+ *   `loc.line`, since ESLint also breaks lines at U+2028, and the manager
+ *   doesn't.
+ *
+ * @returns whether the manager reads the pin.
+ */
+function isManagerPin({
+  key,
+  text,
+  uses,
+  value,
+}: {
+  /** The pair's key node, which starts where any tag or anchor on it does. */
+  key: YamlNode;
+
+  /** The file's text. */
+  text: string;
+
+  /** The pair's value, as parsed. */
+  uses: string;
+
+  /** The pair's value node, which ends where the whole value does. */
+  value: YamlNode;
+}): boolean {
+  const lineStart = text.lastIndexOf("\n", key.range[0] - 1) + 1;
+  const written = text.slice(lineStart, value.range[1]);
+
+  return MANAGER_LINE.exec(written)?.groups?.value === uses;
+}
+
+/**
  * Tells whether a `YAMLPair` node is `uses:`, read through any anchor or tag
  * on the key, with a value of any kind or none.
  *
@@ -190,6 +255,11 @@ function isUsesPair(pair: unknown): pair is UsesPair {
  * path, a digest-pinned image nor a full-SHA pin with its `# vX.Y.Z` tag on the
  * same line.
  *
+ * - A third-party pin passes only as Renovate's github-actions manager reads
+ *   it, one line at a time: on an indented, unquoted `uses:` key's line, the
+ *   value bare or quoted, with no tag, anchor or escape, and a space right
+ *   before the tag's `#`, since a pin in any other form never moves.
+ *
  * - A path in jj-kit's own repo passes only in the one form the kit's
  *   Renovate preset updates: `jjloneman/jj-kit/actions/<name>@<sha>`, with its
  *   own `# <name>@<x.y.z>` tag, written plainly on the `uses:` line, as long
@@ -198,7 +268,8 @@ function isUsesPair(pair: unknown): pair is UsesPair {
  *
  * - With `lockfile`, an exact tag passes too, since the lockfile pins it, but
  *   not a reusable workflow's, which a lockfile doesn't pin, nor a kit
- *   path's.
+ *   path's; it's written as the manager reads it too, with nothing after it
+ *   but a ` #` comment.
  *
  * - Not fixable: the SHA has to be looked up from the tag.
  *
@@ -220,9 +291,11 @@ export const PINNED_USES: KitRule = {
       /**
        * Checks one `key: value` pair, when its key is `uses`.
        *
-       * - A scalar is checked through any tag or anchor on it, and a number or
-       *   a boolean is reported as unpinned too; a kit path's tag or anchor is
-       *   reported, since the kit's Renovate preset can't read past it.
+       * - A scalar is read through any tag or anchor on it, and a number or a
+       *   boolean is reported as unpinned too; a tag or anchor on a pin's
+       *   value, or on a third-party pin's key, is then reported, since
+       *   Renovate can't read past it; a kit pin's key may carry one, which
+       *   the kit's preset reads past.
        *
        * - An alias is reported, since the rule can't follow it to its anchor,
        *   so an unpinned value can't hide behind one.
@@ -277,7 +350,19 @@ export const PINNED_USES: KitRule = {
           return;
         }
 
+        const isWritten = isManagerPin({ key: pair.key, text, uses, value });
+
         if (lockfile && TAG_PIN.test(uses) && !REUSABLE_WORKFLOW.test(uses)) {
+          LOCKED_TAG_END.lastIndex = value.range[1];
+
+          if (!isWritten || !LOCKED_TAG_END.test(text)) {
+            context.report({
+              data: { uses },
+              loc: value.loc,
+              messageId: "managerLocked",
+            });
+          }
+
           return;
         }
 
@@ -287,6 +372,16 @@ export const PINNED_USES: KitRule = {
             loc: value.loc,
             messageId:
               lockfile && !IMAGE_OR_LOCAL.test(uses) ? "locked" : "sha",
+          });
+
+          return;
+        }
+
+        if (!isWritten) {
+          context.report({
+            data: { uses },
+            loc: value.loc,
+            messageId: "manager",
           });
 
           return;
@@ -336,12 +431,25 @@ export const PINNED_USES: KitRule = {
         "by full commit SHA. Write `uses: <action>@vX.Y.Z`, or " +
         "`<action>@<sha> # vX.Y.Z` for a reusable workflow, which the " +
         "lockfile doesn't pin.",
+      manager:
+        "`{{ uses }}` is written in a form Renovate's github-actions manager " +
+        "can't read, so it never updates. Write " +
+        "`uses: <action>@<sha> # vX.Y.Z` on one line, under an indented, " +
+        "unquoted `uses:` key, the value bare or quoted, with no anchor, tag " +
+        "or escape.",
+      managerLocked:
+        "`{{ uses }}` is written in a form Renovate's github-actions manager " +
+        "can't read, so it never updates. Write `uses: <action>@vX.Y.Z` on " +
+        "one line, under an indented, unquoted `uses:` key, the value bare " +
+        "or quoted, with no anchor, tag or escape, and nothing after it but " +
+        "a ` #` comment.",
       sha:
         "`{{ uses }}` isn't pinned by full commit SHA. Write " +
         "`uses: <action>@<sha> # vX.Y.Z`, the SHA its tag points to.",
       tag:
         "`{{ uses }}` needs its exact tag in a comment on the same line, " +
-        "`# vX.Y.Z`, for Renovate to update it.",
+        "` # vX.Y.Z`, with a space right before the `#`, for Renovate to " +
+        "update it.",
     },
     schema: [
       {

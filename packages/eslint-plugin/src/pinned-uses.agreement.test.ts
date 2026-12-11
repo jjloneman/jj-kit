@@ -97,6 +97,14 @@ const KIT_LOOKUP = `${LOOKUP_PREFIX} repos/jjloneman/jj-kit/commits/setup@1.2.3`
 /** The form the script's error names for a kit pin it can't read. */
 const KIT_ERROR = "jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>";
 
+/**
+ * Why the script passes a third-party pin the rule rejects for how it's
+ * written, which Renovate's github-actions manager reads one line at a time.
+ */
+const MANAGER_REASON =
+  "how a pin is written is the rule's, as for kit pins; yq reads the parsed " +
+  "value, and its line drifts after a U+2028 in a string";
+
 /** The script, from this file's package. */
 const SCRIPT = path.join(
   import.meta.dirname,
@@ -188,7 +196,8 @@ const FIXTURES: Fixture[] = [
   {
     description: "a tab before the tag comment",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`uses: ${PIN}\t# v1.2.3`),
   },
   {
@@ -218,61 +227,71 @@ const FIXTURES: Fixture[] = [
   {
     description: "a double-quoted pin split by an escaped line break",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`uses: "a/b@\\\n${VALUE_INDENT}${SHA}" # v1.2.3`),
   },
   {
     description: "a double-quoted pin with an escaped @",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`uses: "a/b\\x40${SHA}" # v1.2.3`),
   },
   {
     description: "a quoted key",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`"uses": ${PIN} # v1.2.3`),
   },
   {
     description: "a tagged key",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`!!str uses: ${PIN} # v1.2.3`),
   },
   {
     description: "an anchored key",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`&k uses: ${PIN} # v1.2.3`),
   },
   {
     description: "a tagged value",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`uses: !!str ${PIN} # v1.2.3`),
   },
   {
     description: "an anchored value",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`uses: &v ${PIN} # v1.2.3`),
   },
   {
     description: "a value on the next line",
     lookups: 1,
-    rejects: [],
+    rejects: [8],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`uses:\n${VALUE_INDENT}${PIN} # v1.2.3`),
   },
   {
     description: "an anchor alone on the key's line",
     lookups: 1,
-    rejects: [],
+    rejects: [8],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`uses: &v\n${VALUE_INDENT}${PIN} # v1.2.3`),
   },
   {
     description: "a flow mapping with the tag inside it",
     lookups: 1,
-    rejects: [],
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: workflow(`{uses: ${PIN} # v1.2.3\n${KEY_INDENT}}`),
   },
   {
@@ -293,6 +312,55 @@ const FIXTURES: Fixture[] = [
     rejects: [],
     yaml: `\uFEFF${workflow(`uses: ${PIN} # v1.2.3`)}`,
   },
+  ...[
+    ["a single-quoted key", `'uses': ${PIN} # v1.2.3`],
+    ["a space then a tab before the tag comment", `uses: ${PIN} \t# v1.2.3`],
+  ].map(([form = "", step = ""]) => ({
+    description: `${form}, which the manager skips`,
+    lookups: 1,
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
+    yaml: workflow(step),
+  })),
+  {
+    description: "an explicit key, which the manager skips",
+    lookups: 1,
+    rejects: [8],
+    script: { reason: MANAGER_REASON, rejects: [] },
+    yaml: workflow(`? uses\n${KEY_INDENT}: ${PIN} # v1.2.3`),
+  },
+  {
+    description: "an exact tag behind a flow mapping's brace, locked",
+    locked: true,
+    lookups: 0,
+    rejects: [8],
+    script: { reason: MANAGER_REASON, rejects: [] },
+    yaml: workflow(`{\n${VALUE_INDENT}uses: a/b@v1.2.3 }`),
+  },
+  {
+    description: "a list at the line's start, which the manager skips",
+    lookups: 1,
+    rejects: [1],
+    script: { reason: MANAGER_REASON, rejects: [] },
+    yaml: `- uses: ${PIN} # v1.2.3\n`,
+  },
+  {
+    description: "a tab then a space before the tag comment",
+    lookups: 1,
+    rejects: [],
+    yaml: workflow(`uses: ${PIN}\t # v1.2.3`),
+  },
+  ...[
+    ["a tagged value", "uses: !!str a/b@v1.2.3"],
+    ["a tab before a comment", "uses: a/b@v1.2.3\t# note"],
+  ].map(([form = "", step = ""]) => ({
+    description: `an exact tag behind ${form} in a locked workflow`,
+    locked: true,
+    lookups: 0,
+    rejects: [7],
+    script: { reason: MANAGER_REASON, rejects: [] },
+    yaml: workflow(step),
+  })),
   {
     description: "a merge key over a pinned anchor",
     lookups: 1,
@@ -302,7 +370,8 @@ const FIXTURES: Fixture[] = [
   {
     description: "a top-level uses:",
     lookups: 1,
-    rejects: [],
+    rejects: [1],
+    script: { reason: MANAGER_REASON, rejects: [] },
     yaml: `uses: ${PIN} # v1.2.3\n`,
   },
   {
@@ -384,11 +453,7 @@ const FIXTURES: Fixture[] = [
     description: `an exact tag as ${form} in a locked workflow`,
     locked: true,
     lookups: 0,
-    rejects: [],
-    script: {
-      reason: "the script fails a block scalar closed, which the rule reads",
-      rejects: [7],
-    },
+    rejects: [7],
     yaml: workflow(`uses: ${header}\n${VALUE_INDENT}a/b@v1.2.3`),
   })),
   {
@@ -890,7 +955,8 @@ const FIXTURES: Fixture[] = [
   {
     description: "two documents",
     lookups: 1,
-    rejects: [1],
+    rejects: [1, 3],
+    script: { reason: MANAGER_REASON, rejects: [1] },
     yaml: `uses: a/b@v1\n---\nuses: ${PIN} # v1.2.3\n`,
   },
   {
@@ -902,9 +968,11 @@ const FIXTURES: Fixture[] = [
   {
     description: "an alias",
     lookups: 1,
-    rejects: [8],
+    rejects: [7, 8],
     script: {
-      reason: "the script checks the anchor's own value, where it's written",
+      reason:
+        "the script checks the anchor's own value, where it's written; " +
+        "how it's written is the rule's",
       rejects: [],
     },
     yaml: workflow(`uses: &v ${PIN} # v1.2.3\n      - uses: *v`),
@@ -972,11 +1040,7 @@ const FIXTURES: Fixture[] = [
   {
     description: "a tagged double-quoted pin",
     lookups: 0,
-    rejects: [],
-    script: {
-      reason: "yq names its style `<unknown>`, so the script fails it closed",
-      rejects: [7],
-    },
+    rejects: [7],
     yaml: workflow(`uses: !!str "${PIN}" # v1.2.3`),
   },
   {
@@ -1231,10 +1295,14 @@ describe("pinned-uses and check-action-pins.sh", () => {
         yaml,
       });
 
-      // Then - both say what the fixture names, the script's error names any
-      // form the fixture asks for, and it looked up only the fixture's one tag
+      /*
+       * Then - both say what the fixture names, a `script` names a real
+       * difference, the script's error names any form the fixture asks for,
+       * and it looked up only the fixture's one tag
+       */
       expect(ruleVerdict).toStrictEqual(rejects);
       expect(verdict).toStrictEqual(script?.rejects ?? rejects);
+      expect(script?.rejects).not.toStrictEqual(rejects);
       expect(stderr).toContain(error);
 
       expect(calls).toStrictEqual(

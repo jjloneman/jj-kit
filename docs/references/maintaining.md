@@ -28,7 +28,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:34:17Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
 verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ---
 
@@ -97,7 +97,10 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
   - `vitest.config.ts` has one Vitest project per package and action;
   - `pnpm-workspace.yaml` holds the workspace, the shared `catalog` of
     dependency versions, dev and runtime alike (referenced as `catalog:`), and
-    the moratorium.
+    the moratorium;
+  - `renovate.json5` holds only what jj-kit's Renovate updates need beyond the
+    owner's central Renovate runner's shared defaults (see
+    [Renovate](#renovate)).
 
 ## Packages
 
@@ -187,6 +190,44 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
   its peer ESLint depends on: see
   [What the shared Prettier config holds](../decisions/prettier-config.md) and
   [How the ESLint plugin is shaped](../decisions/eslint-plugin.md).
+
+### Renovate
+
+- **The owner's central Renovate runner updates jj-kit**, a personal project
+  that runs as the `jjloneman-renovate` App, on Sundays from 6:00 to 8:59
+  Eastern, holding each release for 7 days; its PRs come from
+  `jjloneman-renovate[bot]`, which `ci.yml` passes to `require-changeset` (see
+  [How jj-kit's own Renovate config is shaped](../decisions/renovate-config.md)).
+- **What a week brings:**
+  - one `📦 npm patch and minor` PR for every npm patch and minor update, root,
+    catalog and packages alike;
+  - one `🤖 actions patch and minor` PR for third-party actions;
+  - a PR of its own for each major, or one for a monorepo's majors together.
+- **A PR that ships something fails `🦋 Changeset`** until a changeset bumps
+  each package or action it ships, as the job's error names; the npm group
+  usually does, since `jj-kit-eslint-config`'s runtime dependencies come from
+  the catalog.
+  - Add the changeset last and merge before the next Sunday run: once the branch
+    has a commit Renovate didn't make, Renovate stops updating it, and ticking
+    its rebase box on the Dependency Dashboard drops the commit.
+- **`typescript` is held under 6.1** in `renovate.json5`, beside the catalog's
+  comment and the peer ranges, so lifting the cap changes all three.
+- **`sh-syntax` and `@eslint-community/regexpp` update only within their
+  range**, since each follows another package's own (see the exception above).
+  - Renovate never moves either range, so when it bumps `prettier-plugin-sh` or
+    ESLint, check whether that package's own range for the follower moved, and
+    raise jj-kit's to match in the same PR.
+- **By hand on a Renovate PR:**
+  - each doc that states the pin or version it bumps, as `AGENTS.md` asks;
+  - `🔒 Actions lockfile`'s `github/gh-actions-lock@verify/v<x>`, which Renovate
+    never updates, when the runner's `gh-actions-lock` version moves;
+  - `gh actions-lock --no-narrow`, if a pin bump in an `actions/*/action.yml`
+    leaves `actions.lock` stale.
+- **The Dependency Dashboard** is an issue the runner opens and keeps current,
+  listing pending and held updates, with a box to retry or rebase each.
+- **The ruleset may hold a Renovate PR for an approval**, through
+  `require_extra_approval_for_unattributed_changes`; the first runner PR shows
+  whether it does.
 
 ## Releasing
 

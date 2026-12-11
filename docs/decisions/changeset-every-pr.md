@@ -21,7 +21,7 @@ sources:
     resource: https://github.com/changesets/changesets/blob/main/docs/command-line-options.md
     title: Changesets, command line options
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
 verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
@@ -74,6 +74,9 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
   - It's a Renovate PR when its branch matches the action's `renovate-branches`
     input, `renovate/**` by default, and its author is in `renovate-authors`,
     `renovate[bot]` by default.
+  - jj-kit's own `ci.yml` passes `jjloneman-renovate[bot]`, the App the owner's
+    central Renovate runner opens its PRs as ([#153]; see
+    [How jj-kit's own Renovate config is shaped](renovate-config.md)).
   - **Rejected: matching the branch name alone,** as [#12] had it, which let any
     same-repo branch named `renovate/...` skip the changeset ([#12]'s review);
     the version PR is matched by author too ([#5]'s review).
@@ -208,3 +211,4 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 [#5]: https://github.com/jjloneman/jj-kit/issues/5
 [#12]: https://github.com/jjloneman/jj-kit/issues/12
 [#27]: https://github.com/jjloneman/jj-kit/issues/27
+[#153]: https://github.com/jjloneman/jj-kit/issues/153

@@ -14,6 +14,7 @@ tags:
   - code-scanning
   - github-actions
   - permissions
+  - renovate
   - rulesets
   - scorecard
   - security-policy
@@ -36,7 +37,7 @@ sources:
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:16:14Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
 verified: { by: human:jjloneman, at: 2026-12-11T00:21:57Z }
 ---
 
@@ -167,7 +168,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:21:57Z }
 | Code-Review            | 0            | accept: a solo maintainer                                                           |
 | Contributors           | low          | accept                                                                              |
 | Dangerous-Workflow     | pass         | —                                                                                   |
-| Dependency-Update-Tool | 0            | leave: the central Renovate runner doesn't cover jj-kit yet ([#153])                |
+| Dependency-Update-Tool | 0 or pass    | fixed by `renovate.json5` ([#153]), which the check reads alone                     |
 | Fuzzing                | 0            | accept: config packages, little to fuzz                                             |
 | License                | pass         | —                                                                                   |
 | Maintained             | 0            | leave: the repo is under 90 days old until 2027-02-23                               |

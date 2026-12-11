@@ -270,15 +270,14 @@
   reader.
   - It skips the version PR (`changeset-release/main`) from this repo, opened by
     `github-actions[bot]`.
-  - **A Renovate PR (`renovate/**` from this repo, opened by `renovate[bot]`)
+  - **A Renovate PR (`renovate/**` from this repo, by `jjloneman-renovate[bot]`)
     needs a changeset only when it ships a change**: a change to a versioned
     package's `dependencies`, `optionalDependencies`, `peerDependencies`,
     `engines` or entry points, a `catalog:` entry they point to included, or to
     a file it publishes, needs one bumping each such package, which the owner
     adds with `pnpm changeset`; any other file in a versioned package needs one,
-    an empty one included; a dev dependency or the root's bump passes without.
-    See [Why every PR adds a changeset](docs/decisions/changeset-every-pr.md)
-    and
+    an empty one included; a dev dependency or root bump passes without. See
+    [Why every PR adds a changeset](docs/decisions/changeset-every-pr.md) and
     [What the actions require of a consumer](docs/decisions/action-requirements.md).
 - **jj-kit's workflows use its actions by `$/actions/<name>`**, which the runner
   reads from the running commit with no checkout, so a PR's CI runs the actions

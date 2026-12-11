@@ -32,7 +32,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
 verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ---
 
@@ -83,7 +83,9 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
   - TypeScript, whose root `tsconfig.json`, like every package's and action's,
     extends `jj-kit-tsconfig`'s `lib.json` and `node.json`;
   - Vitest, which runs every package's tests as one workspace and has no kit
-    package.
+    package;
+  - Renovate, whose `renovate.json5` holds what jj-kit needs beyond the owner's
+    central Renovate runner's shared defaults.
 
 ## Packages
 

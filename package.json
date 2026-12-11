@@ -16,7 +16,7 @@
     "@jjloneman/jj-kit-eslint-config": "workspace:*",
     "@jjloneman/jj-kit-eslint-plugin": "workspace:*",
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
-    "@jjloneman/okf-tools": "0.3.0",
+    "@jjloneman/okf-tools": "0.5.0",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "eslint": "catalog:",

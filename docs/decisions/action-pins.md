@@ -43,6 +43,9 @@ sources:
   - id: github-actions-hardening
     resource: https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions
     title: GitHub Docs, secure use of third-party actions
+  - id: github-get-commit
+    resource: https://docs.github.com/en/rest/commits/commits#get-a-commit
+    title: GitHub Docs, get a commit, with the `sha` media type
   - id: github-immutable-releases
     resource: https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases
     title: GitHub Docs, immutable releases
@@ -71,8 +74,8 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
-verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T03:31:10Z }
+verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
 ---
 
 # How the actions' own dependencies are pinned
@@ -266,6 +269,37 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
         pin it can't read, since a block scalar's comment sits on the line above
         the value, and `yq` names a tagged quoted or block scalar's style
         `<unknown>`.
+    - **It tells a missing tag from a lookup that failed** ([#152]): before, any
+      failed `gh api` call read as `<repo> has no tag <tag>`, so GitHub's 503s
+      on 2026-12-10 failed a PR's CI naming three tags that exist.
+      - It reads the status from `gh`'s error line,
+        `gh: <message> (HTTP <code>)` or `gh: HTTP <code>`, as `gh` v2.106.1
+        writes it (`pkg/cmd/api/api.go`, read on 2026-12-10); a 404, a missing
+        repo, or a 422, a missing tag, reads as `has no tag`, with `gh`'s line
+        after it, since GitHub also answers 404 for a repo the token can't read.
+      - It runs `gh` with `GH_DEBUG` emptied, since debug logs put request lines
+        and the error body on stderr before the error (checked by a run on
+        2026-12-10).
+      - It asks for the bare SHA with `Accept: application/vnd.github.sha`
+        (GitHub's Get a commit, `github-get-commit`), not `--jq .sha`, since
+        `gh` runs a filter before naming the status, and fails on a body that
+        isn't JSON, such as a gateway's HTML 502, with no `HTTP` in its error.
+      - Any other failure `gh` exits 1 for, such as a 5xx, a rate limit or a
+        network error, is tried 3 times in all, 2 seconds, then 4, apart, then
+        fails as `couldn't look up <repo> <tag> after 3 tries: <gh's error>`;
+        any other exit, such as 4 for no token, fails at once.
+      - `check-action-pins.test.ts`, beside the agreement test, runs the script
+        with a fake `gh` that answers from a list and a fake `sleep`, so it
+        checks each path offline and without waiting.
+      - **Rejected: `gh api -i` and the status line on stdout,** which works but
+        puts headers before every answer's SHA too.
+      - **Rejected: the error body's `status` field,** which a body that isn't
+        JSON doesn't have.
+      - **Rejected: retrying every failure,** since no token or no `gh` never
+        passes on a retry, and would cost 6 seconds a pin.
+        - A bad token's 401 is still retried, at the same cost: `gh` exits 1 for
+          it as for a 5xx, and telling it apart needs a list of statuses not to
+          retry, which a CI token that works on every other run doesn't earn.
     - It reads a kit pin's `# <name>@<x.y.z>` as the rule does, and looks up
       that tag on `jjloneman/jj-kit`; jj-kit's own workflows name its actions as
       `$/actions/<name>`, so only the agreement test reads one.
@@ -553,4 +587,5 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 [#104]: https://github.com/jjloneman/jj-kit/issues/104
 [#122]: https://github.com/jjloneman/jj-kit/issues/122
 [#131]: https://github.com/jjloneman/jj-kit/issues/131
+[#152]: https://github.com/jjloneman/jj-kit/issues/152
 [#153]: https://github.com/jjloneman/jj-kit/issues/153

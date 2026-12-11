@@ -26,7 +26,7 @@ sources:
     title: pnpm, catalogs
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T03:10:34Z }
-verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
+verified: { by: human:jjloneman, at: 2026-12-11T03:58:50Z }
 ---
 
 # How the monorepo is built

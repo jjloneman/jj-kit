@@ -50,7 +50,12 @@ jobs:
           persist-credentials: false
 
       - uses: $/actions/setup
+
+      # The owner's central Renovate runner opens jj-kit's Renovate PRs as
+      # this App, not the action's default `renovate[bot]`.
       - uses: $/actions/require-changeset
+        with:
+          renovate-authors: jjloneman-renovate[bot]
 
   lint:
     name: 🧹 Lint & format

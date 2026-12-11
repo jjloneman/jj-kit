@@ -71,8 +71,8 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
-verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 ---
 
 # How the actions' own dependencies are pinned
@@ -422,8 +422,14 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
       keep them together.
     - A lookup dry run stops before writing a branch, so the rewrite of the SHA
       and its comment wasn't run; it rests on Renovate's docs.
-  - As of 2026-12-10, Renovate doesn't run on jj-kit, so the pins are bumped by
-    hand until it does, and each bump reruns `gh actions-lock`.
+  - As of 2026-12-11, [#153] has readied jj-kit for the owner's central Renovate
+    runner, which adds it next; until its first run, the pins are bumped by
+    hand, and each bump reruns `gh actions-lock`.
+    - Renovate never updates `🔒 Actions lockfile`'s
+      `github/gh-actions-lock@verify/v<x>` pin, so it's bumped by hand whenever
+      the runner's `gh-actions-lock` version moves, kept at the same release.
+    - A bump in an `actions/*/action.yml` still needs a changeset written by
+      hand, since it ships that action.
 
 ## Why
 
@@ -460,6 +466,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 - [#42], which adopted the workflow lockfile.
 - [#104], which added the lockfile preset for consumers' kit bumps.
 - [#131], which reports every kit pin the preset can't update.
+- [#153], which readies jj-kit for the owner's central Renovate runner.
 
 [^github-actions-hardening]:
     For a repo that can't adopt a workflow lockfile, the docs advise pinning an
@@ -546,3 +553,4 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 [#104]: https://github.com/jjloneman/jj-kit/issues/104
 [#122]: https://github.com/jjloneman/jj-kit/issues/122
 [#131]: https://github.com/jjloneman/jj-kit/issues/131
+[#153]: https://github.com/jjloneman/jj-kit/issues/153

@@ -1,0 +1,58 @@
+/*
+ * jj-kit's own Renovate config, which the owner's central Renovate runner
+ * merges over its shared defaults; see docs/decisions/renovate-config.md.
+ *
+ * - It holds only what jj-kit needs beyond those defaults, which already
+ *   extend `config:recommended` and the kit's `renovate/actions` preset, so
+ *   it extends neither again.
+ */
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+
+  // jj-kit's labels carry an emoji; `labels` replaces the default list.
+  labels: ["📦 dependencies"],
+
+  packageRules: [
+    /*
+     * Every npm patch and minor update in one PR, wherever it's declared:
+     * the root `package.json`, the catalog in `pnpm-workspace.yaml` or a
+     * package's own `package.json`.
+     *
+     * - `config:recommended`'s monorepo groups would otherwise split the
+     *   catalog's ESLint, typescript-eslint and Vitest updates off into PRs
+     *   of their own.
+     *
+     * - Majors stay out of it, so a major gets its own review; a 0.x minor,
+     *   which SemVer lets break, still lands here.
+     */
+    {
+      groupName: "📦 npm patch and minor",
+      groupSlug: "npm-patch-and-minor",
+      matchManagers: ["npm"],
+      matchUpdateTypes: ["minor", "patch"],
+      semanticCommitScope: "deps",
+    },
+
+    /*
+     * Runtime dependencies that take another package's own range, so a
+     * consumer installs one copy; only the lockfile moves within it.
+     *
+     * - `sh-syntax` follows `prettier-plugin-sh`'s, and
+     *   `@eslint-community/regexpp` follows ESLint's.
+     *
+     * - Renovate never moves these ranges, so when it bumps the package one
+     *   follows, raise the range by hand in that PR if the package's moved.
+     */
+    {
+      matchDepTypes: ["dependencies"],
+      matchPackageNames: ["@eslint-community/regexpp", "sh-syntax"],
+      rangeStrategy: "in-range-only",
+    },
+
+    // typescript-eslint peers on `typescript <6.1.0`; see pnpm-workspace.yaml.
+    {
+      allowedVersions: "<6.1.0",
+      matchPackageNames: ["typescript"],
+    },
+  ],
+}

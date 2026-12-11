@@ -25,6 +25,12 @@ okf_version: "0.2"
   the failing Scorecard checks a solo maintainer can't or needn't fix are
   accepted, not traded for a score; a root `SECURITY.md` sends reporters to
   GitHub's private vulnerability reporting.
+- [How jj-kit's own Renovate config is shaped](renovate-config.md) - jj-kit's
+  root `renovate.json5` holds only what differs from the owner's central
+  Renovate runner's shared defaults, namely the `📦 dependencies` label, one
+  group for every npm patch and minor update, in-range-only updates for two
+  runtime dependencies that follow another package's range, and `typescript`
+  held under 6.1; `ci.yml` passes the runner's App login to `require-changeset`.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
   columns, frontmatter included, through a `proseWrap` override for Markdown
   files only that leaves changesets unwrapped, so each summary reaches

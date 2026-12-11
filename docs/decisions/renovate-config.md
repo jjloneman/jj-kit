@@ -1,0 +1,201 @@
+---
+type: Decision
+title: How jj-kit's own Renovate config is shaped
+description:
+  jj-kit's root `renovate.json5` holds only what differs from the owner's
+  central Renovate runner's shared defaults, namely the `📦 dependencies` label,
+  one group for every npm patch and minor update, in-range-only updates for two
+  runtime dependencies that follow another package's range, and `typescript`
+  held under 6.1; `ci.yml` passes the runner's App login to `require-changeset`.
+tags:
+  - approvals
+  - catalog
+  - changesets
+  - ci
+  - peer-dependencies
+  - pnpm
+  - renovate
+  - rulesets
+  - scorecard
+  - typescript
+sources:
+  - id: renovate-allowed-versions
+    resource: https://docs.renovatebot.com/configuration-options/#packagerulesallowedversions
+    title: Renovate, the allowedVersions option
+  - id: renovate-labels
+    resource: https://docs.renovatebot.com/configuration-options/#labels
+    title: Renovate, the labels option
+  - id: renovate-match-file-names
+    resource: https://docs.renovatebot.com/configuration-options/#packagerulesmatchfilenames
+    title: Renovate, the matchFileNames option
+  - id: renovate-npm-dep-types
+    resource: https://docs.renovatebot.com/modules/manager/npm/#dependency-types
+    title: Renovate, the npm manager's dependency types
+  - id: renovate-package-rules
+    resource: https://docs.renovatebot.com/configuration-options/#packagerules
+    title: Renovate, the packageRules option
+  - id: renovate-range-strategy
+    resource: https://docs.renovatebot.com/configuration-options/#rangestrategy
+    title: Renovate, the rangeStrategy option
+  - id: scorecard-dependency-update-tool
+    resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
+    title: OpenSSF Scorecard, the Dependency-Update-Tool check
+status: stable
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
+---
+
+# How jj-kit's own Renovate config is shaped
+
+- jj-kit gets its dependency updates from the owner's central self-hosted
+  Renovate runner, a personal project that runs as the `jjloneman-renovate`
+  GitHub App, so its PRs come from `jjloneman-renovate[bot]` on `renovate/*`
+  branches.
+- The runner's shared defaults extend `config:recommended` and the kit's own
+  `renovate/actions` preset, and set the label, schedule, 7-day wait, commit
+  style and groups every repo it covers gets; a repo's own config merges over
+  them.
+- Before [#153], two things didn't fit jj-kit: `🦋 Changeset` didn't know the
+  runner's login, and the defaults' label, grouping and `typescript` updates
+  were wrong for jj-kit.
+
+## Decision
+
+- **As of 2026-12-11,** from `renovate.json5` and `.github/workflows/ci.yml`,
+  and two lookup dry runs with Renovate 44.251.0, the runner's version, using
+  the runner's shared defaults as the global config (`--platform=local`, run on
+  2026-12-10).
+- **`ci.yml` passes `renovate-authors: jjloneman-renovate[bot]` to
+  `require-changeset`**, so the runner's PRs take its Renovate path; with the
+  input's default, `renovate[bot]`, they took the normal path and failed without
+  a changeset even when they shipped nothing.
+  - Checked end to end in a scratch clone: a `renovate/` branch bumping only the
+    `@types/node` catalog entry and the lockfile was skipped for
+    `jjloneman-renovate[bot]` and failed for `renovate[bot]`, and one bumping
+    `typescript-eslint` failed, naming `jj-kit-eslint-config`.
+  - **Rejected: listing `renovate[bot]` too**: no App uses that login on jj-kit,
+    and each listed login is one more author whose `renovate/**` branch may skip
+    the changeset.
+- **A root `renovate.json5` holds only what differs from the defaults**, and
+  extends neither `config:recommended` nor the kit's preset again, since the
+  defaults already do and repeating them would re-apply their rules over the
+  defaults' own.
+  - **Rejected: `.github/renovate.json5`**, which works the same and which
+    Scorecard's Dependency-Update-Tool check also
+    reads[^scorecard-dependency-update-tool]; the root is where a reader looks
+    first.
+- **`labels: ["📦 dependencies"]`**, since jj-kit's labels carry an emoji and
+  the defaults' plain `dependencies` doesn't exist here; `labels` is
+  non-mergeable[^renovate-labels], so it replaces the defaults' list.
+  - **Rejected: `addLabels`**, which adds to the defaults' list, so every PR
+    would still name the missing label.
+- **One group, `📦 npm patch and minor`, for every npm patch and minor update**,
+  wherever it's declared: the root `package.json`, the catalog in
+  `pnpm-workspace.yaml` and `packages/*/package.json`.
+  - With the defaults alone, the catalog's and the packages' updates already
+    fell in the runner's root group, since `matchFileNames` matches a
+    dependency's lock file too[^renovate-match-file-names]; what split them off
+    was `config:recommended`'s monorepo groups, which gave ESLint, `@stylistic`,
+    typescript-eslint and Vitest a branch each, five npm PRs in one week.
+  - A later matching rule overrides an earlier one's
+    options[^renovate-package-rules], and the dry run shows the repo's rule
+    lands after both, putting all 16 npm updates on one branch.
+  - Majors stay out of it, so a major gets its own PR; a monorepo's major still
+    travels together, such as `typescript-eslint` with
+    `@typescript-eslint/utils`, and a 0.x minor, which SemVer lets break, still
+    lands in the group.
+  - Its commit scope is `deps`, as the runner's root group sets, since it mixes
+    runtime and dev dependencies.
+  - **Rejected: a group matching `pnpm-workspace.yaml` and
+    `packages/*/package.json` by file name**, as [#153] first had it: those
+    updates already sat in the root group, so it would have split one PR into
+    two and left the monorepo groups apart.
+  - **Rejected: no group of jj-kit's own**, which meant five npm PRs a week.
+  - **Rejected: one group for updates that ship and one for those that don't**:
+    catalog entries have the depType
+    `pnpm.catalog.default`[^renovate-npm-dep-types], so the first group needs a
+    hand-kept list of the catalog names `jj-kit-eslint-config` ships, which
+    drifts, and it saves no work, since that PR still needs a changeset most
+    weeks.
+- **`sh-syntax` and `@eslint-community/regexpp`, as runtime dependencies, take
+  `rangeStrategy: "in-range-only"`**[^renovate-range-strategy], so only the
+  lockfile moves within their range.
+  - Each follows another package's own range, AGENTS.md's exception to exact
+    pins, so a consumer installs one copy: `sh-syntax` follows
+    `prettier-plugin-sh`'s and `regexpp` follows ESLint's.
+  - The dry run put `sh-syntax` `^0.7.0` to `^0.8.0` in the group while
+    `prettier-plugin-sh@0.20.2`, still `latest`, requires `^0.7.0`; with the
+    rule, that bump is gone and `regexpp`'s in-range lockfile update stays.
+  - Renovate never moves either range, so when it bumps the package one follows,
+    the owner raises the follower's range by hand in that PR if the package's
+    own moved.
+  - **Rejected: `enabled: false`**, which also stops their in-range updates,
+    security fixes included.
+- **`typescript` is held under 6.1 with `allowedVersions: "<6.1.0"`**, matching
+  the catalog's comment that typescript-eslint peers on `typescript <6.1.0`.
+  - It sits in a rule of its own, since `allowedVersions` and `matchUpdateTypes`
+    can't share one[^renovate-allowed-versions].
+  - Without it, the dry run opened a branch bumping the catalog to 7.0.2 and
+    widening `jj-kit-eslint-config`'s and `jj-kit-tsconfig`'s peer ranges.
+  - **Rejected: disabling `typescript` majors**, which lets a 6.1 minor through,
+    which typescript-eslint's peer range rejects.
+  - **Rejected: a `<27` cap on `@types/node`** for the Node 26 only decision: a
+    major already gets a PR of its own, which the owner closes.
+
+## Why
+
+- A config holding only the differences keeps jj-kit in step with the runner's
+  defaults as they change.
+- One weekly npm PR costs one CI run and at most one hand-written changeset.
+
+## Consequences
+
+- **The weekly npm group usually ships something**, since
+  `jj-kit-eslint-config`'s runtime dependencies come from the catalog, so it
+  fails `🦋 Changeset` until the owner adds a changeset; [#159] tracks writing
+  it automatically.
+- **A commit the owner adds to a Renovate branch stops Renovate updating it**
+  until it merges, so the changeset goes on last and the PR merges before the
+  next run.
+- **Lifting the `typescript` cap** means changing `renovate.json5` too, beside
+  the catalog and the peer ranges.
+- **A lookup dry run stops before writing a branch**, so labels, commits and the
+  approval the ruleset's `require_extra_approval_for_unattributed_changes` may
+  ask for are first seen on the runner's first real PR.
+- **Scorecard's Dependency-Update-Tool check passes on the file
+  alone**[^scorecard-dependency-update-tool].
+
+## Links
+
+- [#153], which adds the config and the login.
+- [#159], which writes a shipping Renovate PR's changeset.
+
+[^renovate-allowed-versions]:
+    "`allowedVersions` and `matchUpdateTypes` cannot be used in the same package
+    rule."
+
+[^renovate-labels]:
+    `labels` is non-mergeable, so the last value wins; `addLabels` is the
+    mergeable one.
+
+[^renovate-match-file-names]:
+    Renovate compares `matchFileNames` with the dependency's package file and
+    also its lock file, if it has one.
+
+[^renovate-npm-dep-types]:
+    Catalog dependencies get the dynamic depType `pnpm.catalog.<name>`.
+
+[^renovate-package-rules]:
+    When several rules match, later rules may override options from earlier
+    ones.
+
+[^renovate-range-strategy]:
+    `in-range-only` updates the lockfile within the existing range and never
+    changes the range.
+
+[^scorecard-dependency-update-tool]:
+    The check passes when it finds a Renovate config file, such as
+    `renovate.json5` or `.github/renovate.json5`.
+
+[#153]: https://github.com/jjloneman/jj-kit/issues/153
+[#159]: https://github.com/jjloneman/jj-kit/issues/159

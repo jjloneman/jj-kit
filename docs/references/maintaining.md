@@ -7,6 +7,7 @@ description:
   `main` ruleset, dependencies, releases and the OKF records.
 tags:
   - actions
+  - agent-docs
   - changesets
   - ci
   - code-scanning
@@ -28,7 +29,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T01:42:59Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T03:10:34Z }
 verified: { by: human:jjloneman, at: 2026-12-11T01:56:27Z }
 ---
 
@@ -38,6 +39,14 @@ verified: { by: human:jjloneman, at: 2026-12-11T01:56:27Z }
   jj-kit; this page holds the procedures and details behind them, so AGENTS.md
   stays under 24 KiB, since Codex stops reading AGENTS.md files at 32 KiB
   combined.
+  - `pnpm agents:size`, `.github/scripts/check-agents-size.sh`, fails once
+    AGENTS.md reaches 24,576 bytes; `pnpm check` runs it right after
+    `pnpm format`, and `ci.yml`'s `🧹 Lint & format` right after
+    `pnpm format:check`, so it measures the file as Prettier wraps it.
+  - It's a step of that job rather than a job of its own, since it takes no
+    network or history and needs no required check added to the ruleset.
+  - When it fails, keep the new rule to one line in AGENTS.md and move its
+    procedure or reasoning here or into a record.
 - [Architecture](architecture.md) describes each package and action; this page
   adds what it leaves out.
 - Update this page in the same PR as a change to what it describes.
@@ -77,7 +86,9 @@ verified: { by: human:jjloneman, at: 2026-12-11T01:56:27Z }
     writes;
   - `rulesets/main.json` protects `main`;
   - `scripts/check-action-pins.sh` checks each third-party pin's SHA against its
-    tag, run by `ci.yml`'s `🧹 Lint & format`.
+    tag, run by `ci.yml`'s `🧹 Lint & format`;
+  - `scripts/check-agents-size.sh` fails AGENTS.md at its byte budget, run by
+    `pnpm agents:size`.
 - **`renovate/`:** `actions.json` is the Renovate preset that updates consumers'
   action pins, extended as `github>jjloneman/jj-kit//renovate/actions`, and
   `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`;

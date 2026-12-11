@@ -2,7 +2,7 @@
 
 - Conventions for any AI agent (or human) working in this repo.
 - Read top to bottom before editing.
-- **Keep this file under 24,576 bytes** (`wc -c AGENTS.md`), since Codex stops
+- **Keep this file under 24,576 bytes** (`pnpm agents:size`), since Codex stops
   reading AGENTS.md files at 32 KiB combined: a new rule goes here in one line,
   and its procedure or reasoning in
   [Maintaining jj-kit](docs/references/maintaining.md) or a record.
@@ -248,8 +248,8 @@
 
 - **Run `pnpm check` before committing**, every gate CI requires except
   `🦋 Changeset`, `🚀 Release install` and `🔒 Actions lockfile`: it fixes lint
-  and formatting, then runs the typecheck, the tests with coverage, the package
-  checks and `pnpm okf:check`; it rewrites files, so read the diff after.
+  and formatting, then runs `agents:size`, the typecheck, tests with coverage,
+  package checks and `okf:check`; it rewrites files: read the diff after.
 - **`pnpm install` points `core.hooksPath` at `.githooks/`**: `pre-commit` runs
   ESLint `--fix` and Prettier `--write` on the staged files and stages the
   fixes, and `pre-push` typechecks the working tree (see

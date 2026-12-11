@@ -25,7 +25,7 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T05:33:51Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T03:10:34Z }
 verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 ---
 
@@ -73,6 +73,8 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
   `pnpm check` runs lint, format, typecheck, tests with coverage, the package
   checks and `okf check`; only `🦋 Changeset`, `🚀 Release install` and
   `🔒 Actions lockfile` are left to CI.
+  - As of 2026-12-11 it also runs `pnpm agents:size` right after the format,
+    which fails once `AGENTS.md` reaches its 24 KiB budget, since [#140].
 
 ## Why
 
@@ -107,3 +109,4 @@ verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
 [#10]: https://github.com/jjloneman/jj-kit/issues/10
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
+[#140]: https://github.com/jjloneman/jj-kit/issues/140

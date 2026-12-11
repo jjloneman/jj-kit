@@ -54,6 +54,21 @@ const MAX = 80;
 /** The shortest and longest regex text each context is swept over. */
 const LENGTHS = { longest: 90, shortest: 36 };
 
+/**
+ * How long each context's test may take, in milliseconds.
+ *
+ * - Each test formats and lints its context at every length in `LENGTHS`,
+ *   under a second and a half alone, but several `pnpm check` runs at once
+ *   pushed one past Vitest's 5-second default, at 6 seconds.
+ *
+ * - Its time grows in step with the load on the machine, so this allows ten
+ *   times the slowest run seen.
+ *
+ * - It's the 60 seconds the kit's other slow tests allow, such as
+ *   `jj-kit-tsconfig`'s tsc runs, timed out by the same load.
+ */
+const TIMEOUT = 60_000;
+
 /** How far the hanging form indents a continuation line past Prettier. */
 const HANGING_INDENT = " ".repeat(8);
 
@@ -736,7 +751,7 @@ function widen(code: string): string {
   return code.replaceAll(/^(?<indent> +)/gmu, "$<indent>$<indent>");
 }
 
-describe("max-regex-length against Prettier", () => {
+describe("max-regex-length against Prettier", { timeout: TIMEOUT }, () => {
   test.each(CONTEXTS)("$description", async (context) => {
     // Given - the context at each length, formatted by the kit's own config
     const filePath = path.join(

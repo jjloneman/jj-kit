@@ -27,10 +27,9 @@ sources:
   - id: okf-tools-check
     resource: https://github.com/jjloneman/okf-tools/blob/v0.3.0/README.md
     title: okf-tools 0.3.0 README
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T20:03:31Z }
-verified: { by: human:jjloneman, at: 2026-12-10T05:42:42Z }
-x-okf-restamp-reason: "names okf-tools 0.5.0 after the bump in #177"
+verified: { by: human:jjloneman, at: 2026-12-11T20:23:02Z }
 ---
 
 # Why decisions and references are two OKF bundles

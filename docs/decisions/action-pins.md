@@ -72,7 +72,7 @@ sources:
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
-verified: { by: human:jjloneman, at: 2026-12-10T22:00:24Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ---
 
 # How the actions' own dependencies are pinned

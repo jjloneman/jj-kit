@@ -30,8 +30,9 @@ sources:
   - id: scorecard-verifier
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
+verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 ---
 
 # How jj-kit scans its own security

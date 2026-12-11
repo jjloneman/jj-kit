@@ -61,6 +61,9 @@ sources:
   - id: renovate-github-actions
     resource: https://docs.renovatebot.com/modules/manager/github-actions/
     title: Renovate, the github-actions manager
+  - id: renovate-github-actions-parse
+    resource: https://github.com/renovatebot/renovate/blob/45.28.5/lib/modules/manager/github-actions/parse.ts
+    title: Renovate 45.28.5, the github-actions manager's uses line parser
   - id: renovate-globs
     resource: https://docs.renovatebot.com/string-pattern-matching/
     title: Renovate, string pattern matching
@@ -74,7 +77,7 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T03:31:10Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T04:37:06Z }
 verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
 ---
 
@@ -202,9 +205,9 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
     `jj-kit-eslint-config` turns on for GitHub's YAML ([#10]), fails a `uses:`
     that's neither a local path, an image pinned by `sha256` digest nor a full
     SHA with its `# vX.Y.Z` on the same line;
-    - it reads through an anchor or a tag on the key or the value, except a kit
-      pin's value, and reports an alias, which it can't follow to its anchor,
-      and an empty value;
+    - it reads through an anchor or a tag on the key or the value to tell what a
+      `uses:` names, reports one on a pin's line, as below, and reports an
+      alias, which it can't follow to its anchor, and an empty value;
     - it skips a mapping or a sequence, which GitHub never reads as `uses:`, so
       it's some other key, such as an input named `uses`;
     - a pin's owner, repo and path segments are `[\w.-]`, but not `.` or `..`;
@@ -213,6 +216,43 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
       not through a `.` or `..` segment;
     - a local path is `./<path>` or `$/<path>`, and a bare `$/` or one with an
       `@ref` is reported;
+    - **a third-party pin passes only as Renovate's github-actions manager reads
+      it** ([#142]): the manager reads `uses:` one line at a time, never through
+      a YAML parse, so a pin in any other form never moves;
+      - as read on 2026-12-11 from Renovate 45.28.5's
+        `parse.ts`[^renovate-github-actions-parse], a line must match
+        `^\s+(?:-\s+)?uses\s*:\s*(.+)$`, the comment starts at the first ` #`,
+        and the value is unquoted with no escape decoded; its YAML parse reads
+        containers, services and runners, never `uses:`;
+      - so the rule compares the source text from the start of the key's line to
+        the value's end with that shape, the value bare or quoted, and wants a
+        space right before the tag's `#`; a quoted, tagged or anchored key, a
+        tag, anchor or escape on the value, a value on the next line, a one-line
+        flow mapping, an explicit key, a key at the line's start and a tab right
+        before the `#` are each reported, with a message naming the plain form;
+      - under `lockfile`, an exact tag is held to the same line, with nothing
+        after it but a ` #` comment, since the manager reads the tag the same
+        way;
+      - the line starts after the last `\n` before the key, not at its
+        `loc.line`, since ESLint also breaks lines at U+2028;
+      - a differential probe of the rule against a hand transcription of those
+        regexes, over 48 forms, found 22 the rule passed and the manager skipped
+        before the change, and none either way after it; no Renovate run backs
+        it, and Renovate runs the regexes on RE2, whose `\s` differs from
+        JavaScript's only for characters such as U+FEFF and U+2028;
+      - an image pinned by digest goes through the same line, so its forms are
+        [#171]'s;
+      - **Rejected: reporting only the forms [#142] named**, since the probe
+        found a tab before the `#`, a flow mapping, an explicit key and a key at
+        the line's start skipped too;
+      - **Rejected: checking node shapes**, such as a tag, an anchor or a quoted
+        key, which misses a flow mapping, a value on the next line and a tab
+        before the `#`;
+      - **Rejected: running Renovate's own parser in the rule**, which would
+        make Renovate a dependency of the plugin;
+      - **Rejected: one written-form check for kit and third-party pins**, since
+        the kit's preset reads a tagged or anchored key, a one-line flow mapping
+        and a tab before the `#`, and the manager doesn't;
     - **a consumer's pin of a kit action passes with the action's own tag**,
       `jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>`, the form the
       kit's Renovate preset reads, but only when the comment's name is the
@@ -258,10 +298,10 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
     `🧹 Lint & format`, asks GitHub for each tag's commit and fails a SHA that
     doesn't match, such as a SHA copied from the wrong tag or repo.
     - It reads the same tracked files the ESLint rule lints, `.yml` or `.yaml`,
-      and reads each `uses:` through `yq` v4, a real YAML parse, so every form
-      the rule accepts for a third-party pin is checked: quoted or tagged keys,
-      values on the next line, flow mappings and CRLF endings, but not text in a
-      `run: |` block.
+      and reads each `uses:` through `yq` v4, a real YAML parse, so it reads a
+      pin in any form, quoted or tagged keys, values on the next line, flow
+      mappings and CRLF endings, but not text in a `run: |` block, and leaves
+      the form to the rule.
     - It fails closed: a third-party pin it can't read, or a file `yq` can't
       parse, fails the step.
       - It reads a pin's owner, repo and path with the rule's characters, under
@@ -305,11 +345,11 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
       `$/actions/<name>`, so only the agreement test reads one.
       - It fails every other pin of a path in jj-kit's repo, in any case, a
         locked exact tag included, as the rule does.
-      - **How a kit pin is written is the rule's alone**, as a `$/` path's form
-        is: `yq` reads the parsed value, and a `sed` of the line `yq` names
-        would read the wrong line after a U+2028 in a string, found by an
-        edge-case pass on 2026-12-10 ([#131]); the agreement test names each
-        such form as a difference.
+      - **How a pin is written, kit or third-party ([#142]), is the rule's
+        alone**, as a `$/` path's form is: `yq` reads the parsed value, and a
+        `sed` of the line `yq` names would read the wrong line after a U+2028 in
+        a string, found by an edge-case pass on 2026-12-10 ([#131]); the
+        agreement test names each such form as a difference.
       - Run on 2026-12-10, `gh api repos/jjloneman/jj-kit/commits/setup@0.2.0`
         returned the tag's commit, the `@` needing no escape.
     - **It skips what isn't a third-party pin**: an alias, a `./` or `$/` local
@@ -337,7 +377,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
       beside it and lints it with the root config's `lockfile` option, so a tag
       in a workflow, a workflow's subfolder and an `action.yml` are each
       checked.
-    - As of 2026-12-10, the two are meant to differ only where:
+    - As of 2026-12-11, the two are meant to differ only where:
       - the script skips an alias, a `./` or `$/` local path or an image, whose
         form the rule judges;
       - the rule takes its `lockfile` option from the config's glob and the
@@ -347,8 +387,11 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
         which `yq` reads;
       - the tag comment follows a bare anchor or tag on the key's line, above
         the value, which `yq` gives the value and the rule rejects;
-      - the script fails a tagged quoted value closed, which the rule accepts,
-        and a locked workflow's exact tag written as a block scalar;
+      - the rule rejects a pin written in a form Renovate can't read, which `yq`
+        reads ([#142]); the test fails a fixture whose `script` difference says
+        what the rule says, since a tagged quoted value and a locked workflow's
+        exact tag as a block scalar, which the script fails closed, are now the
+        rule's rejects too;
       - only the script sees that a SHA isn't its tag's commit.
     - Both check an input named `uses`, such as under `with:`, as a pin when its
       value is a string or empty, since neither can tell it from a step's.
@@ -520,6 +563,13 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
     case-insensitively; a regex pattern is case-sensitive unless it ends in
     `/i`.
 
+[^renovate-github-actions-parse]:
+    `parseUsesLine` matches each line, split at `\r?\n`, with
+    `^(?<prefix>\s+(?:-\s+)?uses\s*:\s*)(?<remainder>.+)$`, splits the comment
+    off at the first ` #`, and strips matching quotes from the value with
+    `parseQuote`; `extract.ts` runs it over every line of a workflow or an
+    action.
+
 [^renovate-regex]:
     The regex manager matches per file, not per line, with RE2, so `^` and `$`
     match only the start and end of the whole file.
@@ -587,5 +637,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T04:14:30Z }
 [#104]: https://github.com/jjloneman/jj-kit/issues/104
 [#122]: https://github.com/jjloneman/jj-kit/issues/122
 [#131]: https://github.com/jjloneman/jj-kit/issues/131
+[#142]: https://github.com/jjloneman/jj-kit/issues/142
 [#152]: https://github.com/jjloneman/jj-kit/issues/152
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
+[#171]: https://github.com/jjloneman/jj-kit/issues/171

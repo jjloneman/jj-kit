@@ -9,10 +9,11 @@
 #   preset never updates it. jj-kit's workflows run its actions as
 #   `$/actions/<name>`, so only the agreement test below reads one.
 #
-# - How a kit pin is written, such as a tag or an anchor on its value or the
-#   value on the next line, is the rule's to judge: `yq` reads the parsed
-#   value, and a line number to read the source by drifts after a U+2028 in a
-#   string.
+# - How any pin is written, such as a tag or an anchor on its value or the
+#   value on the next line, is the rule's to judge, as the kit's Renovate
+#   preset and Renovate's github-actions manager read it: `yq` reads the
+#   parsed value, and a line number to read the source by drifts after a U+2028
+#   in a string.
 #
 # - ESLint's `jj-kit/pinned-uses` checks the pin's form; this checks its value,
 #   which needs the network, so it runs in CI rather than in `pnpm lint`.
@@ -25,10 +26,10 @@
 #   It needs `gh` with a token in `GH_TOKEN`, and `yq` v4, which GitHub's
 #   Ubuntu runners ship.
 #
-# - Reads every `uses:` through `yq`, a real YAML parse, so any form the rule
-#   accepts for a third-party pin is read the same way: a quoted or tagged
-#   key, an anchored value, a value on the next line, a flow mapping, CRLF
-#   endings; text inside a `run: |` block isn't a key, so it's left alone.
+# - Reads every `uses:` through `yq`, a real YAML parse, so it reads a pin in
+#   any form, such as a quoted or tagged key, an anchored value, a value on the
+#   next line, a flow mapping or CRLF endings, and leaves the form to the rule;
+#   text inside a `run: |` block isn't a key, so it's left alone.
 #
 # - Fails closed: a third-party `uses:` it can't read as a pin, or a file
 #   `yq` can't parse, is an error rather than a line it skips.

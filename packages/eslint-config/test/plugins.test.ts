@@ -6,7 +6,19 @@ import { describe, expect, test } from "vitest";
 import { createConfig, sortImportsRules } from "../src/index.ts";
 import { fixProject, source } from "./lint.ts";
 
-/** Typed linting starts a TypeScript program per test, so allow it time. */
+/**
+ * How long each test may take, in milliseconds.
+ *
+ * - The first test is the file's first to build a config, and in a run whose
+ *   load average reached 103 on an 8-core machine, it ran past Vitest's
+ *   5-second default.
+ *
+ * - The later tests lint with a TypeScript program, the slowest taking 15
+ *   seconds in that run, so this allows four times this file's slowest.
+ *
+ * - It's the 60 seconds the kit's other slow tests allow, such as
+ *   `jj-kit-tsconfig`'s tsc runs, timed out by the same load.
+ */
 const TIMEOUT = 60_000;
 
 /** Two imports out of order, which `sort-imports` swaps. */
@@ -44,7 +56,7 @@ async function pluginsFor(file: string): Promise<string[]> {
   return Object.keys(config.plugins).sort();
 }
 
-describe("createConfig's plugins", () => {
+describe("createConfig's plugins", { timeout: TIMEOUT }, () => {
   test("registers every TypeScript plugin for a .mjs file", async () => {
     // Given - the plugins a `.ts` file gets, which its presets register
     const typescript = await pluginsFor("src/a.ts");

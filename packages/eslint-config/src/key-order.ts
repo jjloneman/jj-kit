@@ -45,7 +45,7 @@ export function keyOrder({
   /** The keys pinned first, in order; none by default. */
   first?: readonly string[] | undefined;
 
-  /** The keys pinned last, in order, such as a long `steps`; none by default. */
+  /** The keys pinned last, in order, like a long `steps`; none by default. */
   last?: readonly string[] | undefined;
 
   /**

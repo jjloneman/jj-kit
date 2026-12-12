@@ -16,7 +16,7 @@ type InnerReport = {
   node: Rule.Node;
 };
 
-/** The parts of `sort-imports` the rule reads, with the `meta` it always sets. */
+/** What the rule reads of `sort-imports`, with the `meta` it always sets. */
 type SortImports = {
   /** Builds the rule's listeners for one file. */
   create: Rule.RuleModule["create"];

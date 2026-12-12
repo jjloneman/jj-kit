@@ -479,7 +479,8 @@ describe("main", () => {
     // When - the check runs.
     const code = main(RENOVATE_PR);
 
-    // Then - it packed the package with scripts and the pnpmfile off, and the release passes.
+    // Then - it packed the package with scripts and the pnpmfile off, and the
+    // release passes.
     expect(code).toBe(0);
 
     expect(execFileSync).toHaveBeenCalledWith(

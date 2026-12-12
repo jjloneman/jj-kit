@@ -37,7 +37,7 @@ export type GithubYamlKeys = {
   top?: KeyPins | undefined;
 };
 
-/** One mapping's pinned keys: those first, the rest alphabetized, those last. */
+/** A mapping's pinned keys: those first, the rest alphabetized, those last. */
 export type KeyPins = {
   /** The keys pinned first, in order. */
   first?: readonly string[] | undefined;

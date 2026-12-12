@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-eslint-plugin",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "🧹 The kit's own ESLint rules, such as no-dotted-jsdoc-param, under the jj-kit namespace.",
   "author": {
     "name": "JJ Loneman",

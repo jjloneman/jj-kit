@@ -1,5 +1,18 @@
 # @jjloneman/jj-kit-eslint-plugin
 
+## 0.3.0
+
+### Minor Changes
+
+- ✨ **eslint:** Add `max-comment-length`, in `recommended`, which reports a comment that runs past column 80, since Prettier never wraps one; a line no wrap could bring within 80, such as one holding a long URL or code span, and a directive are left alone. (7a1ff4d)
+
+### Patch Changes
+
+- 🔧 **eslint-plugin:** `pinned-uses` reports a `uses` key written as an alias, such as `*u : <pin>`, and a `uses:` inside a mapping key, such as `? uses: <pin>`, whatever the value, since Renovate never reads one, and the pin check misses a `uses:` in a key and reads an alias key only by its anchor's name, so an unpinned value there could pass. (1fdbb3b)
+- 🔧 **eslint-plugin:** `emoji-job-step-names` now checks a job's or step's `name` written as an alias key, such as `*n : build`, and reads `jobs`, `steps` and `runs` keys written that way, as well as a number used as a job id. (e29ec08)
+- 🔧 **eslint-plugin:** `pinned-uses` holds an image pinned by digest, `docker://<image>@sha256:<digest>`, to the form Renovate's github-actions manager reads, as it does a third-party pin: on the `uses:` key's own line, the value bare or quoted, with no YAML anchor, YAML tag or escape, and nothing after it but a ` #` comment, under `lockfile` too; any other form is reported with a new `managerImage` message, since its digest never updates. (8602640)
+- 🔧 **eslint-plugin:** `pinned-uses` reports a third-party pin, or an exact tag under `lockfile`, written in a form Renovate's github-actions manager can't read, such as a tagged or anchored value, a quoted key, a value on the next line, a flow mapping or a tab before the tag's `#`, since such a pin never updates. (9a1ae2e)
+
 ## 0.2.0
 
 ### Minor Changes

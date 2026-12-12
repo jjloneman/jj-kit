@@ -56,12 +56,12 @@ const REUSABLE_WORKFLOW = /\/\.github\/workflows\/[^/@]+@/u;
 const TAG_COMMENT = /[ \t]* # v\d+\.\d+\.\d+(?:\r?\n|$)/uy;
 
 /**
- * What may follow an exact tag a lockfile pins, up to the end of its line:
- * spaces or tabs, then nothing or a comment the github-actions manager finds
- * at ` #`, since it reads anything else as part of the tag; sticky, as
- * `TAG_COMMENT` is.
+ * What may follow an exact tag a lockfile pins, or an image's digest, up to
+ * the end of its line: spaces or tabs, then nothing or a comment the
+ * github-actions manager finds at ` #`, since it reads anything else as part
+ * of the tag or digest; sticky, as `TAG_COMMENT` is.
  */
-const LOCKED_TAG_END = /[ \t]*(?: #[^\r\n]*)?(?:\r?\n|$)/uy;
+const PIN_LINE_END = /[ \t]*(?: #[^\r\n]*)?(?:\r?\n|$)/uy;
 
 /**
  * A `uses:` line's start as the github-actions manager matches it: indented,
@@ -254,11 +254,12 @@ function isKitPin({
 }
 
 /**
- * Tells whether a third-party pin is written as Renovate's github-actions
- * manager reads it: on the `uses:` key's own line, as `MANAGER_LINE` matches
- * it from the line's start, so a quoted, tagged or anchored key, a tag, anchor
- * or escape on the value, a flow mapping's `{`, an explicit key, a value on
- * the next line and a key at the line's start all fail.
+ * Tells whether a third-party pin or an image is written as Renovate's
+ * github-actions manager reads it: on the `uses:` key's own line, as
+ * `MANAGER_LINE` matches it from the line's start, so a quoted, tagged or
+ * anchored key, a tag, anchor or escape on the value, a flow mapping's `{`, an
+ * explicit key, a value on the next line and a key at the line's start all
+ * fail.
  *
  * - The line starts after the last `\n` before the key, never at the key's
  *   `loc.line`, since ESLint also breaks lines at U+2028, and the manager
@@ -325,6 +326,10 @@ function isUsesPair(check: PairCheck): check is { pair: UsesPair } & PairCheck {
  *   value bare or quoted, with no tag, anchor or escape, and a space right
  *   before the tag's `#`, since a pin in any other form never moves.
  *
+ * - A digest-pinned image passes only on that line too, with nothing after it
+ *   but a ` #` comment, with or without `lockfile`, since the manager reads
+ *   its digest the same way.
+ *
  * - A path in jj-kit's own repo passes only in the one form the kit's
  *   Renovate preset updates: `jjloneman/jj-kit/actions/<name>@<sha>`, with its
  *   own `# <name>@<x.y.z>` tag, written plainly on the `uses:` line, as long
@@ -376,14 +381,17 @@ export const PINNED_USES: KitRule = {
        *
        * - A scalar is read through any tag or anchor on it, and a number or a
        *   boolean is reported as unpinned too; a tag or anchor on a pin's
-       *   value, or on a third-party pin's key, is then reported, since
-       *   Renovate can't read past it; a kit pin's key may carry one, which
-       *   the kit's preset reads past.
+       *   value, or on a third-party pin's or an image's key, is then
+       *   reported, since Renovate can't read past it; a kit pin's key may
+       *   carry one, which the kit's preset reads past.
        *
        * - An alias key whose anchor marks `uses`, or a `uses:` inside a
        *   mapping key, is reported whatever its value, since Renovate never
        *   reads one, and `check-action-pins.sh` misses a `uses:` in a key and
        *   reads an alias key only by its anchor's name.
+       *
+       * - An image pinned by digest passes only on the `uses:` line, as a
+       *   third-party pin does, with nothing after it but a ` #` comment.
        *
        * - An alias value is reported, since the rule doesn't follow it to its
        *   anchor, so an unpinned value can't hide behind one.
@@ -434,11 +442,28 @@ export const PINNED_USES: KitRule = {
 
         const uses = String(value.value);
 
-        if (LOCAL_PATH.test(uses) || DOCKER_PIN.test(uses)) {
+        if (LOCAL_PATH.test(uses)) {
           return;
         }
 
         const text = context.sourceCode.text;
+        const isWritten = isManagerPin({ key: pair.key, text, uses, value });
+
+        PIN_LINE_END.lastIndex = value.range[1];
+
+        // The manager reads an image's digest through the same line as a
+        // pin's, under a lockfile too, which leaves images to Renovate.
+        if (DOCKER_PIN.test(uses)) {
+          if (!isWritten || !PIN_LINE_END.test(text)) {
+            context.report({
+              data: { uses },
+              loc: value.loc,
+              messageId: "managerImage",
+            });
+          }
+
+          return;
+        }
 
         // A kit path passes in its preset's form alone, and gets its own
         // message, so none asks for a `# vX.Y.Z` tag the kit doesn't have.
@@ -454,12 +479,8 @@ export const PINNED_USES: KitRule = {
           return;
         }
 
-        const isWritten = isManagerPin({ key: pair.key, text, uses, value });
-
         if (lockfile && TAG_PIN.test(uses) && !REUSABLE_WORKFLOW.test(uses)) {
-          LOCKED_TAG_END.lastIndex = value.range[1];
-
-          if (!isWritten || !LOCKED_TAG_END.test(text)) {
+          if (!isWritten || !PIN_LINE_END.test(text)) {
             context.report({
               data: { uses },
               loc: value.loc,
@@ -548,6 +569,13 @@ export const PINNED_USES: KitRule = {
         "`uses: <action>@<sha> # vX.Y.Z` on one line, under an indented, " +
         "unquoted `uses:` key, the value bare or quoted, with no anchor, tag " +
         "or escape.",
+      managerImage:
+        "`{{ uses }}` is written in a form Renovate's github-actions manager " +
+        "can't read, or misreads, so its digest never updates. Write " +
+        "`uses: docker://<image>@sha256:<digest>` on one line, under an " +
+        "indented, unquoted `uses:` key, the value bare or quoted, with no " +
+        "YAML anchor, YAML tag or escape, and nothing after it but a ` #` " +
+        "comment.",
       managerLocked:
         "`{{ uses }}` is written in a form Renovate's github-actions manager " +
         "can't read, so it never updates. Write `uses: <action>@vX.Y.Z` on " +

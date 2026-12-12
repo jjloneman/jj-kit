@@ -61,6 +61,9 @@ sources:
   - id: renovate-github-actions
     resource: https://docs.renovatebot.com/modules/manager/github-actions/
     title: Renovate, the github-actions manager
+  - id: renovate-github-actions-extract
+    resource: https://github.com/renovatebot/renovate/blob/45.28.5/lib/modules/manager/github-actions/extract.ts
+    title: Renovate 45.28.5, the github-actions manager's extraction
   - id: renovate-github-actions-parse
     resource: https://github.com/renovatebot/renovate/blob/45.28.5/lib/modules/manager/github-actions/parse.ts
     title: Renovate 45.28.5, the github-actions manager's uses line parser
@@ -77,8 +80,8 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T05:13:49Z }
-verified: { by: human:jjloneman, at: 2026-12-11T05:29:58Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-12T04:16:48Z }
+verified: { by: human:jjloneman, at: 2026-12-12T04:33:42Z }
 ---
 
 # How the actions' own dependencies are pinned
@@ -260,8 +263,25 @@ verified: { by: human:jjloneman, at: 2026-12-11T05:29:58Z }
         before the change, and none either way after it; no Renovate run backs
         it, and Renovate runs the regexes on RE2, whose `\s` differs from
         JavaScript's only for characters such as U+FEFF and U+2028;
-      - an image pinned by digest goes through the same line, so its forms are
-        [#171]'s;
+      - **an image pinned by digest is held to the same line** ([#171]), with
+        nothing after it but a ` #` comment, under `lockfile` too: the manager
+        sends a step's `docker://` value through the same `parseUsesLine`, its
+        YAML parse never reads one, and under a lockfile only action and
+        workflow pins are left to the lockfile, as read on 2026-12-12 from
+        Renovate 45.28.5's `extract.ts`[^renovate-github-actions-extract];
+        - a tag before the digest is optional, since the manager updates a bare
+          digest too, as the `latest` tag's, which the Docker datasource reads
+          when no tag is given;
+        - a differential probe over 23 image forms in both `lockfile` modes
+          found 12 the rule passed and the manager read wrong or not at all, and
+          none after the change; the rule's tests cover each, and the agreement
+          test samples six, each with a script difference, since the script
+          skips images;
+        - **Rejected: requiring a tag beside the digest**, which would change
+          which images pass, not how they're written, though a bare digest
+          follows `latest` and can jump a major version;
+        - which images pass, such as one with a `$` variable, which the manager
+          reads and never updates, is left to [#179];
       - **Rejected: reporting only the forms [#142] named**, since the probe
         found a tab before the `#`, a flow mapping, an explicit key and a key at
         the line's start skipped too;
@@ -585,6 +605,15 @@ verified: { by: human:jjloneman, at: 2026-12-11T05:29:58Z }
     `gh actions-lock` whenever it updates an action, installing the extension
     itself unless `binarySource=global`; the docs mark this experimental.
 
+[^renovate-github-actions-extract]:
+    `extractWithRegex` sends a `uses:` value starting `docker://` to
+    `extractDockerAction`, which reads it with the Dockerfile manager's
+    `getDep`; `extractWithYAMLParser` reads `runs.image`, `container`,
+    `services` and runners, and a step only through its known community actions;
+    with a lockfile, only `action` and `workflow` deps are marked
+    `digestManagedExternally`, its comment saying a `docker://` image is still
+    Renovate's to pin.
+
 [^renovate-globs]:
     Glob patterns, such as a `matchPackageNames` entry, are always matched
     case-insensitively; a regex pattern is case-sensitive unless it ends in
@@ -669,3 +698,4 @@ verified: { by: human:jjloneman, at: 2026-12-11T05:29:58Z }
 [#152]: https://github.com/jjloneman/jj-kit/issues/152
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#171]: https://github.com/jjloneman/jj-kit/issues/171
+[#179]: https://github.com/jjloneman/jj-kit/issues/179

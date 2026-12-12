@@ -13,7 +13,11 @@
       `./.github/workflows/ci.yml`;
     - `$/<path>`, which the runner reads from the running commit with no
       checkout, such as `$/actions/setup`;
-  - a container image pinned by digest, `docker://<image>@sha256:<64 hex>`;
+  - a container image pinned by digest, `docker://<image>@sha256:<64 hex>`, with
+    or without a tag before the `@`, written as Renovate's github-actions
+    manager reads it, as for a third-party pin below, with nothing after it on
+    its line but a ` #` comment, under `lockfile` too, since the lockfile pins
+    actions, not images;
   - a full 40-character commit SHA with its exact tag on the same line, as
     `# vX.Y.Z`, which Renovate reads to update the pin, and no `.` or `..` as
     its owner, repo or a path segment.
@@ -50,9 +54,10 @@
   key, as below.
 - **It reads through a YAML anchor or tag** to tell what a `uses:` names, and
   then reports one on a pin's value, such as `uses: &checkout …`, or on a
-  third-party pin's key, where Renovate can't read past it, though a kit pin's
-  key may carry one, as above; it reports an alias, `uses: *checkout`, since it
-  doesn't follow one to its anchor; write the pinned value where it's used.
+  third-party pin's or an image's key, where Renovate can't read past it, though
+  a kit pin's key may carry one, as above; it reports an alias,
+  `uses: *checkout`, since it doesn't follow one to its anchor; write the pinned
+  value where it's used.
 - **It reports a `uses` key written as an alias**, such as `*u : <pin>` after
   `x: &u uses`, **and a `uses:` inside a mapping key**, such as `? uses: <pin>`,
   whatever the value, since Renovate never reads one, and `check-action-pins.sh`
@@ -75,6 +80,8 @@
     - A reusable workflow, `<owner>/<repo>/.github/workflows/<file>@<ref>`,
       still needs its SHA, since a lockfile doesn't pin it.
     - A SHA pin with its tag still passes.
+    - An image pinned by digest is held to the manager's line as without the
+      option, since the lockfile doesn't pin images.
     - The option is set by glob, not read from disk, so turn it on only where
       the lockfile is committed, and keep `gh actions-lock --verify` in CI.
 

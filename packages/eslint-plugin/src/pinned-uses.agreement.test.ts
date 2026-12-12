@@ -123,6 +123,12 @@ const EXECUTABLE_MODE = 0o755;
 /** How many hex digits a `sha256` image digest has. */
 const SHA256_HEX_LENGTH = 64;
 
+/** An image pinned by a fabricated `sha256` digest. */
+const IMAGE = `docker://alpine@sha256:${"a".repeat(SHA256_HEX_LENGTH)}`;
+
+/** Why the script passes an image the rule rejects. */
+const IMAGE_REASON = "the script skips images, whose form is the rule's";
+
 /** The first major version of bash with `mapfile`, which the script uses. */
 const MIN_BASH_MAJOR = 4;
 
@@ -646,9 +652,7 @@ const FIXTURES: Fixture[] = [
     description: "an image pinned by digest",
     lookups: 0,
     rejects: [],
-    yaml: workflow(
-      `uses: docker://alpine@sha256:${"a".repeat(SHA256_HEX_LENGTH)}`
-    ),
+    yaml: workflow(`uses: ${IMAGE}`),
   },
   {
     description: "a mapping value, such as an input named uses",
@@ -1062,11 +1066,43 @@ const FIXTURES: Fixture[] = [
     description: "an image pinned by tag",
     lookups: 0,
     rejects: [7],
-    script: {
-      reason: "the script skips images, whose form is the rule's",
-      rejects: [],
-    },
+    script: { reason: IMAGE_REASON, rejects: [] },
     yaml: workflow("uses: docker://alpine:3"),
+  },
+  ...[
+    ["an anchored value", `uses: &v ${IMAGE}`, 7],
+    ["a tagged key", `!!str uses: ${IMAGE}`, 7],
+    ["a value on the next line", `uses:\n${VALUE_INDENT}${IMAGE}`, 8],
+    ["a one-line flow mapping", `{uses: ${IMAGE}}`, 7],
+    ["a tab before its comment", `uses: ${IMAGE}\t# alpine`, 7],
+  ].map(([name = "", step = "", line = 0]): Fixture => ({
+    description: `an image pinned by digest behind ${String(name)}`,
+    lookups: 0,
+    rejects: [Number(line)],
+    script: { reason: IMAGE_REASON, rejects: [] },
+    yaml: workflow(String(step)),
+  })),
+  {
+    description: "an image pinned by digest, under a lockfile",
+    locked: true,
+    lookups: 0,
+    rejects: [],
+    yaml: workflow(`uses: ${IMAGE} # alpine`),
+  },
+  {
+    description: "an image with a tab before its comment, under a lockfile",
+    locked: true,
+    lookups: 0,
+    rejects: [7],
+    script: { reason: IMAGE_REASON, rejects: [] },
+    yaml: workflow(`uses: ${IMAGE}\t# alpine`),
+  },
+  {
+    description: "an image pinned by digest in an action",
+    file: "actions/x/action.yml",
+    lookups: 0,
+    rejects: [],
+    yaml: `runs:\n  using: composite\n  steps:\n    - uses: ${IMAGE}\n`,
   },
   {
     description: "a duplicate key",

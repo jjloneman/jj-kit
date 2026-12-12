@@ -20,6 +20,9 @@ const SHA = "0123456789abcdef0123456789abcdef01234567";
 /** The folder that holds jj-kit's own actions, as a consumer names them. */
 const KIT = "jjloneman/jj-kit/actions";
 
+/** An image pinned by a fabricated 64-digit `sha256` digest. */
+const IMAGE = `docker://alpine@sha256:${SHA}${SHA.slice(0, 24)}`;
+
 /** Runs the rule's cases, one Vitest test each, as YAML. */
 const RULE_TESTER = new RuleTester({
   language: "yml/yaml",
@@ -330,6 +333,46 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       name: `an exact tag behind ${name} under a lockfile`,
       options: [{ lockfile: true }],
     })),
+    ...[
+      ["a tagged key", `!!str uses: ${IMAGE}`],
+      ["an anchored key", `&k uses: ${IMAGE}`],
+      ["a quoted key", `"uses": ${IMAGE}`],
+      ["an explicit key", `? uses\n        : ${IMAGE}`],
+      ["a tagged value", `uses: !!str ${IMAGE}`],
+      ["an anchored value", `uses: &v ${IMAGE}`],
+      ["a value on the next line", `uses:\n          ${IMAGE}`],
+      ["a block scalar", `uses: >-\n          ${IMAGE}`],
+      ["an escaped @", `uses: "${IMAGE.replace("@", "\\x40")}"`],
+      ["a one-line flow mapping", `{uses: ${IMAGE}}`],
+      ["a tab before its comment", `uses: ${IMAGE}\t# alpine`],
+      ["a space then a tab before its comment", `uses: ${IMAGE} \t# alpine`],
+    ].flatMap(([name = "", step = ""]) =>
+      [false, true].map((isLocked) => ({
+        code: workflow(step),
+        errors: [{ data: { uses: IMAGE }, messageId: "managerImage" }],
+        name: `an image behind ${name}${isLocked ? " under a lockfile" : ""}`,
+        options: [{ lockfile: isLocked }],
+      }))
+    ),
+    {
+      code: `uses: ${IMAGE}\n`,
+      errors: [{ line: 1, messageId: "managerImage" }],
+      name: "an image under an unindented key, which the manager skips",
+    },
+    {
+      code: `steps:\n  - - uses: ${IMAGE}\n`,
+      errors: [{ messageId: "managerImage" }],
+      name: "an image in a nested list, which the manager skips",
+    },
+    ...[
+      ["sha", false],
+      ["locked", true],
+    ].map(([messageId = "", lockfile = false]) => ({
+      code: workflow(`uses: ${IMAGE.replace("docker", "Docker")}`),
+      errors: [{ messageId: String(messageId) }],
+      name: `an image with a capitalized prefix, as ${String(messageId)}`,
+      options: [{ lockfile: Boolean(lockfile) }],
+    })),
     {
       code: workflow("uses: docker://alpine:3"),
       errors: [{ messageId: "sha" }],
@@ -629,9 +672,28 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       name: "a local action under .github",
     },
     { code: workflow("uses: &co {}"), name: "an anchored mapping" },
+    ...[
+      ["bare", `uses: ${IMAGE}`],
+      ["double-quoted", `uses: "${IMAGE}"`],
+      ["single-quoted", `uses: '${IMAGE}'`],
+      ["with a tag", `uses: ${IMAGE.replace("@", ":3.20@")}`],
+      ["with a comment", `uses: ${IMAGE} # alpine 3.20`],
+      ["with a tab after the colon", `uses:\t${IMAGE}`],
+      ["under another key", `name: x\n        uses: ${IMAGE}`],
+    ].flatMap(([name = "", step = ""]) =>
+      [false, true].map((isLocked) => ({
+        code: workflow(step),
+        name: `a digest-pinned image, ${name}${isLocked ? ", locked" : ""}`,
+        options: [{ lockfile: isLocked }],
+      }))
+    ),
     {
-      code: workflow(`uses: docker://alpine@sha256:${SHA}${SHA.slice(0, 24)}`),
-      name: "a digest-pinned image",
+      code: workflow(`uses: ${IMAGE} # alpine`).replaceAll("\n", "\r\n"),
+      name: "a digest-pinned image with CRLF line endings",
+    },
+    {
+      code: `runs:\n  using: composite\n  steps:\n    - uses: ${IMAGE}\n`,
+      name: "a digest-pinned image in an action's steps",
     },
     { code: workflow("run: echo uses"), name: "a step with no uses" },
     {

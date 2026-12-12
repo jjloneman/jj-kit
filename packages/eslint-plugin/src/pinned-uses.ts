@@ -1,5 +1,12 @@
 import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
-import { isNode, keyOf, unwrapMeta, type YamlNode } from "./yaml-node.ts";
+import {
+  isAlias,
+  isNode,
+  keyOf,
+  unwrapMeta,
+  type YamlAnchor,
+  type YamlNode,
+} from "./yaml-node.ts";
 
 /** A container image pinned by its `sha256` digest. */
 const DOCKER_PIN = /^docker:\/\/[^\s@]+@sha256:[0-9a-f]{64}$/u;
@@ -131,8 +138,8 @@ const DEFAULT_OPTIONS: Options = { lockfile: false };
 
 /** A pair ESLint visited, with what the rule needs to read its key. */
 type PairCheck = {
-  /** Each anchor seen so far, by name, mapped to the node holding it. */
-  anchors: Map<string, unknown>;
+  /** Each anchor in the file so far, in source order. */
+  anchors: readonly YamlAnchor[];
 
   /** The pair node. */
   pair: unknown;
@@ -156,25 +163,6 @@ type UsesPair = {
    */
   value: null | YamlNode;
 };
-
-/** An anchor, such as `&u`, as the YAML parser gives it. */
-type YamlAnchor = {
-  /** The anchor's name, without its `&`. */
-  name: string;
-
-  /** The `YAMLWithMeta` node that holds it and the node it marks. */
-  parent: unknown;
-};
-
-/**
- * Tells whether a YAML node is an alias, such as `*u`.
- *
- * @param node - the node to check.
- * @returns whether it's an alias, with the anchor name it repeats.
- */
-function isAlias(node: YamlNode): node is { name: string } & YamlNode {
-  return node.type === "YAMLAlias";
-}
 
 /**
  * Tells whether a node sits inside a pair's key, such as the `uses:` in
@@ -307,11 +295,7 @@ function isUsesPair(check: PairCheck): check is { pair: UsesPair } & PairCheck {
     pair !== null &&
     "key" in pair &&
     "value" in pair &&
-    keyOf(
-      isNode(pair.key) && isAlias(pair.key)
-        ? anchors.get(pair.key.name)
-        : pair.key
-    ) === "uses" &&
+    keyOf({ anchors, key: pair.key }) === "uses" &&
     (pair.value === null || isNode(pair.value))
   );
 }
@@ -357,23 +341,23 @@ export const PINNED_USES: KitRule = {
     // ESLint merges `meta.defaultOptions` into the options a repo sets.
     const [{ lockfile }] = context.options as [Options];
 
-    // Each anchor seen so far in the file, by name, for alias keys.
-    const anchors = new Map<string, unknown>();
+    // Each anchor seen so far in the file, in source order, for alias keys.
+    const anchors: YamlAnchor[] = [];
 
     return {
       /**
-       * Records an anchor, such as `&u`, under its name, so a later alias key
-       * resolves to the latest anchor of that name before it, as YAML reads
-       * one; ESLint visits nodes in source order.
+       * Records an anchor, such as `&u`, so a later alias key resolves to the
+       * latest anchor of that name before it, as YAML reads one; ESLint
+       * visits nodes in source order.
        *
-       * - The map is never cleared between documents, since the YAML parser
+       * - The list is never cleared between documents, since the YAML parser
        *   and `yq` both carry an anchor across `---`, so an alias key there
        *   is reported, as `yq`'s `explode` reads it.
        *
        * @param anchor - a YAML anchor node.
        */
       YAMLAnchor(anchor: YamlAnchor) {
-        anchors.set(anchor.name, anchor.parent);
+        anchors.push(anchor);
       },
 
       /**

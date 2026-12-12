@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-eslint-config",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "🧹 A typed, flat ESLint config: strict typed TypeScript, sorted keys, documented GitHub YAML order and the kit's own rules.",
   "author": {
     "name": "JJ Loneman",

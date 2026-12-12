@@ -163,6 +163,75 @@ RULE_TESTER.run("emoji-job-step-names", EMOJI_JOB_STEP_NAMES, {
       name: "an alias, which the rule can't follow",
     },
     {
+      code: workflow({ job: "Tests" })
+        .replace("on: push", "on: push\nx: &n name")
+        .replace("    name:", "    *n :"),
+      errors: [{ data: { name: "Tests" }, messageId: "emoji" }],
+      name: "a job name behind an alias key",
+    },
+    {
+      code: workflow({ step: "Run" })
+        .replace("on: push", "on: push\nx: &n name")
+        .replace("- name:", "- *n :"),
+      errors: [{ data: { name: "Run" }, messageId: "emoji" }],
+      name: "a step name behind an alias key",
+    },
+    {
+      code: action("Run")
+        .replace("name: x", "name: x\nx: &n name")
+        .replace("- name:", "- *n :"),
+      errors: [{ data: { name: "Run" }, messageId: "emoji" }],
+      name: "an action step's name behind an alias key",
+    },
+    {
+      code: workflow({ step: "Run" })
+        .replace("on: push", "on: push\nx: &s steps")
+        .replace("    steps:", "    *s :"),
+      errors: [{ data: { name: "Run" }, messageId: "emoji" }],
+      name: "a steps key written as an alias",
+    },
+    {
+      code: workflow({ job: "Tests" })
+        .replace("on: push", "on: push\nx: &j jobs")
+        .replace("jobs:", "*j :"),
+      errors: [{ data: { name: "Tests" }, messageId: "emoji" }],
+      name: "a jobs key written as an alias",
+    },
+    {
+      code: action("Run")
+        .replace("name: x", "name: x\nx: &r runs")
+        .replace("runs:", "*r :"),
+      errors: [{ data: { name: "Run" }, messageId: "emoji" }],
+      name: "a runs key written as an alias",
+    },
+    {
+      code: workflow({ step: "Run" })
+        .replace("on: push", "on: push\nx: &s steps")
+        .replace("    steps:", "    *s :")
+        .replace("- name:", "- &s y: 1\n        name:"),
+      errors: [{ data: { name: "Run" }, messageId: "emoji" }],
+      name: "an alias key read by the anchor before it, not a later one",
+    },
+    {
+      code: workflow({ job: "Tests" })
+        .replace("on: push", "on: push\nx: &t 5")
+        .replace("  test:", "  *t :"),
+      errors: [{ data: { name: "Tests" }, messageId: "emoji" }],
+      name: "a job id written as an alias to a number",
+    },
+    {
+      code: workflow({ job: "Tests" }).replace("  test:", "  5:"),
+      errors: [{ data: { name: "Tests" }, messageId: "emoji" }],
+      name: "a number as a job id",
+    },
+    {
+      code: workflow({ job: "Tests" })
+        .replace("name: x", "x: &n name\n---\nname: x")
+        .replace("    name:", "    *n :"),
+      errors: [{ data: { name: "Tests" }, messageId: "emoji" }],
+      name: "an alias key whose anchor is in an earlier document",
+    },
+    {
       code: workflow({ job: "Tests" }).replace("    name:", "    &n name:"),
       errors: [{ messageId: "emoji" }],
       name: "a name behind an anchored key",
@@ -209,6 +278,36 @@ RULE_TESTER.run("emoji-job-step-names", EMOJI_JOB_STEP_NAMES, {
     },
   ],
   valid: [
+    {
+      code: workflow({ job: "Tests" })
+        .replace("on: push", "on: push\nx: &n other")
+        .replace("    name: Tests", "    *n : &n name"),
+      name: "an alias key read by the anchor before it, not its own value's",
+    },
+    {
+      code: workflow({ job: "Tests" })
+        .replace("on: push", "on: push\nx: &e")
+        .replace("    name:", "    *e :"),
+      name: "an alias key whose anchor marks nothing",
+    },
+    {
+      code: workflow({})
+        .replace("on: push", "on: push\nx: &n name")
+        .replace("    name:", "    *n :"),
+      name: "a job name with an emoji behind an alias key",
+    },
+    {
+      code: workflow({ job: "Tests" })
+        .replace("on: push", "on: push\nx: &n label")
+        .replace("    name:", "    *n :"),
+      name: "an alias key whose anchor marks another key",
+    },
+    {
+      code: workflow({ job: "Tests" })
+        .replace("on: push", "on: push\nx: &m { a: 1 }")
+        .replace("    name:", "    *m :"),
+      name: "an alias key whose anchor marks a mapping",
+    },
     { code: workflow({}), name: "a named job and step, each with an emoji" },
     { code: action("☁️ Upload"), name: "a text-default symbol with U+FE0F" },
     { code: action("⬆️ Upload"), name: "an arrow with U+FE0F" },

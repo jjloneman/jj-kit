@@ -23,6 +23,9 @@
 - **It reads through a YAML anchor or tag** on the name, its key, the job, the
   step or `steps`, and reports an alias, `name: *step`, since it can't follow
   one to its anchor.
+  - It reads a key written as an alias, such as `*n :` after `x: &n name`, as
+    the key its anchor marks, so a `name`, `jobs`, `steps` or `runs` written
+    that way is checked too; an anchor in an earlier document counts.
   - A `name` a merge key, `<<: *defaults`, brings in is invisible to it.
 - **Not fixable**: it can't pick the emoji.
 

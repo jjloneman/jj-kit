@@ -72,7 +72,7 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T19:54:59Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-12T04:43:55Z }
 verified: { by: human:jjloneman, at: 2026-12-10T20:04:38Z }
 ---
 
@@ -243,7 +243,11 @@ verified: { by: human:jjloneman, at: 2026-12-10T20:04:38Z }
       doesn't ask.
   - A number, a boolean or a `${{ }}` expression is reported, a number or
     boolean quoted as written, an empty, blank or null `name` counts as none,
-    and an alias is reported, since the rule can't follow it.
+    and an alias value is reported, since the rule can't follow it.
+  - A key written as an alias, such as `*n :` after `x: &n name`, is read as the
+    key its anchor marks, the last one before it, an earlier document's
+    included, as `pinned-uses` reads one; both rules share that lookup in
+    `yaml-node.ts` ([#175]).
   - Only a `jobs` mapping's values are jobs, so a `name` in a `jobs` list isn't
     checked.
   - It isn't fixable, since it can't pick the emoji.
@@ -925,3 +929,4 @@ verified: { by: human:jjloneman, at: 2026-12-10T20:04:38Z }
 [#101]: https://github.com/jjloneman/jj-kit/issues/101
 [#109]: https://github.com/jjloneman/jj-kit/issues/109
 [#123]: https://github.com/jjloneman/jj-kit/issues/123
+[#175]: https://github.com/jjloneman/jj-kit/issues/175

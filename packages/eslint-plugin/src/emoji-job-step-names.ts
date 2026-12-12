@@ -1,5 +1,11 @@
 import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
-import { isNode, keyOf, unwrapMeta, type YamlNode } from "./yaml-node.ts";
+import {
+  isNode,
+  keyOf,
+  unwrapMeta,
+  type YamlAnchor,
+  type YamlNode,
+} from "./yaml-node.ts";
 
 /**
  * A fully-qualified emoji at the start of a string, a whole sequence such as a
@@ -51,15 +57,25 @@ function isStepName(path: readonly unknown[]): boolean {
 
 /**
  * Builds the path from a document's root to a node: each pair's key, read
- * through any tag or anchor, and each list item's index, such as
- * `["jobs", "test", "steps", 0, "name"]`.
+ * through any tag or anchor, or an alias key's anchor, and each list item's
+ * index, such as `["jobs", "test", "steps", 0, "name"]`.
  *
- * - A key that isn't a scalar, or is empty, is `undefined` in the path.
+ * - A key that isn't a scalar, or is empty, is `undefined` in the path, and
+ *   a number key is its text, such as `"5"`, so only a list's index is a
+ *   number.
  *
- * @param node - the node, a pair for this rule.
  * @returns the path, root first.
  */
-function keyPath(node: YamlNode): unknown[] {
+function keyPath({
+  anchors,
+  node,
+}: {
+  /** Each anchor in the file so far, in source order. */
+  anchors: readonly YamlAnchor[];
+
+  /** The node, a pair for this rule. */
+  node: YamlNode;
+}): unknown[] {
   const ancestors: YamlNode[] = [];
 
   for (let current: unknown = node; isNode(current); current = current.parent) {
@@ -70,7 +86,10 @@ function keyPath(node: YamlNode): unknown[] {
 
   return ancestors.flatMap((ancestor, index) => {
     if (ancestor.type === "YAMLPair" && "key" in ancestor) {
-      return [keyOf(ancestor.key)];
+      const key = keyOf({ anchors, key: ancestor.key });
+
+      // A number key, such as `5:`, is read as its text, not a list's index.
+      return [typeof key === "number" ? String(key) : key];
     }
 
     if (
@@ -93,8 +112,12 @@ function keyPath(node: YamlNode): unknown[] {
  *   workflow's or an issue form's own, or one in a matrix, is left alone.
  *
  * - A number or a boolean is reported, quoted as written; an empty, blank or
- *   null `name` counts as no name, and an alias is reported, since the rule
- *   can't follow it to its anchor.
+ *   null `name` counts as no name, and an alias value is reported, since the
+ *   rule can't follow it to its anchor.
+ *
+ * - An alias key, such as `*n : build`, is read as the key its anchor marks,
+ *   as GitHub reads it, so a `name` written that way is checked too; an
+ *   anchor in an earlier document counts, as `pinned-uses` reads one.
  *
  * - A `name` a merge key, `<<: *defaults`, brings in is invisible to it.
  *
@@ -111,7 +134,20 @@ export const EMOJI_JOB_STEP_NAMES: KitRule = {
    * @returns the listeners, keyed by the AST node they visit.
    */
   create(context) {
+    // Each anchor seen so far in the file, in source order, for alias keys.
+    const anchors: YamlAnchor[] = [];
+
     return {
+      /**
+       * Records an anchor, such as `&n`, so a later alias key reads the key
+       * it marks; ESLint visits nodes in source order.
+       *
+       * @param anchor - a YAML anchor node.
+       */
+      YAMLAnchor(anchor: YamlAnchor) {
+        anchors.push(anchor);
+      },
+
       /**
        * Checks one `key: value` pair, when it's a job's or a step's `name`.
        *
@@ -121,8 +157,8 @@ export const EMOJI_JOB_STEP_NAMES: KitRule = {
         if (
           !isNode(pair) ||
           !("key" in pair) ||
-          keyOf(pair.key) !== "name" ||
-          !isJobOrStepName(keyPath(pair))
+          keyOf({ anchors, key: pair.key }) !== "name" ||
+          !isJobOrStepName(keyPath({ anchors, node: pair }))
         ) {
           return;
         }

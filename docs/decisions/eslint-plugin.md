@@ -17,7 +17,9 @@ description:
   `no-blank-line-in-import-group` stay out of `recommended`; each rule's docs
   are their own `docs/rules/<rule>.md`, which its `meta.docs.url` names;
   `max-regex-length` parses with `@eslint-community/regexpp`, its one runtime
-  dependency, at ESLint's own range."
+  dependency, at ESLint's own range; `max-comment-length`, in `recommended`,
+  reports a comment past column 80, line by line, unless no wrap could bring its
+  line there or it's a directive."
 tags:
   - comments
   - deno
@@ -72,7 +74,7 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-12T04:43:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-12T06:20:56Z }
 verified: { by: human:jjloneman, at: 2026-12-12T04:51:43Z }
 ---
 
@@ -781,6 +783,57 @@ verified: { by: human:jjloneman, at: 2026-12-12T04:51:43Z }
     - **Rejected: splitting on `|` by hand,** which needs a parser's worth of
       escape, class and group handling to be right.
   - It's in `recommended`, with `meta.languages` `js/js`.
+- **`max-comment-length` reports a comment that runs past column 80, its `max`
+  option's default, line by line** ([#134]), since Prettier wraps code but never
+  a comment, and reworded comments past 80 reached review in a personal
+  project's PR.
+  - Each line a comment covers is measured from the line's start to where the
+    comment ends on it, in code points with a tab as one, as `max-regex-length`
+    counts, so a trailing comment counts too, and code after a block's end
+    doesn't.
+  - **It leaves alone a line no wrap can bring within the limit**: one whose
+    word running past the limit would still end past it placed where the line's
+    text starts, after the `//`, a block line's `*`, or a block's opening
+    counted as wide as `*`, or, for a trailing comment, where it would start
+    moved above its line.
+    - Only the word running past the limit counts, so prose before a long URL
+      that runs past the limit by itself is still reported.
+    - A code span counts as one word, with anything touching it, since TSDoc
+      reports `tsdoc-code-span-missing-delimiter` on a span split across lines
+      (run with `@microsoft/tsdoc` 0.17.1 on 2026-12-12).
+    - So a URL too long for a line of its own passes, and one that fits there is
+      reported.
+    - **Rejected: skipping only a line that is one word,** since `@see <url>`,
+      `{@link <url> | text}` and a bullet's `- <url>` hold short words beside an
+      unwrappable URL, and moving them off its line still leaves it past 80.
+    - **Rejected: skipping every line holding a URL,** as `@stylistic/max-len`'s
+      `ignoreUrls` does, which lets a wrappable line through.
+  - **It leaves directives alone, whole:** a comment ESLint reads as inline
+    config, through `SourceCode#getInlineConfigNodes()`, a `//` comment
+    `long-comment-block` reads as a tool's directive, through the
+    `isLineDirective` helper both rules share so they agree, and a shebang.
+    - A `//` directive can't wrap, and a block opening with `global` or
+      `exported` is one to ESLint, which declares globals from it.
+    - TypeScript's `@ts-expect-error` and `@ts-ignore` are checked, since
+      TypeScript still applies one whose reason wraps onto a second `//` line
+      (run with TypeScript 6.0 on 2026-12-12).
+    - **Rejected: checking a directive's `--` description,** which a `//`
+      directive can't wrap either.
+  - It isn't fixable, since rewrapping a doc comment's bullets, indents and code
+    spans takes judgment.
+  - It's in `recommended`, with `meta.languages` `js/js`.
+  - `long-comment-block`'s fix keeps a `// text` line's width, so the two rules
+    never trade reports; a `//text` line with no space comes out one column
+    wider.
+  - **Rejected: `@stylistic/max-len` with a huge `code` and `comments: 80`,**
+    whose `comments` limit applies only to a whole-line comment, so a trailing
+    comment past 80 passes, and whose `ignoreUrls` and `ignorePattern` test the
+    whole line, so no pattern can tell where a word would land (read in its
+    6.0.1 source, `dist/rules/max-len.js`, on 2026-12-12).
+  - **Rejected: ESLint's own `max-len`,** deprecated since ESLint 8.53.0 and
+    available only until 11.0.0, with the same gaps.
+  - **Rejected: counting a wide character as two columns,** as Prettier does,
+    since the kit's rules count one measure.
 - **Each rule's docs are their own page, `docs/rules/<rule>.md`**, as of
   2026-12-02 ([#72]), since three rule PRs in one wave conflicted in the one
   README that held them all.
@@ -929,4 +982,5 @@ verified: { by: human:jjloneman, at: 2026-12-12T04:51:43Z }
 [#101]: https://github.com/jjloneman/jj-kit/issues/101
 [#109]: https://github.com/jjloneman/jj-kit/issues/109
 [#123]: https://github.com/jjloneman/jj-kit/issues/123
+[#134]: https://github.com/jjloneman/jj-kit/issues/134
 [#175]: https://github.com/jjloneman/jj-kit/issues/175

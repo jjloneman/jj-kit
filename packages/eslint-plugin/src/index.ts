@@ -6,6 +6,7 @@ import PACKAGE from "../package.json" with { type: "json" };
 import { EMOJI_JOB_STEP_NAMES } from "./emoji-job-step-names.ts";
 import { LINES_AROUND_COMMENT } from "./lines-around-comment.ts";
 import { LONG_COMMENT_BLOCK } from "./long-comment-block.ts";
+import { MAX_COMMENT_LENGTH } from "./max-comment-length.ts";
 import { MAX_REGEX_LENGTH } from "./max-regex-length.ts";
 import { MULTI_KEY_ITEM_SPACING } from "./multi-key-item-spacing.ts";
 import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.ts";
@@ -54,6 +55,9 @@ export type KitRules = {
   /** Reports a comment of three lines or more written as stacked `//`. */
   "long-comment-block": KitRule;
 
+  /** Reports a comment that runs past the column limit. */
+  "max-comment-length": KitRule;
+
   /** Reports a regex that runs past the column limit. */
   "max-regex-length": KitRule;
 
@@ -78,6 +82,7 @@ const RULES: KitRules = {
   "emoji-job-step-names": EMOJI_JOB_STEP_NAMES,
   "lines-around-comment": LINES_AROUND_COMMENT,
   "long-comment-block": LONG_COMMENT_BLOCK,
+  "max-comment-length": MAX_COMMENT_LENGTH,
   "max-regex-length": MAX_REGEX_LENGTH,
   "multi-key-item-spacing": MULTI_KEY_ITEM_SPACING,
   "no-blank-line-in-import-group": NO_BLANK_LINE_IN_IMPORT_GROUP,
@@ -146,6 +151,7 @@ export {
   EMOJI_JOB_STEP_NAMES,
   LINES_AROUND_COMMENT,
   LONG_COMMENT_BLOCK,
+  MAX_COMMENT_LENGTH,
   MAX_REGEX_LENGTH,
   MULTI_KEY_ITEM_SPACING,
   NO_BLANK_LINE_IN_IMPORT_GROUP,

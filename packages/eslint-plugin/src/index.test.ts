@@ -7,6 +7,7 @@ import KIT_PLUGIN, {
   EMOJI_JOB_STEP_NAMES,
   type KitRules,
   LONG_COMMENT_BLOCK,
+  MAX_COMMENT_LENGTH,
   MAX_REGEX_LENGTH,
   MULTI_KEY_ITEM_SPACING,
   NO_BLANK_LINE_IN_IMPORT_GROUP,
@@ -131,6 +132,13 @@ describe("jj-kit-eslint-plugin", () => {
     expect(LONG_COMMENT_BLOCK).toBe(KIT_PLUGIN.rules["long-comment-block"]);
   });
 
+  test("exports max-comment-length by name as the same object", () => {
+    // Given - the named export and the plugin's rule
+    // When - they're compared
+    // Then - they're one object
+    expect(MAX_COMMENT_LENGTH).toBe(KIT_PLUGIN.rules["max-comment-length"]);
+  });
+
   test("exports max-regex-length by name as the same object", () => {
     // Given - the named export and the plugin's rule
     // When - they're compared
@@ -216,6 +224,15 @@ describe("jj-kit-eslint-plugin", () => {
     // Given - the rule's meta
     // When - its languages are read
     const { languages } = LONG_COMMENT_BLOCK.meta;
+
+    // Then - ESLint refuses it, with a config error, on any other language
+    expect(languages).toEqual(["js/js"]);
+  });
+
+  test("declares that max-comment-length lints JavaScript only", () => {
+    // Given - the rule's meta
+    // When - its languages are read
+    const { languages } = MAX_COMMENT_LENGTH.meta;
 
     // Then - ESLint refuses it, with a config error, on any other language
     expect(languages).toEqual(["js/js"]);

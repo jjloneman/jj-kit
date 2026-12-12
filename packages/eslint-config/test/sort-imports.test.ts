@@ -27,7 +27,13 @@ const IMPORT_RULES: (null | string)[] = [
   null,
 ];
 
-/** Typed linting starts a TypeScript program per test, so allow it time. */
+/**
+ * How long a test that lints or builds a config may take, in milliseconds.
+ *
+ * - Typed linting starts a TypeScript program per test, and under heavy load
+ *   even building a config can run past Vitest's 5-second default, as
+ *   `plugins.test.ts`'s first test did; its `TIMEOUT` says why 60 seconds.
+ */
 const TIMEOUT = 60_000;
 
 /**
@@ -334,7 +340,7 @@ describe("createConfig's sortImports", { timeout: TIMEOUT }, () => {
   });
 });
 
-describe("createConfig's sortImportsOverrides", () => {
+describe("createConfig's sortImportsOverrides", { timeout: TIMEOUT }, () => {
   test("merges each entry over the repo's options", () => {
     // Given - a repo that sorts descending, and an override with its groups
     // When - the config is built

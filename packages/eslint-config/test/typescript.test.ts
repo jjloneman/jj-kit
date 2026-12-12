@@ -324,6 +324,25 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual(["src/long.ts:1"]);
   });
 
+  test("wants a comment to end within 80 columns", async () => {
+    // Given - comments that end at column 80 and 81, one after code
+    const words = "word ".repeat(15);
+    const files = {
+      "src/long.ts": source(`// ${words}abc`, "export {};"),
+      "src/short.ts": source(`// ${words}ab`, "export {};"),
+      "src/trailing.ts": source(`export {}; // ${words.slice(10)}ab`),
+    };
+
+    // When - they're linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/max-comment-length",
+    });
+
+    // Then - only the two that end at 81 are reported
+    expect(reports).toStrictEqual(["src/long.ts:1", "src/trailing.ts:1"]);
+  });
+
   test("lets a comment sit inside an import group", async () => {
     // Given - comments inside import groups, each with a blank line above it
     const files = {

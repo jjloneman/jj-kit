@@ -184,7 +184,7 @@ type Edge =
       start?: number;
     };
 
-/** The text that moves with a piece: from where it starts to the piece's end. */
+/** The text that moves with a piece: from where it starts to its end. */
 type Glue = {
   /** Whether a line of the template it's in is fixed, so it can't move. */
   isFixed: boolean;

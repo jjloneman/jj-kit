@@ -61,7 +61,9 @@ okf_version: "0.2"
   `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
   its `meta.docs.url` names; `max-regex-length` parses with
   `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
-  range.
+  range; `max-comment-length`, in `recommended`, reports a comment past column
+  80, line by line, unless no wrap could bring its line there or it's a
+  directive.
 - [How the monorepo is built](workspace-tooling.md) - A plain pnpm workspace
   with Changesets, and no monorepo framework such as Nx, Turborepo or Lerna;
   shared versions live in a pnpm catalog, packages depend on each other as
@@ -84,9 +86,9 @@ okf_version: "0.2"
   `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
   `description` order, `jj-kit/lines-around-comment`,
-  `jj-kit/long-comment-block`, `jj-kit/max-regex-length` and
-  `jj-kit/no-blank-line-in-import-group` for TypeScript,
-  `jj-kit/multi-key-item-spacing` for every YAML file, and
+  `jj-kit/long-comment-block`, `jj-kit/max-comment-length`,
+  `jj-kit/max-regex-length` and `jj-kit/no-blank-line-in-import-group` for
+  TypeScript, `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`.

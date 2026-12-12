@@ -252,6 +252,28 @@ type Run = {
 };
 
 /**
+ * Whether a `//` comment is a tool's directive, which must stay one line
+ * comment of its own: by `LINE_DIRECTIVE`, a Deno type pragma, a JSX pragma,
+ * a `//# sourceMappingURL=` line, or a triple-slash line, such as
+ * `/// <reference … />`.
+ *
+ * - `max-comment-length` reads it too, so the two rules agree on what a
+ *   directive is.
+ *
+ * @param value - the comment's text after its `//`.
+ * @returns whether the comment is a directive.
+ */
+export function isLineDirective(value: string): boolean {
+  return (
+    LINE_DIRECTIVE.test(value) ||
+    DENO_TYPES_PRAGMA.test(value) ||
+    JSX_PRAGMA.test(value) ||
+    SOURCE_URL.test(value) ||
+    value.startsWith("/")
+  );
+}
+
+/**
  * Builds the starred block a run of `//` comments becomes, at the run's
  * indent and with the file's own line break.
  *
@@ -575,18 +597,8 @@ export const LONG_COMMENT_BLOCK: KitRule = {
             continue;
           }
 
-          /*
-           * A TypeScript suppression is one, however its name runs on, and so
-           * is a triple-slash line, such as `/// <reference … />`.
-           */
-          if (
-            isTsSuppression ||
-            LINE_DIRECTIVE.test(comment.value) ||
-            DENO_TYPES_PRAGMA.test(comment.value) ||
-            JSX_PRAGMA.test(comment.value) ||
-            SOURCE_URL.test(comment.value) ||
-            comment.value.startsWith("/")
-          ) {
+          // A TypeScript suppression is one, however its name runs on.
+          if (isTsSuppression || isLineDirective(comment.value)) {
             closeRun();
             continue;
           }

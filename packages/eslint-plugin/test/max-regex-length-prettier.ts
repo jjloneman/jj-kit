@@ -1,10 +1,11 @@
 import { Linter } from "eslint";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 import * as prettier from "prettier";
 import tseslint from "typescript-eslint";
 import { describe, expect, test } from "vitest";
 
-import { MAX_REGEX_LENGTH } from "./max-regex-length.ts";
+import { MAX_REGEX_LENGTH } from "../src/max-regex-length.ts";
 
 /*
  * Runs `jj-kit/max-regex-length` and Prettier over one corpus of regex
@@ -22,6 +23,10 @@ import { MAX_REGEX_LENGTH } from "./max-regex-length.ts";
  *   before Prettier runs, the rule must never report a regex Prettier leaves
  *   within 80, since its fix would rewrite it; one it misses there is
  *   reported once the file is formatted.
+ *
+ * - The corpus is split across `src/max-regex-length.prettier.<k>.test.ts`,
+ *   each running one slice, since Vitest runs a file in one worker and the
+ *   whole corpus in one file was the suite's slowest by far.
  */
 
 /** One place a regex can sit, and the file it's in. */
@@ -47,6 +52,19 @@ type Form = {
   /** What the copy is, such as `formatted`. */
   name: string;
 };
+
+/**
+ * How many slice files the corpus is split across: CI's runner has four
+ * cores, and Vitest gives each file one worker.
+ */
+const SLICE_COUNT = 4;
+
+/** A slice file's name, which holds its slice's number, with no leading 0. */
+const SLICE_FILE =
+  /^max-regex-length\.prettier\.(?<slice>[1-9]\d*)\.test\.ts$/u;
+
+/** The folder the slice files are in, and the corpus files are named in. */
+const SRC = path.join(import.meta.dirname, "..", "src");
 
 /** The column a regex may end at: the rule's default, Prettier's width. */
 const MAX = 80;
@@ -567,6 +585,99 @@ const CONTEXTS: Context[] = [
 ];
 
 /**
+ * Runs one slice of the corpus: every context whose index, modulo
+ * `SLICE_COUNT`, is the slice's number less one, so each slice mixes the
+ * corpus's kinds and a new context needs no new file.
+ *
+ * @param file - the slice file's path, `import.meta.filename`, whose name
+ *   holds the slice's number.
+ */
+export function testSlice(file: string): void {
+  const slice = sliceOf(file);
+
+  if (slice === undefined || slice > SLICE_COUNT) {
+    throw new Error(
+      `${file} isn't a slice file: name it max-regex-length.prettier.<k>.test.ts, with <k> from 1 to ${SLICE_COUNT}`
+    );
+  }
+
+  const title = `max-regex-length against Prettier, slice ${slice} of ${SLICE_COUNT}`;
+
+  describe(title, { timeout: TIMEOUT }, () => {
+    test("each slice has its own file", () => {
+      // Given - the slice files beside this one
+      const slices = readdirSync(SRC)
+        .map((name) => sliceOf(name))
+        .filter((number) => number !== undefined)
+        .toSorted((a, b) => a - b);
+
+      // Then - one per slice, so no context goes unrun
+      expect(slices).toEqual(
+        Array.from({ length: SLICE_COUNT }, (_, index) => index + 1)
+      );
+    });
+
+    test.each(CONTEXTS.filter((_, index) => index % SLICE_COUNT === slice - 1))(
+      "$description",
+      async (context) => {
+        // Given - the context at each length, formatted by the kit's own config
+        const filePath = path.join(
+          SRC,
+          context.isTsx === true ? "corpus.tsx" : "corpus.ts"
+        );
+        const options = await prettier.resolveConfig(filePath);
+        const disagreements: string[] = [];
+
+        for (
+          let length = LENGTHS.shortest;
+          length <= LENGTHS.longest;
+          length += 1
+        ) {
+          const { code, needle } = fill({ context, length });
+          const formatted = await prettier.format(code, {
+            ...options,
+            filepath: filePath,
+          });
+          const end = endIn({ code: formatted, needle });
+
+          expect(end, `${context.description} at ${length}`).toBeDefined();
+
+          const isPast = (end ?? 0) > MAX;
+          const forms: Form[] = [
+            { code: formatted, name: "formatted" },
+            { code, name: "one line" },
+            {
+              code: joinStatement({ code: formatted, filePath, needle }),
+              name: "joined",
+            },
+            { code: hang(formatted), name: "hanging" },
+            { code: widen(formatted), name: "four-space" },
+          ];
+
+          // When - the rule lints each form
+          for (const form of forms) {
+            const isReported = reports({ code: form.code, filePath });
+            const isWrong =
+              form.name === "formatted"
+                ? isReported !== isPast
+                : isReported && !isPast;
+
+            if (isWrong) {
+              disagreements.push(
+                `${form.name} at ${length}: rule ${isReported ? "reports" : "passes"}, Prettier ends at ${end}`
+              );
+            }
+          }
+        }
+
+        // Then - formatted code agrees, and no form reports what Prettier fits
+        expect(disagreements).toEqual([]);
+      }
+    );
+  });
+}
+
+/**
  * Reads where a piece ends in formatted code, in code points from its line's
  * start, as the rule counts.
  *
@@ -742,6 +853,18 @@ function reports({
 }
 
 /**
+ * Reads a slice file's number from its name.
+ *
+ * @param file - the file's path or name.
+ * @returns the number, or `undefined` when the name isn't a slice file's.
+ */
+function sliceOf(file: string): number | undefined {
+  const slice = SLICE_FILE.exec(path.basename(file))?.groups?.slice;
+
+  return slice === undefined ? undefined : Number(slice);
+}
+
+/**
  * Doubles each line's indent, as code written with four-space indents.
  *
  * @param code - the formatted code.
@@ -750,60 +873,3 @@ function reports({
 function widen(code: string): string {
   return code.replaceAll(/^(?<indent> +)/gmu, "$<indent>$<indent>");
 }
-
-describe("max-regex-length against Prettier", { timeout: TIMEOUT }, () => {
-  test.each(CONTEXTS)("$description", async (context) => {
-    // Given - the context at each length, formatted by the kit's own config
-    const filePath = path.join(
-      import.meta.dirname,
-      context.isTsx === true ? "corpus.tsx" : "corpus.ts"
-    );
-    const options = await prettier.resolveConfig(filePath);
-    const disagreements: string[] = [];
-
-    for (
-      let length = LENGTHS.shortest;
-      length <= LENGTHS.longest;
-      length += 1
-    ) {
-      const { code, needle } = fill({ context, length });
-      const formatted = await prettier.format(code, {
-        ...options,
-        filepath: filePath,
-      });
-      const end = endIn({ code: formatted, needle });
-
-      expect(end, `${context.description} at ${length}`).toBeDefined();
-
-      const isPast = (end ?? 0) > MAX;
-      const forms: Form[] = [
-        { code: formatted, name: "formatted" },
-        { code, name: "one line" },
-        {
-          code: joinStatement({ code: formatted, filePath, needle }),
-          name: "joined",
-        },
-        { code: hang(formatted), name: "hanging" },
-        { code: widen(formatted), name: "four-space" },
-      ];
-
-      // When - the rule lints each form
-      for (const form of forms) {
-        const isReported = reports({ code: form.code, filePath });
-        const isWrong =
-          form.name === "formatted"
-            ? isReported !== isPast
-            : isReported && !isPast;
-
-        if (isWrong) {
-          disagreements.push(
-            `${form.name} at ${length}: rule ${isReported ? "reports" : "passes"}, Prettier ends at ${end}`
-          );
-        }
-      }
-    }
-
-    // Then - formatted code agrees, and no form reports what Prettier fits
-    expect(disagreements).toEqual([]);
-  });
-});

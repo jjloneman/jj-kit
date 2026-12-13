@@ -1,5 +1,5 @@
 /*
- * Typechecks this package; tsdown builds it.
+ * Typechecks this package and its tests; tsdown builds it.
  *
  * - `lib.json` sets it up for publishing, and `node.json` lets relative imports
  *   name the `.ts` file: the workspace `exports` name `src/index.ts`, which
@@ -11,5 +11,5 @@
     "@jjloneman/jj-kit-tsconfig/lib.json",
     "@jjloneman/jj-kit-tsconfig/node.json"
   ],
-  "include": ["*.config.ts", "src"]
+  "include": ["*.config.ts", "src", "test"]
 }

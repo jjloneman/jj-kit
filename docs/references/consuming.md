@@ -33,8 +33,8 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:35:22Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:19:18Z }
+verified: { by: human:jjloneman, at: 2026-12-13T19:00:06Z }
 ---
 
 # Consuming the kit
@@ -126,6 +126,10 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
   a `package.json` script, against 24,576 bytes; give a path,
   `--budget <bytes>`, or both to change them, such as
   `jj-kit-agents-size --budget 16384 docs/AGENTS.md`.
+- **A repo with nested AGENTS.md files adds `--nested`**, which also fails any
+  chain of them, from the top file down to a folder holding one, that reaches
+  32,768 bytes, or `--combined-budget <bytes>`; it lists them with `git`, so it
+  needs `git` on `PATH` and must run at the repo's top.
 - Under GitHub Actions a failure is an error annotation on the file, named as
   given, so give a path relative to the repo root.
 - **Delete** any copied `check-agents-size.sh` and the script that ran it.

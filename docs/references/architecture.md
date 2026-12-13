@@ -33,8 +33,7 @@ tags:
   - workspace
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
-verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
-x-okf-restamp-reason: "names #148's 🔖 Versions check"
+verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 ---
 
 # Architecture

@@ -19,9 +19,9 @@ sources:
   - id: pull-request-event
     resource: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request
     title: GitHub Docs, events that trigger workflows, pull_request
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
-x-okf-restamp-reason: "names #148's 🔖 Versions check"
+verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 ---
 
 # Why a PR can't change a published version

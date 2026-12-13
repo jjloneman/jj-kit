@@ -31,9 +31,13 @@ const ROOT_PASSES = /^AGENTS\.md is \d+ bytes, \d+ under its budget\.$/u;
 /**
  * The test process's environment without git's own variables, so a hook's
  * `GIT_DIR` or `GIT_INDEX_FILE` can't point git away from the scratch repo.
+ * - It also drops `GITHUB_ACTIONS`, which CI sets and which would turn each
+ *   failure into an annotation, except in the test that sets it itself.
  */
 const GIT_ENV: NodeJS.ProcessEnv = Object.fromEntries(
-  Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_"))
+  Object.entries(process.env).filter(
+    ([name]) => !name.startsWith("GIT_") && name !== "GITHUB_ACTIONS"
+  )
 );
 
 let folder: string;

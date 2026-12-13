@@ -8,8 +8,32 @@ import {
   type YamlNode,
 } from "./yaml-node.ts";
 
-/** A container image pinned by its `sha256` digest. */
-const DOCKER_PIN = /^docker:\/\/[^\s@]+@sha256:[0-9a-f]{64}$/u;
+/**
+ * A container image pinned by its `sha256` digest, its reference captured;
+ * one starting with `:` has an empty name, which Renovate skips.
+ */
+const DOCKER_PIN =
+  /^docker:\/\/(?<reference>[^\s:@][^\s@]*)@sha256:[0-9a-f]{64}$/u;
+
+/**
+ * An image's name and tag, as Renovate's `splitImageParts` reads them: the
+ * tag is what follows the last `:`, unless a `/` comes after it, as in a
+ * registry's port, `localhost:5000/<name>`.
+ */
+const IMAGE_TAG = /^(?<name>.*):(?<tag>[^/:]*)$/u;
+
+/**
+ * An image name the kit's Renovate preset turns the github-actions manager off
+ * for, `jjloneman/jj-kit` or a path under it, in any case, as its
+ * `matchPackageNames` globs match the name before the tag.
+ */
+const KIT_IMAGE = /^jjloneman\/jj-kit(?:\/.+)?$/iu;
+
+/**
+ * The tag Renovate's Docker datasource looks a digest up by when an image has
+ * none, so a digest under it follows whatever `latest` becomes.
+ */
+const LATEST_TAG = "latest";
 
 /** An image or a local path, in any form, which no lockfile pins by tag. */
 const IMAGE_OR_LOCAL = /^(?:docker:\/\/|[.$]\/)/u;
@@ -165,6 +189,42 @@ type UsesPair = {
 };
 
 /**
+ * Names why Renovate reads a digest-pinned image but never moves it on
+ * purpose, as its github-actions manager hands the reference to the
+ * Dockerfile manager's `getDep`.
+ *
+ * - A `$` anywhere: `getDep` skips it as `contains-variable`, unless a
+ *   consumer's `registryAliases` entry names that variable.
+ *
+ * - The checks run in this order, so an image that trips two gets the first.
+ *
+ * - A name the kit's preset turns the manager off for.
+ *
+ * - No tag, an empty one or `latest`: the digest follows `latest`, so a
+ *   digest-only update can move a major version.
+ *
+ * @param reference - the image's reference, between `docker://` and `@`.
+ * @returns the message to report, or `undefined` when Renovate updates it.
+ */
+function imageProblem(
+  reference: string
+): "imageKit" | "imageTag" | "imageVariable" | undefined {
+  if (reference.includes("$")) {
+    return "imageVariable";
+  }
+
+  const parts = IMAGE_TAG.exec(reference)?.groups;
+  const name = parts?.name ?? reference;
+  const tag = parts?.tag ?? "";
+
+  if (KIT_IMAGE.test(name)) {
+    return "imageKit";
+  }
+
+  return tag === "" || tag === LATEST_TAG ? "imageTag" : undefined;
+}
+
+/**
  * Tells whether a node sits inside a pair's key, such as the `uses:` in
  * `? uses: <pin>`, by walking up to the document: a pair's child that isn't
  * its value is its key.
@@ -312,7 +372,8 @@ function isUsesPair(check: PairCheck): check is { pair: UsesPair } & PairCheck {
  *
  * - A digest-pinned image passes only on that line too, with nothing after it
  *   but a ` #` comment, with or without `lockfile`, since the manager reads
- *   its digest the same way.
+ *   its digest the same way, and only when Renovate moves it on purpose: a tag
+ *   other than `latest`, no `$`, and a name outside jj-kit's own.
  *
  * - A path in jj-kit's own repo passes only in the one form the kit's
  *   Renovate preset updates: `jjloneman/jj-kit/actions/<name>@<sha>`, with its
@@ -375,7 +436,8 @@ export const PINNED_USES: KitRule = {
        *   reads an alias key only by its anchor's name.
        *
        * - An image pinned by digest passes only on the `uses:` line, as a
-       *   third-party pin does, with nothing after it but a ` #` comment.
+       *   third-party pin does, with nothing after it but a ` #` comment;
+       *   then its name and tag are checked, as `imageProblem` says.
        *
        * - An alias value is reported, since the rule doesn't follow it to its
        *   anchor, so an unpinned value can't hide behind one.
@@ -435,15 +497,18 @@ export const PINNED_USES: KitRule = {
 
         PIN_LINE_END.lastIndex = value.range[1];
 
+        const reference = DOCKER_PIN.exec(uses)?.groups?.reference;
+
         // The manager reads an image's digest through the same line as a
         // pin's, under a lockfile too, which leaves images to Renovate.
-        if (DOCKER_PIN.test(uses)) {
-          if (!isWritten || !PIN_LINE_END.test(text)) {
-            context.report({
-              data: { uses },
-              loc: value.loc,
-              messageId: "managerImage",
-            });
+        if (reference !== undefined) {
+          const messageId =
+            !isWritten || !PIN_LINE_END.test(text)
+              ? "managerImage"
+              : imageProblem(reference);
+
+          if (messageId !== undefined) {
+            context.report({ data: { uses }, loc: value.loc, messageId });
           }
 
           return;
@@ -533,6 +598,21 @@ export const PINNED_USES: KitRule = {
       empty:
         "This `uses:` is empty. Write `uses: <action>@<sha> # vX.Y.Z`, the " +
         "SHA its tag points to.",
+      imageKit:
+        "`{{ uses }}` names a jj-kit image, which the kit's Renovate preset " +
+        "turns the github-actions manager off for, so its digest never " +
+        "updates. Pin another image, or name its registry, such as " +
+        "`docker://ghcr.io/<image>:<tag>@sha256:<digest>`.",
+      imageTag:
+        "`{{ uses }}` has no tag, or `latest`, so Renovate updates its digest " +
+        "to `latest`'s, which can move a major version. Write " +
+        "`docker://<image>:<tag>@sha256:<digest>`, with the version the " +
+        "digest belongs to, such as `alpine:3.20`.",
+      imageVariable:
+        "`{{ uses }}` holds a `$`, which Renovate skips as a variable unless " +
+        "a `registryAliases` entry names it, so its digest may never " +
+        "update. Write the image's name in full, as " +
+        "`docker://<image>:<tag>@sha256:<digest>`.",
       inKey:
         "This `uses:` is inside a mapping key, which neither Renovate nor " +
         "the pin check reads. Write it as a plain `uses:` key.",
@@ -556,7 +636,7 @@ export const PINNED_USES: KitRule = {
       managerImage:
         "`{{ uses }}` is written in a form Renovate's github-actions manager " +
         "can't read, or misreads, so its digest never updates. Write " +
-        "`uses: docker://<image>@sha256:<digest>` on one line, under an " +
+        "`uses: docker://<image>:<tag>@sha256:<digest>` on one line, under an " +
         "indented, unquoted `uses:` key, the value bare or quoted, with no " +
         "YAML anchor, YAML tag or escape, and nothing after it but a ` #` " +
         "comment.",

@@ -74,7 +74,7 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-12T06:20:56Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:31:13Z }
 verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
 ---
 
@@ -707,8 +707,13 @@ verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
       - On unformatted code it can miss a regex Prettier would leave past the
         limit, such as one in an object Prettier must break, which a lint of the
         formatted file, such as CI's, reports.
-    - **A corpus test, `max-regex-length.prettier.test.ts`, runs the rule and
-      Prettier over the same regexes**, with the kit's own Prettier config:
+    - **A corpus test runs the rule and Prettier over the same regexes**, with
+      the kit's own Prettier config:
+      - its body and corpus are `test/max-regex-length-prettier.ts`, and four
+        files, `src/max-regex-length.prettier.<k>.test.ts`, split its contexts
+        between them, file `<k>` taking every fourth from the `<k>`th, since
+        Vitest runs a file in one worker and the corpus in one file took 63.5 of
+        CI's 83.5-second test step as of 2026-12-13 ([#189]);
       - contexts, each a regex or a regex's string in one position, swept from
         36 to 90 columns long;
       - each linted as Prettier formats it, where the rule must report exactly
@@ -898,6 +903,7 @@ verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
 - [#94], which ended a run at Deno's type pragmas.
 - [#109], which ended a run at JSX pragmas, which a fold turns on.
 - [#123], which added `lines-around-comment`.
+- [#189], which split `max-regex-length`'s corpus test across four files.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -984,3 +990,4 @@ verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
 [#123]: https://github.com/jjloneman/jj-kit/issues/123
 [#134]: https://github.com/jjloneman/jj-kit/issues/134
 [#175]: https://github.com/jjloneman/jj-kit/issues/175
+[#189]: https://github.com/jjloneman/jj-kit/issues/189

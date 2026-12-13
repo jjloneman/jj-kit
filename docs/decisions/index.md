@@ -112,7 +112,9 @@ okf_version: "0.2"
   Icons logos where one exists, and absolute links so the row works on
   npmjs.com; the root README reads its pnpm and TypeScript versions live, links
   each package and action heading to its folder, and shows each package's npm
-  version under its heading.
+  version under its heading; `jj-kit-readme-badges` writes every row from one
+  table of badge definitions and each `package.json`, and its `--check` fails CI
+  when a row drifts.
 - [Which token opens the version PR](version-pr-token.md) - The rolling version
   PR is opened with the workflow's own `GITHUB_TOKEN`, so its CI run needs one
   approval click per release and each repo allows GitHub Actions to create pull
@@ -287,6 +289,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `jj-kit-eslint-plugin`: The `@jjloneman/jj-kit-eslint-plugin` package.
 - `jj-kit-git-hooks`: The `@jjloneman/jj-kit-git-hooks` package.
 - `jj-kit-prettier-config`: The `@jjloneman/jj-kit-prettier-config` package.
+- `jj-kit-readme-badges`: The `@jjloneman/jj-kit-readme-badges` package.
 - `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
 - `jsx`: JSX pragmas, such as `@jsxImportSource`, and how tools read them.
 - `libraries`: Published library code and its settings.

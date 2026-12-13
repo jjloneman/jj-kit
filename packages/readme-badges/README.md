@@ -1,0 +1,199 @@
+# @jjloneman/jj-kit-readme-badges
+
+<!-- jj-kit-badges:start -->
+
+[![CI status on main](https://img.shields.io/github/actions/workflow/status/jjloneman/jj-kit/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/jjloneman/jj-kit/actions/workflows/ci.yml?query=branch%3Amain)
+[![Test coverage, enforced at 100%](https://img.shields.io/badge/coverage-100%25-brightgreen?logo=vitest&logoColor=white)](https://github.com/jjloneman/jj-kit/actions/workflows/ci.yml?query=branch%3Amain)
+[![npm downloads per month](https://img.shields.io/npm/dm/@jjloneman/jj-kit-readme-badges?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-readme-badges)
+[![Source on GitHub](https://img.shields.io/badge/GitHub-jjloneman%2Fjj--kit-181717?logo=github&logoColor=white)](https://github.com/jjloneman/jj-kit/tree/main/packages/readme-badges)
+[![Last published](https://img.shields.io/npm/last-update/@jjloneman/jj-kit-readme-badges?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-readme-badges)
+[![License](https://img.shields.io/npm/l/@jjloneman/jj-kit-readme-badges?logo=opensourceinitiative&logoColor=white)](https://github.com/jjloneman/jj-kit/blob/main/LICENSE)
+[![Node.js engine range](https://img.shields.io/node/v/@jjloneman/jj-kit-readme-badges?logo=nodedotjs&logoColor=white)](https://nodejs.org/)
+[![npm version](https://img.shields.io/npm/v/@jjloneman/jj-kit-readme-badges?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-readme-badges)
+[![Design decisions in OKF](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjjloneman%2Fjj-kit%2Fmain%2Fdocs%2Fdecisions%2Findex.md&search=okf_version%3A%20%22%28.%2A%29%22&replace=v%241&label=%F0%9F%93%9A%20OKF)](https://github.com/jjloneman/jj-kit/blob/main/docs/decisions/readme-badges.md)
+[![Provenance signed](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40jjloneman%2Fjj-kit-readme-badges%2Flatest&search=%22predicateType%22%3A%22https%3A%2F%2Fslsa%5C.dev%2Fprovenance%2Fv%5B0-9%5D%2B%22&replace=signed&label=provenance&color=brightgreen&logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-readme-badges)
+[![Types bundled](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40jjloneman%2Fjj-kit-readme-badges%2Flatest&search=%22types%22%3A%22%5B%5E%22%5D%2B%5C.d%5C.%5Bcm%5D%3Fts%22&replace=bundled&label=types&logo=typescript&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-readme-badges)
+[![Unpacked size](https://img.shields.io/npm/unpacked-size/@jjloneman/jj-kit-readme-badges?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-readme-badges)
+
+<!-- jj-kit-badges:end -->
+
+- The `jj-kit-readme-badges` command, which writes a README's row of shields.io
+  badges from its `package.json`, and with `--check` fails CI when the row no
+  longer matches.
+- Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
+
+## 📖 Table of contents
+
+- [📦 Install](#-install)
+- [🔌 Setup](#-setup)
+- [🏷️ The two sets](#️-the-two-sets)
+  - [A published package's row](#a-published-packages-row)
+  - [A repo's row](#a-repos-row)
+- [⚙️ Settings](#️-settings)
+- [✅ --check](#---check)
+- [🧩 API](#-api)
+
+## 📦 Install
+
+- Node 26 or later, in a public GitHub repo: shields.io reads neither a private
+  repo's GitHub API nor its `raw.githubusercontent.com` files, so most badges
+  would show errors there.
+
+```sh
+pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
+```
+
+## 🔌 Setup
+
+- **Run it over each README**, after the formatter in the script that fixes
+  files, and with `--check` in CI:
+
+  ```json
+  {
+    "scripts": {
+      "badges": "jj-kit-readme-badges README.md packages/*/README.md",
+      "badges:check": "jj-kit-readme-badges --check README.md packages/*/README.md"
+    }
+  }
+  ```
+
+- **The row goes between two marker lines**, each with a blank line between it
+  and the row, the one shape Prettier leaves as it is:
+
+  ```md
+  # my-package
+
+  <!-- jj-kit-badges:start -->
+
+  [![CI status on main](https://img.shields.io/…)](https://github.com/…)
+
+  <!-- jj-kit-badges:end -->
+  ```
+
+  - The first run puts them right under the `#` title, replacing a run of `[![`
+    lines there whose image is on `img.shields.io`, so a hand-written row
+    becomes the generated one.
+  - A run with no shields.io badge, such as a logo alone, stays below the row.
+  - A run that mixes shields.io badges with another image link, such as GitHub's
+    own `badge.svg` or a logo on a badge's line, fails the first run instead, so
+    nothing is lost: put the two markers by hand where the row goes.
+  - The rest of the README is never touched, its line endings included.
+
+- **It reads only local files, never the network**:
+  - the README's own `package.json`, with `publishConfig`'s `exports` and
+    `types` laid over it in a pnpm repo, as `pnpm pack` does;
+  - the repo root's `package.json` and `pnpm-workspace.yaml`, the root being the
+    nearest folder above the README holding `.git` or `pnpm-workspace.yaml`;
+  - the files the badges point to, such as `.github/workflows/ci.yml`.
+- **`repository` must be a GitHub URL**, as a string or `{ "url": … }`, such as
+  `git+https://github.com/<owner>/<repo>.git`.
+- **Options are for facts about the whole repo:**
+  - `--branch <name>`: the default branch, `main` unless given, of letters,
+    digits, `.`, `_`, `-` and `/`;
+  - `--workflow <file>`: the CI workflow under `.github/workflows/`, `ci.yml`
+    unless given.
+  - Give the same options to the write and the `--check`, or they disagree.
+
+## 🏷️ The two sets
+
+- **A `private` manifest gets the repo row, any other the package row**, unless
+  `jj-kit.badges.set` says otherwise.
+  - A single-package repo's root README is also its npm page, so it gets the
+    package row.
+- **A badge appears only when what it reads exists**, so none reads "not found"
+  for a reason the repo could see.
+
+### A published package's row
+
+- **Sorted by label, ignoring case and a leading emoji:**
+
+| Label           | Shows                                              | Appears when                                |
+| --------------- | -------------------------------------------------- | ------------------------------------------- |
+| `CI`            | the workflow's status on the branch                | the workflow exists                         |
+| `coverage`      | the gate `jj-kit.badges.coverage` states           | that's set                                  |
+| `downloads`     | npm downloads a month                              | not `private`                               |
+| `GitHub`        | `<owner>/<repo>`, linking to the README's folder   | always                                      |
+| `last updated`  | the time since the latest publish                  | not `private`                               |
+| `license`       | the published license, linking to `LICENSE`        | not `private`, with `license` and `LICENSE` |
+| `node`          | the `engines.node` range                           | not `private`, with `engines.node`          |
+| `npm`           | the latest version                                 | not `private`                               |
+| `📚 OKF`        | the bundle's OKF version, linking to the record    | `jj-kit.badges.okf` is set                  |
+| `peer <Tool>`   | each peer's range                                  | not `private`, for each peer not `optional` |
+| `pnpm`          | the root `packageManager`'s pnpm version           | `jj-kit.badges.pnpm` is `true`              |
+| `provenance`    | `signed` while the latest version has provenance   | not `private`                               |
+| `types`         | `bundled` while the latest version ships its types | not `private`, with a `types` key           |
+| `unpacked size` | the tarball's unpacked size                        | not `private`                               |
+
+- **`peer <Tool>`** names ESLint, Prettier, TypeScript, Changesets and Vitest
+  with their logos and sites; any other peer gets its npm name and npm page.
+- **`types`** needs a `types` key, top-level or an `exports` condition, naming a
+  `.d.ts`, `.d.mts` or `.d.cts` file, since the badge reads that key from npm.
+- **An unpublished package's npm badges read "not found"** until its first
+  publish.
+
+### A repo's row
+
+- **In this fixed order**, repo-level badges before the toolchain:
+
+| Label               | Shows                                       | Appears when                                   |
+| ------------------- | ------------------------------------------- | ---------------------------------------------- |
+| `CI`                | the workflow's status on the branch         | the workflow exists                            |
+| `license`           | GitHub's reading of `LICENSE`               | `license` and a `LICENSE` file                 |
+| `OpenSSF Scorecard` | the score `scorecard.yml` publishes         | `.github/workflows/scorecard.yml` exists       |
+| `node`              | the `engines.node` range                    | `engines.node`                                 |
+| `pnpm`              | the root `packageManager`'s pnpm version    | `packageManager` pins pnpm                     |
+| `TypeScript`        | the catalog's `typescript`, else the root's | a `typescript` catalog entry or dev dependency |
+| `lint`              | ESLint                                      | an `eslint` dev dependency                     |
+| `tests`             | Vitest                                      | a `vitest` dev dependency                      |
+
+- **`pnpm` and `TypeScript` read the file live from the branch**, so they move
+  with each bump; the command runs each pattern over the local file first and
+  fails when it misses, such as for a quoted version, a range or a trailing
+  comment.
+  - The catalog entry must sit in `catalog:` with a two-space indent, written as
+    a plain `MAJOR.MINOR.PATCH`.
+
+## ⚙️ Settings
+
+- **Per-README facts the files can't give live in that README's own
+  `package.json`**, under `jj-kit.badges`, so one run over several READMEs needs
+  no per-file options:
+
+  ```json
+  {
+    "jj-kit": {
+      "badges": {
+        "coverage": 100,
+        "okf": "docs/decisions/my-package.md",
+        "pnpm": true
+      }
+    }
+  }
+  ```
+
+  - `coverage`: the coverage gate in percent, for a static `coverage` badge;
+    state it only where a gate in CI enforces it.
+  - `okf`: the repo-relative path of the OKF record behind the package's design;
+    its folder is the bundle whose `index.md` the badge reads, and must be one
+    of the root's `okf.bundles` when that's set.
+  - `pnpm`: `true` when the package's commands run pnpm.
+  - `set`: `"package"` or `"repo"`, when the default from `private` is wrong.
+
+- `coverage`, `okf` and `pnpm` add badges to the package set only; the repo set
+  doesn't read them.
+- An unknown setting or a wrong value is an error naming it.
+
+## ✅ --check
+
+- **Prints each README whose row differs**, with the row it holds and the row it
+  would get, and changes nothing.
+- **Exits** `0` when every row matches, `1` when one differs, and `2` on an
+  error, such as a README with no `#` title, markers other than one pair in
+  order, or a `package.json` with no GitHub `repository`.
+- Without `--check`, it computes every README before writing any, so an error
+  leaves every file as it was, and exits `0` or `2`.
+
+## 🧩 API
+
+- `runReadmeBadges({ argv, cwd, stderr, stdout })` runs the command in-process
+  and returns its exit code, printing through the two functions it's given.

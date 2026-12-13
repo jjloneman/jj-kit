@@ -17,6 +17,7 @@ tags:
   - jj-kit-eslint-plugin
   - jj-kit-git-hooks
   - jj-kit-prettier-config
+  - jj-kit-readme-badges
   - jj-kit-tsconfig
   - layout
   - npm
@@ -33,8 +34,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:31:11Z }
-verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:55:25Z }
+verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
 ---
 
 # Architecture
@@ -47,7 +48,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
   first actions, with `pack-release` ([#23]) splitting the release into an
   unprivileged build and a privileged publish; `jj-kit-git-hooks` ([#11]) is
   built too.
-- **As of 2026-12-13,** `jj-kit-agents-size` ([#170]) is built too.
+- **As of 2026-12-13,** `jj-kit-agents-size` ([#170]) and `jj-kit-readme-badges`
+  ([#160]) are built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
@@ -99,6 +101,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
 | `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`         | [#9]   |
 | `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                     | [#11]  |
 | `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                      | [#7]   |
+| `jj-kit-readme-badges`        | The `jj-kit-readme-badges` command, which writes each README's badge row   | [#160] |
 | `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs  | [#8]   |
 
 - Every package is ESM-only, declares `engines.node: ">=26"`, and builds into
@@ -232,4 +235,5 @@ graph TD
 [#11]: https://github.com/jjloneman/jj-kit/issues/11
 [#23]: https://github.com/jjloneman/jj-kit/issues/23
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
+[#160]: https://github.com/jjloneman/jj-kit/issues/160
 [#170]: https://github.com/jjloneman/jj-kit/issues/170

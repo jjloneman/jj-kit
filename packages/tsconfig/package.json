@@ -33,6 +33,12 @@
     "node.json"
   ],
   "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/tsconfig#readme",
+  "jj-kit": {
+    "badges": {
+      "coverage": 100,
+      "okf": "docs/decisions/tsconfig-split.md"
+    }
+  },
   "keywords": [
     "tsconfig",
     "typescript"

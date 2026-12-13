@@ -77,6 +77,10 @@ jobs:
       # After ESLint, so the richer error surfaces first when both fail.
       - run: pnpm format:check
 
+      # Every README's badge row must be the one its package.json yields; see
+      # docs/decisions/readme-badges.md.
+      - run: pnpm badges:check
+
       # After the format check, so it measures AGENTS.md as Prettier wraps it.
       - run: pnpm agents:size
 

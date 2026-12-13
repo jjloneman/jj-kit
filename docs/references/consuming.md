@@ -9,6 +9,7 @@ description:
 tags:
   - actions
   - agent-docs
+  - badges
   - changelog
   - changesets
   - ci
@@ -19,6 +20,7 @@ tags:
   - jj-kit-eslint-plugin
   - jj-kit-git-hooks
   - jj-kit-prettier-config
+  - jj-kit-readme-badges
   - jj-kit-tsconfig
   - moratorium
   - node
@@ -31,8 +33,8 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:31:11Z }
-verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:35:22Z }
+verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
 ---
 
 # Consuming the kit
@@ -45,7 +47,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
     `changesets-changelog` was published, as
     `@jjloneman/kit-changesets-changelog@0.1.0`, before [#45] renamed the
     packages.
-- **As of 2026-12-13,** `jj-kit-agents-size` is built too.
+- **As of 2026-12-13,** `jj-kit-agents-size` and `jj-kit-readme-badges` are
+  built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -271,6 +274,39 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
 - **Drop `prettier-plugin-packagejson`** if the repo sorts `package.json` with
   the kit's ESLint config, or the two fight over key order.
 - **Expect a one-time diff** in a repo that used other `trailingComma` settings.
+
+### jj-kit-readme-badges
+
+- **Install it**, then name its command in two scripts, over every README with a
+  badge row:
+
+  ```json
+  {
+    "scripts": {
+      "badges": "jj-kit-readme-badges README.md packages/*/README.md",
+      "badges:check": "jj-kit-readme-badges --check README.md packages/*/README.md"
+    }
+  }
+  ```
+
+- **Run the write right after the formatter** in the repo's combined check, and
+  the `--check` in CI right after the format check:
+
+  ```yaml
+  - run: pnpm format:check
+  - run: pnpm badges:check
+  ```
+
+- **The first run replaces a hand-written row** of shields.io `[![` lines right
+  under the `#` title with the generated one, between
+  `<!-- jj-kit-badges:start -->` and `<!-- jj-kit-badges:end -->`; a row that
+  mixes them with another image link, such as a logo, fails instead, so put the
+  markers there by hand.
+- **A package's facts the files can't give go in its `package.json`**, under
+  `jj-kit.badges`, such as `"coverage": 100` or the OKF record its `📚 OKF`
+  badge links to.
+- Its [README](../../packages/readme-badges/README.md) has both sets, each
+  setting and the exit codes.
 
 ### jj-kit-tsconfig
 

@@ -35,6 +35,12 @@
     "!src/**/*.test.ts"
   ],
   "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/agents-size#readme",
+  "jj-kit": {
+    "badges": {
+      "coverage": 100,
+      "okf": "docs/decisions/agents-size-package.md"
+    }
+  },
   "keywords": [
     "agents",
     "agents-md",

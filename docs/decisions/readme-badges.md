@@ -7,31 +7,41 @@ description:
   npm or GitHub, with Simple Icons logos where one exists, and absolute links so
   the row works on npmjs.com; the root README reads its pnpm and TypeScript
   versions live, links each package and action heading to its folder, and shows
-  each package's npm version under its heading.
+  each package's npm version under its heading; `jj-kit-readme-badges` writes
+  every row from one table of badge definitions and each `package.json`, and its
+  `--check` fails CI when a row drifts.
 tags:
   - actions
   - badges
   - catalog
   - ci
+  - consumers
+  - dogfooding
+  - drift
   - engines
+  - jj-kit-agents-size
   - jj-kit-changesets-changelog
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
   - jj-kit-git-hooks
   - jj-kit-prettier-config
+  - jj-kit-readme-badges
   - jj-kit-tsconfig
   - markdown
   - node
   - npm
   - okf
+  - package-json
   - packages
   - peer-dependencies
   - pnpm
+  - prettier
   - regex
   - releases
   - scorecard
   - supply-chain
   - testing
+  - type-stripping
   - typescript
 sources:
   - id: github-section-links
@@ -50,8 +60,8 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:38:59Z }
-verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:35:22Z }
+verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
 ---
 
 # Which badges the READMEs show
@@ -63,6 +73,9 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 - Reviewing the result, the owner asked for the root README's `pnpm` badge to
   show a full version, its license badge to draw an icon, each package heading
   to link to its folder, and a badge of each package's published version.
+- The owner then wanted every one of their repos to show the same set, which
+  hand-copied rows of percent-encoded URLs would let drift, so a kit command now
+  writes them ([#160]).
 
 ## Decision
 
@@ -116,7 +129,8 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
       Simple Icons has no Changesets icon.
   - `pnpm`, on `jj-kit-git-hooks` only, whose commands run `pnpm`: the version
     in the root `package.json`'s `packageManager` on `main`, the pnpm jj-kit
-    builds and tests with, not a minimum.
+    builds and tests with, not a minimum, capturing only `MAJOR.MINOR.PATCH`, as
+    the root's does, as of 2026-12-13 ([#160]).
     - **Rejected: a static `pnpm: required`**, which the owner found less useful
       than a version, and **`github/package-json/packageManager`**, which shows
       the `pnpm@` prefix too.
@@ -145,8 +159,6 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 - **Rejected: Libraries.io, npms.io and Socket score badges**, each of which
   returned "invalid", "package not found or too new" or "badge not found".
 - **Rejected: badges on the actions:** they aren't on npm and have no README.
-- **Rejected: a shared generator and a test of the set:** the row changes
-  rarely, and a wrong package name shows up as a broken badge.
 - **Rejected: linking each package README's `#` title to its folder:** on GitHub
   the title would link to the folder the reader is in, on npmjs.com the `GitHub`
   badge already links there, and the edit would release all six.
@@ -188,13 +200,78 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
     branch or fork, unlike the README's other in-repo links.
 - **Each package heading has its `npm` version badge on the line below it**, the
   same badge its own README shows, with alt text naming the package, such as
-  `jj-kit-git-hooks on npm`, since six would otherwise share one.
+  `jj-kit-git-hooks on npm`, since the packages would otherwise share one.
   - **Rejected: six badges in the top row**, which would mix repo facts with
     package versions, each needing its package in its label; **a badge inside
     the heading**, which puts an image in the heading's anchor text; and **a
     table of versions**, which repeats the six headings.
   - **Rejected: version badges for the actions**, which aren't on npm; a GitHub
     tag badge shows the whole `<name>@<version>` tag.
+
+### How the rows are written
+
+- **As of 2026-12-13**, from `packages/readme-badges/src/` and the nine READMEs
+  it writes ([#160]).
+- **`jj-kit-readme-badges` writes each row between two marker lines**,
+  `<!-- jj-kit-badges:start -->` and `<!-- jj-kit-badges:end -->`, each with a
+  blank line between it and the row, the one shape Prettier leaves as it is.
+  - The first run puts them right under the `#` title, replacing the hand row
+    there; the rest of the README is never touched, its line endings included.
+  - A run with no shields.io badge, such as a logo alone, stays below the row;
+    one that mixes them with another image link fails the first run, since
+    replacing it could lose that link and keeping it would leave two rows.
+  - Markers inside a code fence don't count, and a README with no `#` title, or
+    any markers but one pair in order, fails the command.
+- **`packages/readme-badges/src/badges.ts` is the source of truth for the set**:
+  one definition per badge, holding its label, URL, alt text, link and when it
+  applies; a badge change is an edit there plus its reason here, never a hand
+  edit of a row.
+- **It reads only local files, never the network**, so it runs the same in CI
+  and offline: the README's own `package.json`, with `publishConfig`'s entry
+  points laid over it in a pnpm repo as `pnpm pack` does, and the repo root's
+  `package.json` and `pnpm-workspace.yaml`.
+- **Per-README facts the files can't give live in that `package.json`'s
+  `jj-kit.badges`**: the OKF record the `📚 OKF` badge links to, whose folder is
+  the bundle it reads; whether the package's commands run pnpm; the coverage
+  gate; and the set, when the default is wrong.
+  - Options carry only repo-wide facts, the branch and the CI workflow's file,
+    so one run over several READMEs needs no per-file options.
+- **A `private` manifest gets the repo row, any other the package row.**
+- **A badge appears only when what it reads exists**, so none reads "not found"
+  for a reason the repo could see: `CI` and `OpenSSF Scorecard` need their
+  workflow, `license` a `LICENSE` file, and every badge that reads npm a
+  manifest that isn't `private`.
+  - `types` needs a `types` key, top-level or an `exports` condition, naming a
+    declaration file, since its pattern reads that key from npm.
+- **Each regex badge's pattern runs over the local file it will read remotely**,
+  and must capture the value the file states, so a quoted version, a range, a
+  trailing comment or a `+sha512` suffix fails the command instead of rendering
+  a broken badge.
+  - The root's `TypeScript` badge reads the `catalog:` block's `typescript`
+    entry, or else the root's `typescript` dev dependency.
+- **jj-kit runs it from source over its nine READMEs**, in `pnpm check` after
+  the formatter and with `--check` in CI's `🧹 Lint & format` job, as
+  `.githooks/` run `jj-kit-git-hooks`.
+- **This reverses an earlier rejection of a shared generator**, which held while
+  the rows were jj-kit's alone: the row changed rarely, and a wrong package name
+  showed up as a broken badge; a set meant for every repo of the owner's drifts
+  as soon as it's copied.
+- **Rejected: a documented template in `consuming.md`**, which is still copied
+  by hand, percent-encoded regex badges included.
+- **Rejected: an ESLint rule over Markdown**, since `jj-kit-eslint-config` lints
+  no Markdown today, so every consumer's lint would parse Markdown for one rule,
+  and a whole-row autofix would sit beside Prettier's Markdown formatting.
+- **Rejected: a bin in `jj-kit-git-hooks`**, which would tie README badges to
+  the hooks package's releases and install hooks where none are wanted.
+- **Rejected: per-README options for the record and `pnpm`**, since a `--check`
+  over several READMEs can't carry per-file options, so a write with one and a
+  check without it would disagree.
+- **Rejected: a remark or markdown-magic plugin**, another third-party tool
+  under the dependency moratorium, with its own config, for a job a small
+  zero-dependency command does.
+- **Rejected: calling shields.io or npm from the command** to check a badge
+  resolves, which would make CI flaky and slow, and fail a new package's
+  `downloads` for days.
 
 ### Every README
 
@@ -215,7 +292,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
   `engines.node` major the kit requires, and `lint` and `tests` name tools, not
   versions, so each changes only with a deliberate edit to the kit's setup.
 - A badge that could mislead stays out, even though the owner asked for many.
-- Sorting by label makes each row predictable, so the six read alike.
+- Sorting by label makes each row predictable, so the package rows read alike.
 - A version badge shows a full `MAJOR.MINOR.PATCH`, never a major or a minor
   line alone, so it states the exact version jj-kit runs.
 - Linked headings and a version badge per package let a reader of the root
@@ -227,16 +304,20 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
   there releases every package it touches; the root README ships in none.
 - A new or renamed package or action folder needs its root README heading
   linked, and a new package its `npm` version badge there too.
-- A PR that adds or drops a required peer, or makes one optional, edits that
-  package's badge row.
-- A PR that lowers the coverage gate edits every `coverage` badge.
+- A PR that adds or drops a required peer, or makes one optional, changes that
+  package's row, which `pnpm check` rewrites and CI's `--check` catches.
+- A PR that lowers the coverage gate changes every package's
+  `jj-kit.badges.coverage`.
 - Renaming `docs/decisions/index.md` or the root `package.json`'s
   `packageManager` field breaks the `📚 OKF` or both `pnpm` badges; moving the
   `typescript` catalog entry, writing it as a range, or adding a comment after
   it breaks the root's `TypeScript` badge.
-- The two `pnpm` badges capture differently: `jj-kit-git-hooks`' would show a
-  corepack `+sha512` suffix, the root's would not; aligning them releases
-  `jj-kit-git-hooks`.
+- Both `pnpm` badges capture only `MAJOR.MINOR.PATCH`, so a corepack `+sha512`
+  suffix in `packageManager` fails the command rather than showing.
+- A new package's README needs the markers' first run and its `jj-kit.badges`; a
+  new package also joins the command's README list in `pnpm check` and CI.
+- The rows are for public repos: shields.io reads neither a private repo's
+  GitHub API nor its `raw.githubusercontent.com` files.
 - Renaming a package or action heading changes its anchor, which the table of
   contents and each action's `homepage` point at.
 - A version published without provenance turns `provenance` into `no result`.
@@ -250,6 +331,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 - [#127], which brings a Sigstore icon to the `provenance` badge.
 - [#144], which adds the `OpenSSF Scorecard` badge.
 - [#149], which fixes the root README's badges and links its headings.
+- [#160], which generates the rows with `jj-kit-readme-badges`.
 
 [^github-section-links]:
     GitHub lowercases a heading's text, drops punctuation other than hyphens,
@@ -277,3 +359,4 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
 [#127]: https://github.com/jjloneman/jj-kit/issues/127
 [#144]: https://github.com/jjloneman/jj-kit/issues/144
 [#149]: https://github.com/jjloneman/jj-kit/issues/149
+[#160]: https://github.com/jjloneman/jj-kit/issues/160

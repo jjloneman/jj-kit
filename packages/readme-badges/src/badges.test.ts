@@ -1,0 +1,531 @@
+import { afterEach, describe, expect, test } from "vitest";
+
+import type { BadgeSet } from "./config.ts";
+
+import {
+  contextFor,
+  json,
+  PACKAGE_MANIFEST,
+  removeRepos,
+  REPOSITORY_URL,
+  ROOT_MANIFEST,
+} from "../test/fixture.ts";
+import {
+  type BadgeContext,
+  buildRow,
+  readCatalogEntry,
+  sortByLabel,
+} from "./badges.ts";
+import { BadgeError } from "./errors.ts";
+import { renderBadge } from "./shields.ts";
+
+/** The fixture's repository field, for manifests built from scratch. */
+const REPOSITORY = { type: "git", url: REPOSITORY_URL };
+
+afterEach(() => {
+  removeRepos();
+});
+
+/**
+ * Builds a row's labels, in the row's order.
+ *
+ * @returns The labels.
+ */
+function labelsOf({
+  context,
+  set = "package",
+}: {
+  /** What the badges read. */
+  context: BadgeContext;
+
+  /** The set. */
+  set?: BadgeSet;
+}): string[] {
+  return buildRow({ context, set }).map((badge) => badge.label);
+}
+
+describe("buildRow", () => {
+  test("writes every package badge, sorted by label, with escaped URLs", () => {
+    // Given - a published package with every setting on
+    const context = contextFor({
+      config: { coverage: 95, okf: "docs/decisions/widget.md", pnpm: true },
+    });
+
+    // When - its row is built
+    const row = buildRow({ context, set: "package" }).map((badge) =>
+      renderBadge(badge)
+    );
+
+    // Then - every badge is there, in label order, with the repo's names
+    expect(row).toEqual([
+      "[![CI status on main](https://img.shields.io/github/actions/workflow/status/acme/widget_kit/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/acme/widget_kit/actions/workflows/ci.yml?query=branch%3Amain)",
+      "[![Test coverage, enforced at 95%](https://img.shields.io/badge/coverage-95%25-brightgreen?logo=vitest&logoColor=white)](https://github.com/acme/widget_kit/actions/workflows/ci.yml?query=branch%3Amain)",
+      "[![npm downloads per month](https://img.shields.io/npm/dm/@acme/widget?logo=npm&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
+      "[![Source on GitHub](https://img.shields.io/badge/GitHub-acme%2Fwidget__kit-181717?logo=github&logoColor=white)](https://github.com/acme/widget_kit/tree/main/packages/widget)",
+      "[![Last published](https://img.shields.io/npm/last-update/@acme/widget?logo=npm&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
+      "[![License](https://img.shields.io/npm/l/@acme/widget?logo=opensourceinitiative&logoColor=white)](https://github.com/acme/widget_kit/blob/main/LICENSE)",
+      "[![Node.js engine range](https://img.shields.io/node/v/@acme/widget?logo=nodedotjs&logoColor=white)](https://nodejs.org/)",
+      "[![npm version](https://img.shields.io/npm/v/@acme/widget?logo=npm&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
+      "[![Design decisions in OKF](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fdocs%2Fdecisions%2Findex.md&search=okf_version%3A%20%22%28.%2A%29%22&replace=v%241&label=%F0%9F%93%9A%20OKF)](https://github.com/acme/widget_kit/blob/main/docs/decisions/widget.md)",
+      "[![ESLint peer range](https://img.shields.io/npm/dependency-version/@acme/widget/peer/eslint?label=peer%20ESLint&logo=eslint&logoColor=white)](https://eslint.org/)",
+      "[![left-pad peer range](https://img.shields.io/npm/dependency-version/@acme/widget/peer/left-pad?label=peer%20left-pad)](https://www.npmjs.com/package/left-pad)",
+      "[![pnpm version widget_kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fpackage.json&search=%22packageManager%22%3A%20%22pnpm%40%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29&replace=%241&label=pnpm&color=F69220&logo=pnpm&logoColor=white)](https://pnpm.io/)",
+      "[![Provenance signed](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40acme%2Fwidget%2Flatest&search=%22predicateType%22%3A%22https%3A%2F%2Fslsa%5C.dev%2Fprovenance%2Fv%5B0-9%5D%2B%22&replace=signed&label=provenance&color=brightgreen&logo=npm&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
+      "[![Types bundled](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40acme%2Fwidget%2Flatest&search=%22types%22%3A%22%5B%5E%22%5D%2B%5C.d%5C.%5Bcm%5D%3Fts%22&replace=bundled&label=types&logo=typescript&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
+      "[![Unpacked size](https://img.shields.io/npm/unpacked-size/@acme/widget?logo=npm&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
+    ]);
+  });
+
+  test("writes every repo badge in the fixed order", () => {
+    // Given - the root's own manifest, at the root
+    const context = contextFor({ directory: "", manifest: ROOT_MANIFEST });
+
+    // When - its repo row is built
+    const row = buildRow({ context, set: "repo" }).map((badge) =>
+      renderBadge(badge)
+    );
+
+    // Then - every repo badge is there, in the record's order
+    expect(row).toEqual([
+      "[![CI](https://img.shields.io/github/actions/workflow/status/acme/widget_kit/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/acme/widget_kit/actions/workflows/ci.yml)",
+      "[![License: MIT](https://img.shields.io/github/license/acme/widget_kit?logo=opensourceinitiative&logoColor=white)](LICENSE)",
+      "[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/acme/widget_kit?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/acme/widget_kit)",
+      "[![Node >=26](https://img.shields.io/badge/node-%3E%3D26-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/)",
+      "[![pnpm version widget_kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fpackage.json&search=%22packageManager%22%3A%20%22pnpm%40%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29&replace=%241&label=pnpm&color=F69220&logo=pnpm&logoColor=white)](https://pnpm.io/)",
+      "[![TypeScript version widget_kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fpnpm-workspace.yaml&search=%5Cn%20%20typescript%3A%20%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29%5Cn&replace=%241&label=TypeScript&color=3178C6&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)",
+      "[![ESLint](https://img.shields.io/badge/lint-ESLint-4B32C3?logo=eslint&logoColor=white)](https://eslint.org/)",
+      "[![Vitest](https://img.shields.io/badge/tests-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)",
+    ]);
+  });
+
+  test.each([
+    {
+      description: "a private package keeps only the badges that skip npm",
+      expected: ["CI", "GitHub"],
+      manifest: { ...PACKAGE_MANIFEST, private: true },
+    },
+    {
+      description: "a package with no engines, license, peers or types",
+      expected: [
+        "CI",
+        "downloads",
+        "GitHub",
+        "last updated",
+        "npm",
+        "provenance",
+        "unpacked size",
+      ],
+      manifest: {
+        name: "@acme/widget",
+        repository: REPOSITORY,
+      },
+    },
+  ])("$description", ({ expected, manifest }) => {
+    // Given - a manifest of that shape
+    const context = contextFor({ manifest });
+
+    // When - its row is built
+    const labels = labelsOf({ context });
+
+    // Then - only the badges whose sources exist appear
+    expect(labels).toEqual(expected);
+  });
+
+  test.each([
+    {
+      description: "a types condition in exports",
+      hasTypes: true,
+      manifest: {
+        exports: { ".": { default: "./a.js", types: "./a.d.mts" } },
+        name: "@acme/widget",
+      },
+    },
+    {
+      description: "a declaration under another key",
+      hasTypes: false,
+      manifest: {
+        exports: { "./types": "./index.d.ts", "./x": null },
+        name: "@acme/widget",
+        types: "./index.js",
+      },
+    },
+  ])("shows types for $description: $hasTypes", ({ hasTypes, manifest }) => {
+    // Given - a manifest declaring types that way
+    const context = contextFor({ manifest });
+
+    // When - its row is built
+    const labels = labelsOf({ context });
+
+    // Then - the types badge appears only for a types key
+    expect(labels.includes("types")).toBe(hasTypes);
+  });
+
+  test("leaves out the workflow badges and LICENSE links when the files are missing", () => {
+    // Given - a repo with no workflows and no LICENSE file
+    const files = {
+      ".github/workflows/ci.yml": null,
+      ".github/workflows/scorecard.yml": null,
+      LICENSE: null,
+    };
+
+    // When - both rows are built
+    const packageLabels = labelsOf({ context: contextFor({ files }) });
+    const repoLabels = labelsOf({
+      context: contextFor({ directory: "", files, manifest: ROOT_MANIFEST }),
+      set: "repo",
+    });
+
+    // Then - CI, Scorecard and both license badges are gone
+    expect({ packageLabels, repoLabels }).toEqual({
+      packageLabels: [
+        "downloads",
+        "GitHub",
+        "last updated",
+        "node",
+        "npm",
+        "peer ESLint",
+        "peer left-pad",
+        "provenance",
+        "types",
+        "unpacked size",
+      ],
+      repoLabels: ["node", "pnpm", "TypeScript", "lint", "tests"],
+    });
+  });
+
+  test("builds a bare repo row from a root with none of the sources", () => {
+    // Given - a root manifest with nothing the repo row reads
+    const manifest = { private: true, repository: REPOSITORY };
+    const files = {
+      ".github/workflows/ci.yml": null,
+      ".github/workflows/scorecard.yml": null,
+      "package.json": json(manifest),
+      "pnpm-workspace.yaml": null,
+    };
+
+    // When - its repo row is built
+    const labels = labelsOf({
+      context: contextFor({ directory: "", files, manifest }),
+      set: "repo",
+    });
+
+    // Then - it's empty
+    expect(labels).toEqual([]);
+  });
+
+  test("links a single-package repo's GitHub badge to the repo, and a nested repo row's LICENSE by a relative path", () => {
+    // Given - a published root, and a repo row in a nested folder
+    const root = contextFor({ directory: "" });
+    const nested = contextFor({
+      directory: "docs/guide",
+      manifest: ROOT_MANIFEST,
+    });
+
+    // When - their rows are built
+    const github = buildRow({ context: root, set: "package" }).find(
+      (badge) => badge.label === "GitHub"
+    );
+    const license = buildRow({ context: nested, set: "repo" }).find(
+      (badge) => badge.label === "license"
+    );
+
+    // Then - the links fit where each README sits
+    expect({ github: github?.link, license: license?.link }).toEqual({
+      github: "https://github.com/acme/widget_kit",
+      license: "../../LICENSE",
+    });
+  });
+
+  test.each([
+    {
+      description: "the dev dependency when the catalog has no typescript",
+      expected:
+        "%22typescript%22%3A%20%22%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29%22",
+      workspace: "catalog:\n  vitest: 5.0.0\n",
+    },
+    {
+      description: "the dev dependency when the workspace has no catalog",
+      expected:
+        "%22typescript%22%3A%20%22%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29%22",
+      workspace: "packages:\n  - packages/*\n",
+    },
+    {
+      description: "the dev dependency when the catalog ends before it",
+      expected:
+        "%22typescript%22%3A%20%22%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29%22",
+      workspace: "catalog:\n  vitest: 5.0.0\noverrides:\n  typescript: 5.0.0\n",
+    },
+  ])("reads TypeScript from $description", ({ expected, workspace }) => {
+    // Given - a root that pins typescript as a dev dependency
+    const manifest = {
+      ...ROOT_MANIFEST,
+      devDependencies: { typescript: "6.0.3" },
+    };
+    const context = contextFor({
+      directory: "",
+      files: {
+        "package.json": json(manifest),
+        "pnpm-workspace.yaml": workspace,
+      },
+      manifest,
+    });
+
+    // When - its repo row is built
+    const typescript = buildRow({ context, set: "repo" }).find(
+      (badge) => badge.label === "TypeScript"
+    );
+
+    // Then - the badge reads package.json
+    expect(typescript?.image).toContain(`package.json&search=${expected}&`);
+  });
+
+  test.each([
+    {
+      description: "a quoted catalog entry",
+      files: { "pnpm-workspace.yaml": 'catalog:\n  typescript: "6.0.3"\n' },
+      message:
+        'pnpm-workspace.yaml: shields.io\'s pattern \\n  typescript: ([0-9]+\\.[0-9]+\\.[0-9]+)\\n reads nothing, not ""6.0.3""; make the catalog\'s entry the file\'s first typescript line indented two spaces, as a plain MAJOR.MINOR.PATCH',
+    },
+    {
+      description: "a catalog entry the pattern reads elsewhere first",
+      files: {
+        "pnpm-workspace.yaml":
+          "overrides:\n  typescript: 5.0.0\ncatalog:\n  typescript: 6.0.3\n",
+      },
+      message:
+        'pnpm-workspace.yaml: shields.io\'s pattern \\n  typescript: ([0-9]+\\.[0-9]+\\.[0-9]+)\\n reads "5.0.0", not "6.0.3"; make the catalog\'s entry the file\'s first typescript line indented two spaces, as a plain MAJOR.MINOR.PATCH',
+    },
+    {
+      description: "a catalog: dev dependency with no catalog entry it reads",
+      files: {
+        "package.json": json({
+          ...ROOT_MANIFEST,
+          devDependencies: { typescript: "catalog:" },
+        }),
+        "pnpm-workspace.yaml": "catalog:  # shared\n    typescript: 6.0.3\n",
+      },
+      message:
+        'package.json: typescript is "catalog:", but pnpm-workspace.yaml has no typescript entry, indented two spaces, in a top-level "catalog:" line\'s block',
+    },
+    {
+      description: "a packageManager with a corepack hash",
+      files: {
+        "package.json": json({
+          ...ROOT_MANIFEST,
+          packageManager: "pnpm@12.22.0+sha512.abc",
+        }),
+      },
+      message:
+        'package.json: shields.io\'s pattern "packageManager": "pnpm@([0-9]+\\.[0-9]+\\.[0-9]+) reads "12.22.0", not "12.22.0+sha512.abc"; write it as a plain MAJOR.MINOR.PATCH',
+    },
+  ])("fails on $description", ({ files, message }) => {
+    // Given - a root file the remote pattern would misread
+    const context = contextFor({
+      directory: "",
+      files,
+      manifest: ROOT_MANIFEST,
+    });
+
+    // When - its repo row is built
+    // Then - it fails naming the file and the pattern
+    expect(() => buildRow({ context, set: "repo" })).toThrow(
+      new BadgeError(message)
+    );
+  });
+
+  test("reads CRLF root files as GitHub serves them, with LF", () => {
+    // Given - root files with CRLF line endings
+    const context = contextFor({
+      directory: "",
+      files: {
+        "pnpm-workspace.yaml": "catalog:\r\n  typescript: 6.0.3\r\n",
+      },
+      manifest: ROOT_MANIFEST,
+    });
+
+    // When - its repo row is built
+    const labels = labelsOf({ context, set: "repo" });
+
+    // Then - the TypeScript badge is there
+    expect(labels).toContain("TypeScript");
+  });
+
+  test("leaves out the repo pnpm badge when the root pins another package manager", () => {
+    // Given - a root pinned to yarn
+    const manifest = { ...ROOT_MANIFEST, packageManager: "yarn@4.0.0" };
+    const context = contextFor({
+      directory: "",
+      files: { "package.json": json(manifest) },
+      manifest,
+    });
+
+    // When - its repo row is built
+    const labels = labelsOf({ context, set: "repo" });
+
+    // Then - pnpm isn't in it
+    expect(labels).not.toContain("pnpm");
+  });
+
+  test.each([
+    {
+      config: { pnpm: true },
+      description: "a pnpm badge with no pnpm pinned",
+      files: {
+        "package.json": json({
+          ...ROOT_MANIFEST,
+          packageManager: "yarn@4.0.0",
+        }),
+      },
+      message:
+        '"jj-kit.badges.pnpm" needs the root package.json\'s "packageManager" to pin pnpm',
+    },
+    {
+      config: { coverage: 100 },
+      description: "a coverage badge with no CI workflow",
+      files: { ".github/workflows/ci.yml": null },
+      message:
+        '"jj-kit.badges.coverage" needs .github/workflows/ci.yml, the CI that enforces the gate',
+    },
+    {
+      config: { okf: "docs/decisions/missing.md" },
+      description: "a record that doesn't exist",
+      files: {},
+      message:
+        '"jj-kit.badges.okf": docs/decisions/missing.md isn\'t a record inside the repo',
+    },
+    {
+      config: { okf: "../outside.md" },
+      description: "a record outside the repo",
+      files: {},
+      message:
+        '"jj-kit.badges.okf": ../outside.md isn\'t a record inside the repo',
+    },
+    {
+      config: { okf: "/etc/record.md" },
+      description: "an absolute record path",
+      files: {},
+      message:
+        '"jj-kit.badges.okf": /etc/record.md isn\'t a record inside the repo',
+    },
+    {
+      config: { okf: "notes/widget.md" },
+      description: "a record outside okf.bundles",
+      files: { "notes/widget.md": "# Widget\n" },
+      message: '"jj-kit.badges.okf": notes isn\'t one of okf.bundles',
+    },
+    {
+      config: { okf: "docs/decisions/widget.md" },
+      description: "a bundle index with no okf_version",
+      files: { "docs/decisions/index.md": "# Decisions\n" },
+      message:
+        "docs/decisions/index.md: has no okf_version for the badge to read",
+    },
+  ])("fails on $description", ({ config, files, message }) => {
+    // Given - a setting whose source is wrong
+    const context = contextFor({ config, files });
+
+    // When - its row is built
+    // Then - it fails naming what's missing
+    expect(() => buildRow({ context, set: "package" })).toThrow(
+      new BadgeError(message)
+    );
+  });
+
+  test("reads a record in a repo with no okf.bundles", () => {
+    // Given - a root with no okf settings
+    const { okf: _okf, ...manifest } = ROOT_MANIFEST;
+    const context = contextFor({
+      config: { okf: "docs/decisions/widget.md" },
+      files: { "package.json": json(manifest) },
+    });
+
+    // When - its row is built
+    const labels = labelsOf({ context });
+
+    // Then - the OKF badge is there
+    expect(labels).toContain("📚 OKF");
+  });
+
+  test("reads a bundle okf.bundles names another way, and encodes its link", () => {
+    // Given - a bundle written with ./ and a trailing slash, and a record
+    // whose name holds a space and a parenthesis
+    const context = contextFor({
+      config: { okf: "docs/decisions/why (v2).md" },
+      files: {
+        "docs/decisions/why (v2).md": "# Why\n",
+        "package.json": json({
+          ...ROOT_MANIFEST,
+          okf: { bundles: ["./docs/decisions/"] },
+        }),
+      },
+    });
+
+    // When - its row is built
+    const okf = buildRow({ context, set: "package" }).find(
+      (badge) => badge.label === "📚 OKF"
+    );
+
+    // Then - the badge links to the record, encoded
+    expect(okf?.link).toBe(
+      "https://github.com/acme/widget_kit/blob/main/docs/decisions/why%20%28v2%29.md"
+    );
+  });
+
+  test("fails on a published package with no name", () => {
+    // Given - a manifest with no name
+    const context = contextFor({
+      manifest: { repository: REPOSITORY },
+    });
+
+    // When - its row is built
+    // Then - it fails naming the field
+    expect(() => buildRow({ context, set: "package" })).toThrow(
+      new BadgeError('package.json: has no "name" for the npm badges to read')
+    );
+  });
+});
+
+describe("sortByLabel", () => {
+  test("sorts by label, ignoring case and a leading emoji", () => {
+    // Given - labels in no order
+    const labels = [
+      "types",
+      "📚 OKF",
+      "npm",
+      "GitHub",
+      "CI",
+      "peer ESLint",
+      "CI",
+    ];
+
+    // When - they're sorted
+    const sorted = sortByLabel(labels.map((label) => ({ label }))).map(
+      ({ label }) => label
+    );
+
+    // Then - they're in the record's order
+    expect(sorted).toEqual([
+      "CI",
+      "CI",
+      "GitHub",
+      "npm",
+      "📚 OKF",
+      "peer ESLint",
+      "types",
+    ]);
+  });
+});
+
+describe("readCatalogEntry", () => {
+  test("reads an entry from the catalog block only", () => {
+    // Given - a workspace file with the name in two blocks
+    const text =
+      "overrides:\n  typescript: 5.0.0\ncatalog:\n  typescript: 6.0.3\n";
+
+    // When - the entry is read
+    const entry = readCatalogEntry({ name: "typescript", text });
+
+    // Then - it's the catalog's
+    expect(entry).toBe("6.0.3");
+  });
+});

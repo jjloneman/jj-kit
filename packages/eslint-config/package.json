@@ -43,6 +43,12 @@
     "src"
   ],
   "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/eslint-config#readme",
+  "jj-kit": {
+    "badges": {
+      "coverage": 100,
+      "okf": "docs/decisions/eslint-config.md"
+    }
+  },
   "keywords": [
     "eslint",
     "eslint-config",

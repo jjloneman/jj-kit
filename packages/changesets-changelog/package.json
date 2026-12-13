@@ -33,6 +33,12 @@
     "!src/**/*.test.ts"
   ],
   "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/changesets-changelog#readme",
+  "jj-kit": {
+    "badges": {
+      "coverage": 100,
+      "okf": "docs/decisions/changelog-format.md"
+    }
+  },
   "keywords": [
     "changelog",
     "changesets",

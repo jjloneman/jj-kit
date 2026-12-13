@@ -632,3 +632,47 @@ describe("createConfig's YAML", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual(expected);
   });
 });
+
+describe("createConfig's comment length", { timeout: TIMEOUT }, () => {
+  test.each([
+    { description: "in any YAML", file: "docs/example.yml", opener: "#" },
+    {
+      description: "in GitHub's YAML",
+      file: ".github/workflows/ci.yml",
+      opener: "#",
+    },
+    { description: "in JSONC", file: "tsconfig.json", opener: "//" },
+    { description: "in JSON5", file: "data.json5", opener: "//" },
+  ])("reports a comment past 80 $description", async ({ file, opener }) => {
+    // Given - a comment that ends at 81, then a value
+    const comment = `${opener} ${"word ".repeat(20)}`.slice(0, 80);
+    const files = { [file]: source(`${comment}w`, "{}") };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/max-comment-length",
+    });
+
+    // Then - the comment is reported
+    expect(reports).toStrictEqual([`${file}:1`]);
+  });
+
+  test("leaves a pin's trailing tag alone, however long", async () => {
+    // Given - a pinned step whose line runs to 87 with its tag
+    const files = {
+      ".github/workflows/ci.yml": workflow(
+        `actions/upload-artifact@${SHA} # v1.2.3`
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/max-comment-length",
+    });
+
+    // Then - nothing is reported
+    expect(reports).toStrictEqual([]);
+  });
+});

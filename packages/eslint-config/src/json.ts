@@ -1,3 +1,4 @@
+import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
 import jsoncPlugin from "eslint-plugin-jsonc";
 
 import type { ConfigWithExtends } from "./config.ts";
@@ -13,8 +14,8 @@ const JSONC_FILES: readonly string[] = [
 
 /**
  * Builds the JSON configs: keys alphabetized at every level, JSONC where a
- * file's tools read comments, JSON5 for `.json5` files, and `package.json` in
- * its own order.
+ * file's tools read comments, which end within 80 columns, JSON5 for `.json5`
+ * files, and `package.json` in its own order.
  *
  * @returns the configs, in the order they apply.
  */
@@ -45,6 +46,10 @@ export function jsonConfigs({
      *
      * - `flat/prettier` comes after the presets, so it turns off their
      *   formatting rules, JSON5's included, leaving formatting to Prettier.
+     *
+     * - A comment ends within 80 columns, since Prettier never wraps one,
+     *   unless no wrap could fit it or it's a directive; plain JSON's
+     *   `jsonc/no-comments` already reports any comment.
      */
     {
       extends: [jsoncPlugin.configs["flat/recommended-with-json"]],
@@ -67,7 +72,9 @@ export function jsonConfigs({
       extends: [jsoncPlugin.configs["flat/prettier"]],
       files: ["**/*.json", "**/*.jsonc", "**/*.json5"],
       name: "jj-kit-eslint-config/json-keys",
+      plugins: { "jj-kit": kitPlugin },
       rules: {
+        "jj-kit/max-comment-length": "error",
         "jsonc/sort-keys": ["error", "asc", { caseSensitive: false }],
       },
     },

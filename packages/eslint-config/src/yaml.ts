@@ -13,9 +13,9 @@ const GITHUB_YAML_FILES: string[] = [
 ];
 
 /**
- * Builds the YAML configs: keys alphabetized and multi-key list items
- * spaced, then GitHub's YAML with a few keys pinned first or last, every job
- * and step named with an emoji, and every `uses:` pinned.
+ * Builds the YAML configs: keys alphabetized, multi-key list items spaced and
+ * comments within 80 columns, then GitHub's YAML with a few keys pinned first
+ * or last, every job and step named with an emoji, and every `uses:` pinned.
  *
  * @param githubYamlKeys - the GitHub YAML pins a repo changes, by mapping.
  * @returns the configs, in the order they apply.
@@ -30,6 +30,9 @@ export function yamlConfigs(
      *
      * - A list item that's a mapping with more than one key gets a blank line
      *   on each side, which Prettier keeps but never adds.
+     *
+     * - A comment ends within 80 columns, since Prettier never wraps one,
+     *   unless no wrap could fit it, or it's a directive or a pin's tag.
      */
     {
       extends: [
@@ -40,6 +43,7 @@ export function yamlConfigs(
       name: "jj-kit-eslint-config/yaml",
       plugins: { "jj-kit": kitPlugin },
       rules: {
+        "jj-kit/max-comment-length": "error",
         "jj-kit/multi-key-item-spacing": "error",
         "yml/sort-keys": ["error", "asc", { caseSensitive: false }],
       },

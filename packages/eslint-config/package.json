@@ -14,7 +14,7 @@
     "@jjloneman/jj-kit-eslint-plugin": "workspace:*",
     "@stylistic/eslint-plugin": "catalog:",
     "@vitest/eslint-plugin": "1.6.28",
-    "eslint-plugin-jsonc": "3.4.2",
+    "eslint-plugin-jsonc": "catalog:",
     "eslint-plugin-perfectionist": "catalog:",
     "eslint-plugin-tsdoc": "0.5.4",
     "eslint-plugin-yml": "catalog:",

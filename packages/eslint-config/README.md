@@ -16,9 +16,9 @@
 [![Unpacked size](https://img.shields.io/npm/unpacked-size/@jjloneman/jj-kit-eslint-config?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-config)
 
 - A typed, flat [ESLint](https://eslint.org) config: strict typed TypeScript,
-  sorted JSON and YAML keys, multi-key YAML list items spaced, GitHub's YAML
-  with a few keys pinned and every job and step named with an emoji, and the
-  kit's own rules.
+  sorted JSON and YAML keys, comments within 80 columns, multi-key YAML list
+  items spaced, GitHub's YAML with a few keys pinned and every job and step
+  named with an emoji, and the kit's own rules.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
 ## 📖 Table of contents
@@ -78,7 +78,8 @@ export default defineConfig(
     entry; turning one off needs none for any file.
   - Not for a `.json`, `.json5` or `.yaml` file: ESLint refuses the kit's own
     JavaScript rules there with "The following rules do not support the
-    language", naming each.
+    language", naming each; `jj-kit/max-comment-length`, which reads YAML and
+    JSONC too, is already on there.
   - The other plugins' rules do run there: one that reads JavaScript, such as
     `perfectionist/sort-objects`, finds nothing, but one that reads lines, such
     as `@stylistic/no-trailing-spaces`, reports and fixes JSON and YAML too.
@@ -306,7 +307,8 @@ const GITHUB_YAML: Linter.Config = {
   `expect(value, message)`.
 - **JSON**: keys alphabetized at every level, with comments allowed in
   `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json` and
-  `jsoncFiles`.
+  `jsoncFiles`, each ending within 80 columns, through
+  `jj-kit/max-comment-length`, as in JSON5.
 - **JSON5** (`*.json5`): keys alphabetized at every level, with
   eslint-plugin-jsonc's JSON5 preset, which allows what JSON5 does, such as
   unquoted keys, single quotes and hex numbers, and reports what it doesn't,
@@ -318,6 +320,9 @@ const GITHUB_YAML: Linter.Config = {
   depth, since the first match wins, and arrays are never sorted.
 - **YAML**: keys alphabetized, and `jj-kit/multi-key-item-spacing`, so a list
   item that's a mapping with more than one key has a blank line on each side.
+  - A comment ends within 80 columns, through `jj-kit/max-comment-length`,
+    unless no wrap could bring it there, or it's a tool's directive or a pin's
+    trailing tag, such as `uses: <action>@<sha> # vX.Y.Z`.
 - **GitHub's YAML** (`.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
   `actions/*/action.{yml,yaml}`):
   - keys alphabetized, except a few pinned for a reason: identity and the

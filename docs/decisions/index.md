@@ -62,8 +62,8 @@ okf_version: "0.2"
   its `meta.docs.url` names; `max-regex-length` parses with
   `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
   range; `max-comment-length`, in `recommended`, reports a comment past column
-  80, line by line, unless no wrap could bring its line there or it's a
-  directive.
+  80, line by line, in JavaScript, YAML and JSONC, unless no wrap could bring
+  its line there, it's a directive, or it's a YAML pin's tag.
 - [How the monorepo is built](workspace-tooling.md) - A plain pnpm workspace
   with Changesets, and no monorepo framework such as Nx, Turborepo or Lerna;
   shared versions live in a pnpm catalog, packages depend on each other as
@@ -88,7 +88,8 @@ okf_version: "0.2"
   `description` order, `jj-kit/lines-around-comment`,
   `jj-kit/long-comment-block`, `jj-kit/max-comment-length`,
   `jj-kit/max-regex-length` and `jj-kit/no-blank-line-in-import-group` for
-  TypeScript, `jj-kit/multi-key-item-spacing` for every YAML file, and
+  TypeScript, `jj-kit/max-comment-length` for YAML and JSONC too,
+  `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`.

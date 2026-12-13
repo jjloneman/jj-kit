@@ -22,7 +22,7 @@ sources:
     title: Changesets, command line options
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
-verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
+verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 ---
 
 # Why every PR adds a changeset

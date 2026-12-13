@@ -38,8 +38,9 @@ sources:
   - id: yaml-cli
     resource: https://github.com/eemeli/yaml/blob/v2.9.1/src/cli.ts
     title: The yaml package's command-line tool, at 2.9.1
-status: draft
+status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
+verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 ---
 
 # How a shipping Renovate PR gets its changeset

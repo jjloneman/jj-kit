@@ -9,11 +9,17 @@ description:
   needn't fix are accepted, not traded for a score; a root `SECURITY.md` sends
   reporters to GitHub's private vulnerability reporting.
 tags:
+  - actions
   - badges
   - ci
   - code-scanning
+  - container-images
   - github-actions
+  - npm
+  - packages
   - permissions
+  - pinning
+  - releases
   - renovate
   - rulesets
   - scorecard
@@ -30,18 +36,30 @@ sources:
   - id: scorecard-action
     resource: https://github.com/ossf/scorecard-action
     title: ossf/scorecard-action, README
+  - id: scorecard-aggregate
+    resource: https://github.com/ossf/scorecard/blob/d7552fb3cdc05e9f6426177d3328887304fce554/pkg/scorecard/scorecard_result.go
+    title: OpenSSF Scorecard, how the aggregate score is computed
   - id: scorecard-checks
     resource: https://github.com/ossf/scorecard/blob/main/docs/checks.md
     title: OpenSSF Scorecard, checks
+  - id: scorecard-experimental
+    resource: https://github.com/ossf/scorecard/blob/d7552fb3cdc05e9f6426177d3328887304fce554/internal/checkdef/definitions.go
+    title: OpenSSF Scorecard, the check definitions and their experimental gate
   - id: scorecard-policy
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/security_policy.go
     title: OpenSSF Scorecard, the Security-Policy check's source
+  - id: scorecard-releases
+    resource: https://github.com/ossf/scorecard/blob/d7552fb3cdc05e9f6426177d3328887304fce554/probes/releasesAreSigned/impl.go
+    title: OpenSSF Scorecard, the Signed-Releases check's release probe
+  - id: scorecard-result
+    resource: https://api.scorecard.dev/projects/github.com/jjloneman/jj-kit
+    title: OpenSSF Scorecard API, jj-kit's published results
   - id: scorecard-verifier
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:18:14Z }
-verified: { by: human:jjloneman, at: 2026-12-13T04:24:48Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:19:02Z }
+verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 ---
 
 # How jj-kit scans its own security
@@ -102,7 +120,9 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:24:48Z }
     findings but loses the badge and the public result.
 - **The root README shows its score** through shields.io's `ossf-scorecard`
   route, linking to Scorecard's viewer (see [Which badges the READMEs show]).
-  - It reads "invalid repo path" until the first run on `main` publishes.
+  - It read "invalid repo path" until the first run on `main` published, at
+    2026-12-11T00:04:30Z for `dd75ba1`[^scorecard-result]; as of 2026-12-13 it
+    reads 5.6.
   - **Rejected: `api.scorecard.dev`'s own badge**, the action's README snippet,
     which shows the same score in a look unlike the rest of the row, all
     shields.io.
@@ -119,6 +139,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:24:48Z }
     `code-scanning/default-setup` listed for jj-kit; the shell scripts are out
     of its reach.
   - It's the owner's step in Settings, never an agent's, as a settings change.
+  - **As of 2026-12-13, it isn't on yet**: `code-scanning/default-setup` reads
+    `not-configured`, so Scorecard's `SAST` scores 0 until it is.
   - It fills Scorecard's `SAST` check, which looks for code-scanning checks on
     recent merged PRs[^scorecard-checks].
   - Whether the repository's "Require lockfile" policy blocks default setup's
@@ -164,30 +186,45 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:24:48Z }
 ### The Scorecard checks
 
 - **Estimated by hand from the check docs**[^scorecard-checks] before the first
-  run, with what jj-kit does about each that fails:
+  run, then measured: the Measured column is the result published for the run at
+  `6fc1323`, at 2026-12-13T06:01:07Z, scoring 5.6, read
+  2026-12-13[^scorecard-result].
+  - The first run, at `dd75ba1` on 2026-12-11, scored 4.3, with
+    Dependency-Update-Tool and Security-Policy at 0 before [#153] and [#145]
+    merged; every other check scored as in the Measured column.
+  - A -1 is an inconclusive check, which the aggregate leaves
+    out[^scorecard-aggregate].
+  - `not run` marks an experimental check, which runs only with
+    `SCORECARD_EXPERIMENTAL` set, and which the published result
+    omits[^scorecard-experimental].
+- With what jj-kit does about each that fails:
 
-| Check                  | Estimate     | Pick                                                                                |
-| ---------------------- | ------------ | ----------------------------------------------------------------------------------- |
-| Binary-Artifacts       | pass         | —                                                                                   |
-| Branch-Protection      | about 3 to 4 | accept: the ruleset asks for no approvals, since a solo owner can't approve own PRs |
-| CI-Tests               | pass         | —                                                                                   |
-| CII-Best-Practices     | 0            | leave: a bestpractices.dev self-assessment is the owner's call                      |
-| Code-Review            | 0            | accept: a solo maintainer                                                           |
-| Contributors           | low          | accept                                                                              |
-| Dangerous-Workflow     | pass         | —                                                                                   |
-| Dependency-Update-Tool | 0 or pass    | fixed by `renovate.json5` ([#153]), which the check reads alone                     |
-| Fuzzing                | 0            | accept: config packages, little to fuzz                                             |
-| License                | pass         | —                                                                                   |
-| Maintained             | 0            | leave: the repo is under 90 days old until 2027-02-23                               |
-| Packaging              | unknown      | leave: publishing runs inside a composite action                                    |
-| Pinned-Dependencies    | low          | accept: never trade the lockfile design for a score                                 |
-| SAST                   | 0 or pass    | fixed by CodeQL default setup                                                       |
-| SBOM                   | 0            | accept: npm provenance covers what consumers check                                  |
-| Security-Policy        | 0            | fixed by `SECURITY.md` ([#145]), expected 10                                        |
-| Signed-Releases        | inconclusive | leave: the provenance is on npm, not the GitHub releases                            |
-| Token-Permissions      | high         | —                                                                                   |
-| Vulnerabilities        | unknown      | —                                                                                   |
-| Webhooks               | inconclusive | —                                                                                   |
+| Check                  | Estimate     | Measured | Pick                                                                                |
+| ---------------------- | ------------ | -------- | ----------------------------------------------------------------------------------- |
+| Binary-Artifacts       | pass         | 10       | —                                                                                   |
+| Branch-Protection      | about 3 to 4 | 3        | accept: the ruleset asks for no approvals, since a solo owner can't approve own PRs |
+| CI-Tests               | pass         | 10       | —                                                                                   |
+| CII-Best-Practices     | 0            | 0        | leave: a bestpractices.dev self-assessment is the owner's call                      |
+| Code-Review            | 0            | 0        | accept: a solo maintainer                                                           |
+| Contributors           | low          | 0        | accept                                                                              |
+| Dangerous-Workflow     | pass         | 10       | —                                                                                   |
+| Dependency-Update-Tool | 0 or pass    | 10       | fixed by `renovate.json5` ([#153]), which the check reads alone                     |
+| Fuzzing                | 0            | 0        | accept: config packages, little to fuzz                                             |
+| License                | pass         | 10       | —                                                                                   |
+| Maintained             | 0            | 0        | leave: the repo is under 90 days old until 2027-02-23                               |
+| Packaging              | unknown      | -1       | leave: publishing runs inside a composite action; "packaging workflow not detected" |
+| Pinned-Dependencies    | low          | 0        | accept: never trade the lockfile design for a score                                 |
+| SAST                   | 0 or pass    | 0        | fixed by CodeQL default setup, once it's on                                         |
+| SBOM                   | 0            | not run  | accept: npm provenance covers what consumers check                                  |
+| Security-Policy        | 0            | 10       | fixed by `SECURITY.md` ([#145])                                                     |
+| Signed-Releases        | inconclusive | -1       | leave: the provenance is on npm, and the GitHub releases carry no assets            |
+| Token-Permissions      | high         | 10       | —                                                                                   |
+| Vulnerabilities        | unknown      | 10       | —                                                                                   |
+| Webhooks               | inconclusive | not run  | —                                                                                   |
+
+- **Signed-Releases reads "no releases found"** though the GitHub releases
+  exist: its probe skips a release with no assets[^scorecard-releases], and none
+  of jj-kit's has any, as of 2026-12-13.
 
 - **Pinned-Dependencies flags an exact-tag `uses:` even when the lockfile pins
   it** ([scorecard#5533]); support is in the open [scorecard#5247], and a tag on
@@ -211,12 +248,15 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:24:48Z }
 
 ## Consequences
 
-- The badge starts low, around 4 to 5 out of 10 by the estimates above, and
-  rises as Maintained clears and [#145] lands.
+- The badge started at 4.3 and read 5.6 as of 2026-12-13, once [#153] and [#145]
+  landed; it rises again as Maintained clears and as SAST passes once CodeQL
+  default setup is on.
 - A rejected publish fails the run on `main`, and fixing it takes a PR; the
-  badge reads "invalid repo path" meanwhile.
-- After the first run, compare its per-check scores with the table, and update
-  this record where they differ.
+  badge likely keeps the last published score meanwhile, since the API serves
+  only results it accepted, which is unchecked.
+- Once CodeQL default setup is on, and after Maintained clears on 2027-02-23,
+  compare the published per-check scores with the table, and update this record
+  where they differ.
 - A job added to `scorecard.yml` must keep within the publish rules, or the
   badge stops updating.
 
@@ -241,12 +281,31 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:24:48Z }
     supported triggers, and its Workflow Restrictions and When publishing fails
     sections give the publish rules.
 
+[^scorecard-aggregate]:
+    `GetAggregateScore` weighs each check by its risk and skips a check scoring
+    below 0; read on 2026-12-13 at `ossf/scorecard` commit `d7552fb`, the commit
+    the published result names, v5.7.0.
+
 [^scorecard-checks]:
     Each check's docs say what it looks for and how it scores; read 2026-12-10.
+
+[^scorecard-experimental]:
+    SBOM and Webhooks are the two definitions marked experimental, and
+    `checks/all_checks.go` drops them unless `SCORECARD_EXPERIMENTAL` is set;
+    read on 2026-12-13 at commit `d7552fb`.
 
 [^scorecard-policy]:
     Read in `ossf/scorecard`'s `checks/raw/security_policy.go` and
     `checks/evaluation/security_policy.go` on 2026-12-11.
+
+[^scorecard-releases]:
+    The probe looks at the last 5 releases and skips one with no assets, and
+    `checks/evaluation/signed_releases.go` then reads "no releases found"; read
+    on 2026-12-13 at commit `d7552fb`.
+
+[^scorecard-result]:
+    Read on 2026-12-13 with `?commit=<full SHA>` for `dd75ba1` and `6fc1323`;
+    the score and each check's score and reason are the API's.
 
 [^scorecard-verifier]:
     Read at `ossf/scorecard-infra` commit `0e16c86` on 2026-12-10, with

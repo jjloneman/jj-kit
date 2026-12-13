@@ -32,7 +32,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:12:03Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T20:05:53Z }
 verified: { by: human:jjloneman, at: 2026-12-13T18:28:07Z }
 ---
 
@@ -230,7 +230,14 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:28:07Z }
   - one `📦 npm patch and minor` PR for every npm patch and minor update, root,
     catalog and packages alike;
   - one `🤖 actions patch and minor` PR for third-party actions;
-  - a PR of its own for each major, or one for a monorepo's majors together.
+  - a PR of its own for each major, or one for a monorepo's majors together;
+  - a PR of its own for each bump of the `yaml` CLI version
+    `require-changeset`'s writer runs, its majors included, the `YAML_CLI`
+    constant in `actions/require-changeset/src/writer.ts`, which a regex manager
+    in `renovate.json5` reads and no group matches, as of 2026-12-13.
+    - It releases a `require-changeset` patch, through the changeset the
+      post-upgrade task below writes, since `writer.ts` ships in the action (see
+      [How a shipping Renovate PR gets its changeset](../decisions/renovate-changeset.md)).
 - **A PR that ships something gets its changeset from Renovate itself**: a
   post-upgrade task in `renovate.json5` runs
   `actions/require-changeset/src/write-changeset.ts`, which writes a patch
@@ -257,7 +264,12 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:28:07Z }
   - `🔒 Actions lockfile`'s `github/gh-actions-lock@verify/v<x>`, which Renovate
     never updates, when the runner's `gh-actions-lock` version moves;
   - `gh actions-lock --no-narrow`, if a pin bump in an `actions/*/action.yml`
-    leaves `actions.lock` stale.
+    leaves `actions.lock` stale;
+  - on a `yaml` major's PR, a differential probe of the new version against
+    `yq`, rebuilt from the inputs
+    [How a shipping Renovate PR gets its changeset](../decisions/renovate-changeset.md)
+    lists, since no script of it is kept and the PR's own run reads only
+    `pnpm-workspace.yaml`.
 - **The Dependency Dashboard** is an issue the runner opens and keeps current,
   listing pending and held updates, with a box to retry or rebase each.
 - **The ruleset may hold a Renovate PR for an approval**, through

@@ -29,8 +29,9 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T03:10:34Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
 verified: { by: human:jjloneman, at: 2026-12-11T03:58:50Z }
+x-okf-restamp-reason: "names #148's 🔖 Versions check"
 ---
 
 # Maintaining jj-kit
@@ -88,7 +89,12 @@ verified: { by: human:jjloneman, at: 2026-12-11T03:58:50Z }
   - `scripts/check-action-pins.sh` checks each third-party pin's SHA against its
     tag, run by `ci.yml`'s `🧹 Lint & format`;
   - `scripts/check-agents-size.sh` fails AGENTS.md at its byte budget, run by
-    `pnpm agents:size`.
+    `pnpm agents:size`;
+  - `scripts/check-versions.sh` fails a PR that changes what a workspace package
+    publishes or tags on merge, run by `ci.yml`'s `🔖 Versions`;
+  - `scripts/check-versions.test.sh` runs it over fabricated git repos, run by
+    `🧪 Tests` after Vitest and by `pnpm check` after `test:coverage`; both need
+    git, `jq` and mikefarah's `yq` v4, and run under macOS's bash 3.2.
 - **`renovate/`:** `actions.json` is the Renovate preset that updates consumers'
   action pins, extended as `github>jjloneman/jj-kit//renovate/actions`, and
   `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`;
@@ -287,8 +293,13 @@ verified: { by: human:jjloneman, at: 2026-12-11T03:58:50Z }
       waiting for approval as the newest one, approve that run or rerun the job.
     - A PR the owner opens by hand from `changeset-release/main` can never pass,
       since an author can't approve their own PR; only `release.yml` opens it.
-    - It gates only the version PR: another PR that changes a published
-      `version` publishes on merge without it, which [#148] covers.
+    - It gates only the version PR; `🔖 Versions` fails any other PR that
+      changes a published `version`, makes a private package public, or adds a
+      package at a version other than `0.0.0` (see
+      [Why a PR can't change a published version](../decisions/version-change-check.md)).
+      - It compares the PR's merge commit with the base tip, and "Re-run jobs"
+        reuses that merge commit, so a PR it fails for a version `main` has
+        since moved needs a push or `main` merged in.
   - Squash-merging it bumps each package's `package.json` and writes its
     `CHANGELOG.md`.
   - Its squash commit takes this shape, with one `- release` bullet per package
@@ -367,5 +378,3 @@ verified: { by: human:jjloneman, at: 2026-12-11T03:58:50Z }
   stamp itself, such as `docs(decisions): 📝 verify 1 decision record`, and
   never pushes, so push it after, or pass `--no-commit` to leave the edit
   uncommitted.
-
-[#148]: https://github.com/jjloneman/jj-kit/issues/148

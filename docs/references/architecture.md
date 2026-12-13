@@ -32,8 +32,9 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
 verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
+x-okf-restamp-reason: "names #148's 🔖 Versions check"
 ---
 
 # Architecture
@@ -137,7 +138,7 @@ graph LR
   - `🧹 Lint & format`;
   - `🔷 Typecheck`;
   - `🧪 Tests`, with a 100% coverage gate over `actions/*/src` and
-    `packages/*/src`;
+    `packages/*/src`, then `check-versions.test.sh` over fabricated repos;
   - `📦 Package`, which builds each package and checks it with publint and attw;
   - `🚀 Release install`, which installs only the root's `dependencies`, as the
     release job does, and runs `changeset version` on a fabricated changeset;
@@ -146,7 +147,11 @@ graph LR
   - `📚 OKF records`, which runs okf-tools' `okf check --strict` over the two
     bundles (see
     [Why decisions and references are two OKF bundles](../decisions/okf-bundles.md));
-  - `🦋 Changeset`, on PRs only, through `$/actions/require-changeset`.
+  - `🦋 Changeset`, on PRs only, through `$/actions/require-changeset`;
+  - `🔖 Versions`, on PRs only, which fails a PR other than the version PR that
+    changes what a workspace package publishes or tags on merge, through
+    `.github/scripts/check-versions.sh` (see
+    [Why a PR can't change a published version](../decisions/version-change-check.md)).
 - `owner-approval.yml` runs on every PR and every review: its one job,
   `🔏 Owner approval`, fails the version PR until the owner approves its head
   commit, and skips every other PR (see

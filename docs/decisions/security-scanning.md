@@ -61,7 +61,7 @@ sources:
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:12:14Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:14:41Z }
 verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 ---
 
@@ -152,6 +152,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
     (run 49175964161, event `dynamic`, at `66ae8dd`), which ran
     `Analyze (actions)` and `Analyze (javascript-typescript)` to success and
     uploaded one analysis per language to `main`.
+    - Nor a PR's: run 49177298212, at [#208]'s head `474bfd4`, ran both
+      `Analyze` jobs to success the same day.
     - It leans on [How the actions' own dependencies are pinned] for the policy
       being on: the `actions/permissions` API shows no lockfile field, so its
       state today is unchecked.
@@ -250,8 +252,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
   - Default setup's `Analyze` check runs belong to the `github-actions` app,
     wherever they run, so they never count; only a check from one of the two
     apps does.
-  - Whether default setup posts such a check on a PR's head is unchecked until a
-    PR has run CodeQL.
+  - Default setup posts one on a PR's head: [#208]'s head `474bfd4` carries a
+    `CodeQL` check from `github-advanced-security`, `success`, as of 2026-12-13.
   - The latest result, at `66ae8dd` at 2026-12-13T20:34:44Z, predates default
     setup and reads "0 commits out of 30 are checked with a SAST
     tool"[^scorecard-result].
@@ -360,5 +362,6 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#156]: https://github.com/jjloneman/jj-kit/issues/156
 [#207]: https://github.com/jjloneman/jj-kit/issues/207
+[#208]: https://github.com/jjloneman/jj-kit/pull/208
 [scorecard#5247]: https://github.com/ossf/scorecard/pull/5247
 [scorecard#5533]: https://github.com/ossf/scorecard/issues/5533

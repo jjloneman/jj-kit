@@ -33,9 +33,9 @@ jobs:
   #   reads the event's PR.
   #
   # - It keys on the branch alone, unlike `ci.yml`'s `🦋 Changeset` and
-  #   `require-changeset`'s `version-pr-authors`, which also check the author,
-  #   so a PR opened by hand from that branch waits for the owner too; keep the
-  #   repo and branch in step with those two.
+  #   `🔖 Versions` and `require-changeset`'s `version-pr-authors`, which also
+  #   check the author, so a PR opened by hand from that branch waits for the
+  #   owner too; keep the repo and branch in step with those three.
   #
   # - Such a PR opened with the owner's own account can never pass, since an
   #   author can't approve their own PR, so it fails closed.

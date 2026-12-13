@@ -36,7 +36,8 @@ okf_version: "0.2"
   Renovate runner's shared defaults, namely the `📦 dependencies` label, one
   group for every npm patch and minor update, in-range-only updates for two
   runtime dependencies that follow another package's range, `typescript` held
-  under 6.1, and the post-upgrade task that writes a shipping PR's changeset;
+  under 6.1, a custom manager for the `yaml` CLI version the changeset writer
+  runs, and the post-upgrade task that writes a shipping PR's changeset;
   `ci.yml` passes the runner's App login to `require-changeset`.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
   columns, frontmatter included, through a `proseWrap` override for Markdown

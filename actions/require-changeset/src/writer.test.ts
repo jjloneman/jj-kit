@@ -487,12 +487,23 @@ describe("the writer's parseYaml", () => {
     // When - the analysis parses a file.
     const parsed = passedParseYaml()("a: 1\n");
 
-    // Then - it gets the document, through the pinned CLI.
+    /*
+     * Then - it gets the document, through the CLI at an exact version.
+     *
+     * - The test names no version, since Renovate bumps the writer's alone.
+     */
     expect(parsed).toStrictEqual(expected);
 
     expect(execFileSync).toHaveBeenLastCalledWith(
       "pnpm",
-      ["--silent", "dlx", "yaml@2.9.1", "--json", "--merge", "--strict"],
+      [
+        "--silent",
+        "dlx",
+        expect.stringMatching(/^yaml@\d+\.\d+\.\d+$/u),
+        "--json",
+        "--merge",
+        "--strict",
+      ],
       expect.objectContaining({ input: "a: 1\n" })
     );
   });

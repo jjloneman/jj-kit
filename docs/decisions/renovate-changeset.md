@@ -14,6 +14,7 @@ tags:
   - node
   - pnpm
   - pull-requests
+  - regex
   - renovate
   - semver
   - supply-chain
@@ -29,18 +30,24 @@ sources:
   - id: renovate-exec
     resource: https://github.com/renovatebot/renovate/blob/44.251.0/lib/util/exec/common.ts
     title: Renovate 44.251.0, how a command runs
+  - id: renovate-options
+    resource: https://github.com/renovatebot/renovate/blob/44.251.0/lib/config/options/index.ts
+    title: Renovate 44.251.0, the config options' definitions
   - id: renovate-post-upgrade
     resource: https://github.com/renovatebot/renovate/blob/44.251.0/lib/workers/repository/update/branch/execute-post-upgrade-commands.ts
     title: Renovate 44.251.0, the post-upgrade task executor
   - id: renovate-post-upgrade-tasks
     resource: https://docs.renovatebot.com/configuration-options/#postupgradetasks
     title: Renovate, the postUpgradeTasks option
+  - id: renovate-regex-manager
+    resource: https://docs.renovatebot.com/modules/manager/regex/
+    title: Renovate, the regex custom manager
   - id: yaml-cli
     resource: https://github.com/eemeli/yaml/blob/v2.9.1/src/cli.ts
     title: The yaml package's command-line tool, at 2.9.1
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:25:07Z }
+verified: { by: human:jjloneman, at: 2026-12-13T19:00:22Z }
 ---
 
 # How a shipping Renovate PR gets its changeset
@@ -122,9 +129,10 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
   - **Rejected: Renovate's own Node**: its Dockerfile installs Node 24.22.3 at
     44.251.0, though whether that is the `node` its final image runs is assumed,
     not checked.
-- **YAML is read by the `yaml` package's CLI, `yaml@2.9.1`, through
+- **YAML is read by the `yaml` package's CLI, at an exact version, through
   `pnpm dlx`**, as `--json --merge --strict`, since Containerbase installs no
-  `yq`[^renovate-containerbase][^yaml-cli].
+  `yq`[^renovate-containerbase][^yaml-cli]; it was `yaml@2.9.1` as of
+  2026-12-13.
   - Its list of documents reads as the one document, or `null` for none, as `yq`
     reads it; more than one fails.
   - A differential probe found them equal on `pnpm-workspace.yaml`, empty and
@@ -132,7 +140,34 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
     differ, such as duplicate keys, `.inf` or a 20-digit integer, one side
     fails, so the result is no changeset or a failed check, never a release the
     check didn't ask for.
-  - The version is a constant in `writer.ts` that Renovate doesn't update.
+  - The version is the `YAML_CLI` constant in `writer.ts`, which a regex custom
+    manager in `renovate.json5` keeps current[^renovate-regex-manager], with the
+    npm datasource and npm versioning, under the defaults' 7-day wait.
+    - It matches an exact `x.y.z` only, so a range or tag written there stops
+      matching rather than being misread.
+    - Renovate says nothing when a regex manager matches no file or no line, so
+      `yaml-cli-pin.test.ts` checks that the manager's file pattern names
+      `writer.ts` and that its match string matches there once.
+    - `customManagers` is mergeable[^renovate-options], so it adds to the
+      `renovate/actions` preset's manager rather than replacing it.
+    - As of 2026-12-13, no group in the runner's shared defaults or in
+      `renovate.json5` matches it, so each bump is a PR of its own.
+    - `writer.ts` is in the action's pack, so a bump's own task writes a
+      `require-changeset` patch, as for any file the action ships.
+    - The probe above ran on 2.9.1 only; a bump PR's own run of the task reads
+      jj-kit's `pnpm-workspace.yaml` through the new version, and its CI checks
+      the answer through `yq`, but the probe's other inputs aren't rerun, so a
+      major needs the probe rerun by hand.
+    - **Rejected: a `yaml` dev dependency in the root `package.json`, read by
+      the writer at run time**: its bump would land in the npm group, which
+      ships nothing, so the writer would change with no `require-changeset`
+      release; nothing imports it, and the writer would fail on a missing or
+      unreadable manifest.
+    - **Rejected: a generic manager reading a `// renovate:` comment above any
+      pinned constant**: it survives a rename, but it's more machinery than one
+      constant needs.
+    - **Rejected: the catalog in `pnpm-workspace.yaml`**, which the writer would
+      have to parse as YAML to learn which YAML parser to run.
   - **Rejected: installing `yq` in the task**, a binary download outside npm's
     lockfile and the 7-day floor.
   - **Rejected: `pnpm install` in the task to import `yaml`**, which installs
@@ -173,6 +208,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 
 - [#159], which adds the task.
 - [#153], which set the runner's login on `require-changeset`.
+- [#199], which lets Renovate update the `yaml` CLI's version.
 
 [^renovate-allowed-commands]:
     `allowedCommands` is a list of regular expressions a post-upgrade command
@@ -184,9 +220,16 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 [^renovate-exec]:
     Without a shell, a command is split with `shlex` before it runs.
 
+[^renovate-options]: `customManagers` is defined with `mergeable: true`.
+
 [^renovate-post-upgrade]:
     It collects the new, modified and renamed files git reports, keeping those
     `fileFilters` match.
+
+[^renovate-regex-manager]:
+    A regex manager needs `managerFilePatterns`, `matchStrings` capturing
+    `currentValue`, a name and a datasource, and defaults to `semver-coerced`
+    versioning unless one is set.
 
 [^yaml-cli]:
     `yaml --json` prints JSON, `--merge` reads `<<` keys and `--strict` stops on
@@ -194,3 +237,4 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
+[#199]: https://github.com/jjloneman/jj-kit/issues/199

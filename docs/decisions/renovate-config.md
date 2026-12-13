@@ -6,7 +6,8 @@ description:
   central Renovate runner's shared defaults, namely the `📦 dependencies` label,
   one group for every npm patch and minor update, in-range-only updates for two
   runtime dependencies that follow another package's range, `typescript` held
-  under 6.1, and the post-upgrade task that writes a shipping PR's changeset;
+  under 6.1, a custom manager for the `yaml` CLI version the changeset writer
+  runs, and the post-upgrade task that writes a shipping PR's changeset;
   `ci.yml` passes the runner's App login to `require-changeset`.
 tags:
   - approvals
@@ -15,6 +16,7 @@ tags:
   - ci
   - peer-dependencies
   - pnpm
+  - regex
   - renovate
   - rulesets
   - scorecard
@@ -42,8 +44,8 @@ sources:
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:25:07Z }
+verified: { by: human:jjloneman, at: 2026-12-13T19:00:22Z }
 ---
 
 # How jj-kit's own Renovate config is shaped
@@ -156,6 +158,11 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
   post-upgrade task in `renovate.json5` writes its changeset into Renovate's own
   commit (see
   [How a shipping Renovate PR gets its changeset](renovate-changeset.md)).
+- **A regex custom manager in `renovate.json5` keeps the `yaml` CLI version that
+  task runs current**, as no built-in manager reads it; as of 2026-12-13 no
+  group matches it, so each bump is a PR of its own that releases
+  `require-changeset` (see
+  [How a shipping Renovate PR gets its changeset](renovate-changeset.md)).
 - **A commit the owner adds to a Renovate branch stops Renovate updating it**
   until it merges, so an edit to that changeset, such as a major's bump, goes on
   last and the PR merges before the next run.
@@ -171,6 +178,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 
 - [#153], which adds the config and the login.
 - [#159], which writes a shipping Renovate PR's changeset.
+- [#199], which lets Renovate update the `yaml` CLI's version.
 
 [^renovate-allowed-versions]:
     "`allowedVersions` and `matchUpdateTypes` cannot be used in the same package
@@ -201,3 +209,4 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
+[#199]: https://github.com/jjloneman/jj-kit/issues/199

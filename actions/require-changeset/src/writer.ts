@@ -44,7 +44,10 @@ const WRITTEN_FILE =
 
 /**
  * The `yaml` package's CLI, run through `pnpm dlx`, since Renovate's image
- * has no `yq`: 2.9.1, its `latest` on 2026-12-13, published 2026-09-11.
+ * has no `yq`, pinned to an exact version.
+ *
+ * - Renovate keeps the version current, through the custom manager in
+ *   `renovate.json5`, which matches this line as it's written.
  */
 const YAML_CLI = "yaml@2.9.1";
 

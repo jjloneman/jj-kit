@@ -11,6 +11,7 @@ tags:
   - code-scanning
   - dogfooding
   - git-tags
+  - jj-kit-agents-size
   - jj-kit-changesets-changelog
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
@@ -32,7 +33,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:31:11Z }
 verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 ---
 
@@ -46,6 +47,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
   first actions, with `pack-release` ([#23]) splitting the release into an
   unprivileged build and a privileged publish; `jj-kit-git-hooks` ([#11]) is
   built too.
+- **As of 2026-12-13,** `jj-kit-agents-size` ([#170]) is built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
@@ -89,14 +91,15 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 
 ## Packages
 
-| Package                       | What it ships                                                             | Issue |
-| ----------------------------- | ------------------------------------------------------------------------- | ----- |
-| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope     | [#4]  |
-| `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                    | [#10] |
-| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`        | [#9]  |
-| `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                    | [#11] |
-| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                     | [#7]  |
-| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs | [#8]  |
+| Package                       | What it ships                                                              | Issue  |
+| ----------------------------- | -------------------------------------------------------------------------- | ------ |
+| `jj-kit-agents-size`          | The `jj-kit-agents-size` command, which fails AGENTS.md at its byte budget | [#170] |
+| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope      | [#4]   |
+| `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                     | [#10]  |
+| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`         | [#9]   |
+| `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                     | [#11]  |
+| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                      | [#7]   |
+| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs  | [#8]   |
 
 - Every package is ESM-only, declares `engines.node: ">=26"`, and builds into
   `dist/` with tsdown, except `jj-kit-tsconfig`, which ships JSON only.
@@ -229,3 +232,4 @@ graph TD
 [#11]: https://github.com/jjloneman/jj-kit/issues/11
 [#23]: https://github.com/jjloneman/jj-kit/issues/23
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
+[#170]: https://github.com/jjloneman/jj-kit/issues/170

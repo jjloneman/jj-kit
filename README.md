@@ -31,6 +31,7 @@ repo inherits
   - [jj-kit-prettier-config](#jj-kit-prettier-config)
   - [jj-kit-tsconfig](#jj-kit-tsconfig)
   - [jj-kit-git-hooks](#jj-kit-git-hooks)
+  - [jj-kit-agents-size](#jj-kit-agents-size)
 - [🎬 Actions](#-actions)
   - [require-changeset](#require-changeset)
   - [pack-release](#pack-release)
@@ -172,6 +173,20 @@ repo inherits
 - `jj-kit-pre-push` runs `pnpm typecheck`, and `pnpm test` too with `--test`.
 - Its [README](packages/git-hooks/README.md) has the setup, how each kind of
   staged file is handled, and the known limits.
+
+### [jj-kit-agents-size](packages/agents-size)
+
+- The `jj-kit-agents-size` command, which fails when `AGENTS.md` reaches 24,576
+  bytes, so a repo notices before Codex stops reading it; jj-kit runs it from
+  source as `pnpm agents:size`:
+
+  ```json
+  { "scripts": { "agents:size": "jj-kit-agents-size" } }
+  ```
+
+- `--budget <bytes>` and a path change the budget and the file.
+- Its [README](packages/agents-size/README.md) has the setup, the options and
+  the exit codes.
 
 ## 🎬 Actions
 

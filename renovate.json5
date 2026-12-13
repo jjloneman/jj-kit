@@ -55,4 +55,23 @@
       matchPackageNames: ["typescript"],
     },
   ],
+
+  /*
+   * Writes the changeset `🦋 Changeset` asks of a branch, once per branch,
+   * into Renovate's own commit; see docs/decisions/renovate-changeset.md.
+   *
+   * - The runner's `allowedCommands` must match the command as the templates
+   *   fill it in, or Renovate shows an artifact error and writes nothing.
+   *
+   * - `installTools` gets Node and pnpm rather than rely on what Renovate's
+   *   image has; the script checks for Node 26 and pnpm 10.26 or later.
+   */
+  postUpgradeTasks: {
+    commands: [
+      "node actions/require-changeset/src/write-changeset.ts {{{branchName}}} {{{depName}}}",
+    ],
+    executionMode: "branch",
+    fileFilters: [".changeset/renovate-*.md"],
+    installTools: { node: {}, pnpm: {} },
+  },
 }

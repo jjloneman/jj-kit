@@ -1,0 +1,196 @@
+---
+type: Decision
+title: How a shipping Renovate PR gets its changeset
+description:
+  A Renovate post-upgrade task in jj-kit's `renovate.json5` runs
+  `require-changeset`'s own analysis on the branch's uncommitted updates and
+  writes a patch changeset for each package or action it ships, or an empty one
+  when only that is needed, into Renovate's own commit, so `🦋 Changeset` passes
+  with no commit from the owner.
+tags:
+  - actions
+  - changesets
+  - ci
+  - node
+  - pnpm
+  - pull-requests
+  - renovate
+  - semver
+  - supply-chain
+  - type-stripping
+  - yaml
+sources:
+  - id: renovate-allowed-commands
+    resource: https://docs.renovatebot.com/self-hosted-configuration/#allowedcommands
+    title: Renovate, the allowedCommands option
+  - id: renovate-containerbase
+    resource: https://github.com/renovatebot/renovate/blob/44.251.0/lib/util/exec/containerbase.ts
+    title: Renovate 44.251.0, the tools Containerbase installs
+  - id: renovate-exec
+    resource: https://github.com/renovatebot/renovate/blob/44.251.0/lib/util/exec/common.ts
+    title: Renovate 44.251.0, how a command runs
+  - id: renovate-post-upgrade
+    resource: https://github.com/renovatebot/renovate/blob/44.251.0/lib/workers/repository/update/branch/execute-post-upgrade-commands.ts
+    title: Renovate 44.251.0, the post-upgrade task executor
+  - id: renovate-post-upgrade-tasks
+    resource: https://docs.renovatebot.com/configuration-options/#postupgradetasks
+    title: Renovate, the postUpgradeTasks option
+  - id: yaml-cli
+    resource: https://github.com/eemeli/yaml/blob/v2.9.1/src/cli.ts
+    title: The yaml package's command-line tool, at 2.9.1
+status: stable
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
+verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
+---
+
+# How a shipping Renovate PR gets its changeset
+
+- `🦋 Changeset` fails a Renovate PR that ships a change to a package or action
+  until a changeset releases each one (see
+  [Why every PR adds a changeset](changeset-every-pr.md)).
+- jj-kit's weekly `📦 npm patch and minor` group usually ships something, since
+  `jj-kit-eslint-config`'s runtime dependencies come from the catalog, and a pin
+  bump in an `actions/*/action.yml` ships that action.
+- A changeset the owner pushes is a commit Renovate didn't make, so Renovate
+  stops updating the branch, and a rebase from the Dependency Dashboard drops
+  it.
+
+## Decision
+
+- **As of 2026-12-13,** from `renovate.json5`,
+  `actions/require-changeset/src/writer.ts` and Renovate 44.251.0's source, the
+  version the owner's central Renovate runner runs.
+- **A `postUpgradeTasks` command in jj-kit's own `renovate.json5` writes it**,
+  with `executionMode: "branch"`, so it runs once per branch:
+  `node actions/require-changeset/src/write-changeset.ts {{{branchName}}} {{{depName}}}`.
+  - Renovate runs it after writing the updated files and before its commit, with
+    the base branch checked out, and commits a file it adds when the file
+    matches `fileFilters`, here
+    `.changeset/renovate-*.md`[^renovate-post-upgrade].
+  - So the changeset is in Renovate's own commit: CI runs once and sees it,
+    Renovate keeps the branch as its own, and each rebase reruns the task on a
+    fresh checkout of the base, writing it again.
+  - In branch mode, `{{{depName}}}` is every update's name joined by spaces;
+    with no shell, Renovate splits the command with `shlex`[^renovate-exec].
+  - **Rejected: a workflow on `renovate/**` branches that commits the
+    changeset**: a push with `GITHUB_TOKEN` starts no workflow, so the check
+    never reruns without a new App or token secret; it runs a write token on a
+    Renovate branch; and Renovate rebases away its commit unless its author is
+    in `gitIgnoredAuthors`, costing two CI runs a week.
+  - **Rejected: a preset in `renovate/` for consumers**, since the command runs
+    a path only jj-kit's checkout has; a consumer would need the script
+    published as a bin, a change of its own.
+- **The script reuses `require-changeset`'s analysis**, `analyzeRenovateChange`,
+  so the check's verdict stays the one source of what ships.
+  - It snapshots the working tree as a tree object through an index of its own,
+    seeded from `HEAD`, so a file Renovate adds counts, a tracked file
+    `.gitignore` matches stays, and neither the real index nor a ref moves.
+  - It compares that tree with `HEAD`, as the check compares the branch with its
+    merge base.
+  - **Rejected: `git stash create` for the snapshot**, which skips untracked
+    files.
+- **It writes a `patch` for each package or action the branch ships**, sorted,
+  with the summary `Update <dependencies>.`, naming each dependency once, in
+  order, or `Update dependencies.` with none.
+  - The summary names every dependency the branch updates, so a package's
+    changelog may list a dev dependency or another package's dependency; a
+    branch's names, from Renovate's template, don't say which package each
+    reaches.
+  - An empty changeset when the branch ships nothing but changes a file that
+    needs one, and none when it needs none, such as a lockfile-only branch.
+  - **Rejected: more than `patch` for a major update**: the level is a SemVer
+    judgment the owner makes on that PR, and editing the changeset there makes
+    the branch theirs, as before.
+- **The file is
+  `.changeset/renovate-<branch slug>-<12 digits of the base SHA>.md`.**
+  - The base's SHA keeps a changeset still pending from an earlier PR on the
+    same branch name from being overwritten; the script fails rather than
+    overwrite a file the base has.
+  - It first removes any untracked `.changeset/renovate-*.md`, and any partial
+    copy of one, which a run that stopped before committing, such as on an
+    artifact error, would otherwise leave for the next branch to commit or for
+    the snapshot to count.
+  - It writes to a name the filter doesn't match and renames it last, so a
+    failure partway leaves nothing to commit.
+  - **Rejected: one fixed name, `.changeset/renovate.md`**, which a later PR on
+    the same branch would overwrite while it's still pending.
+- **`installTools` installs Node and pnpm**, rather than rely on what Renovate's
+  image has; the script fails on Node before 26 or pnpm before 10.26.
+  - Their versions come from the branch's constraints, which only an update in a
+    `package.json` carries, so a catalog-only or `action.yml` branch gets the
+    newest stable of each.
+  - **Rejected: Renovate's own Node**: its Dockerfile installs Node 24.22.3 at
+    44.251.0, though whether that is the `node` its final image runs is assumed,
+    not checked.
+- **YAML is read by the `yaml` package's CLI, `yaml@2.9.1`, through
+  `pnpm dlx`**, as `--json --merge --strict`, since Containerbase installs no
+  `yq`[^renovate-containerbase][^yaml-cli].
+  - Its list of documents reads as the one document, or `null` for none, as `yq`
+    reads it; more than one fails.
+  - A differential probe found them equal on `pnpm-workspace.yaml`, empty and
+    comment-only files, `---`, merge keys and two documents; where they still
+    differ, such as duplicate keys, `.inf` or a 20-digit integer, one side
+    fails, so the result is no changeset or a failed check, never a release the
+    check didn't ask for.
+  - The version is a constant in `writer.ts` that Renovate doesn't update.
+  - **Rejected: installing `yq` in the task**, a binary download outside npm's
+    lockfile and the 7-day floor.
+  - **Rejected: `pnpm install` in the task to import `yaml`**, which installs
+    every dependency of the bumped lockfile to read one file.
+- **The runner's `allowedCommands` must allow the command**, matched after the
+  templates fill in[^renovate-allowed-commands], such as
+  `^node actions/require-changeset/src/write-changeset\.ts renovate/\S+( \S*)*$`;
+  that list lives in the runner, outside jj-kit.
+  - `( \S*)*` takes the empty name an update with no `depName`, such as lock
+    file maintenance, leaves in the joined list as a doubled or trailing space.
+
+## Why
+
+- The changeset lands in the one commit Renovate makes, so CI, Renovate's own
+  rebases and the check all see the same branch.
+- Reusing the analysis means the writer and the check can't disagree on what
+  ships, short of the YAML readers above.
+
+## Consequences
+
+- **Until the runner allows the command**, each shipping Renovate PR shows an
+  artifact error and fails `🦋 Changeset` as before.
+- **`postUpgradeTasks` replaces, never merges**: a `packageRules` entry that
+  sets one, in the runner's defaults or a preset, replaces this one for the
+  updates it matches; the runner's defaults set none as of 2026-12-13.
+- **The command runs with the runner's `customEnvVariables`**, and `pnpm dlx`
+  fetches a registry package pinned by version, not by integrity.
+- **At task time the tree holds Renovate's changed files**, not a file it adds
+  or deletes; jj-kit's managers do neither.
+  - The snapshot also counts any other untracked file not ignored, such as one a
+    tool left, which Renovate won't commit.
+- **A Renovate PR already open** gets its changeset only once Renovate rebases
+  it.
+- `require-changeset`'s own messages still tell a consumer to add the changeset
+  by hand, since the script runs only in jj-kit.
+
+## Links
+
+- [#159], which adds the task.
+- [#153], which set the runner's login on `require-changeset`.
+
+[^renovate-allowed-commands]:
+    `allowedCommands` is a list of regular expressions a post-upgrade command
+    must match, set only in the self-hosted config.
+
+[^renovate-containerbase]:
+    Its tool list has `node`, `pnpm`, `gh` and `mise`, but no `yq`.
+
+[^renovate-exec]:
+    Without a shell, a command is split with `shlex` before it runs.
+
+[^renovate-post-upgrade]:
+    It collects the new, modified and renamed files git reports, keeping those
+    `fileFilters` match.
+
+[^yaml-cli]:
+    `yaml --json` prints JSON, `--merge` reads `<<` keys and `--strict` stops on
+    errors.
+
+[#153]: https://github.com/jjloneman/jj-kit/issues/153
+[#159]: https://github.com/jjloneman/jj-kit/issues/159

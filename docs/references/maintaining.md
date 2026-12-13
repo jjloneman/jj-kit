@@ -30,8 +30,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:31:11Z }
-verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
+verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 ---
 
 # Maintaining jj-kit
@@ -221,13 +221,20 @@ verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
     catalog and packages alike;
   - one `🤖 actions patch and minor` PR for third-party actions;
   - a PR of its own for each major, or one for a monorepo's majors together.
-- **A PR that ships something fails `🦋 Changeset`** until a changeset bumps
-  each package or action it ships, as the job's error names; the npm group
-  usually does, since `jj-kit-eslint-config`'s runtime dependencies come from
-  the catalog.
-  - Add the changeset last and merge before the next Sunday run: once the branch
-    has a commit Renovate didn't make, Renovate stops updating it, and ticking
-    its rebase box on the Dependency Dashboard drops the commit.
+- **A PR that ships something gets its changeset from Renovate itself**: a
+  post-upgrade task in `renovate.json5` runs
+  `actions/require-changeset/src/write-changeset.ts`, which writes a patch
+  changeset for each package or action `🦋 Changeset` would ask for, into
+  Renovate's own commit (see
+  [How a shipping Renovate PR gets its changeset](../decisions/renovate-changeset.md)).
+  - The npm group usually ships something, since `jj-kit-eslint-config`'s
+    runtime dependencies come from the catalog.
+  - The runner's `allowedCommands` must match the command; until it does, each
+    such PR shows an artifact error and fails `🦋 Changeset`.
+  - To change the bump, such as on a major's PR, edit the changeset last and
+    merge before the next Sunday run: once the branch has a commit Renovate
+    didn't make, Renovate stops updating it, and ticking its rebase box on the
+    Dependency Dashboard drops the commit.
 - **`typescript` is held under 6.1** in `renovate.json5`, beside the catalog's
   comment and the peer ranges, so lifting the cap changes all three.
 - **`sh-syntax` and `@eslint-community/regexpp` update only within their

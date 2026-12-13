@@ -123,11 +123,18 @@ const EXECUTABLE_MODE = 0o755;
 /** How many hex digits a `sha256` image digest has. */
 const SHA256_HEX_LENGTH = 64;
 
-/** An image pinned by a fabricated `sha256` digest. */
-const IMAGE = `docker://alpine@sha256:${"a".repeat(SHA256_HEX_LENGTH)}`;
+/** A fabricated `sha256` image digest. */
+const DIGEST = `sha256:${"a".repeat(SHA256_HEX_LENGTH)}`;
 
-/** Why the script passes an image the rule rejects. */
+/** An image pinned by tag and a fabricated digest. */
+const IMAGE = `docker://alpine:3.20@${DIGEST}`;
+
+/** Why the script passes an image the rule rejects for its form. */
 const IMAGE_REASON = "the script skips images, whose form is the rule's";
+
+/** Why the script passes an image the rule rejects for its name or tag. */
+const IMAGE_NAME_REASON =
+  "the script skips images, whose name and tag are the rule's";
 
 /** The first major version of bash with `mapfile`, which the script uses. */
 const MIN_BASH_MAJOR = 4;
@@ -1081,6 +1088,18 @@ const FIXTURES: Fixture[] = [
     rejects: [Number(line)],
     script: { reason: IMAGE_REASON, rejects: [] },
     yaml: workflow(String(step)),
+  })),
+  ...[
+    ["with no tag", `docker://alpine@${DIGEST}`],
+    ["by `latest`", `docker://alpine:latest@${DIGEST}`],
+    ["with a $ variable", `docker://$R/alpine:3@${DIGEST}`],
+    ["named jjloneman/jj-kit", `docker://jjloneman/jj-kit:1@${DIGEST}`],
+  ].map(([name = "", uses = ""]): Fixture => ({
+    description: `an image pinned by digest ${name}`,
+    lookups: 0,
+    rejects: [7],
+    script: { reason: IMAGE_NAME_REASON, rejects: [] },
+    yaml: workflow(`uses: ${uses}`),
   })),
   {
     description: "an image pinned by digest, under a lockfile",

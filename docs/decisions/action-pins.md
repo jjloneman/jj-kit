@@ -12,6 +12,7 @@ tags:
   - changesets
   - ci
   - consumers
+  - container-images
   - dogfooding
   - eslint
   - github-actions
@@ -58,6 +59,9 @@ sources:
   - id: renovate-allowed-commands
     resource: https://docs.renovatebot.com/self-hosted-configuration/#allowedcommands
     title: Renovate, the allowedCommands admin option
+  - id: renovate-docker-image
+    resource: https://github.com/renovatebot/renovate/blob/45.28.5/lib/modules/manager/dockerfile/extract.ts
+    title: Renovate 45.28.5, the Dockerfile manager's image reference reading
   - id: renovate-github-actions
     resource: https://docs.renovatebot.com/modules/manager/github-actions/
     title: Renovate, the github-actions manager
@@ -80,8 +84,8 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-12T04:16:48Z }
-verified: { by: human:jjloneman, at: 2026-12-12T04:33:42Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T02:46:05Z }
+verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
 ---
 
 # How the actions' own dependencies are pinned
@@ -269,19 +273,52 @@ verified: { by: human:jjloneman, at: 2026-12-12T04:33:42Z }
         YAML parse never reads one, and under a lockfile only action and
         workflow pins are left to the lockfile, as read on 2026-12-12 from
         Renovate 45.28.5's `extract.ts`[^renovate-github-actions-extract];
-        - a tag before the digest is optional, since the manager updates a bare
-          digest too, as the `latest` tag's, which the Docker datasource reads
-          when no tag is given;
         - a differential probe over 23 image forms in both `lockfile` modes
           found 12 the rule passed and the manager read wrong or not at all, and
           none after the change; the rule's tests cover each, and the agreement
           test samples six, each with a script difference, since the script
           skips images;
-        - **Rejected: requiring a tag beside the digest**, which would change
-          which images pass, not how they're written, though a bare digest
-          follows `latest` and can jump a major version;
-        - which images pass, such as one with a `$` variable, which the manager
-          reads and never updates, is left to [#179];
+      - **an image passes only when Renovate moves it on purpose** ([#179]): a
+        digest update within its tag, and a separate major update to move a
+        version tag, as read on 2026-12-13 from Renovate 45.28.5's
+        `splitImageParts`, lookup and Docker datasource[^renovate-docker-image];
+        so, once its line passes, each of these is reported with its own
+        message:
+        - **no tag, an empty one or `latest`** (`imageTag`): with no tag the
+          lookup asks for a digest update with no new value, and the Docker
+          datasource looks it up as `latest`'s; `latest` fails docker
+          versioning's `isValid` and gets the same digest-only update; either
+          can move a major version in a PR that reads as a digest bump;
+        - **a `$` anywhere** (`imageVariable`), a shell variable or a `${{ }}`
+          expression: the Dockerfile manager's `getDep` skips it as
+          `contains-variable`, apart from a whole `${VAR:-<image>}` default,
+          which `DOCKER_PIN` never matches; a consumer's `registryAliases` entry
+          naming the variable lets Renovate read it, but the rule still reports
+          it, since the reference only works under that config;
+        - **a name under `jjloneman/jj-kit`, in any case** (`imageKit`): the kit
+          preset's `matchPackageNames` globs match an image's package name, the
+          name before its tag, and turn the github-actions manager off; a name
+          under a registry or an `amd64/` prefix keeps that prefix, so it
+          doesn't match and passes;
+        - an empty name, `docker://:<tag>@…`, which Renovate skips as an invalid
+          name, isn't read as a digest pin at all, so it's reported as unpinned;
+        - a differential probe of the rule against a hand transcription of those
+          functions, over 32 images in both `lockfile` modes, found 18 per mode
+          the rule passed and Renovate skipped or moved to `latest`, and none
+          after the change; the kit match is a regex, which differs from
+          Renovate's minimatch globs only on names Docker can't run, such as
+          `jjloneman/jj-kit/`;
+        - **Rejected: passing a bare digest**, as [#171] did, since it follows
+          `latest`; this replaces that rejection of requiring a tag, which only
+          left which images pass to [#179];
+        - **Rejected: reporting every tag docker versioning can't read**, such
+          as `stable` or `bookworm-slim`, which take the same digest-only path
+          as `latest` but often name a fixed line, so they'd be over-reported;
+          `latest` is the one tag Renovate itself falls back to;
+        - **Rejected: letting Renovate update a kit image**, by adding
+          `matchDepTypes` to the preset's rule, since jj-kit publishes no image
+          and every consumer reads the preset from `main`; the rule assumes a
+          consumer extends the preset, as its `kit` message does;
       - **Rejected: reporting only the forms [#142] named**, since the probe
         found a tab before the `#`, a flow mapping, an explicit key and a key at
         the line's start skipped too;
@@ -613,6 +650,16 @@ verified: { by: human:jjloneman, at: 2026-12-12T04:33:42Z }
     with a lockfile, only `action` and `workflow` deps are marked
     `digestManagedExternally`, its comment saying a `docker://` image is still
     Renovate's to pin.
+
+[^renovate-docker-image]:
+    `splitImageParts` skips a reference holding `$` as `contains-variable`,
+    unless it's a whole `${VAR:-<image>}` default; otherwise it takes the tag
+    from after the last `:` with no `/` after it, and sets `packageName` to the
+    name before it, which `PackageNameMatcher` (`package-names.ts`) matches. The
+    lookup (`lookup/index.ts`) gives an image with no valid version, no tag or
+    one docker versioning's `isValid` rejects, such as `latest`, a digest update
+    with that tag as its new value, and the Docker datasource's `getDigest`
+    (`datasource/docker/index.ts`) looks it up as `newValue ?? 'latest'`.
 
 [^renovate-globs]:
     Glob patterns, such as a `matchPackageNames` entry, are always matched

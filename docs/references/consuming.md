@@ -34,7 +34,7 @@ tags:
   - workflow-lockfile
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:35:22Z }
-verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
+verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
 ---
 
 # Consuming the kit

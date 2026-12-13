@@ -7,7 +7,7 @@ import {
   keyOrder,
   packageJsonOrder,
 } from "../src/index.ts";
-import { reportsOf, source } from "./lint.ts";
+import { lintProject, reportsOf, source } from "./lint.ts";
 
 /** A 40-character commit SHA, fabricated. */
 const SHA = "0123456789abcdef0123456789abcdef01234567";
@@ -217,6 +217,73 @@ describe("createConfig's JSON", { timeout: TIMEOUT }, () => {
 
     // Then - it's reported only outside the JSONC files
     expect(reports).toStrictEqual(expected);
+  });
+
+  test.each([
+    {
+      description: "lints JSON5, reporting only its unsorted keys",
+      file: "config.json5",
+      jsoncFiles: undefined,
+    },
+    {
+      description: "keeps JSON5 under a jsoncFiles glob that reaches it",
+      file: "conf/config.json5",
+      jsoncFiles: ["conf/*"],
+    },
+  ])("$description", async ({ file, jsoncFiles }) => {
+    // Given - JSON5 with a comment, unquoted keys, single quotes, a hex
+    // number and trailing commas, its root keys out of order
+    const files = {
+      [file]: source(
+        "// why",
+        "{",
+        "  b: 0x10,",
+        "  a: { c: 'x', d: [+1, Infinity] },",
+        "}"
+      ),
+    };
+
+    // When - it's linted, with or without `jsoncFiles`
+    const reports = await lintProject({ files, options: { jsoncFiles } });
+
+    // Then - it parses, and only the key order is reported
+    expect(reports).toStrictEqual([
+      { file, line: 3, ruleId: "jsonc/sort-keys" },
+    ]);
+  });
+
+  test("reports syntax JSON5 forbids", async () => {
+    // Given - a template literal, which the parser reads but JSON5 forbids
+    const files = { "config.json5": source("{ a: `x` }") };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jsonc/no-template-literals",
+    });
+
+    // Then - it's reported
+    expect(reports).toStrictEqual(["config.json5:1"]);
+  });
+
+  test("sorts package.json5 in the kit's order", async () => {
+    // Given - pnpm's `package.json5`, with its head first and the rest sorted
+    const files = {
+      "package.json5": source(
+        "{",
+        "  name: 'x',",
+        "  version: '1.0.0',",
+        "  description: 'd',",
+        "  author: 'a',",
+        "}"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "jsonc/sort-keys" });
+
+    // Then - nothing is reported
+    expect(reports).toStrictEqual([]);
   });
 });
 

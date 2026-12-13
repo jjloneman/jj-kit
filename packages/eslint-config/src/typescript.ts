@@ -184,9 +184,10 @@ export function typescriptConfigs({
      * reaches a `.mjs` file without ESLint stopping on "Could not find
      * plugin".
      *
-     * - A `.json` or `.yaml` file under that glob still stops ESLint on the
-     *   kit's own JavaScript rules, which ESLint names; the other plugins'
-     *   rules run there, and one that reads lines, not JavaScript, reports.
+     * - A `.json`, `.json5` or `.yaml` file under that glob still stops ESLint
+     *   on the kit's own JavaScript rules, which ESLint names; the other
+     *   plugins' rules run there, and one that reads lines, not JavaScript,
+     *   reports.
      *
      * - Each is the object the TypeScript object registers too, so ESLint
      *   never sees two objects under one key.

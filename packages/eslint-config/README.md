@@ -76,9 +76,9 @@ export default defineConfig(
     are registered for every file, so a later config object turns their rules on
     for any JavaScript file, or TypeScript file the kit lints, with no plugin
     entry; turning one off needs none for any file.
-  - Not for a `.json` or `.yaml` file: ESLint refuses the kit's own JavaScript
-    rules there with "The following rules do not support the language", naming
-    each.
+  - Not for a `.json`, `.json5` or `.yaml` file: ESLint refuses the kit's own
+    JavaScript rules there with "The following rules do not support the
+    language", naming each.
   - The other plugins' rules do run there: one that reads JavaScript, such as
     `perfectionist/sort-objects`, finds nothing, but one that reads lines, such
     as `@stylistic/no-trailing-spaces`, reports and fixes JSON and YAML too.
@@ -173,8 +173,8 @@ export default createConfig({
     `sortImports`, which it can't see, so keep the repo's own in one constant
     and spread it into both.
   - Keep its `files` to JavaScript and TypeScript, as `scripts/*.mjs` does,
-    since ESLint refuses `jj-kit/no-blank-line-in-import-group` on a `.json` or
-    `.yaml` file.
+    since ESLint refuses `jj-kit/no-blank-line-in-import-group` on a `.json`,
+    `.json5` or `.yaml` file.
 
 ```ts
 import {
@@ -307,10 +307,15 @@ const GITHUB_YAML: Linter.Config = {
 - **JSON**: keys alphabetized at every level, with comments allowed in
   `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json` and
   `jsoncFiles`.
-- **`package.json`**: `name`, `version` and `description` first, or the
-  `packageJsonKeys` a repo names, then the rest alphabetized; `exports`,
-  `imports` and `typesVersions` keep their order at any depth, since the first
-  match wins, and arrays are never sorted.
+- **JSON5** (`*.json5`): keys alphabetized at every level, with
+  eslint-plugin-jsonc's JSON5 preset, which allows what JSON5 does, such as
+  unquoted keys, single quotes and hex numbers, and reports what it doesn't,
+  such as a template literal; a `jsoncFiles` glob that reaches a `.json5` file
+  leaves it JSON5.
+- **`package.json`** and pnpm's `package.json5`: `name`, `version` and
+  `description` first, or the `packageJsonKeys` a repo names, then the rest
+  alphabetized; `exports`, `imports` and `typesVersions` keep their order at any
+  depth, since the first match wins, and arrays are never sorted.
 - **YAML**: keys alphabetized, and `jj-kit/multi-key-item-spacing`, so a list
   item that's a mapping with more than one key has a blank line on each side.
 - **GitHub's YAML** (`.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and

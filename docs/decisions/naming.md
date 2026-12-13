@@ -12,8 +12,8 @@ tags:
   - packages
   - renovate
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:31:11Z }
+verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
 ---
 
 # How the repo and its packages are named
@@ -33,9 +33,11 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
   - `jj-kit-eslint-plugin`;
   - `jj-kit-git-hooks`;
   - `jj-kit-prettier-config`;
-  - `jj-kit-tsconfig`.
+  - `jj-kit-tsconfig`;
+  - `jj-kit-agents-size`, as of 2026-12-13 ([#170]).
 - **`jj-kit-git-hooks`' commands take the prefix too:** `jj-kit-pre-commit` and
-  `jj-kit-pre-push`.
+  `jj-kit-pre-push`; so does `jj-kit-agents-size`'s command, named as its
+  package is.
 - **Rejected: `@jjloneman/kit-<name>`,** the prefix until [#45], since "kit"
   alone could mean anything, while `jj-kit-` names the repo a package comes
   from.
@@ -79,3 +81,4 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
 [#24]: https://github.com/jjloneman/jj-kit/issues/24
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
+[#170]: https://github.com/jjloneman/jj-kit/issues/170

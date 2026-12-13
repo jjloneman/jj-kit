@@ -8,10 +8,12 @@ description:
   dependency moratorium.
 tags:
   - actions
+  - agent-docs
   - changelog
   - changesets
   - ci
   - consumers
+  - jj-kit-agents-size
   - jj-kit-changesets-changelog
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
@@ -29,8 +31,8 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T21:43:30Z }
-verified: { by: human:jjloneman, at: 2026-12-10T22:00:24Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:31:11Z }
+verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
 ---
 
 # Consuming the kit
@@ -43,6 +45,7 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:00:24Z }
     `changesets-changelog` was published, as
     `@jjloneman/kit-changesets-changelog@0.1.0`, before [#45] renamed the
     packages.
+- **As of 2026-12-13,** `jj-kit-agents-size` is built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -98,6 +101,33 @@ verified: { by: human:jjloneman, at: 2026-12-10T22:00:24Z }
   other publishers.
 
 ## Packages
+
+### jj-kit-agents-size
+
+- **Install it**, then name its command in a script:
+
+  ```json
+  { "scripts": { "agents:size": "jj-kit-agents-size" } }
+  ```
+
+- **Run it after formatting**, in the repo's combined check right after the
+  formatter, and in CI right after the format check, so it measures `AGENTS.md`
+  as Prettier wraps it:
+
+  ```yaml
+  - run: pnpm format:check
+  - run: pnpm agents:size
+  ```
+
+- **It checks `AGENTS.md` in the folder it runs in**, which is the repo root for
+  a `package.json` script, against 24,576 bytes; give a path,
+  `--budget <bytes>`, or both to change them, such as
+  `jj-kit-agents-size --budget 16384 docs/AGENTS.md`.
+- Under GitHub Actions a failure is an error annotation on the file, named as
+  given, so give a path relative to the repo root.
+- **Delete** any copied `check-agents-size.sh` and the script that ran it.
+- Its [README](../../packages/agents-size/README.md) has the options and exit
+  codes.
 
 ### jj-kit-changesets-changelog
 

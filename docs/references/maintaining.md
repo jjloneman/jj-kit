@@ -13,6 +13,7 @@ tags:
   - code-scanning
   - dogfooding
   - git-tags
+  - jj-kit-agents-size
   - layout
   - moratorium
   - npm
@@ -29,8 +30,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
-verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:31:11Z }
+verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
 ---
 
 # Maintaining jj-kit
@@ -39,10 +40,11 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
   jj-kit; this page holds the procedures and details behind them, so AGENTS.md
   stays under 24 KiB, since Codex stops reading AGENTS.md files at 32 KiB
   combined.
-  - `pnpm agents:size`, `.github/scripts/check-agents-size.sh`, fails once
-    AGENTS.md reaches 24,576 bytes; `pnpm check` runs it right after
-    `pnpm format`, and `ci.yml`'s `🧹 Lint & format` right after
-    `pnpm format:check`, so it measures the file as Prettier wraps it.
+  - `pnpm agents:size` runs `jj-kit-agents-size` from its source,
+    `node packages/agents-size/src/cli.ts`, which fails once AGENTS.md reaches
+    24,576 bytes; `pnpm check` runs it right after `pnpm format`, and `ci.yml`'s
+    `🧹 Lint & format` right after `pnpm format:check`, so it measures the file
+    as Prettier wraps it.
   - It's a step of that job rather than a job of its own, since it takes no
     network or history and needs no required check added to the ruleset.
   - When it fails, keep the new rule to one line in AGENTS.md and move its
@@ -68,6 +70,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
     its `src/`, with its own `tsconfig.json`, which Node runs unbuilt under type
     stripping, so it keeps `.ts` import specifiers.
 - **`packages/`, how each package tests itself:**
+  - `agents-size` measures fabricated files in a temp folder;
   - `eslint-config` lints fabricated files in a temp folder with its own
     `tsconfig.json`;
   - `git-hooks` runs real git, ESLint and Prettier in scratch repos;
@@ -78,8 +81,9 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
   - `lib.json` brings `isolatedDeclarations`, which enforces the declared return
     types AGENTS.md's Code style asks for; no ESLint rule does.
   - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
-    the actions', `changesets-changelog`'s, `git-hooks`' and `prettier-config`'s
-    source unbuilt, and the root's `.ts` configs load from source too.
+    the actions', `agents-size`'s, `changesets-changelog`'s, `git-hooks`' and
+    `prettier-config`'s source unbuilt, and the root's `.ts` configs load from
+    source too.
 - **`.github/`:**
   - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml`,
     `scorecard.yml` and `actions.lock`, the workflow lockfile `gh actions-lock`
@@ -87,8 +91,6 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
   - `rulesets/main.json` protects `main`;
   - `scripts/check-action-pins.sh` checks each third-party pin's SHA against its
     tag, run by `ci.yml`'s `🧹 Lint & format`;
-  - `scripts/check-agents-size.sh` fails AGENTS.md at its byte budget, run by
-    `pnpm agents:size`;
   - `scripts/check-versions.sh` fails a PR that changes what a workspace package
     publishes or tags on merge, run by `ci.yml`'s `🔖 Versions`;
   - `scripts/check-versions.test.sh` runs it over fabricated git repos, run by

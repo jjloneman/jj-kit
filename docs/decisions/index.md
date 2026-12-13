@@ -144,6 +144,11 @@ okf_version: "0.2"
   written in tested TypeScript, so each repo's hook file is one line that runs
   them; a partially staged file is fixed from its staged copy alone, and jj-kit
   runs the commands from source.
+- [Why the AGENTS.md size check ships as a package](agents-size-package.md) -
+  The AGENTS.md byte-budget check ships as `jj-kit-agents-size`, a tested
+  zero-dependency command each repo runs as `pnpm agents:size` in its check and
+  CI, rather than a bin in `jj-kit-git-hooks`, an action, a reusable workflow or
+  an ESLint rule.
 - [Why the kit supports Node 26 only](node-26-only.md) - Every package declares
   `engines.node >=26`, and CI runs Node 26 alone with no version matrix; a
   consumer whose own published code supports older Node keeps that support, but
@@ -229,6 +234,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 ## Tag vocabulary
 
 - `actions`: The kit's composite GitHub Actions.
+- `agent-docs`: `AGENTS.md` and its byte budget.
 - `agents`: How coding agents draft, read and update records.
 - `approvals`: Runs and PRs that wait for someone to approve them.
 - `attw`: Are the Types Wrong, which checks a package's published types.
@@ -267,6 +273,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `imports`: How imports are sorted, grouped and spaced.
 - `javascript`: JavaScript files, such as `.mjs` scripts, and how the kit lints
   them.
+- `jj-kit-agents-size`: The `@jjloneman/jj-kit-agents-size` package.
 - `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
   package.
 - `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.

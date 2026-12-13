@@ -44,6 +44,7 @@ okf_version: "0.2"
 - `consumers`: Repos that install the kit's packages or use its actions.
 - `dogfooding`: jj-kit using its own packages and actions.
 - `git-tags`: The git tags a release makes.
+- `jj-kit-agents-size`: The `@jjloneman/jj-kit-agents-size` package.
 - `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
   package.
 - `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.

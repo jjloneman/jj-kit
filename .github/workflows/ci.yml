@@ -30,8 +30,9 @@ jobs:
   #   so it needs no checkout or install; the action would skip it too.
   #
   # - This condition mirrors `require-changeset`'s `version-pr-authors`
-  #   input, so change the two together; if they drift, the action still
-  #   skips the version PR, which only costs the install.
+  #   input and `🔖 Versions`' condition below, so change the three
+  #   together; if the action's drifts, it still skips the version PR, which
+  #   only costs the install.
   changeset:
     name: 🦋 Changeset
     if: >-
@@ -203,6 +204,10 @@ jobs:
       - uses: $/actions/setup
       - run: pnpm test:coverage
 
+      # `🔖 Versions`' script, over fabricated repos; Vitest's projects are
+      # the packages and actions alone.
+      - run: bash .github/scripts/check-versions.test.sh
+
   typecheck:
     name: 🔷 Typecheck
     permissions:
@@ -215,3 +220,43 @@ jobs:
 
       - uses: $/actions/setup
       - run: pnpm typecheck
+
+  # Fails a PR that changes what a workspace package publishes or tags on
+  # merge, which only the version PR may do; see
+  # docs/decisions/version-change-check.md.
+  #
+  # - The version PR skips the job, which counts as passing, by the same
+  #   condition as `🦋 Changeset` above, so change the two together.
+  #
+  # - It compares the merge commit GitHub checks out with its first parent,
+  #   the base tip, so a version that only moved on `main` isn't the PR's.
+  #
+  # - "Re-run jobs" reuses the run's merge commit, so a PR that fails on
+  #   versions `main` has since moved needs a push or `main` merged in.
+  versions:
+    name: 🔖 Versions
+    if: >-
+      ${{ github.event_name == 'pull_request' && !(
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.head_ref == 'changeset-release/main' &&
+      github.event.pull_request.user.login == 'github-actions[bot]') }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      # The merge commit and both its parents.
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      # Any other commit's first parent isn't the base, so it fails closed.
+      - name: 🔖 Compare the PR's versions with the base's
+        run: |
+          if ! git rev-parse --quiet --verify 'HEAD^2' > /dev/null; then
+            echo "::error::HEAD isn't the PR's merge commit, so there's no" \
+              "base to compare with."
+            exit 1
+          fi
+
+          bash .github/scripts/check-versions.sh 'HEAD^1' HEAD

@@ -25,8 +25,8 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T03:10:34Z }
-verified: { by: human:jjloneman, at: 2026-12-11T03:58:50Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
+verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 ---
 
 # How the monorepo is built
@@ -70,9 +70,10 @@ verified: { by: human:jjloneman, at: 2026-12-11T03:58:50Z }
   - A package that ships only JSON, such as `jj-kit-tsconfig`, skips attw
     ([#8]).
 - **Root scripts run across the workspace** with `pnpm -r --if-present`, and
-  `pnpm check` runs lint, format, typecheck, tests with coverage, the package
-  checks and `okf check`; only `🦋 Changeset`, `🚀 Release install` and
-  `🔒 Actions lockfile` are left to CI.
+  `pnpm check` runs lint, format, typecheck, tests with coverage,
+  `check-versions.test.sh`, the package checks and `okf check`; only
+  `🦋 Changeset`, `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`
+  are left to CI.
   - As of 2026-12-11 it also runs `pnpm agents:size` right after the format,
     which fails once `AGENTS.md` reaches its 24 KiB budget, since [#140].
 

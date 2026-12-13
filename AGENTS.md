@@ -247,9 +247,10 @@
 ## ✅ Pre-commit checks
 
 - **Run `pnpm check` before committing**, every gate CI requires except
-  `🦋 Changeset`, `🚀 Release install` and `🔒 Actions lockfile`: it fixes lint
-  and formatting, then runs `agents:size`, the typecheck, tests with coverage,
-  package checks and `okf:check`; it rewrites files: read the diff after.
+  `🦋 Changeset`, `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`:
+  it fixes lint and formatting, then runs `agents:size`, the typecheck, tests
+  with coverage, `check-versions.test.sh`, package checks and `okf:check`; it
+  rewrites files: read the diff after.
 - **`pnpm install` points `core.hooksPath` at `.githooks/`**: `pre-commit` runs
   ESLint `--fix` and Prettier `--write` on the staged files and stages the
   fixes, and `pre-push` typechecks the working tree (see
@@ -382,7 +383,8 @@
 - **The version PR merges once the owner approves its head**
   (`🔏 Owner approval`); agents only merge it or approve a PR or run on the
   owner's own word in chat; none push to `changeset-release/main`.
-- **Never hand-run a version bump or `git tag`**; the version PR owns both.
+- **Never hand-run a version bump or `git tag`**; the version PR owns both, and
+  `🔖 Versions` fails any other PR that changes a `version`.
 - `CHANGELOG.md` is in `.prettierignore`, since changesets writes it.
 
 ## 📚 Design decisions

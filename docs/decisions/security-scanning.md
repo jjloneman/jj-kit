@@ -24,6 +24,9 @@ sources:
   - id: codeql-default-setup
     resource: https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning
     title: GitHub Docs, configuring default setup for code scanning
+  - id: github-events
+    resource: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#branch_protection_rule
+    title: GitHub Docs, events that trigger workflows
   - id: scorecard-action
     resource: https://github.com/ossf/scorecard-action
     title: ossf/scorecard-action, README
@@ -37,7 +40,7 @@ sources:
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:18:14Z }
 verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 ---
 
@@ -52,7 +55,8 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 ## Decision
 
 - **As of 2026-12-10**, from `.github/workflows/scorecard.yml`, the root
-  `README.md` and the repository's settings that day.
+  `README.md` and the repository's settings that day, except where a bullet
+  gives its own date.
 
 ### OpenSSF Scorecard
 
@@ -60,10 +64,16 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
   adapted from the action's `examples/scorecard.yml`[^scorecard-action].
   - It runs on `push` to `main` and a weekly `schedule`, the triggers the action
     supports, so it never runs on a PR.
-  - It keeps the example's `branch_protection_rule` trigger too, which GitHub
-    documents for classic branch protection rules; whether a change to the
-    ruleset on `main` fires it is unchecked, so the weekly run is what keeps
-    Branch-Protection current.
+  - **It leaves out the example's `branch_protection_rule` trigger**, which
+    GitHub documents for classic branch protection rules, with no workflow
+    trigger for rulesets[^github-events].
+    - As of 2026-12-13, the one change to the ruleset on `main` since the
+      trigger landed, adding the `🔖 Versions` required check at
+      2026-12-13T03:21:36Z, started no `branch_protection_rule` run ([#156]).
+    - So a ruleset edit reaches Branch-Protection at the next push to `main` or
+      the weekly run.
+    - **Rejected: keeping it as harmless**, a trigger that never fires and reads
+      as though a ruleset edit refreshes the score.
   - Its one job, `🛡️ Scorecard`, holds `id-token: write`, to sign the results it
     publishes, and `security-events: write`, to upload its SARIF to the Security
     tab, under a top-level `permissions: {}`.
@@ -88,9 +98,6 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
   - Its verifier runs the imposter-commit check only on a 40-character SHA, so
     an exact tag passes, and rejects any workflow-syntax diagnostic but
     `cache-mode: none`[^scorecard-verifier].
-  - Whether its linter accepts `branch_protection_rule: {}`, which jj-kit writes
-    for `yml/no-empty-mapping-value`, is unchecked; the first run on `main`
-    settles it.
   - **Rejected: `publish_results: false`**, which keeps the Security tab's
     findings but loses the badge and the public result.
 - **The root README shows its score** through shields.io's `ossf-scorecard`
@@ -218,10 +225,16 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 - [#144], which adds Scorecard and CodeQL.
 - [#145], which adds the security policy, `SECURITY.md`.
 - [#153], which readies jj-kit for the central Renovate runner.
+- [#156], which checks whether a ruleset edit fires `branch_protection_rule`.
 
 [^codeql-default-setup]:
     GitHub's default setup picks the languages and runs on pushes, PRs and a
     weekly schedule, with no workflow file in the repo.
+
+[^github-events]:
+    The `branch_protection_rule` section says it runs when branch protection
+    rules change, linking to classic protected branches, and the page lists no
+    event for rulesets. Read 2026-12-13.
 
 [^scorecard-action]:
     The action's README lists `push` and `schedule` on the default branch as
@@ -244,5 +257,6 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 [#144]: https://github.com/jjloneman/jj-kit/issues/144
 [#145]: https://github.com/jjloneman/jj-kit/issues/145
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
+[#156]: https://github.com/jjloneman/jj-kit/issues/156
 [scorecard#5247]: https://github.com/ossf/scorecard/pull/5247
 [scorecard#5533]: https://github.com/ossf/scorecard/issues/5533

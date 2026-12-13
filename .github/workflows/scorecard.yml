@@ -7,11 +7,10 @@ name: 🛡️ Scorecard
 #   action supports only `push` and `schedule` on the default branch, so it
 #   never runs on a PR and is never a required check.
 #
-# - `branch_protection_rule`, kept from the example, fires for classic branch
-#   protection rules, and whether it fires for the ruleset on `main` is
-#   unchecked, so the weekly run is what keeps the score current.
+# - The example's `branch_protection_rule` is left out: it fires only for
+#   classic branch protection, and an edit to the ruleset on `main` started no
+#   run, so the next push or weekly run keeps Branch-Protection current.
 on:
-  branch_protection_rule: {}
   push:
     branches: [main]
   schedule:

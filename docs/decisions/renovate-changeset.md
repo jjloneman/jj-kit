@@ -47,7 +47,7 @@ sources:
     title: The yaml package's command-line tool, at 2.9.1
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:25:07Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
+verified: { by: human:jjloneman, at: 2026-12-13T19:00:22Z }
 ---
 
 # How a shipping Renovate PR gets its changeset

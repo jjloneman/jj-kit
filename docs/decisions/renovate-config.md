@@ -45,7 +45,7 @@ sources:
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:25:07Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
+verified: { by: human:jjloneman, at: 2026-12-13T19:00:22Z }
 ---
 
 # How jj-kit's own Renovate config is shaped

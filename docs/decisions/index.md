@@ -240,6 +240,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `commits`: Commit subjects and the conventions they follow.
 - `compiler-options`: TypeScript compiler options.
 - `consumers`: Repos that install the kit's packages or use its actions.
+- `container-images`: `docker://` images a step names, and how they're pinned.
 - `decisions`: The decisions bundle itself.
 - `deno`: Deno, and how it reads comments in source.
 - `devengines`: The root's `devEngines` runtime guard.

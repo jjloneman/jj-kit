@@ -23,6 +23,11 @@ type Run = {
   stdout: string[];
 };
 
+/** The usage line the command prints after a bad argument. */
+const USAGE_LINE =
+  "usage: jj-kit-agents-size [--budget <bytes>]" +
+  " [--nested [--combined-budget <bytes>]] [<file>]";
+
 let folder: string;
 
 /**
@@ -338,6 +343,23 @@ describe("runAgentsSize", () => {
       description: "a budget with a space",
       message: '--budget takes a positive whole number of bytes, not " 5"',
     },
+    {
+      argv: ["--combined-budget", "100"],
+      description: "a combined budget without --nested",
+      message: "--combined-budget needs --nested",
+    },
+    {
+      argv: ["--nested", "CLAUDE.md"],
+      description: "--nested on a file not named AGENTS.md",
+      message:
+        '--nested measures AGENTS.md files, so the file can\'t be "CLAUDE.md"',
+    },
+    {
+      argv: ["--nested", "--combined-budget", "0"],
+      description: "a zero combined budget",
+      message:
+        '--combined-budget takes a positive whole number of bytes, not "0"',
+    },
   ])("refuses $description", ({ argv, message }) => {
     // When - it runs with bad arguments
     const result = run({ argv });
@@ -347,7 +369,7 @@ describe("runAgentsSize", () => {
       code: 2,
       stderr: [
         expect.stringContaining(`jj-kit-agents-size: ${message}`),
-        "usage: jj-kit-agents-size [--budget <bytes>] [<file>]",
+        USAGE_LINE,
       ],
       stdout: [],
     });

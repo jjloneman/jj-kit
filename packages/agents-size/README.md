@@ -30,7 +30,8 @@
 
 ## 📦 Install
 
-- Node 26 or later; it has no dependencies of its own.
+- Node 26 or later; it has no dependencies of its own, though `--nested` runs
+  `git`, so it needs `git` on `PATH`.
 
 ```sh
 pnpm add --save-dev --save-exact @jjloneman/jj-kit-agents-size
@@ -57,10 +58,14 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-agents-size
   - run: pnpm agents:size
   ```
 
+- **A repo with nested AGENTS.md files adds `--nested`**, as
+  `"agents:size": "jj-kit-agents-size --nested"`, so each chain of them is
+  checked too.
+
 ## 📏 jj-kit-agents-size
 
 ```text
-jj-kit-agents-size [--budget <bytes>] [<file>]
+jj-kit-agents-size [--budget <bytes>] [--nested [--combined-budget <bytes>]] [<file>]
 ```
 
 - **`<file>`** is the file to measure, `AGENTS.md` in the folder it runs in by
@@ -72,19 +77,43 @@ jj-kit-agents-size [--budget <bytes>] [<file>]
 - **It counts bytes**, not characters, so each emoji counts as the bytes UTF-8
   gives it, and a checkout that turns line endings into CRLF counts two bytes a
   line.
+- **`--nested`** also checks each chain of AGENTS.md files Codex reads: the top
+  file plus every `AGENTS.md` in the folders down to one that holds one, as when
+  Codex starts in that folder.
+  - **`--combined-budget <bytes>`** is the size each chain must stay under,
+    32,768 (32 KiB), Codex's own default, unless given; it needs `--nested`.
+  - The top file alone is a chain too, so it's held to both budgets.
+  - A chain fails only when the chain above it passes, so one large file is
+    named once, not once for each folder below it.
+  - It finds the files with `git ls-files`, tracked and untracked alike, so a
+    new file counts before its first commit; ignored folders, nested repos and
+    submodules are skipped, and so is a file deleted from the working tree.
+  - `<file>` must be named `AGENTS.md` and sit at its repo's top, or the files
+    above it would go uncounted.
+  - Codex reads a chain of exactly 32,768 bytes whole, since it cuts only past
+    its budget; this check fails it, as it fails a file at its budget.
+  - It counts a whitespace-only `AGENTS.md`, which Codex skips, so it errs
+    toward failing.
+  - It doesn't count `AGENTS.override.md`, which Codex reads in place of a
+    folder's `AGENTS.md`, or the fallback names a Codex config adds.
 - **Exit codes:**
-  - `0`: under the budget; it prints the size and the room left;
-  - `1`: at or over the budget, or the file is missing, isn't a file, or can't
-    be read;
+  - `0`: under the budgets; it prints the size and the room left, and, with
+    `--nested`, the largest chain's;
+  - `1`: at or over a budget, or a file is missing, isn't a file, or can't be
+    read, or `--nested` can't list the nested files;
   - `2`: bad arguments, with the usage line.
 - **Under GitHub Actions** (`GITHUB_ACTIONS=true`), a failure is an `::error`
   annotation on the file, named as given, so give a path relative to the repo
-  root; elsewhere it goes to stderr. Usage errors always go to stderr.
-- It checks one file: it doesn't add up nested AGENTS.md files.
+  root; a chain's failure is on its lowest file. Elsewhere it goes to stderr.
+  Usage errors always go to stderr.
 
 ## 🧩 API
 
 - `runAgentsSize({ argv, cwd, env, stderr, stdout })` runs the command
   in-process and returns its exit code; `stderr` and `stdout` each take one
-  line, without its newline.
+  line, without its newline, and `env` is the environment `git` runs with, less
+  the variables that change how it reads a pathspec, and those that point it at
+  a repo, such as `GIT_DIR`, unless `GIT_WORK_TREE` is set too; a relative path
+  in them resolves from `cwd`.
 - `DEFAULT_BUDGET_BYTES` is the default budget, `24576`.
+- `DEFAULT_COMBINED_BUDGET_BYTES` is the default combined budget, `32768`.

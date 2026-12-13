@@ -58,7 +58,8 @@ describe("runAgentsSize", () => {
       code: 2,
       stderr: [
         "jj-kit-agents-size: parse broke",
-        "usage: jj-kit-agents-size [--budget <bytes>] [<file>]",
+        "usage: jj-kit-agents-size [--budget <bytes>]" +
+          " [--nested [--combined-budget <bytes>]] [<file>]",
       ],
     });
   });

@@ -191,7 +191,8 @@ repo inherits
   { "scripts": { "agents:size": "jj-kit-agents-size" } }
   ```
 
-- `--budget <bytes>` and a path change the budget and the file.
+- `--budget <bytes>` and a path change the budget and the file; `--nested` also
+  checks each chain of nested AGENTS.md files against Codex's 32 KiB.
 - Its [README](packages/agents-size/README.md) has the setup, the options and
   the exit codes.
 

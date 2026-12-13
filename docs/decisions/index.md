@@ -8,6 +8,12 @@ okf_version: "0.2"
   YAML block list, one `- tag` per line, sorted alphabetically, naming every
   specific subject the record covers, each from the bundle's tag vocabulary; not
   a one-line flow list.
+- [How a shipping Renovate PR gets its changeset](renovate-changeset.md) - A
+  Renovate post-upgrade task in jj-kit's `renovate.json5` runs
+  `require-changeset`'s own analysis on the branch's uncommitted updates and
+  writes a patch changeset for each package or action it ships, or an empty one
+  when only that is needed, into Renovate's own commit, so `🦋 Changeset` passes
+  with no commit from the owner.
 - [How changelog lines are built](changelog-format.md) -
   `jj-kit-changesets-changelog` prefixes each changeset's line with the gitmoji
   and scope of the commit that added it, as okf-tools does, and adds one
@@ -29,8 +35,9 @@ okf_version: "0.2"
   root `renovate.json5` holds only what differs from the owner's central
   Renovate runner's shared defaults, namely the `📦 dependencies` label, one
   group for every npm patch and minor update, in-range-only updates for two
-  runtime dependencies that follow another package's range, and `typescript`
-  held under 6.1; `ci.yml` passes the runner's App login to `require-changeset`.
+  runtime dependencies that follow another package's range, `typescript` held
+  under 6.1, and the post-upgrade task that writes a shipping PR's changeset;
+  `ci.yml` passes the runner's App login to `require-changeset`.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
   columns, frontmatter included, through a `proseWrap` override for Markdown
   files only that leaves changesets unwrapped, so each summary reaches

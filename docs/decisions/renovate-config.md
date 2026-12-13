@@ -5,8 +5,9 @@ description:
   jj-kit's root `renovate.json5` holds only what differs from the owner's
   central Renovate runner's shared defaults, namely the `📦 dependencies` label,
   one group for every npm patch and minor update, in-range-only updates for two
-  runtime dependencies that follow another package's range, and `typescript`
-  held under 6.1; `ci.yml` passes the runner's App login to `require-changeset`.
+  runtime dependencies that follow another package's range, `typescript` held
+  under 6.1, and the post-upgrade task that writes a shipping PR's changeset;
+  `ci.yml` passes the runner's App login to `require-changeset`.
 tags:
   - approvals
   - catalog
@@ -41,7 +42,7 @@ sources:
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
 verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 ---
 
@@ -146,17 +147,18 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 
 - A config holding only the differences keeps jj-kit in step with the runner's
   defaults as they change.
-- One weekly npm PR costs one CI run and at most one hand-written changeset.
+- One weekly npm PR costs one CI run and no hand-written changeset.
 
 ## Consequences
 
 - **The weekly npm group usually ships something**, since
-  `jj-kit-eslint-config`'s runtime dependencies come from the catalog, so it
-  fails `🦋 Changeset` until the owner adds a changeset; [#159] tracks writing
-  it automatically.
+  `jj-kit-eslint-config`'s runtime dependencies come from the catalog, so a
+  post-upgrade task in `renovate.json5` writes its changeset into Renovate's own
+  commit (see
+  [How a shipping Renovate PR gets its changeset](renovate-changeset.md)).
 - **A commit the owner adds to a Renovate branch stops Renovate updating it**
-  until it merges, so the changeset goes on last and the PR merges before the
-  next run.
+  until it merges, so an edit to that changeset, such as a major's bump, goes on
+  last and the PR merges before the next run.
 - **Lifting the `typescript` cap** means changing `renovate.json5` too, beside
   the catalog and the peer ranges.
 - **A lookup dry run stops before writing a branch**, so labels, commits and the

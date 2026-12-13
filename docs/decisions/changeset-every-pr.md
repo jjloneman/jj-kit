@@ -21,7 +21,7 @@ sources:
     resource: https://github.com/changesets/changesets/blob/main/docs/command-line-options.md
     title: Changesets, command line options
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T00:42:54Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
 verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
 ---
 
@@ -149,6 +149,9 @@ verified: { by: human:jjloneman, at: 2026-12-11T00:50:32Z }
     - Then it needs a changeset that releases each such package, which the owner
       adds to its branch; an empty one, one naming the package with `none`, or
       one releasing another package doesn't count.
+      - **In jj-kit, Renovate writes it itself**, through a post-upgrade task
+        that runs this same analysis (see
+        [How a shipping Renovate PR gets its changeset](renovate-changeset.md)).
     - **Rejected: judging by the manifests alone,** which let a Renovate bump of
       an action's `uses:` line merge without releasing the action ([#5]'s
       review).

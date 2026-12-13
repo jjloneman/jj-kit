@@ -275,8 +275,8 @@
     needs a changeset only when it ships a change**: a change to a versioned
     package's `dependencies`, `optionalDependencies`, `peerDependencies`,
     `engines` or entry points, a `catalog:` entry they point to included, or to
-    a file it publishes, needs one bumping each such package, which the owner
-    adds with `pnpm changeset`; any other file in a versioned package needs one,
+    a file it publishes, needs one bumping each such package, which Renovate's
+    post-upgrade task writes; any other file in a versioned package needs one,
     an empty one included; a dev dependency or root bump passes without. See
     [Why every PR adds a changeset](docs/decisions/changeset-every-pr.md) and
     [What the actions require of a consumer](docs/decisions/action-requirements.md).

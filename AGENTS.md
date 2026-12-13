@@ -33,8 +33,7 @@
   (see [How the actions are versioned](docs/decisions/action-versions.md)):
   `pack-release/`, `require-changeset/`, `setup/` and `version-or-release/`.
   - `lib/` is code the two TypeScript actions share, imported by relative path
-    (`../../lib/src/…`), since a consumer's runner has no `node_modules`; it
-    isn't an action.
+    (`../../lib/src/…`); it isn't an action.
   - An action's own logic is zero-dependency TypeScript in its `src/`, which
     Node runs unbuilt, so it keeps `.ts` import specifiers.
 - `packages/<name>/` — one npm package each, with its own `package.json`,
@@ -45,10 +44,8 @@
     `eslint.config.ts`, `prettier.config.ts`, `.githooks/` and `tsconfig.json`s
     load the packages' source, with no build.
   - **A built package that another kit package or a root config imports by name
-    points its `exports` at `src/`**, and `publishConfig` swaps in `dist/`;
-    `publishConfig.exports` repeats `./package.json`, and its `lint:package`
-    runs `attw` on a `pnpm pack` tarball (see
-    [Packages](docs/references/maintaining.md#packages)).
+    points its `exports` at `src/`**, and `publishConfig` swaps in `dist/`, as
+    [Packages](docs/references/maintaining.md#packages) says.
   - **A new ESLint rule adds its own
     `packages/eslint-plugin/docs/rules/<rule>.md` page and a row in the plugin
     README's rules table.**
@@ -160,8 +157,7 @@
   first, the long block last, such as a workflow's `name`, `run-name`, `on`,
   then the rest, then `jobs`.
   - `pnpm lint:fix` applies the pins `jj-kit-eslint-config`'s
-    `src/github-yaml.ts` sets for workflows, jobs, steps, actions and issue
-    forms;
+    `src/github-yaml.ts` sets;
     [How GitHub YAML keys are ordered](docs/decisions/github-yaml-order.md)
     lists each with its reason.
 
@@ -222,12 +218,12 @@
 
 - **`pnpm test` runs every package's tests** as one Vitest workspace from the
   root.
-  - It needs mikefarah's `yq` v4 and bash 4 or later on `PATH`, as GitHub's
-    Ubuntu runners have, for the test that runs `check-action-pins.sh`.
-  - **A project is named after its package's `name`, not its folder:** run one
-    with `pnpm test --project @jjloneman/jj-kit-prettier-config`, since
-    `--project prettier-config` matches none; each folder under `actions/` is
-    named after itself, except `actions/lib`, which is `actions-lib`.
+  - It needs mikefarah's `yq` v4 and bash 4 or later on `PATH`, for the test
+    that runs `check-action-pins.sh`.
+  - **A project is named after its package's `name`; its folder matches none,**
+    as `pnpm test --project @jjloneman/jj-kit-prettier-config`; each folder
+    under `actions/` is named after itself, except `actions/lib`, which is
+    `actions-lib`.
 - **`pnpm test:coverage` adds the gate:** **100%** statements, branches,
   functions, and lines across `actions/*/src` and `packages/*/src`.
 - A branch nothing can reach is dead code to delete, not a line to exempt; no
@@ -247,9 +243,7 @@
 ## ✅ Pre-commit checks
 
 - **Run `pnpm check` before committing**, every gate CI requires except
-  `🦋 Changeset`, `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`:
-  it fixes lint, formatting and badges, then runs `agents:size`, the typecheck,
-  tests with coverage, `check-versions.test.sh`, package checks and `okf:check`;
+  `🦋 Changeset`, `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`;
   it rewrites files: read the diff after.
 - **`pnpm install` points `core.hooksPath` at `.githooks/`**: `pre-commit` runs
   ESLint `--fix` and Prettier `--write` on the staged files and stages the
@@ -272,14 +266,16 @@
   - It skips the version PR (`changeset-release/main`) from this repo, opened by
     `github-actions[bot]`.
   - **A Renovate PR (`renovate/**` from this repo, by `jjloneman-renovate[bot]`)
-    needs a changeset only when it ships a change**: a change to a versioned
-    package's `dependencies`, `optionalDependencies`, `peerDependencies`,
-    `engines` or entry points, a `catalog:` entry they point to included, or to
-    a file it publishes, needs one bumping each such package, which Renovate's
-    post-upgrade task writes; any other file in a versioned package needs one,
-    an empty one included; a dev dependency or root bump passes without. See
-    [Why every PR adds a changeset](docs/decisions/changeset-every-pr.md) and
-    [What the actions require of a consumer](docs/decisions/action-requirements.md).
+    needs a changeset only when it ships a change**, bumping each package that
+    ships; any other file in a versioned package needs one, an empty one
+    included; a dev dependency or root bump passes without.
+  - Renovate's post-upgrade task writes it once the owner's central Renovate
+    runner's `allowedCommands` allows the command; until then such a PR fails
+    `🦋 Changeset` (see [Renovate](docs/references/maintaining.md#renovate)).
+  - [Why every PR adds a changeset](docs/decisions/changeset-every-pr.md) lists
+    what ships, and
+    [What the actions require of a consumer](docs/decisions/action-requirements.md)
+    what the check needs on a Renovate PR.
 - **jj-kit's workflows use its actions by `$/actions/<name>`**, which the runner
   reads from the running commit with no checkout, so a PR's CI runs the actions
   as that PR changes them.
@@ -294,13 +290,11 @@
   whatever it names.
   - A pin bump in an `action.yml` changes what that action ships, so it needs a
     changeset releasing it.
-  - A pin bump also updates each comment or doc that describes the current pin,
-    but not dated statements or record sources.
-  - `jj-kit/pinned-uses` and `.github/scripts/check-action-pins.sh` enforce the
-    pins, and `pinned-uses.agreement.test.ts` runs both over one set of `uses:`
-    forms: a change to how either reads `uses:` adds its fixture there.
-  - See [Action pins](docs/references/maintaining.md#action-pins) and
-    [How the actions' own dependencies are pinned](docs/decisions/action-pins.md).
+  - A pin bump also updates each doc that states the current pin, but not dated
+    statements or record sources, and a change to how `jj-kit/pinned-uses` or
+    `check-action-pins.sh` reads `uses:` adds its fixture to
+    `pinned-uses.agreement.test.ts`, as
+    [Action pins](docs/references/maintaining.md#action-pins) says.
 - **Every job's and every named step's `name` opens with an emoji**, and each
   step of the kit's own actions is named; `jj-kit/emoji-job-step-names` enforces
   the emoji, a fully-qualified one, so `☁` needs U+FE0F after it, as `☁️`.
@@ -310,9 +304,9 @@
   [.github/rulesets/main.json](.github/rulesets/main.json), by its display name;
   never require a job no PR runs.
   - Adding or renaming one updates `required_status_checks` and reapplies the
-    ruleset: right after the merge for an added job, right before it for a
-    renamed or removed one, as
-    [The ruleset](docs/references/maintaining.md#the-ruleset) says.
+    ruleset, right after the merge for an added job, right before it for a
+    renamed or removed one
+    ([The ruleset](docs/references/maintaining.md#the-ruleset)).
 
 ## 🕒 7-day dependency moratorium
 
@@ -327,9 +321,8 @@
   - A dependency more than one package uses, as a dev or a runtime dependency,
     goes in the `catalog`; the root and each action count as packages, and a
     workspace package stays `workspace:*`.
-  - A peer range stays written by hand: when a catalog bump moves past one, such
-    as `jj-kit-eslint-plugin`'s on `eslint-plugin-perfectionist`, raise the
-    range in the same PR.
+  - A peer range stays written by hand: when a catalog bump moves past one,
+    raise the range in the same PR.
   - **One exception: a published package's runtime dependency that another of
     its dependencies or peers also requires as a dependency, not a peer**, takes
     that package's own range, so a consumer installs one copy.
@@ -359,8 +352,7 @@
     being released.
 - **Changelog lines come from `@jjloneman/jj-kit-changesets-changelog`**, loaded
   from source, so its source stays erasable syntax with `.ts` specifiers,
-  importing only Node built-ins; each line takes the gitmoji and scope of the PR
-  title that added the changeset (see
+  importing only Node built-ins (see
   [How changelog lines are built](docs/decisions/changelog-format.md)).
 - **The release job installs only the root's `dependencies`**, so
   `@changesets/cli` and anything `.changeset/config.json` loads, with what it
@@ -369,15 +361,13 @@
   it on every PR.
 - **Empty changesets never release**, and never block a publish (see
   [Why empty changesets don't block a publish](docs/decisions/publish-past-empty-changesets.md)).
-- **The version PR's squash commit keeps its PR title as its subject**, with one
-  `- release <name>@<version>` bullet per package or action it releases, then
-  `Refs:` for each issue whose changesets it ships; its only trailer is GitHub's
-  `Co-authored-by: github-actions[bot]`, with no Claude trailer.
+- **The version PR's squash commit takes the shape
+  [Releasing](docs/references/maintaining.md#releasing) gives**, with no Claude
+  trailer.
 - **Never use "Re-run jobs" on an old release run**: it acts on that run's
   commit; start `release.yml` on `main` from "Run workflow" instead.
 - **A package's first version is published by hand** as a placeholder, before
-  the first version PR that bumps it merges, so its trusted publisher can be set
-  up, as
+  the first version PR that bumps it merges, as
   [A package's first version](docs/references/maintaining.md#a-packages-first-version)
   says.
 - **The version PR merges once the owner approves its head**
@@ -396,8 +386,7 @@
 - **A record's `tags` are a YAML block list**, one `- tag` per line, sorted
   alphabetically, naming every specific subject it covers, each from its
   bundle's tag vocabulary in `index.md`.
-- **`pnpm okf:check`** runs okf-tools' `okf check --strict` over both bundles
-  and fails on a warning too (see
+- **`pnpm okf:check`** checks both bundles, failing on a warning too (see
   [Records](docs/references/maintaining.md#records)).
 - **Base a record on the code and the closed threads**, not on memory: re-read
   the code before stating a setting or a fallback, and date-stamp facts that can
@@ -409,9 +398,8 @@
   `date -u +%Y-%m-%dT%H:%M:%SZ` for a timestamp, `date -u +%Y-%m-%d` for an "as
   of" date.
 - **An agent verifies only when the owner asks**, with
-  `pnpm okf:verify --yes <paths>`, naming the files, never `--changed` unless
-  the owner asked for every changed record; it commits the stamp itself and
-  never pushes.
+  `pnpm okf:verify --yes <paths>`, never `--changed` unless the owner asked for
+  every changed record, and never pushes.
 - **Check a record's `verified` before changing the behavior it describes:** any
   `verified` entry means someone signed it off, so change the behavior only with
   the owner's agreement; no `verified` means an unreviewed draft.

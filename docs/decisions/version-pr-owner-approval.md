@@ -13,8 +13,8 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-11T01:42:59Z }
-verified: { by: human:jjloneman, at: 2026-12-11T01:56:27Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
+verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 ---
 
 # Why the version PR waits for the owner's approval
@@ -78,7 +78,9 @@ verified: { by: human:jjloneman, at: 2026-12-11T01:56:27Z }
     gates the publish, not the merge, so the bumped versions would sit on `main`
     unpublished until approved.
   - **Rejected: widening the job to fail any PR that changes a published
-    `version`,** which the owner left to its own issue, [#148].
+    `version`,** which the owner left to its own issue, [#148]; `ci.yml`'s
+    `🔖 Versions` does it (see
+    [Why a PR can't change a published version](version-change-check.md)).
   - **Rejected: a conduct rule alone,** which [#120] shows an agent can miss.
 - **The ruleset requires it**, reapplied right after the PR that adds it merges,
   since it never runs on `main`.
@@ -138,8 +140,8 @@ verified: { by: human:jjloneman, at: 2026-12-11T01:56:27Z }
 - **The version PR may list a failing run of the check beside a passing one**,
   one per event; the PR's merge state, not the list, says whether it can merge.
 - **It gates only the version PR:** `pack-release` publishes any version npm
-  lacks, so another PR that changes a `version` publishes on merge without it,
-  until [#148] lands.
+  lacks, so another PR that changes a `version` would publish on merge without
+  it; `🔖 Versions` fails such a PR instead.
 - That a passing review run replaces an earlier failing run of the same check
   was assumed, not checked, when this was decided; the first version PR after
   [#146] shows it, and dropping the check from the ruleset undoes it.
@@ -148,7 +150,7 @@ verified: { by: human:jjloneman, at: 2026-12-11T01:56:27Z }
 
 - [#146], which adds the check.
 - [#147], which offers it to consumer repos as an action.
-- [#148], which covers hand-bumped versions.
+- [#148], whose `🔖 Versions` fails a hand-bumped version on any other PR.
 - [#161], which lets an agent approve and merge on the owner's word.
 - [okf-tools#335], which ports the check to okf-tools with the same rule.
 

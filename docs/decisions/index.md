@@ -113,6 +113,12 @@ okf_version: "0.2"
   published `@jjloneman/jj-kit-*` npm packages plus composite GitHub Actions
   that each repo depends on and pins; not a template repo, whose copies drift,
   or a central runner, which leaves repos unable to run their own checks.
+- [Why a PR can't change a published version](version-change-check.md) - A
+  required `ci.yml` job, `🔖 Versions`, fails any PR but the version PR that
+  changes a workspace package's version, makes a private one public, or adds one
+  at a version other than `0.0.0`, comparing the PR's merge commit with the base
+  tip by package name, since only the version PR may decide what publishes or
+  tags on merge.
 - [Why decisions and references are two OKF bundles](okf-bundles.md) - Why the
   kit works the way it does lives in `docs/decisions/` (`type: Decision`), and
   how it's built and consumed lives in `docs/references/` (`type: Reference`),

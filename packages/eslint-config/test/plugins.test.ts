@@ -142,6 +142,11 @@ describe(
         file: "scripts/data.json",
         text: '{ "a": 1 }\n',
       },
+      {
+        description: "a .json5",
+        file: "scripts/data.json5",
+        text: "{ a: 1 }\n",
+      },
       { description: "a .yaml", file: "scripts/data.yaml", text: "a: 1\n" },
     ])(
       "stops on $description file with the language error",

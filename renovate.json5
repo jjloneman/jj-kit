@@ -9,6 +9,28 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
 
+  /*
+   * The `yaml` CLI version the changeset writer runs through `pnpm dlx`,
+   * which no built-in manager reads; see docs/decisions/renovate-changeset.md.
+   *
+   * - It matches an exact version only, so a range written there stops
+   *   matching rather than being misread.
+   *
+   * - The defaults' 7-day wait applies to it, as to every update.
+   */
+  customManagers: [
+    {
+      customType: "regex",
+      datasourceTemplate: "npm",
+      depNameTemplate: "yaml",
+      managerFilePatterns: ["/^actions/require-changeset/src/writer\\.ts$/"],
+      matchStrings: [
+        'const YAML_CLI = "yaml@(?<currentValue>\\d+\\.\\d+\\.\\d+)";',
+      ],
+      versioningTemplate: "npm",
+    },
+  ],
+
   // jj-kit's labels carry an emoji; `labels` replaces the default list.
   labels: ["📦 dependencies"],
 

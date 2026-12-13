@@ -70,7 +70,7 @@
     "url": "git+https://github.com/jjloneman/jj-kit.git"
   },
   "scripts": {
-    "agents:size": "bash .github/scripts/check-agents-size.sh",
+    "agents:size": "node packages/agents-size/src/cli.ts",
     "build": "pnpm -r --if-present build",
     "changeset": "changeset",
     "check": "pnpm lint:fix && pnpm format && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && pnpm lint:package && pnpm okf:check",

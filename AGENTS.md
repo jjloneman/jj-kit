@@ -2,10 +2,10 @@
 
 - Conventions for any AI agent (or human) working in this repo.
 - Read top to bottom before editing.
-- **Keep this file under 24,576 bytes** (`pnpm agents:size`), since Codex stops
-  reading AGENTS.md files at 32 KiB combined: a new rule goes here in one line,
-  and its procedure or reasoning in
-  [Maintaining jj-kit](docs/references/maintaining.md) or a record.
+- **Keep this file under 24 KiB** (`pnpm agents:size`), since Codex stops
+  reading AGENTS.md files at 32 KiB combined: put a rule here in one line, and
+  its details in [Maintaining jj-kit](docs/references/maintaining.md) or a
+  record.
 
 ## 🎯 Purpose of this repo
 
@@ -39,8 +39,8 @@
     Node runs unbuilt, so it keeps `.ts` import specifiers.
 - `packages/<name>/` — one npm package each, with its own `package.json` and
   `tsconfig.json`, built with its own `tsdown.config.ts` unless it ships JSON
-  only: `changesets-changelog/`, `eslint-config/`, `eslint-plugin/`,
-  `git-hooks/`, `prettier-config/` and `tsconfig/`.
+  only: `agents-size/`, `changesets-changelog/`, `eslint-config/`,
+  `eslint-plugin/`, `git-hooks/`, `prettier-config/` and `tsconfig/`.
   - **jj-kit dogfoods them from source:** the root's `.changeset/config.json`,
     `eslint.config.ts`, `prettier.config.ts`, `.githooks/` and `tsconfig.json`s
     load the packages' source, with no build.

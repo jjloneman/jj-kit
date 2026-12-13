@@ -229,13 +229,13 @@ describe("jj-kit-eslint-plugin", () => {
     expect(languages).toEqual(["js/js"]);
   });
 
-  test("declares that max-comment-length lints JavaScript only", () => {
+  test("declares that max-comment-length lints JavaScript, JSONC and YAML", () => {
     // Given - the rule's meta
     // When - its languages are read
     const { languages } = MAX_COMMENT_LENGTH.meta;
 
     // Then - ESLint refuses it, with a config error, on any other language
-    expect(languages).toEqual(["js/js"]);
+    expect(languages).toEqual(["js/js", "jsonc/x", "yml/yaml"]);
   });
 
   test("declares that max-regex-length lints JavaScript only", () => {

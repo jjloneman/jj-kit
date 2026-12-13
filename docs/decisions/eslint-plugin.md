@@ -18,8 +18,9 @@ description:
   are their own `docs/rules/<rule>.md`, which its `meta.docs.url` names;
   `max-regex-length` parses with `@eslint-community/regexpp`, its one runtime
   dependency, at ESLint's own range; `max-comment-length`, in `recommended`,
-  reports a comment past column 80, line by line, unless no wrap could bring its
-  line there or it's a directive."
+  reports a comment past column 80, line by line, in JavaScript, YAML and JSONC,
+  unless no wrap could bring its line there, it's a directive, or it's a YAML
+  pin's tag."
 tags:
   - comments
   - deno
@@ -34,6 +35,7 @@ tags:
   - peer-dependencies
   - pinning
   - regex
+  - renovate
   - typescript
   - yaml
 sources:
@@ -74,7 +76,7 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-12T06:20:56Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:34:40Z }
 verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
 ---
 
@@ -155,6 +157,9 @@ verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
   - eslint-plugin-perfectionist `^5.14.0` is an optional peer, for
     `no-blank-line-in-import-group` alone (see below), as eslint-plugin-yml is
     for the YAML rules, which run on the `yml/yaml` language it provides.
+  - eslint-plugin-jsonc `^3.4.2` is an optional peer too, for
+    `max-comment-length` on its `jsonc/x` language alone ([#186]), at the
+    version the rule's tests run on, the floor checked.
   - 10.2.0 is the first release whose `lib/config/config.js` checks a rule's
     `meta.languages` (read at each tag from 10.0.0 to 10.5.0); before it, a
     JavaScript rule turned on for a Markdown file would crash rather than stop
@@ -821,7 +826,40 @@ verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
       directive can't wrap either.
   - It isn't fixable, since rewrapping a doc comment's bullets, indents and code
     spans takes judgment.
-  - It's in `recommended`, with `meta.languages` `js/js`.
+  - It's in `recommended`, with `meta.languages` `js/js`, `jsonc/x` and
+    `yml/yaml`, so it reads YAML's and JSONC's comments too ([#186], as of
+    2026-12-13), since Prettier wraps neither, and eslint-plugin-yml's and
+    eslint-plugin-jsonc's `SourceCode` hand back comments in JavaScript's shape,
+    with `getLoc` and `getInlineConfigNodes` (run with eslint-plugin-yml 3.10.0
+    and eslint-plugin-jsonc 3.4.2 on 2026-12-13).
+    - `recommended` still suits JavaScript alone, since the kit's other `js/js`
+      rules stop ESLint on a YAML or JSON file.
+    - A YAML comment comes back as a `Block` comment holding the text after its
+      `#`, so the rule tells it by its first character, measures its text from
+      after its `#`s, and skips YAML's own one-line directives:
+      `yaml-language-server:`, a Renovate regex manager's `renovate:`,
+      `zizmor:`, `prettier-ignore`, and `yamllint` with `disable` or `enable`.
+    - **It leaves a pin's tag alone**: a YAML trailing comment after a value
+      ending in a full 40-character commit SHA or a `sha256` digest, since
+      `pinned-uses` and Renovate read the tag on that line, and every pin form
+      `pinned-uses` accepts runs past 80, such as a kit action's at 88 to 92
+      columns in the kit's own docs (the owner chose on 2026-12-13).
+      - The test lives in the rule, not shared from `pinned-uses`, so a pin form
+        `pinned-uses` adds later must be added here too.
+      - **Rejected: sharing `pinned-uses`' patterns,** which waited on a rewrite
+        of that rule in flight.
+      - **Rejected: an `eslint-disable-next-line` above each pin,** one per pin
+        in every consumer.
+      - **Rejected: turning the rule off for GitHub's YAML,** which drops the
+        check from the files with the most comments.
+      - **Rejected: skipping a YAML trailing comment, or a one-word one,** which
+        lets long trailing prose through, or misses an image pin's longer
+        comment.
+    - **Rejected: eslint-plugin-yml's `yml/max-len`,** a port of core `max-len`
+      with the same gaps as `@stylistic/max-len` below, and a tab counted as
+      four columns (read in its 3.10.0 source, `lib/index.mjs`, on 2026-12-13).
+    - **Rejected: a sibling rule for YAML,** two names, pages and config entries
+      for one measure.
   - `long-comment-block`'s fix keeps a `// text` line's width, so the two rules
     never trade reports; a `//text` line with no space comes out one column
     wider.
@@ -983,4 +1021,5 @@ verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
 [#109]: https://github.com/jjloneman/jj-kit/issues/109
 [#123]: https://github.com/jjloneman/jj-kit/issues/123
 [#134]: https://github.com/jjloneman/jj-kit/issues/134
+[#186]: https://github.com/jjloneman/jj-kit/issues/186
 [#175]: https://github.com/jjloneman/jj-kit/issues/175

@@ -98,8 +98,9 @@ repo inherits
   lines into a starred `/* … */` block with `--fix`; `jj-kit-eslint-config`
   keeps a test's `// Given - `, `// When - ` and `// Then - ` lines apart.
 - **`jj-kit/max-comment-length`** reports a comment that runs past 80 columns,
-  since Prettier never wraps one, unless no wrap could bring it there, such as a
-  line holding a long URL.
+  in JavaScript, YAML or JSONC, since Prettier never wraps one, unless no wrap
+  could bring it there, such as a line holding a long URL, or it's a directive
+  or a pin's tag.
 - **`jj-kit/max-regex-length`** reports a regex that runs past 80 columns, where
   Prettier can't wrap it, and splits a long alternation into one `String.raw`
   piece per line with `--fix`.

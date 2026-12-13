@@ -1,5 +1,7 @@
 # jj-kit
 
+<!-- jj-kit-badges:start -->
+
 [![CI](https://img.shields.io/github/actions/workflow/status/jjloneman/jj-kit/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/jjloneman/jj-kit/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/github/license/jjloneman/jj-kit?logo=opensourceinitiative&logoColor=white)](LICENSE)
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/jjloneman/jj-kit?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/jjloneman/jj-kit)
@@ -8,6 +10,8 @@
 [![TypeScript version jj-kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Fjjloneman%2Fjj-kit%2Fmain%2Fpnpm-workspace.yaml&search=%5Cn%20%20typescript%3A%20%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29%5Cn&replace=%241&label=TypeScript&color=3178C6&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![ESLint](https://img.shields.io/badge/lint-ESLint-4B32C3?logo=eslint&logoColor=white)](https://eslint.org/)
 [![Vitest](https://img.shields.io/badge/tests-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev/)
+
+<!-- jj-kit-badges:end -->
 
 🧰 My shared repo kit: lint, format, TypeScript, release and CI configs every
 repo inherits
@@ -32,6 +36,7 @@ repo inherits
   - [jj-kit-tsconfig](#jj-kit-tsconfig)
   - [jj-kit-git-hooks](#jj-kit-git-hooks)
   - [jj-kit-agents-size](#jj-kit-agents-size)
+  - [jj-kit-readme-badges](#jj-kit-readme-badges)
 - [🎬 Actions](#-actions)
   - [require-changeset](#require-changeset)
   - [pack-release](#pack-release)
@@ -176,6 +181,8 @@ repo inherits
 
 ### [jj-kit-agents-size](packages/agents-size)
 
+[![jj-kit-agents-size on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-agents-size?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-agents-size)
+
 - The `jj-kit-agents-size` command, which fails when `AGENTS.md` reaches 24,576
   bytes, so a repo notices before Codex stops reading it; jj-kit runs it from
   source as `pnpm agents:size`:
@@ -187,6 +194,26 @@ repo inherits
 - `--budget <bytes>` and a path change the budget and the file.
 - Its [README](packages/agents-size/README.md) has the setup, the options and
   the exit codes.
+
+### [jj-kit-readme-badges](packages/readme-badges)
+
+[![jj-kit-readme-badges on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-readme-badges?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-readme-badges)
+
+- The `jj-kit-readme-badges` command, which writes a README's shields.io badge
+  row from its `package.json`, between two marker lines, and with `--check`
+  fails CI when the row no longer matches:
+
+  ```sh
+  pnpm exec jj-kit-readme-badges --check README.md packages/*/README.md
+  ```
+
+- A published package's README gets the package row, sorted by label; a private
+  root's gets the repo row, in a fixed order; per-README facts, such as the OKF
+  record a badge links to, live in that `package.json`'s `jj-kit.badges`.
+- jj-kit runs it from source over its own READMEs, so every row here is
+  generated, never edited by hand.
+- Its [README](packages/readme-badges/README.md) has the setup, both sets and
+  each setting.
 
 ## 🎬 Actions
 

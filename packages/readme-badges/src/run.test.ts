@@ -1,0 +1,459 @@
+import {
+  chmodSync,
+  lstatSync,
+  readFileSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
+import path from "node:path";
+import { format, resolveConfig } from "prettier";
+import { afterEach, describe, expect, test } from "vitest";
+
+import {
+  json,
+  makeRepo,
+  PACKAGE_MANIFEST,
+  removeRepos,
+  REPOSITORY_URL,
+  ROOT_MANIFEST,
+} from "../test/fixture.ts";
+import { START_MARKER } from "./markers.ts";
+import { runReadmeBadges } from "./run.ts";
+
+afterEach(() => {
+  removeRepos();
+});
+
+/** What a run printed and returned. */
+type Outcome = {
+  /** The exit code. */
+  code: number;
+
+  /** What it printed to standard error. */
+  stderr: string;
+
+  /** What it printed to standard output. */
+  stdout: string;
+};
+
+/**
+ * Reads a README in a scratch repo.
+ *
+ * @returns Its text.
+ */
+function readme({
+  file,
+  root,
+}: {
+  /** The README's path from the root. */
+  file: string;
+
+  /** The repo's root. */
+  root: string;
+}): string {
+  return readFileSync(path.join(root, file), "utf8");
+}
+
+/**
+ * Runs the command in a folder, collecting its output.
+ *
+ * @returns The exit code and output.
+ */
+function run({
+  argv,
+  cwd,
+}: {
+  /** The arguments. */
+  argv: string[];
+
+  /** The folder to run in. */
+  cwd: string;
+}): Outcome {
+  let stderr = "";
+  let stdout = "";
+  const code = runReadmeBadges({
+    argv,
+    cwd,
+    stderr: (text) => {
+      stderr += text;
+    },
+    stdout: (text) => {
+      stdout += text;
+    },
+  });
+
+  return { code, stderr, stdout };
+}
+
+describe("runReadmeBadges", () => {
+  test("writes each README's row, then --check passes", () => {
+    // Given - a repo whose root and package READMEs have no rows yet
+    const root = makeRepo({ "README.md": "# widget_kit\n\n- A kit.\n" });
+
+    // When - it writes both, then checks them
+    const written = run({
+      argv: ["README.md", "packages/widget/README.md"],
+      cwd: root,
+    });
+    const checked = run({
+      argv: ["--check", "README.md", "packages/widget/README.md"],
+      cwd: root,
+    });
+
+    // Then - both were written, under their titles, and the check is clean
+    expect({
+      checked,
+      packageLines: readme({ file: "packages/widget/README.md", root })
+        .split("\n")
+        .slice(0, 4),
+      rootLines: readme({ file: "README.md", root }).split("\n").slice(0, 4),
+      written,
+    }).toEqual({
+      checked: { code: 0, stderr: "", stdout: "" },
+      packageLines: ["# @acme/widget", "", START_MARKER, ""],
+      rootLines: ["# widget_kit", "", START_MARKER, ""],
+      written: {
+        code: 0,
+        stderr: "",
+        stdout:
+          "jj-kit-readme-badges: updated README.md\n" +
+          "jj-kit-readme-badges: updated packages/widget/README.md\n",
+      },
+    });
+  });
+
+  test("writes rows Prettier leaves as they are", async () => {
+    // Given - a repo with both kinds of README written
+    const root = makeRepo({ "README.md": "# widget_kit\n\n- A kit.\n" });
+
+    run({ argv: ["README.md", "packages/widget/README.md"], cwd: root });
+
+    // When - Prettier formats them with the kit's config
+    const options = await resolveConfig(path.join(import.meta.dirname, "x.md"));
+    const files = ["README.md", "packages/widget/README.md"].map((file) =>
+      readme({ file, root })
+    );
+    const formatted = await Promise.all(
+      files.map((text) => format(text, { ...options, parser: "markdown" }))
+    );
+
+    // Then - nothing changes
+    expect(formatted).toEqual(files);
+  });
+
+  test("reads README.md in the cwd when none is named, and writes nothing when it matches", () => {
+    // Given - a package README already written
+    const root = makeRepo();
+    const cwd = path.join(root, "packages/widget");
+
+    run({ argv: [], cwd });
+
+    // When - it runs again with no README named
+    const again = run({ argv: [], cwd });
+
+    // Then - nothing is written
+    expect(again).toEqual({ code: 0, stderr: "", stdout: "" });
+  });
+
+  test("takes the set from jj-kit.badges over private", () => {
+    // Given - a published package that asks for the repo row
+    const manifest = {
+      ...PACKAGE_MANIFEST,
+      "jj-kit": { badges: { set: "repo" } },
+    };
+    const root = makeRepo({ "packages/widget/package.json": json(manifest) });
+
+    // When - its row is written
+    run({ argv: ["packages/widget/README.md"], cwd: root });
+
+    // Then - it's the repo row, with a LICENSE link up to the root
+    expect(readme({ file: "packages/widget/README.md", root })).toContain(
+      "[![License: MIT](https://img.shields.io/github/license/acme/widget_kit?logo=opensourceinitiative&logoColor=white)](../../LICENSE)"
+    );
+  });
+
+  test("reads --branch and --workflow", () => {
+    // Given - a repo whose CI lives in build.yaml
+    const root = makeRepo({ ".github/workflows/build.yaml": "name: B\n" });
+
+    // When - its row is written for the trunk branch and that workflow
+    run({
+      argv: [
+        "--branch",
+        "trunk",
+        "--workflow",
+        "build.yaml",
+        "packages/widget/README.md",
+      ],
+      cwd: root,
+    });
+
+    // Then - the CI badge reads that workflow on that branch
+    expect(readme({ file: "packages/widget/README.md", root })).toContain(
+      "[![CI status on trunk](https://img.shields.io/github/actions/workflow/status/acme/widget_kit/build.yaml?branch=trunk&label=CI&logo=githubactions&logoColor=white)](https://github.com/acme/widget_kit/actions/workflows/build.yaml?query=branch%3Atrunk)"
+    );
+  });
+
+  test.each([
+    {
+      description: "no markers yet",
+      expectedActual: "(no badge markers yet)",
+      text: "# @acme/widget\n",
+    },
+    {
+      description: "an empty row",
+      expectedActual: "(empty row)",
+      text: `# @acme/widget\n\n${START_MARKER}\n\n<!-- jj-kit-badges:end -->\n`,
+    },
+    {
+      description: "a stale row",
+      expectedActual: "[![old](x)](y)",
+      text: `# @acme/widget\n\n${START_MARKER}\n\n[![old](x)](y)\n\n<!-- jj-kit-badges:end -->\n`,
+    },
+  ])(
+    "--check reports a README with $description and exits 1",
+    ({ expectedActual, text }) => {
+      // Given - a README whose row differs
+      const root = makeRepo({ "packages/widget/README.md": text });
+
+      // When - it's checked
+      const outcome = run({
+        argv: ["--check", "packages/widget/README.md"],
+        cwd: root,
+      });
+      const lines = outcome.stdout.split("\n");
+
+      // Then - it prints both rows, changes nothing and exits 1
+      expect({
+        actual: lines.slice(1, 3),
+        code: outcome.code,
+        expectedHeader: lines[3],
+        first: lines[0],
+        unchanged: readme({ file: "packages/widget/README.md", root }) === text,
+      }).toEqual({
+        actual: ["--- actual", expectedActual],
+        code: 1,
+        expectedHeader: "+++ expected",
+        first:
+          "jj-kit-readme-badges: packages/widget/README.md: the badge row differs; run jj-kit-readme-badges to rewrite it",
+        unchanged: true,
+      });
+    }
+  );
+
+  test("--check prints an empty expected row as a note", () => {
+    // Given - a private package with no CI, whose row is empty, and a stale row
+    const manifest = {
+      private: true,
+      repository: { type: "git", url: REPOSITORY_URL },
+    };
+    const root = makeRepo({
+      ".github/workflows/ci.yml": null,
+      ".github/workflows/scorecard.yml": null,
+      LICENSE: null,
+      "package.json": json(manifest),
+      "packages/widget/package.json": json(manifest),
+      "packages/widget/README.md": `# W\n\n${START_MARKER}\n\n[![old](x)](y)\n\n<!-- jj-kit-badges:end -->\n`,
+      "pnpm-workspace.yaml": null,
+    });
+
+    // When - it's checked
+    const outcome = run({
+      argv: ["--check", "packages/widget/README.md"],
+      cwd: root,
+    });
+
+    // Then - the expected row reads as empty
+    expect(outcome.stdout.split("\n").slice(3, 5)).toEqual([
+      "+++ expected",
+      "(empty row)",
+    ]);
+  });
+
+  test("reports every bad README, checks the rest, and exits 2", () => {
+    // Given - one README with no title, one missing, and one that differs
+    const root = makeRepo({ "README.md": "no title\n" });
+
+    // When - all three are checked
+    const outcome = run({
+      argv: [
+        "--check",
+        "README.md",
+        "missing/README.md",
+        "packages/widget/README.md",
+      ],
+      cwd: root,
+    });
+
+    // Then - both errors and the difference are reported, and it exits 2
+    expect({
+      code: outcome.code,
+      differs: outcome.stdout.startsWith(
+        "jj-kit-readme-badges: packages/widget/README.md: the badge row differs"
+      ),
+      stderr: outcome.stderr.split("\n"),
+    }).toEqual({
+      code: 2,
+      differs: true,
+      stderr: [
+        'jj-kit-readme-badges: README.md: has no "# " title to put the row under',
+        expect.stringContaining(
+          "missing/README.md: missing/package.json: can't be read (ENOENT"
+        ) as unknown,
+        "",
+      ],
+    });
+  });
+
+  test("writes nothing when any README fails", () => {
+    // Given - a good README and one with no title
+    const root = makeRepo({ "README.md": "no title\n" });
+
+    // When - both are written
+    const outcome = run({
+      argv: ["packages/widget/README.md", "README.md"],
+      cwd: root,
+    });
+
+    // Then - the good one is untouched, and it exits 2
+    expect({
+      code: outcome.code,
+      stderr: outcome.stderr.split("\n").at(-2),
+      untouched: readme({ file: "packages/widget/README.md", root }),
+    }).toEqual({
+      code: 2,
+      stderr: "jj-kit-readme-badges: wrote nothing",
+      untouched: "# @acme/widget\n\n- A widget.\n",
+    });
+  });
+
+  test("writes a symlinked README through its link, keeping its mode", () => {
+    // Given - a package README that links to a read-only-for-others doc
+    const root = makeRepo({
+      "docs/widget.md": "# @acme/widget\n",
+      "packages/widget/README.md": null,
+    });
+    const doc = path.join(root, "docs/widget.md");
+    const link = path.join(root, "packages/widget/README.md");
+
+    chmodSync(doc, 0o640);
+    symlinkSync("../../docs/widget.md", link);
+
+    // When - its row is written
+    const outcome = run({ argv: ["packages/widget/README.md"], cwd: root });
+
+    // Then - the link stays, and the doc it points to gets the row
+    expect({
+      code: outcome.code,
+      hasRow: readFileSync(doc, "utf8").includes(START_MARKER),
+      isLink: lstatSync(link).isSymbolicLink(),
+      mode: statSync(doc).mode & 0o777,
+    }).toEqual({ code: 0, hasRow: true, isLink: true, mode: 0o640 });
+  });
+
+  test("--check names a difference in the blank lines around the row", () => {
+    // Given - a written README whose row lost its blank lines
+    const root = makeRepo();
+
+    run({ argv: ["packages/widget/README.md"], cwd: root });
+
+    const file = path.join(root, "packages/widget/README.md");
+
+    writeFileSync(
+      file,
+      readFileSync(file, "utf8").replaceAll(/\n\n(?=\[!\[|<!-- jj)/gu, "\n")
+    );
+
+    // When - it's checked
+    const outcome = run({
+      argv: ["--check", "packages/widget/README.md"],
+      cwd: root,
+    });
+
+    // Then - it says the blank lines differ, and exits 1
+    expect({ code: outcome.code, stdout: outcome.stdout }).toEqual({
+      code: 1,
+      stdout:
+        "jj-kit-readme-badges: packages/widget/README.md: the badges match, but the blank lines or line endings between the markers differ; run jj-kit-readme-badges to rewrite them\n",
+    });
+  });
+
+  test("stops and exits 2 when a README can't be written", () => {
+    // Given - a package folder nobody can write to
+    const root = makeRepo();
+    const folder = path.join(root, "packages/widget");
+
+    chmodSync(folder, 0o500);
+
+    // When - its README is written
+    const outcome = run({ argv: ["packages/widget/README.md"], cwd: root });
+
+    chmodSync(folder, 0o700);
+
+    // Then - it says which file and exits 2
+    expect({
+      code: outcome.code,
+      stderr: outcome.stderr,
+    }).toEqual({
+      code: 2,
+      stderr: expect.stringContaining(
+        "packages/widget/README.md: can't be written (EACCES"
+      ) as unknown,
+    });
+  });
+
+  test.each([
+    {
+      argv: ["--colour"],
+      description: "an unknown option",
+      message: "Unknown option '--colour'",
+    },
+    {
+      argv: ["--workflow", ".github/workflows/ci.yml"],
+      description: "a workflow path, not a file name",
+      message:
+        "--workflow takes a file name under .github/workflows/, such as ci.yml",
+    },
+    {
+      argv: ["--branch", ""],
+      description: "an empty branch",
+      message: "--branch takes a branch name",
+    },
+    {
+      argv: ["--branch", "release 1"],
+      description: "a branch a link can't hold",
+      message: "--branch takes a branch name of letters, digits",
+    },
+  ])("exits 2 with the usage on $description", ({ argv, message }) => {
+    // Given - a bad argument
+    // When - the command runs
+    const outcome = run({ argv, cwd: makeRepo() });
+
+    // Then - it prints why and how to run it
+    expect({
+      code: outcome.code,
+      first: outcome.stderr.split("\n")[0],
+    }).toEqual({
+      code: 2,
+      first: expect.stringContaining(message) as unknown,
+    });
+  });
+
+  test("shares one root's facts across its READMEs", () => {
+    // Given - a root and a package README in one repo
+    const root = makeRepo({
+      "package.json": json(ROOT_MANIFEST),
+      "README.md": "# widget_kit\n",
+    });
+
+    // When - both are written in one run
+    const outcome = run({
+      argv: ["README.md", "packages/widget/README.md"],
+      cwd: root,
+    });
+
+    // Then - both are written
+    expect(outcome.code).toBe(0);
+  });
+});

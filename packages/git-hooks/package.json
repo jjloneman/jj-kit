@@ -38,6 +38,13 @@
     "!src/**/*.test.ts"
   ],
   "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/git-hooks#readme",
+  "jj-kit": {
+    "badges": {
+      "coverage": 100,
+      "okf": "docs/decisions/git-hooks-package.md",
+      "pnpm": true
+    }
+  },
   "keywords": [
     "eslint",
     "git-hooks",

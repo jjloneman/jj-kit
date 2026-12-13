@@ -8,12 +8,14 @@ description:
 tags:
   - actions
   - agent-docs
+  - badges
   - changesets
   - ci
   - code-scanning
   - dogfooding
   - git-tags
   - jj-kit-agents-size
+  - jj-kit-readme-badges
   - layout
   - moratorium
   - npm
@@ -30,7 +32,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:52:55Z }
 verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
 ---
 
@@ -76,14 +78,15 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
   - `git-hooks` runs real git, ESLint and Prettier in scratch repos;
   - `prettier-config` formats fabricated files through a scratch folder's
     `prettier.config.ts`;
+  - `readme-badges` writes rows into fabricated repos in a temp folder;
   - `tsconfig` writes fixture projects to a temp folder and runs tsc over them.
 - **The tsconfig bases:**
   - `lib.json` brings `isolatedDeclarations`, which enforces the declared return
     types AGENTS.md's Code style asks for; no ESLint rule does.
   - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
-    the actions', `agents-size`'s, `changesets-changelog`'s, `git-hooks`' and
-    `prettier-config`'s source unbuilt, and the root's `.ts` configs load from
-    source too.
+    the actions', `agents-size`'s, `changesets-changelog`'s, `git-hooks`',
+    `prettier-config`'s and `readme-badges`' source unbuilt, and the root's
+    `.ts` configs load from source too.
 - **`.github/`:**
   - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml`,
     `scorecard.yml` and `actions.lock`, the workflow lockfile `gh actions-lock`
@@ -131,6 +134,13 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
   - Its `lint:package` runs `attw` on a `pnpm pack` tarball, since `attw --pack`
     runs `npm pack`, which ignores `publishConfig`.
   - See [What the shared ESLint config holds](../decisions/eslint-config.md).
+- **Every README's badge row is generated**, so change a badge in the
+  `package.json` beside it, under `jj-kit.badges`, or in the generator, never in
+  the row: `pnpm badges` writes the rows from source, and `pnpm check` runs it
+  right after `pnpm format`.
+  - `ci.yml`'s `🧹 Lint & format` runs `pnpm badges:check` right after
+    `pnpm format:check`, failing on a row that no longer matches.
+  - See [Which badges the READMEs show](../decisions/readme-badges.md).
 - **Each ESLint rule's docs page** is its own
   `packages/eslint-plugin/docs/rules/<rule>.md`, which its `meta.docs.url` names
   through `ruleDocsUrl` and the plugin README's rules table links in one row.

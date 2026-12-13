@@ -36,6 +36,8 @@ okf_version: "0.2"
 
 - `actions`: The kit's composite GitHub Actions.
 - `agent-docs`: `AGENTS.md` and its byte budget.
+- `badges`: The shields.io badges in the root README and atop each package's
+  README.
 - `changelog`: Each package's `CHANGELOG.md`.
 - `changesets`: Changeset files, their config, and the `changeset` commands.
 - `ci`: CI jobs and required checks.
@@ -51,6 +53,7 @@ okf_version: "0.2"
 - `jj-kit-eslint-plugin`: The `@jjloneman/jj-kit-eslint-plugin` package.
 - `jj-kit-git-hooks`: The `@jjloneman/jj-kit-git-hooks` package.
 - `jj-kit-prettier-config`: The `@jjloneman/jj-kit-prettier-config` package.
+- `jj-kit-readme-badges`: The `@jjloneman/jj-kit-readme-badges` package.
 - `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
 - `layout`: Where things live in the repo.
 - `moratorium`: A repo's minimum release age for new dependency versions.

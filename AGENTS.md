@@ -37,10 +37,10 @@
     isn't an action.
   - An action's own logic is zero-dependency TypeScript in its `src/`, which
     Node runs unbuilt, so it keeps `.ts` import specifiers.
-- `packages/<name>/` — one npm package each, with its own `package.json` and
-  `tsconfig.json`, built with its own `tsdown.config.ts` unless it ships JSON
-  only: `agents-size/`, `changesets-changelog/`, `eslint-config/`,
-  `eslint-plugin/`, `git-hooks/`, `prettier-config/` and `tsconfig/`.
+- `packages/<name>/` — one npm package each, with its own `package.json`,
+  `tsconfig.json` and, unless it ships JSON only, `tsdown.config.ts`:
+  `agents-size/`, `changesets-changelog/`, `eslint-config/`, `eslint-plugin/`,
+  `git-hooks/`, `prettier-config/`, `readme-badges/` and `tsconfig/`.
   - **jj-kit dogfoods them from source:** the root's `.changeset/config.json`,
     `eslint.config.ts`, `prettier.config.ts`, `.githooks/` and `tsconfig.json`s
     load the packages' source, with no build.
@@ -248,9 +248,9 @@
 
 - **Run `pnpm check` before committing**, every gate CI requires except
   `🦋 Changeset`, `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`:
-  it fixes lint and formatting, then runs `agents:size`, the typecheck, tests
-  with coverage, `check-versions.test.sh`, package checks and `okf:check`; it
-  rewrites files: read the diff after.
+  it fixes lint, formatting and badges, then runs `agents:size`, the typecheck,
+  tests with coverage, `check-versions.test.sh`, package checks and `okf:check`;
+  it rewrites files: read the diff after.
 - **`pnpm install` points `core.hooksPath` at `.githooks/`**: `pre-commit` runs
   ESLint `--fix` and Prettier `--write` on the staged files and stages the
   fixes, and `pre-push` typechecks the working tree (see

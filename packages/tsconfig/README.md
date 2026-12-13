@@ -1,5 +1,7 @@
 # @jjloneman/jj-kit-tsconfig
 
+<!-- jj-kit-badges:start -->
+
 [![CI status on main](https://img.shields.io/github/actions/workflow/status/jjloneman/jj-kit/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/jjloneman/jj-kit/actions/workflows/ci.yml?query=branch%3Amain)
 [![Test coverage, enforced at 100%](https://img.shields.io/badge/coverage-100%25-brightgreen?logo=vitest&logoColor=white)](https://github.com/jjloneman/jj-kit/actions/workflows/ci.yml?query=branch%3Amain)
 [![npm downloads per month](https://img.shields.io/npm/dm/@jjloneman/jj-kit-tsconfig?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-tsconfig)
@@ -12,6 +14,8 @@
 [![TypeScript peer range](https://img.shields.io/npm/dependency-version/@jjloneman/jj-kit-tsconfig/peer/typescript?label=peer%20TypeScript&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Provenance signed](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40jjloneman%2Fjj-kit-tsconfig%2Flatest&search=%22predicateType%22%3A%22https%3A%2F%2Fslsa%5C.dev%2Fprovenance%2Fv%5B0-9%5D%2B%22&replace=signed&label=provenance&color=brightgreen&logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-tsconfig)
 [![Unpacked size](https://img.shields.io/npm/unpacked-size/@jjloneman/jj-kit-tsconfig?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-tsconfig)
+
+<!-- jj-kit-badges:end -->
 
 - Shared `tsconfig` bases, split by how the code runs, following the TypeScript
   handbook's

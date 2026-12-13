@@ -32,8 +32,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:52:55Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:12:03Z }
+verified: { by: human:jjloneman, at: 2026-12-13T18:28:07Z }
 ---
 
 # Maintaining jj-kit
@@ -320,8 +320,10 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
         since moved needs a push or `main` merged in.
   - Squash-merging it bumps each package's `package.json` and writes its
     `CHANGELOG.md`.
-  - Its squash commit takes this shape, with one `- release` bullet per package
-    or action and one `Refs:` line per issue:
+  - Its squash commit keeps the PR title as its subject, with one `- release`
+    bullet per package or action it releases, one `Refs:` line per issue whose
+    changesets it ships, and GitHub's `Co-authored-by: github-actions[bot]` as
+    its only trailer:
 
     ```text
     chore(release): 🚀 version packages (#<pr>)

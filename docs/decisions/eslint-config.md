@@ -7,7 +7,8 @@ description:
   `description` order, `jj-kit/lines-around-comment`,
   `jj-kit/long-comment-block`, `jj-kit/max-comment-length`,
   `jj-kit/max-regex-length` and `jj-kit/no-blank-line-in-import-group` for
-  TypeScript, `jj-kit/multi-key-item-spacing` for every YAML file, and
+  TypeScript, `jj-kit/max-comment-length` for YAML and JSONC too,
+  `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
   `publishConfig` swaps for `dist/`."
@@ -23,6 +24,7 @@ tags:
   - modules
   - package-json
   - peer-dependencies
+  - pinning
   - pnpm
   - regex
   - testing
@@ -52,8 +54,8 @@ sources:
     resource: https://eslint.style/rules/multiline-comment-style
     title: ESLint Stylistic docs, multiline-comment-style
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-12T06:20:56Z }
-verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:34:40Z }
+verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
 ---
 
 # What the shared ESLint config holds
@@ -321,6 +323,13 @@ verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
     - **Rejected: `@stylistic/max-len`,** which the config already registers,
       since its comment limit skips a trailing comment and its URL and pattern
       options test the whole line.
+    - It's on for every YAML file and every JSON, JSONC and JSON5 file too
+      ([#186], as of 2026-12-13), in the `yaml` and `json-keys` blocks, since
+      Prettier wraps neither's comments; a YAML pin's trailing tag is left
+      alone, so GitHub's YAML needs no exception, and plain JSON's
+      `jsonc/no-comments` already reports any comment there.
+      - **Rejected: off for GitHub's YAML,** which drops the check from
+        workflows and `action.yml`, where most YAML comments sit.
   - **A module is imported once, its types marked inline**, as
     `import { type A, b }`, through `consistent-type-imports`' inline fix style,
     core `no-duplicate-imports` with `allowSeparateTypeImports: false`, which
@@ -570,3 +579,4 @@ verified: { by: human:jjloneman, at: 2026-12-12T06:45:44Z }
 [#92]: https://github.com/jjloneman/jj-kit/issues/92
 [#123]: https://github.com/jjloneman/jj-kit/issues/123
 [#134]: https://github.com/jjloneman/jj-kit/issues/134
+[#186]: https://github.com/jjloneman/jj-kit/issues/186

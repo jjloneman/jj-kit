@@ -18,8 +18,33 @@ const DEFAULT_OPTIONS: Options = { max: 80 };
 /** A line's first character past its indent. */
 const NOT_SPACE = /\S/u;
 
-/** A comment's opening marker, `//`, `/*` or `/**`, and the spaces after it. */
-const OPENER = /^(?:\/\/|\/\*+)\s*/u;
+/**
+ * A comment's opening marker, `//`, `/*`, `/**`, or YAML's `#` and any more,
+ * such as `##`'s, and the spaces after it.
+ */
+const OPENER = /^(?:\/\/|\/\*+|#+)\s*/u;
+
+/**
+ * The code a pin's tag trails, which `pinned-uses`, Renovate and pre-commit
+ * read on the same line: a value ending in a full 40-character commit SHA or
+ * a `sha256` digest, after an `@`, a space or a quote, and any closing quote,
+ * such as `uses: <action>@<sha>` or pre-commit's `rev: <sha>`.
+ */
+const PINNED_VALUE = /(?:^|[\s"'@])(?:[\da-f]{40}|sha256:[\da-f]{64})["']?$/u;
+
+/**
+ * A YAML comment's text that makes it a tool's directive, which the tool reads
+ * only in that one comment, own-line or trailing: a YAML language server's
+ * schema, a Renovate regex manager's annotation, and Prettier's, yamllint's
+ * and zizmor's suppressions.
+ */
+const YAML_DIRECTIVE = new RegExp(
+  [
+    String.raw`^\s*(?:yaml-language-server:|renovate:|zizmor:`,
+    String.raw`|prettier-ignore(?:\s|$)|yamllint\s+(?:disable|enable))`,
+  ].join(""),
+  "u"
+);
 
 /**
  * A word no wrap can split: a run of non-space characters, where a code span,
@@ -60,8 +85,9 @@ type Options = {
 
 /**
  * `SourceCode` with `getInlineConfigNodes`, which ESLint's JavaScript source
- * code has and `@eslint/core`'s language interface names, but `eslint`'s own
- * types leave out, as of ESLint 10.15.
+ * code, eslint-plugin-yml's and eslint-plugin-jsonc's have and `@eslint/core`'s
+ * language interface names, but `eslint`'s own types leave out, as of ESLint
+ * 10.15.
  */
 type WithInlineConfig = {
   /** Lists the comments ESLint reads as inline config, its directives. */
@@ -88,12 +114,51 @@ function indexAtColumn({
 }
 
 /**
+ * Whether a comment is left alone whole, since no wrap may split it or move
+ * it: a directive, or a pin's tag.
+ *
+ * - A `#` comment is YAML's, whose directives are its own, and whose trailing
+ *   comment after a pinned value is the pin's tag.
+ *
+ * @returns whether the rule skips the comment.
+ */
+function isExempt({
+  comment,
+  directives,
+  sourceCode,
+}: {
+  /** The comment. */
+  comment: Comment;
+
+  /** The comments ESLint reads as inline config. */
+  directives: ReadonlySet<unknown>;
+
+  /** The file the comment sits in. */
+  sourceCode: SourceCode;
+}): boolean {
+  if (directives.has(comment) || (comment.type as string) === "Shebang") {
+    return true;
+  }
+
+  const [start] = sourceCode.getRange(comment);
+
+  if (sourceCode.text[start] !== "#") {
+    return comment.type === "Line" && isLineDirective(comment.value);
+  }
+
+  const { column } = sourceCode.getLoc(comment).start;
+  const before = sourceCode.text.slice(start - column, start).trimEnd();
+
+  return YAML_DIRECTIVE.test(comment.value) || PINNED_VALUE.test(before);
+}
+
+/**
  * Whether no wrap can bring a comment's line within the limit: the word that
  * runs past it, placed where the line's text starts, would still end past it.
  *
- * - The line's text starts after its `//`, a block's later line's `*`, or a
- *   block's opening, counted as wide as the ` * ` it would wrap onto, so
- *   `/** ` counts one column less.
+ * - The line's text starts after its `//` or `#`, a block's later line's
+ *   `*`, or a block's opening, counted as wide as the ` * ` it would wrap
+ *   onto, so `/** ` counts one column less.
  *
  * - A trailing comment's text starts where it would start moved above its
  *   code, after the code line's indent.
@@ -146,8 +211,9 @@ function partsOf({
   comment: Comment;
 
   /**
-   * The file, whose `lines` split where ESLint counts a line break: CRLF, CR,
-   * LF, U+2028 and U+2029.
+   * The file, whose `lines` split where its language counts a line break:
+   * where its comments' `loc` does, except JSONC's, whose `loc` also counts a
+   * lone CR, U+2028 and U+2029, so a comment after one can be missed.
    */
   sourceCode: SourceCode;
 }): CommentLine[] {
@@ -188,8 +254,12 @@ function widthOf(text: string): number {
  *   text starts either.
  *
  * - A directive is left alone too: a comment ESLint reads as inline config,
- *   a `//` comment `long-comment-block` reads as another tool's directive,
- *   and a shebang.
+ *   a `//` comment `long-comment-block` reads as another tool's directive, a
+ *   YAML tool's `#` directive, and a shebang; so is a pin's trailing tag.
+ *
+ * - It reads JavaScript's comments, and YAML's and JSONC's through
+ *   eslint-plugin-yml's and eslint-plugin-jsonc's languages, whose comments
+ *   ESLint hands back in the same shape.
  */
 export const MAX_COMMENT_LENGTH: KitRule = {
   /**
@@ -210,11 +280,7 @@ export const MAX_COMMENT_LENGTH: KitRule = {
         );
 
         for (const comment of sourceCode.getAllComments()) {
-          if (
-            directives.has(comment) ||
-            (comment.type as string) === "Shebang" ||
-            (comment.type === "Line" && isLineDirective(comment.value))
-          ) {
+          if (isExempt({ comment, directives, sourceCode })) {
             continue;
           }
 
@@ -253,9 +319,9 @@ export const MAX_COMMENT_LENGTH: KitRule = {
       url: ruleDocsUrl("max-comment-length"),
     },
 
-    // The rule reads JavaScript comments, so ESLint refuses it on other
-    // languages rather than crashing inside it.
-    languages: ["js/js"],
+    // The rule reads JavaScript's, JSONC's and YAML's comments, so ESLint
+    // refuses it on other languages rather than crashing inside it.
+    languages: ["js/js", "jsonc/x", "yml/yaml"],
     messages: {
       tooLong:
         "This comment runs to column {{column}}, past {{max}}, and " +

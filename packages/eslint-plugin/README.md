@@ -33,7 +33,11 @@
 - [`@stylistic/eslint-plugin`](https://eslint.style) 6.0.1 or a later 6.x, an
   optional peer, only for `lines-around-comment`.
 - [eslint-plugin-yml](https://ota-meshi.github.io/eslint-plugin-yml/) 3.x, an
-  optional peer, only for the YAML rules, which run on its `yml/yaml` language.
+  optional peer, only for the YAML rules and `max-comment-length` in YAML, which
+  run on its `yml/yaml` language.
+- [eslint-plugin-jsonc](https://ota-meshi.github.io/eslint-plugin-jsonc/) 3.4.2
+  or a later 3.x, an optional peer, only for `max-comment-length` in JSONC,
+  which runs on its `jsonc/x` language.
 - It installs
   [`@eslint-community/regexpp`](https://github.com/eslint-community/regexpp),
   the regex parser ESLint itself depends on, at ESLint's own range, for
@@ -50,10 +54,10 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   error.
   - It sets no `files` of its own, so it lints whatever you name, `.vue` or
     `.svelte` files included.
-  - `long-comment-block`, `max-comment-length`, `max-regex-length` and
-    `no-dotted-jsdoc-param` read JavaScript only: turned on for a file a
-    language plugin parses, such as Markdown, each stops ESLint with a config
-    error naming the rule.
+  - `long-comment-block`, `max-regex-length` and `no-dotted-jsdoc-param` read
+    JavaScript only, and `max-comment-length` JavaScript, YAML and JSONC: turned
+    on for a file another language plugin parses, such as Markdown, each stops
+    ESLint with a config error naming the rule.
   - The YAML rules, `emoji-job-step-names`, `multi-key-item-spacing` and
     `pinned-uses`, read YAML, so `recommended` leaves them out; turn them on for
     your YAML, as [`jj-kit-eslint-config`](../eslint-config/README.md) does.
@@ -126,14 +130,14 @@ export default defineConfig(
 - Each rule's own page, under [`docs/rules/`](docs/rules), says what it reports
   and why, any options, and a failing and a passing example.
 
-| Rule                                                                           | Reports                                                        | In `recommended` | Fixable |
-| ------------------------------------------------------------------------------ | -------------------------------------------------------------- | ---------------- | ------- |
-| [`emoji-job-step-names`](docs/rules/emoji-job-step-names.md)                   | A GitHub Actions job's or step's `name` with no leading emoji  | No               | No      |
-| [`lines-around-comment`](docs/rules/lines-around-comment.md)                   | A comment with no blank line above it, unless it opens a value | No               | Yes     |
-| [`long-comment-block`](docs/rules/long-comment-block.md)                       | A comment of three lines or more as stacked `//`               | Yes              | Yes     |
-| [`max-comment-length`](docs/rules/max-comment-length.md)                       | A comment that runs past 80 columns, where it could wrap       | Yes              | No      |
-| [`max-regex-length`](docs/rules/max-regex-length.md)                           | A regex that runs past 80 columns                              | Yes              | Yes     |
-| [`multi-key-item-spacing`](docs/rules/multi-key-item-spacing.md)               | A multi-key YAML list item with no blank line beside it        | No               | Yes     |
-| [`no-blank-line-in-import-group`](docs/rules/no-blank-line-in-import-group.md) | A blank line inside an import group with no comment under it   | No               | Yes     |
-| [`no-dotted-jsdoc-param`](docs/rules/no-dotted-jsdoc-param.md)                 | A dotted TSDoc `@param` name                                   | Yes              | No      |
-| [`pinned-uses`](docs/rules/pinned-uses.md)                                     | A GitHub Actions `uses:` an upstream can move                  | No               | No      |
+| Rule                                                                           | Reports                                                                        | In `recommended` | Fixable |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------------- | ------- |
+| [`emoji-job-step-names`](docs/rules/emoji-job-step-names.md)                   | A GitHub Actions job's or step's `name` with no leading emoji                  | No               | No      |
+| [`lines-around-comment`](docs/rules/lines-around-comment.md)                   | A comment with no blank line above it, unless it opens a value                 | No               | Yes     |
+| [`long-comment-block`](docs/rules/long-comment-block.md)                       | A comment of three lines or more as stacked `//`                               | Yes              | Yes     |
+| [`max-comment-length`](docs/rules/max-comment-length.md)                       | A comment that runs past 80 columns, where it could wrap, in JS, YAML or JSONC | Yes              | No      |
+| [`max-regex-length`](docs/rules/max-regex-length.md)                           | A regex that runs past 80 columns                                              | Yes              | Yes     |
+| [`multi-key-item-spacing`](docs/rules/multi-key-item-spacing.md)               | A multi-key YAML list item with no blank line beside it                        | No               | Yes     |
+| [`no-blank-line-in-import-group`](docs/rules/no-blank-line-in-import-group.md) | A blank line inside an import group with no comment under it                   | No               | Yes     |
+| [`no-dotted-jsdoc-param`](docs/rules/no-dotted-jsdoc-param.md)                 | A dotted TSDoc `@param` name                                                   | Yes              | No      |
+| [`pinned-uses`](docs/rules/pinned-uses.md)                                     | A GitHub Actions `uses:` an upstream can move                                  | No               | No      |

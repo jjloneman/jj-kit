@@ -81,10 +81,10 @@
 - **Named functions are `function` declarations**; arrows are for callbacks and
   closures.
 - **Braces always**, even around a one-line `if` body.
-- **A multi-line expression statement gets a blank line above and below it**,
-  such as a `vi.mock(…)` or an `expect(…)` that wraps, as ESLint's
-  `padding-line-between-statements` does for `multiline-expression`;
-  declarations and imports stay grouped.
+- **A multi-line expression statement gets blank lines around it**, such as a
+  `vi.mock(…)` or an `expect(…)` that wraps, as
+  `padding-line-between-statements`' `multiline-expression` does; declarations
+  and imports stay grouped.
 - **An unused name keeps a `_` prefix** rather than being dropped, such as
   `const [_file, args] = call`.
 - **Semantic names:** module constants are `SCREAMING_SNAKE_CASE`; boolean names
@@ -92,14 +92,14 @@
   `can`, …).
 - **Lexicographic ordering** of everything perfectionist's
   `recommended-alphabetical` preset sorts.
-- **80 columns** for code, comments and Markdown.
+- **80 columns** for code, comments and Markdown; `jj-kit/max-comment-length`
+  fails a longer comment, YAML's too, unless no wrap fits, and has no fix.
 - **A regex that would run past 80 columns is built from named pieces**:
   doc-commented `String.raw` constants, joined in a `new RegExp(…)`, as
   `no-dotted-jsdoc-param.ts`'s `DOTTED_PARAM` is, since Prettier never wraps a
   regex or a string.
-  - `jj-kit/max-regex-length` enforces it, and `pnpm lint:fix` splits a long
-    alternation into one `String.raw` piece per line; naming the pieces is
-    yours.
+  - `jj-kit/max-regex-length` enforces it; `pnpm lint:fix` splits a long
+    alternation into one `String.raw` piece per line, which you name.
 - **Every README has a `## 📖 Table of contents`** right after its intro,
   linking each `##` and `###` heading with GitHub's exact anchor, such as
   `#-install` for `## 📦 Install`; `⚙️` carries an invisible U+FE0F into its

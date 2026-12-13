@@ -20,8 +20,11 @@ const SHA = "0123456789abcdef0123456789abcdef01234567";
 /** The folder that holds jj-kit's own actions, as a consumer names them. */
 const KIT = "jjloneman/jj-kit/actions";
 
-/** An image pinned by a fabricated 64-digit `sha256` digest. */
-const IMAGE = `docker://alpine@sha256:${SHA}${SHA.slice(0, 24)}`;
+/** A fabricated 64-digit `sha256` digest. */
+const DIGEST = `sha256:${SHA}${SHA.slice(0, 24)}`;
+
+/** An image pinned by tag and a fabricated digest. */
+const IMAGE = `docker://alpine:3.20@${DIGEST}`;
 
 /** Runs the rule's cases, one Vitest test each, as YAML. */
 const RULE_TESTER = new RuleTester({
@@ -354,6 +357,60 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
         options: [{ lockfile: isLocked }],
       }))
     ),
+    ...[
+      ["imageTag", "with no tag", `docker://alpine@${DIGEST}`],
+      ["imageTag", "with an empty tag", `docker://alpine:@${DIGEST}`],
+      ["imageTag", "by `latest`", `docker://alpine:latest@${DIGEST}`],
+      [
+        "imageTag",
+        "by a port, with no tag",
+        `docker://localhost:5000/a@${DIGEST}`,
+      ],
+      ["imageVariable", "with a $ registry", `docker://$R/alpine:3@${DIGEST}`],
+      ["imageVariable", "with a $ tag", `docker://alpine:$T@${DIGEST}`],
+      [
+        "imageVariable",
+        "with an expression",
+        `docker://\${{vars.R}}/a:1@${DIGEST}`,
+      ],
+      [
+        "imageKit",
+        "named jjloneman/jj-kit",
+        `docker://jjloneman/jj-kit:1@${DIGEST}`,
+      ],
+      [
+        "imageKit",
+        "under jjloneman/jj-kit",
+        `docker://jjloneman/jj-kit/a:1@${DIGEST}`,
+      ],
+      [
+        "imageKit",
+        "named in another case",
+        `docker://JJLoneman/JJ-Kit:1@${DIGEST}`,
+      ],
+      [
+        "imageKit",
+        "named jjloneman/jj-kit, by `latest`",
+        `docker://jjloneman/jj-kit:latest@${DIGEST}`,
+      ],
+      [
+        "imageVariable",
+        "with a $ name, by `latest`",
+        `docker://$R/a:latest@${DIGEST}`,
+      ],
+    ].flatMap(([messageId = "", name = "", uses = ""]) =>
+      [false, true].map((isLocked) => ({
+        code: workflow(`uses: ${uses} # x`),
+        errors: [{ data: { uses }, messageId }],
+        name: `an image ${name}${isLocked ? " under a lockfile" : ""}`,
+        options: [{ lockfile: isLocked }],
+      }))
+    ),
+    {
+      code: workflow(`uses: docker://:3@${DIGEST}`),
+      errors: [{ messageId: "sha" }],
+      name: "an image with an empty name",
+    },
     {
       code: `uses: ${IMAGE}\n`,
       errors: [{ line: 1, messageId: "managerImage" }],
@@ -676,7 +733,22 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       ["bare", `uses: ${IMAGE}`],
       ["double-quoted", `uses: "${IMAGE}"`],
       ["single-quoted", `uses: '${IMAGE}'`],
-      ["with a tag", `uses: ${IMAGE.replace("@", ":3.20@")}`],
+      ["with a registry", `uses: docker://ghcr.io/a/b:1.2.3@${DIGEST}`],
+      ["with a port", `uses: docker://localhost:5000/a:1@${DIGEST}`],
+      ["with a tag that isn't a version", `uses: docker://a:stable@${DIGEST}`],
+      ["by `LATEST`, another tag", `uses: docker://alpine:LATEST@${DIGEST}`],
+      [
+        "by a kit name's registry",
+        `uses: docker://ghcr.io/jjloneman/jj-kit:1@${DIGEST}`,
+      ],
+      [
+        "by a name that only starts as the kit's",
+        `uses: docker://jjloneman/jj-kitx:1@${DIGEST}`,
+      ],
+      [
+        "by an arch prefix before the kit's",
+        `uses: docker://amd64/jjloneman/jj-kit:1@${DIGEST}`,
+      ],
       ["with a comment", `uses: ${IMAGE} # alpine 3.20`],
       ["with a tab after the colon", `uses:\t${IMAGE}`],
       ["under another key", `name: x\n        uses: ${IMAGE}`],

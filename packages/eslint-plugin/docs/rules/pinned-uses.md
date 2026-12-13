@@ -13,11 +13,23 @@
       `./.github/workflows/ci.yml`;
     - `$/<path>`, which the runner reads from the running commit with no
       checkout, such as `$/actions/setup`;
-  - a container image pinned by digest, `docker://<image>@sha256:<64 hex>`, with
-    or without a tag before the `@`, written as Renovate's github-actions
-    manager reads it, as for a third-party pin below, with nothing after it on
-    its line but a ` #` comment, under `lockfile` too, since the lockfile pins
-    actions, not images;
+  - a container image pinned by tag and digest,
+    `docker://<image>:<tag>@sha256:<64 hex>`, written as Renovate's
+    github-actions manager reads it, as for a third-party pin below, with
+    nothing after it on its line but a ` #` comment, under `lockfile` too, since
+    the lockfile pins actions, not images.
+    - **It passes only when Renovate moves it on purpose**, so each of these is
+      reported with its own message:
+      - no tag, an empty one or `latest`, whose digest Renovate updates to
+        `latest`'s, which can move a major version; another tag passes, such as
+        `alpine:3.20` or `debian:bookworm-slim`;
+      - a `$` anywhere, such as `docker://$REGISTRY/alpine:3@sha256:…`, which
+        Renovate skips as a variable;
+      - an image named `jjloneman/jj-kit` or a path under it, in any case, which
+        the kit's Renovate preset turns the manager off for; one under a
+        registry, such as `ghcr.io/jjloneman/jj-kit`, passes.
+    - An empty name, such as `docker://:3@sha256:…`, isn't read as a digest pin,
+      so it's reported as unpinned;
   - a full 40-character commit SHA with its exact tag on the same line, as
     `# vX.Y.Z`, which Renovate reads to update the pin, and no `.` or `..` as
     its owner, repo or a path segment.

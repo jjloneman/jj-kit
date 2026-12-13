@@ -31,7 +31,7 @@ tags:
   - workspace
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:31:11Z }
-verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
+verified: { by: human:jjloneman, at: 2026-12-13T04:47:40Z }
 ---
 
 # Maintaining jj-kit

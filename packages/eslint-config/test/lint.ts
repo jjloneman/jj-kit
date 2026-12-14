@@ -9,6 +9,7 @@
  * - Typed linting starts a TypeScript program per run, about a second, so each
  *   test makes one run over all its files.
  */
+
 import { ESLint, type Linter } from "eslint";
 import {
   mkdirSync,

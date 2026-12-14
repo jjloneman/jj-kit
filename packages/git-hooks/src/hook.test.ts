@@ -5,6 +5,7 @@
  * - These cover what only git itself sets up: the temporary index behind
  *   `git commit -a` and `git commit -- <path>`.
  */
+
 import { mkdirSync, symlinkSync } from "node:fs";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";

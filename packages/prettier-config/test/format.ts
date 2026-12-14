@@ -5,6 +5,7 @@
  * - Going through the config file, not `format()` with the config object,
  *   is what applies `overrides`, which only `resolveConfig` matches.
  */
+
 import {
   mkdirSync,
   mkdtempSync,

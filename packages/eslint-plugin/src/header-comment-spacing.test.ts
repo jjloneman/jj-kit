@@ -152,8 +152,8 @@ const CORPUS: CorpusRow[] = [
     prefix: `#!/usr/bin/env node\n${HEADER}\n`,
   },
   {
-    after: IMPORT_A.replace("\n", "\r\n"),
-    body: IMPORT_B.replace("\n", "\r\n"),
+    after: IMPORT_A.replaceAll("\n", "\r\n"),
+    body: IMPORT_B.replaceAll("\n", "\r\n"),
     description: "CRLF line breaks",
     header: "/* Header. */",
     prefix: "/* Header. */\r\n",

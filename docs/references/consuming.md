@@ -9,6 +9,7 @@ description:
 tags:
   - actions
   - agent-docs
+  - approvals
   - badges
   - changelog
   - changesets
@@ -33,7 +34,7 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:19:18Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
 verified: { by: human:jjloneman, at: 2026-12-13T19:00:06Z }
 ---
 
@@ -49,6 +50,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T19:00:06Z }
     packages.
 - **As of 2026-12-13,** `jj-kit-agents-size` and `jj-kit-readme-badges` are
   built too.
+- **As of 2026-12-14,** the `owner-approval` action is built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -688,5 +690,65 @@ verified: { by: human:jjloneman, at: 2026-12-13T19:00:06Z }
   Actions → General, and has a `🚀 release` label.
 - **Its version PR's CI run waits for an approval click** each release (see
   [Which token opens the version PR](../decisions/version-pr-token.md)).
+
+### owner-approval
+
+- **Add a workflow of its own**, such as `.github/workflows/owner-approval.yml`,
+  so a review reruns only this check, never the repo's CI (see
+  [Why the version PR waits for the owner's approval](../decisions/version-pr-owner-approval.md)):
+
+  ```yaml
+  name: 🔏 Owner approval
+
+  on:
+    pull_request: {}
+    pull_request_review:
+      types: [dismissed, submitted]
+
+  permissions: {}
+
+  jobs:
+    owner-approval:
+      name: 🔏 Owner approval
+      if: >-
+        ${{ github.event.pull_request.head.repo.full_name == github.repository
+        && github.event.pull_request.head.ref == 'changeset-release/main' }}
+      permissions:
+        pull-requests: read
+      runs-on: ubuntu-latest
+      timeout-minutes: 5
+      steps:
+        - uses: actions/setup-node@<sha> # v7.1.0
+          with:
+            node-version: "26"
+            package-manager-cache: false
+
+        - uses: jjloneman/jj-kit/actions/owner-approval@<sha> # owner-approval@<version>
+          with:
+            approver-id: <user ID>
+            approver-login: <login>
+            version-branch: changeset-release/main
+  ```
+
+- **`approver-id` is the approver's user ID**, as
+  `gh api users/<login> --jq .id` prints it, never derived from the repo's
+  owner, so a transfer can't change who approves.
+- **The `if:` spares other PRs the Node install**; the action passes them on its
+  own too, so a job without it still works.
+  - Keep the branch in the `if:` and `version-branch` the same: a PR the `if:`
+    skips counts as passing.
+- **It needs no checkout or install**, only Node 26 on `PATH`; the kit's `setup`
+  after a checkout works too.
+- **It runs on `pull_request` and `pull_request_review` only**, and fails on any
+  other event, such as `pull_request_target` or `merge_group`.
+- **Make the job's name a required check** in the ruleset that protects the
+  default branch, with no bypass actors, so no merge gets past it.
+  - Add it once the workflow is on the default branch, since a PR opened before
+    then has no run of it until its next push.
+- **Each release then takes two of the approver's acts:** approve the version
+  PR's waiting workflow runs, as before, and approve the PR itself with a
+  review, again after every push to it.
+- **A private repo's job needs `pull-requests: read`**, or the version PR's
+  check fails on a `403` or `404`; other PRs make no request.
 
 [#45]: https://github.com/jjloneman/jj-kit/issues/45

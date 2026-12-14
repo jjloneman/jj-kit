@@ -4,8 +4,9 @@ title: What the actions require of a consumer
 description:
   The kit's actions run on a Linux or macOS runner after the consumer's own
   setup step, with Node 26, pnpm, `@changesets/cli` 3 or later and, for a
-  Renovate PR, pnpm 10.26 or later and `yq` v4; they fail clearly when Node or
-  the Changesets CLI is too old or missing, rather than bringing their own.
+  Renovate PR, pnpm 10.26 or later and `yq` v4, except `owner-approval`, which
+  needs only Node 26; they fail clearly when Node or the Changesets CLI is too
+  old or missing, rather than bringing their own.
 tags:
   - actions
   - changesets
@@ -21,7 +22,7 @@ sources:
     resource: https://nodejs.org/api/path.html#pathmatchesglobpath-pattern
     title: Node.js, path.matchesGlob
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
 verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
@@ -30,6 +31,8 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 - `pack-release` and `require-changeset` run TypeScript and shell out to pnpm,
   git and Changesets, and `version-or-release` runs Changesets' own sub-actions,
   so they depend on what the runner and the consumer's checkout already have.
+- `owner-approval` runs TypeScript too, but reads the PR and its reviews from
+  the API, so it needs no checkout, pnpm or install.
 - A missing or wrong tool otherwise shows up as a confusing failure, or worse, a
   check that passes when it shouldn't.
 
@@ -37,11 +40,17 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 
 - **As of 2026-11-27,** from `actions/*/action.yml`, `actions/lib/`,
   `actions/pack-release/src/`, and `main.ts` and `readers.ts` in
-  `actions/require-changeset/src/`.
+  `actions/require-changeset/src/`; as of 2026-12-14, also from
+  `actions/owner-approval/`.
 - **Each action runs after the consumer's own setup step**: a checkout, Node 26
   on `PATH`, pnpm, and the workspace installed.
   - The kit's `setup` action is that step, run right after the checkout; a
     consumer may keep its own instead.
+  - **`owner-approval` needs only Node 26 on `PATH`** ([#147]): no checkout or
+    install, so a job can run `actions/setup-node` alone before it, as jj-kit's
+    `owner-approval.yml` does, or the kit's `setup` after a checkout.
+    - It still brings no Node of its own, and fails through `check-node.sh` like
+      the others.
   - **`version-or-release` needs only the root's `dependencies` installed**: the
     Changesets CLI, what `.changeset/config.json` loads, and, unless `format` is
     false, its formatter; so its job can pass `setup`'s `install: root` ([#31]).
@@ -111,6 +120,7 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 - [#23], which added `pack-release`.
 - [#27], which added the pnpm floor for Renovate PRs.
 - [#31], which narrows what `version-or-release` needs installed.
+- [#147], which added `owner-approval`, needing Node alone.
 
 [^node-matches-glob]:
     `path.posix.matchesGlob` matches case-sensitively; on macOS,
@@ -122,3 +132,4 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 [#27]: https://github.com/jjloneman/jj-kit/issues/27
 [#31]: https://github.com/jjloneman/jj-kit/issues/31
 [#35]: https://github.com/jjloneman/jj-kit/issues/35
+[#147]: https://github.com/jjloneman/jj-kit/issues/147

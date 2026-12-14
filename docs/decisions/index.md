@@ -88,8 +88,9 @@ okf_version: "0.2"
 - [What the actions require of a consumer](action-requirements.md) - The kit's
   actions run on a Linux or macOS runner after the consumer's own setup step,
   with Node 26, pnpm, `@changesets/cli` 3 or later and, for a Renovate PR, pnpm
-  10.26 or later and `yq` v4; they fail clearly when Node or the Changesets CLI
-  is too old or missing, rather than bringing their own.
+  10.26 or later and `yq` v4, except `owner-approval`, which needs only Node 26;
+  they fail clearly when Node or the Changesets CLI is too old or missing,
+  rather than bringing their own.
 - [What the shared ESLint config holds](eslint-config.md) -
   `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
@@ -174,7 +175,8 @@ okf_version: "0.2"
   The version PR can't merge until the owner approves its head commit with a
   review, checked by a required job in its own workflow that reruns on each
   review, since no ruleset setting can require a review on one PR without
-  blocking the owner's own.
+  blocking the owner's own; the kit's `owner-approval` action holds the check,
+  so consumer repos can gate their own version PRs the same way.
 
 # About this bundle
 

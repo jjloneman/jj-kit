@@ -59,6 +59,17 @@ const BASE_FILES: Record<string, unknown> = {
   "tools/x/package.json": { dependencies: { lodash: "^4.0.0" } },
 };
 
+/** A reusable workflow `apps/web` claims, outside its own folder. */
+const CLAIMED = ".github/workflows/web.yml";
+
+/** The monorepo, with `apps/web` claiming `CLAIMED` in its manifest. */
+const CLAIM_FILES: Record<string, unknown> = {
+  ...BASE_FILES,
+  ".changeset/config.json": VERSIONS_PRIVATE,
+  "apps/web/package.json": { ...WEB, "jj-kit": { ships: [CLAIMED] } },
+  [CLAIMED]: "on: workflow_call",
+};
+
 /** The single-package repo the root cases start from. */
 const SOLO: Json = { files: ["dist"], name: "solo", version: "1.0.0" };
 
@@ -861,7 +872,152 @@ describe("analyzeRenovateChange", () => {
     });
   });
 
-  test("reads no package manifest when the PR changes none", () => {
+  test.each([
+    {
+      change: { [CLAIMED]: "on: workflow_call # bumped" },
+      changedFiles: [CLAIMED],
+      description: "a claimed file ships with the package that claims it",
+      expected: { hasOtherChanges: false, shippedPackages: ["web"] },
+    },
+    {
+      change: {
+        "apps/web/package.json": { ...WEB, "jj-kit": { ships: [] } },
+        [CLAIMED]: null,
+      },
+      changedFiles: [CLAIMED, "apps/web/package.json"],
+      description: "a claimed file deleted with its claim needs a changeset",
+      expected: { hasOtherChanges: true, shippedPackages: [] },
+    },
+    {
+      change: {
+        "apps/web/package.json": { ...WEB, "jj-kit": { ships: [] } },
+        [CLAIMED]: "on: workflow_call # bumped",
+      },
+      changedFiles: [CLAIMED, "apps/web/package.json"],
+      description: "a file whose claim the PR drops needs a changeset",
+      expected: { hasOtherChanges: true, shippedPackages: [] },
+    },
+    {
+      change: {
+        "apps/web/package.json": {
+          ...WEB,
+          "jj-kit": { ships: [`./${CLAIMED}`] },
+        },
+        [CLAIMED]: "on: workflow_call # bumped",
+      },
+      changedFiles: [CLAIMED],
+      description: "a claim written with a leading ./ ships the same",
+      expected: { hasOtherChanges: false, shippedPackages: ["web"] },
+    },
+    {
+      change: { "apps/web/package.json": null },
+      changedFiles: [CLAIMED],
+      description: "a file whose claimant the PR deletes ships nothing",
+      expected: { hasOtherChanges: false, shippedPackages: [] },
+    },
+    {
+      change: {
+        ".changeset/config.json": { ...VERSIONS_PRIVATE, ignore: ["web"] },
+      },
+      changedFiles: [CLAIMED],
+      description: "a file an ignored package claims needs no release",
+      expected: { hasOtherChanges: true, shippedPackages: [] },
+    },
+    {
+      change: {
+        ".github/workflows/x.yml": "x",
+        "tools/x/package.json": {
+          "jj-kit": { ships: [".github/workflows/x.yml"] },
+          name: "x",
+          private: true,
+          version: "1.0.0",
+        },
+      },
+      changedFiles: [".github/workflows/x.yml"],
+      description: "a claim outside the workspace's globs ships nothing",
+      expected: { hasOtherChanges: false, shippedPackages: [] },
+    },
+    {
+      change: { ".github/workflows/actions.lock": "workflows: {}" },
+      changedFiles: [".github/workflows/actions.lock"],
+      description: "a lockfile-only change ships nothing, claims or not",
+      expected: { hasOtherChanges: false, shippedPackages: [] },
+    },
+    {
+      change: {
+        ".github/workflows/new.yml": "on: workflow_call",
+        "apps/new/package.json": {
+          "jj-kit": { ships: [".github/workflows/new.yml"] },
+          name: "new",
+          private: true,
+          version: "0.0.0",
+        },
+      },
+      changedFiles: [".github/workflows/new.yml", "apps/new/package.json"],
+      description: "a PR adding a package and the file it claims ships it",
+      expected: { hasOtherChanges: false, shippedPackages: ["new"] },
+    },
+  ])("$description", ({ change, changedFiles, expected }) => {
+    // Given - the monorepo with a package claiming a reusable workflow
+
+    // When - the PR's change is analyzed
+    const result = analyze({ base: CLAIM_FILES, change, changedFiles });
+
+    // Then - the claimed file ships as its package's own would
+    expect(result).toStrictEqual(expected);
+  });
+
+  test("throws on a root package's claim", () => {
+    // Given - a single-package repo whose root manifest claims a workflow
+    const base = {
+      ".github/workflows/x.yml": "x",
+      "package.json": {
+        ...SOLO,
+        "jj-kit": { ships: [".github/workflows/x.yml"] },
+      },
+    };
+
+    // When - the workflow changes
+    const compare = (): RenovateChange =>
+      analyze({
+        base,
+        change: { ".github/workflows/x.yml": "y" },
+        changedFiles: [".github/workflows/x.yml"],
+      });
+
+    // Then - only a workspace package can claim, so it fails, not skips
+    expect(compare).toThrow(
+      "package.json's jj-kit.ships lists files, but only a workspace " +
+        "package's manifest can claim one."
+    );
+  });
+
+  test("throws on a workspace manifest it lists but can't read", () => {
+    // Given - a tree that lists `apps/web`'s manifest but reads none
+    const tree = makeTree(CLAIM_FILES);
+    const after: Tree = {
+      ...tree,
+      read: (file) =>
+        file === "apps/web/package.json" ? undefined : tree.read(file),
+    };
+
+    // When - a claimed file's change is analyzed
+    const compare = (): RenovateChange =>
+      analyzeRenovateChange({
+        after,
+        before: tree,
+        changedFiles: [CLAIMED],
+        packFiles: fakePack({}),
+        parseYaml: JSON.parse,
+      });
+
+    // Then - it throws rather than miss a claim
+    expect(compare).toThrow(
+      "apps/web/package.json is in the workspace but can't be read."
+    );
+  });
+
+  test("reads only the workspace's own manifests when the PR changes none", () => {
     // Given - a tree that records what's read.
     const tree = makeTree(BASE_FILES);
     const read = vi.fn(tree.read);
@@ -875,10 +1031,21 @@ describe("analyzeRenovateChange", () => {
       parseYaml: JSON.parse,
     });
 
-    // Then - only the workspace file and the config were read.
+    /*
+     * Then - the workspace file, the config and, for their claims, the root
+     * and workspace packages' manifests were read, but no manifest outside
+     * its globs
+     */
     expect(
       [...new Set(read.mock.calls.map(([file]) => file))].sort()
-    ).toStrictEqual([".changeset/config.json", "pnpm-workspace.yaml"]);
+    ).toStrictEqual([
+      ".changeset/config.json",
+      "apps/web/package.json",
+      "package.json",
+      "packages/a/package.json",
+      "packages/b/package.json",
+      "pnpm-workspace.yaml",
+    ]);
   });
 
   test("an empty workspace file leaves the root as the package", () => {
@@ -938,6 +1105,51 @@ describe("analyzeRenovateChange", () => {
       change: { "package.json": null, "pnpm-workspace.yaml": null },
       description: "a tree with neither root file",
       error: "Found neither package.json nor pnpm-workspace.yaml",
+    },
+    {
+      change: { "apps/web/package.json": { ...WEB, "jj-kit": [] } },
+      description: "a jj-kit key that isn't an object",
+      error: "apps/web/package.json's jj-kit isn't an object.",
+    },
+    {
+      change: {
+        "apps/web/package.json": { ...WEB, "jj-kit": { ships: CLAIMED } },
+      },
+      description: "a jj-kit.ships that isn't a list",
+      error: "apps/web/package.json's jj-kit.ships isn't a list of strings.",
+    },
+    {
+      change: {
+        "apps/web/package.json": { ...WEB, "jj-kit": { ships: [CLAIMED] } },
+        [CLAIMED]: "on: workflow_call",
+        "packages/b/package.json": {
+          "jj-kit": { ships: [CLAIMED] },
+          name: "@acme/b",
+          version: "1.0.0",
+        },
+      },
+      description: "a file two packages claim",
+      error: `${CLAIMED} is claimed by more than one package's jj-kit.ships`,
+    },
+    {
+      change: {
+        "apps/web/package.json": { ...WEB, "jj-kit": { ships: [CLAIMED] } },
+      },
+      description: "a claimed file that doesn't exist",
+      error: `apps/web/package.json's jj-kit.ships lists ${CLAIMED}, which doesn't exist.`,
+    },
+    {
+      change: {
+        "apps/web/package.json": {
+          ...WEB,
+          "jj-kit": { ships: ["packages/a/x.yml"] },
+        },
+        "packages/a/x.yml": "x",
+      },
+      description: "a claimed file inside another package's folder",
+      error:
+        "apps/web/package.json's jj-kit.ships lists packages/a/x.yml, " +
+        "which is in packages/a;",
     },
   ])("throws on $description", ({ change, error }) => {
     // Given - a tree with a malformed or missing file.

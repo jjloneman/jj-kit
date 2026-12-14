@@ -51,10 +51,28 @@ export type Tree = {
   read: (file: string) => string | undefined;
 };
 
+/** The package that claims a file in its manifest's `jj-kit.ships`. */
+type Claimant = {
+  /** The package's folder. */
+  folder: string;
+
+  /** The package's manifest. */
+  manifest: Record<string, unknown>;
+};
+
 /** What every changed file is judged against, worked out once. */
 type Context = {
   /** The tree with the change. */
   after: Tree;
+
+  /**
+   * Each repo-root file a package claims in its manifest's `jj-kit.ships`,
+   * with that package, at both revisions, the change's first.
+   */
+  claims: readonly [
+    ReadonlyMap<string, Claimant>,
+    ReadonlyMap<string, Claimant>,
+  ];
 
   /** The Changesets config. */
   config: ChangesetConfig;
@@ -177,6 +195,13 @@ const ROOT_FOLDERS_NOT_SHIPPED = [".changeset", ".github"] as const;
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
 
 /**
+ * The manifest key under which a package lists the repo-root files it ships
+ * outside its own folder, as `"jj-kit": { "ships": [<file>, …] }`, such as a
+ * reusable workflow under `.github/workflows/`.
+ */
+const CLAIM_KEY = "jj-kit";
+
+/**
  * Works out what a Renovate PR changes for the packages' consumers.
  *
  * - A package is versioned, as Changesets sees it, when it has a name and a
@@ -189,8 +214,13 @@ const WORKSPACE_FILE = "pnpm-workspace.yaml";
  *   included, or when a file it publishes changes: one `pnpm pack` lists,
  *   such as an action's `action.yml`.
  *
+ * - A file a workspace package claims in its manifest's `jj-kit.ships`, such
+ *   as a reusable workflow under `.github/workflows/`, ships with that
+ *   package too, wherever it sits, as `readClaims` says.
+ *
  * - A file the change deletes can't be packed, so it needs a changeset but no
- *   release, like a build config.
+ *   release, like a build config; so does a file whose claim the change drops
+ *   while its package stays.
  *
  * - A package the PR deletes ships nothing, since no changeset can name it.
  *
@@ -246,6 +276,10 @@ export function analyzeRenovateChange({
   const packed = new Map<string, ReadonlySet<string>>();
   const context: Context = {
     after,
+    claims: [
+      readClaims({ layout: layouts[0], tree: after }),
+      readClaims({ layout: layouts[1], tree: before }),
+    ],
     config: readChangesetConfig(after.read(CHANGESET_CONFIG)),
     folders: [...new Set(layouts.flatMap((layout) => layout.folders))],
     layouts,
@@ -376,6 +410,29 @@ function asStrings({
 }
 
 /**
+ * Reads the files a manifest lists in its `jj-kit.ships`, as written.
+ *
+ * @returns the listed files, empty when the manifest is absent or lists none.
+ */
+function claimedFiles({
+  file,
+  layout,
+}: {
+  /** The manifest's path. */
+  file: string;
+
+  /** The revision's layout, which reads the manifest. */
+  layout: Layout;
+}): string[] {
+  const kit = asRecord({
+    label: `${file}'s ${CLAIM_KEY}`,
+    value: layout.manifest(file)?.[CLAIM_KEY],
+  });
+
+  return asStrings({ label: `${file}'s ${CLAIM_KEY}.ships`, value: kit.ships });
+}
+
+/**
  * Works out what one changed file, other than a package's manifest, needs.
  *
  * @returns the name of the versioned package it ships with, `"other"` when it
@@ -403,6 +460,28 @@ function fileEffect({
     context.folders.includes(path.posix.dirname(file))
   ) {
     return undefined;
+  }
+
+  const [claimant, baseClaimant] = context.claims.map((claims) =>
+    claims.get(file)
+  );
+
+  // A file a package claims ships with it, wherever it sits.
+  if (claimant !== undefined) {
+    return (
+      versionedName({ config: context.config, manifest: claimant.manifest }) ??
+      "other"
+    );
+  }
+
+  // A file whose claim the change drops, such as one it deletes, needs a
+  // changeset, unless the change deletes its package, which none can name.
+  if (baseClaimant !== undefined) {
+    return context.layouts[0].manifest(
+      `${baseClaimant.folder}/package.json`
+    ) === undefined
+      ? undefined
+      : "other";
   }
 
   const holders = context.folders
@@ -565,7 +644,8 @@ function listPackageFolders({
 
 /**
  * Writes a glob or path the way `matchesGlob` reads paths: without a leading
- * `./` or `/`, or a trailing `/`, all of which pnpm and npm accept.
+ * `./` or `/`, or a trailing `/`, all of which pnpm and npm accept; a
+ * `jj-kit.ships` entry is read the same way.
  *
  * @param glob - the glob as written, such as `!./packages/*` or `apps/web/`.
  * @returns the glob, such as `!packages/*`.
@@ -618,6 +698,90 @@ function packRoot({
     inside.startsWith("../")
     ? undefined
     : root;
+}
+
+/**
+ * Reads which repo-root files each workspace package claims in its manifest's
+ * `jj-kit.ships`, so a file outside every package's folder, such as a
+ * reusable workflow, ships with the package that offers it.
+ *
+ * - Only a package the workspace lists counts, so a manifest outside its
+ *   globs, or one the change deletes, claims nothing, and the name a changeset
+ *   gets is one Changesets knows.
+ *
+ * - A file two packages claim, or a manifest the layout lists but can't read,
+ *   throws, so the check never picks one by order.
+ *
+ * - A claimed file the revision doesn't have throws, so a typo'd path fails
+ *   rather than map nothing; a PR deleting a claimed file drops its claim too.
+ *
+ * - A claimed file inside a package's folder throws, since that package
+ *   already ships it, and so does a claim in the root manifest, which is no
+ *   workspace package.
+ *
+ * - A claim is read as the workspace's globs are, so `./.github/x.yml` names
+ *   `.github/x.yml`.
+ *
+ * @returns each claimed file, with its package.
+ */
+function readClaims({
+  layout,
+  tree,
+}: {
+  /** The revision's layout. */
+  layout: Layout;
+
+  /** The revision's files. */
+  tree: Tree;
+}): ReadonlyMap<string, Claimant> {
+  if (claimedFiles({ file: "package.json", layout }).length > 0) {
+    throw new Error(
+      `package.json's ${CLAIM_KEY}.ships lists files, but only a workspace ` +
+        "package's manifest can claim one."
+    );
+  }
+
+  const claims = new Map<string, Claimant>();
+
+  for (const folder of layout.folders) {
+    const file = `${folder}/package.json`;
+    const manifest = layout.manifest(file);
+
+    if (manifest === undefined) {
+      throw new Error(`${file} is in the workspace but can't be read.`);
+    }
+
+    for (const written of claimedFiles({ file, layout })) {
+      const claimed = normalizeGlob(written);
+      const holder = layout.folders.find((other) =>
+        claimed.startsWith(`${other}/`)
+      );
+
+      if (!tree.has(claimed)) {
+        throw new Error(
+          `${file}'s ${CLAIM_KEY}.ships lists ${written}, which doesn't exist.`
+        );
+      }
+
+      if (holder !== undefined) {
+        throw new Error(
+          `${file}'s ${CLAIM_KEY}.ships lists ${written}, which is in ` +
+            `${holder}; claim only a file outside every package's folder.`
+        );
+      }
+
+      if (claims.has(claimed)) {
+        throw new Error(
+          `${claimed} is claimed by more than one package's ` +
+            `${CLAIM_KEY}.ships; list it in one.`
+        );
+      }
+
+      claims.set(claimed, { folder, manifest });
+    }
+  }
+
+  return claims;
 }
 
 /**

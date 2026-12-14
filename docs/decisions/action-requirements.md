@@ -23,7 +23,7 @@ sources:
     title: Node.js, path.matchesGlob
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 ---
 
 # What the actions require of a consumer

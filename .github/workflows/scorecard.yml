@@ -1,22 +1,30 @@
-name: 🛡️ Scorecard
+name: 🛡️ Scorecard (reusable)
 
-# OpenSSF Scorecard grades the repo's supply-chain practices and publishes the
-# result for the README's badge; see docs/decisions/security-scanning.md.
+# OpenSSF Scorecard grades the caller's repo's supply-chain practices and
+# publishes the result for its README's badge; see
+# docs/decisions/security-scanning.md.
+#
+# - The kit's reusable workflow, versioned by the private `workflows/scorecard`
+#   package: every public repo calls this file at job level, pinned as
+#   `jjloneman/jj-kit/.github/workflows/scorecard.yml@<sha> # scorecard@<x.y.z>`,
+#   and jj-kit calls it by `./` from `scorecard-caller.yml`.
+#
+# - Its `name` differs from the callers' `🛡️ Scorecard`, so jj-kit's Actions
+#   list doesn't show two workflows under one name; a caller's run shows the
+#   caller's.
 #
 # - Adapted from `ossf/scorecard-action`'s `examples/scorecard.yml`; the
-#   action supports only `push` and `schedule` on the default branch, so it
-#   never runs on a PR and is never a required check.
+#   action supports only `push` and `schedule` on the default branch, so the
+#   caller holds those triggers, and it is never a required check.
 #
-# - The example's `branch_protection_rule` is left out: it fires only for
-#   classic branch protection, and an edit to the ruleset on `main` started no
-#   run, so the next push or weekly run keeps Branch-Protection current.
+# - A called workflow's `github` context is the caller's, so checkout and the
+#   default-branch `if:` below read the caller's repo.
+#
+# - jj-kit's `actions.lock` locks this file's steps for every caller, since a
+#   reusable workflow's dependencies are covered by the lockfile of the repo
+#   that defines it.
 on:
-  push:
-    branches: [main]
-  schedule:
-    # Every Sunday at 14:15 UTC, upstream's example time: minute 15, hour 14,
-    # any day of the month, any month, weekday 0 (Sunday).
-    - cron: 15 14 * * 0
+  workflow_call: {}
 
 # Blocks all cache access, as upstream's example does; the publish API accepts
 # this key, which its workflow linter would otherwise reject.
@@ -24,9 +32,15 @@ cache-mode: none
 
 # Upstream's example: a newer run on the same ref supersedes an older one,
 # since each run grades the repo as it stands, not one commit.
+#
+# - A literal prefix, since `github.workflow` here is the caller's, so a group
+#   built from it would match the caller's own
+#   `${{ github.workflow }}-${{ github.ref }}` group; only a caller whose group
+#   is `scorecard-<ref>` in any letter case, such as one named `Scorecard`,
+#   would collide with this one.
 concurrency:
   cancel-in-progress: true
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: scorecard-${{ github.ref }}
 
 # Nothing by default; the job grants only what it uses.
 permissions: {}

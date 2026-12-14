@@ -45,11 +45,13 @@ minimumReleaseAgeExclude:
 overrides:
   eslint-plugin-tsdoc>@typescript-eslint/utils: "catalog:"
 
-# Every kit package lives directly under `packages/`, and every action under
-# `actions/`, as a private package so Changesets versions and tags it.
+# Every kit package lives directly under `packages/`, every action under
+# `actions/`, and every reusable workflow's package under `workflows/`, each of
+# the last two as a private package so Changesets versions and tags it.
 packages:
   - actions/*
   - packages/*
+  - workflows/*
 
 # Write exact versions on `pnpm add`, so the lockfile is the only thing that
 # moves a dependency.

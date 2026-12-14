@@ -1,0 +1,25 @@
+{
+  "name": "scorecard",
+  "version": "0.0.0",
+  "description": "🛡️ A reusable GitHub workflow that runs OpenSSF Scorecard, publishes its result and uploads the SARIF to code scanning.",
+  "author": {
+    "name": "JJ Loneman",
+    "url": "https://github.com/jjloneman"
+  },
+  "bugs": {
+    "url": "https://github.com/jjloneman/jj-kit/issues"
+  },
+  "homepage": "https://github.com/jjloneman/jj-kit#scorecard",
+  "jj-kit": {
+    "ships": [
+      ".github/workflows/scorecard.yml"
+    ]
+  },
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "directory": "workflows/scorecard",
+    "type": "git",
+    "url": "git+https://github.com/jjloneman/jj-kit.git"
+  }
+}

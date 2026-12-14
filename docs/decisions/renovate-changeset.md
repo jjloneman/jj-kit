@@ -16,6 +16,7 @@ tags:
   - pull-requests
   - regex
   - renovate
+  - reusable-workflows
   - semver
   - supply-chain
   - type-stripping
@@ -46,7 +47,7 @@ sources:
     resource: https://github.com/eemeli/yaml/blob/v2.9.1/src/cli.ts
     title: The yaml package's command-line tool, at 2.9.1
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:25:07Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:16:05Z }
 verified: { by: human:jjloneman, at: 2026-12-13T19:00:22Z }
 ---
 
@@ -105,6 +106,35 @@ verified: { by: human:jjloneman, at: 2026-12-13T19:00:22Z }
     reaches.
   - An empty changeset when the branch ships nothing but changes a file that
     needs one, and none when it needs none, such as a lockfile-only branch.
+  - **A file outside every package's folder ships with the package that claims
+    it** in its manifest, as `"jj-kit": { "ships": [<file>] }`, such as a
+    reusable workflow's `.github/workflows/<name>.yml` and its
+    `workflows/<name>` package ([#212]).
+    - Only a package the head's workspace lists can claim, so the name is one
+      Changesets knows; a file two packages claim fails the analysis, and so
+      does a claimed path the head doesn't have, so a typo can't map nothing.
+    - A claim in the root manifest fails too, since the root is no workspace
+      package, and so does a claim of a file inside a package's folder, which
+      that package already ships; a leading `./` is read as the workspace's
+      globs are.
+    - A file whose claim the branch drops, such as one it deletes with its
+      claim, needs an empty changeset, as a file deleted from a package does,
+      unless the branch deletes the package too.
+    - A file an unversioned package claims needs an empty changeset, as any
+      other such file does.
+    - Run on 2026-12-14 in a scratch repo, the script wrote a `patch` for a
+      private `workflows/scorecard` package when a branch bumped a step in the
+      `.github/workflows/scorecard.yml` it claims, and `changeset status` listed
+      that bump.
+    - **A change to `.github/workflows/actions.lock` alone ships nothing**, even
+      though it locks a claimed workflow's steps: Renovate's bumps change the
+      workflow and the lockfile together, so they already ship, and a lone
+      relock, such as after a moved tag, ships with the workflow's next release.
+    - **Rejected: an empty changeset or a release for a lock-only change**,
+      which would make every relock a PR of its own to judge.
+    - **Rejected: mapping by path, `.github/workflows/<name>.yml` to
+      `workflows/<name>`**, which would ship any workflow sharing a package's
+      name.
   - **Rejected: more than `patch` for a major update**: the level is a SemVer
     judgment the owner makes on that PR, and editing the changeset there makes
     the branch theirs, as before.
@@ -238,3 +268,4 @@ verified: { by: human:jjloneman, at: 2026-12-13T19:00:22Z }
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
 [#199]: https://github.com/jjloneman/jj-kit/issues/199
+[#212]: https://github.com/jjloneman/jj-kit/issues/212

@@ -34,7 +34,7 @@ sources:
     title: Renovate, the regex custom manager
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:16:05Z }
-verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
+verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 ---
 
 # How the actions are versioned

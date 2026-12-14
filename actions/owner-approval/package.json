@@ -1,0 +1,36 @@
+{
+  "name": "owner-approval",
+  "version": "0.0.0",
+  "description": "🔏 A composite GitHub Action that fails the version PR until a named approver approves its head commit with a review.",
+  "author": {
+    "name": "JJ Loneman",
+    "url": "https://github.com/jjloneman"
+  },
+  "bugs": {
+    "url": "https://github.com/jjloneman/jj-kit/issues"
+  },
+  "dependencies": {
+    "actions-lib": "workspace:*"
+  },
+  "devDependencies": {
+    "@jjloneman/jj-kit-tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "homepage": "https://github.com/jjloneman/jj-kit#owner-approval",
+  "license": "MIT",
+  "private": true,
+  "repository": {
+    "directory": "actions/owner-approval",
+    "type": "git",
+    "url": "git+https://github.com/jjloneman/jj-kit.git"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "type": "module"
+}

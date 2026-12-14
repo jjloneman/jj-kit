@@ -5,16 +5,19 @@ description:
   The version PR can't merge until the owner approves its head commit with a
   review, checked by a required job in its own workflow that reruns on each
   review, since no ruleset setting can require a review on one PR without
-  blocking the owner's own.
+  blocking the owner's own; the kit's `owner-approval` action holds the check,
+  so consumer repos can gate their own version PRs the same way.
 tags:
+  - actions
   - approvals
   - ci
+  - consumers
   - github-actions
   - rulesets
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
-verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
+verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 ---
 
 # Why the version PR waits for the owner's approval
@@ -32,7 +35,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 
 - **As of 2026-12-11,** from `.github/workflows/owner-approval.yml`,
   `.github/rulesets/main.json`, `AGENTS.md` and
-  [Maintaining jj-kit](../references/maintaining.md#releasing).
+  [Maintaining jj-kit](../references/maintaining.md#releasing); as of
+  2026-12-14, also from `actions/owner-approval/`.
 - **A required job, `🔏 Owner approval`, in a workflow of its own** runs on each
   `pull_request` event and each `pull_request_review` `submitted` or `dismissed`
   event; editing a review changes only its body, so `edited` is left out.
@@ -51,8 +55,6 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
     never hangs.
   - It has no `concurrency` group: it reads the reviews live, so any run's
     verdict is current.
-  - Its step sets `shell: bash`, which adds `-o pipefail`, so a review page `gh`
-    fails to fetch fails the step rather than passing on the pages before it.
   - **Rejected: a ruleset review count of 1.** A ruleset can only target the
     base branch ([available rules][rules]), so it would require a review on
     every PR into `main`, and every other PR is opened with the owner's token,
@@ -112,9 +114,38 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
     would lose the old guard without saying so.
   - **Rejected: no rule.** An agent could approve on its own judgment, and the
     check would gate nothing against it.
-- **The check's logic stays inline in the workflow** for now; okf-tools' port
-  runs a tested script from the default branch, and [#147]'s kit action is where
-  jj-kit takes that up.
+- **The check's logic lives in the kit's `owner-approval` action** ([#147]),
+  zero-dependency TypeScript tested at the 100% gate, so consumer repos gate
+  their version PRs by one `uses:`; jj-kit's job installs Node 26 with
+  `actions/setup-node`, then runs it by `$/actions/owner-approval`.
+  - It takes the approver as `approver-id`, required, with no default from the
+    repo's owner, so a transfer can't change who approves, and the login as
+    `approver-login`, for messages only.
+  - It gates a PR from `version-branch` in the repo itself, whatever the PR's
+    base, judged from the event before any API call; the default is
+    `changeset-release/<default branch>`, and jj-kit names
+    `changeset-release/main`.
+  - Of the approver's deciding reviews, it skips none it can't read: one with no
+    ID or submission time fails the check, and one with no `commit_id` counts as
+    not on the head, so an unreadable revocation never lets an older approval
+    through.
+  - A tie on `submitted_at` goes to the higher review ID, assumed, not checked,
+    to be the later review.
+  - Each request times out after 30 seconds, reviews are read up to 30 pages of
+    100, and the job times out after 5 minutes, all failing closed.
+  - `actions/owner-approval/src/workflow.test.ts` checks that the job's branch,
+    `ci.yml`'s version-PR conditions and `require-changeset`'s version-PR rule
+    agree, and that the ruleset requires the job.
+  - **Rejected: referencing the action at `@main` or a tag**, so `main`'s logic
+    judges every PR, as okf-tools' port checks out the default branch. The
+    workflow file is still the PR's copy, so a PR could change the `uses:` line,
+    and `$/` is how jj-kit's workflows run its own actions.
+  - **Rejected: skipping the approver's malformed reviews**, as okf-tools does,
+    which fails open on an unreadable revocation.
+  - **Rejected: deriving the default branch to gate from the PR's base**, which
+    would pass a PR from `changeset-release/main` into another base.
+  - **Rejected: the kit's `setup` before it in jj-kit's job**, a checkout and an
+    install for a check that reads only the API.
 
 ## Why
 
@@ -133,10 +164,10 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 - **It can't tell the owner from an agent holding the owner's token:** the API
   sees the same account, so whether an approval is the owner's decision rests on
   the rule agents follow, not on a limit GitHub enforces.
-- **Each run uses the PR's own copy of the workflow,** as every `pull_request`
-  and `pull_request_review` run does, so a push to `changeset-release/main` that
-  edits it could pass the check with no approval; only `release.yml` pushes
-  there, and the `AGENTS.md` rule keeps agents off it.
+- **Each run uses the PR's own copy of the workflow and of the action,** as
+  every `pull_request` and `pull_request_review` run does, so a push to
+  `changeset-release/main` that edits it could pass the check with no approval;
+  only `release.yml` pushes there, and the `AGENTS.md` rule keeps agents off it.
 - **The version PR may list a failing run of the check beside a passing one**,
   one per event; the PR's merge state, not the list, says whether it can merge.
 - **It gates only the version PR:** `pack-release` publishes any version npm

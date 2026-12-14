@@ -41,6 +41,7 @@ repo inherits
   - [require-changeset](#require-changeset)
   - [pack-release](#pack-release)
   - [version-or-release](#version-or-release)
+  - [owner-approval](#owner-approval)
   - [setup](#setup)
 - [📚 Design decisions](#-design-decisions)
 - [🛠️ Contributing](#️-contributing)
@@ -220,8 +221,8 @@ repo inherits
 
 - Composite actions, referenced as `jjloneman/jj-kit/actions/<name>`.
 - Each has its own version, `CHANGELOG.md` and `<name>@<version>` tag.
-- `require-changeset` and `pack-release` share code from `actions/lib`, which
-  isn't an action; a release of it releases both.
+- `require-changeset`, `pack-release` and `owner-approval` share code from
+  `actions/lib`, which isn't an action; a release of it releases all three.
 - **Pin each by full commit SHA, with its tag in a comment:**
 
   ```yaml
@@ -349,6 +350,32 @@ repo inherits
 
 - **Outputs** `pr-number`, `published` and `published-packages`, passed through
   from `changesets/action`'s sub-actions.
+
+### [owner-approval](actions/owner-approval)
+
+- Fails the version PR until a named approver approves its head commit with a
+  review, so it can't merge, and publish, unapproved.
+- **Gates a PR from `version-branch` in the repo itself**, whatever its base;
+  every other PR passes with a notice, before any API call.
+- **Passes only when the approver's latest review that approves, requests
+  changes or was dismissed approves the PR's current head**, read from the API:
+  - the approver is matched by user ID, since a login can be renamed and
+    reassigned;
+  - a comment neither grants nor revokes the approval, and another account's
+    review never counts;
+  - a new push needs a new approval, and a dismissal revokes one.
+- **Fails closed** on a bad input, an API error or timeout, or an approver's
+  review it can't read.
+- **Needs** a `pull_request` or `pull_request_review` event,
+  `pull-requests: read`, Node 26 on `PATH`, and a Linux or macOS runner; no
+  checkout or install.
+
+| Input            | Default                              | What it does                                              |
+| ---------------- | ------------------------------------ | --------------------------------------------------------- |
+| `approver-id`    | required                             | The user ID whose approval counts                         |
+| `approver-login` | none                                 | The approver's login, for messages; none names them by ID |
+| `token`          | `github.token`                       | The token that reads the PR and its reviews               |
+| `version-branch` | `changeset-release/<default branch>` | The head branch of the PR it gates                        |
 
 ### [setup](actions/setup)
 

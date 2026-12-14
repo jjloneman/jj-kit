@@ -6,6 +6,7 @@ description:
   depends on, and how a changeset becomes an npm release and a git tag.
 tags:
   - actions
+  - approvals
   - changesets
   - ci
   - code-scanning
@@ -34,8 +35,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:55:25Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
+verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 ---
 
 # Architecture
@@ -68,8 +69,9 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
     package's.
   - `setup` and `version-or-release` have none: their `action.yml` runs other
     actions, `pnpm install` and `gh`.
-  - `actions/lib/` holds the code `pack-release` and `require-changeset` share,
-    imported by relative path; it's a private package, but not an action.
+  - `actions/lib/` holds the code `owner-approval`, `pack-release` and
+    `require-changeset` share, imported by relative path; it's a private
+    package, but not an action.
 - `renovate/actions.json`: the Renovate preset that updates consumers' action
   pins, read from `main` with no version of its own.
 - `renovate/actions-lockfile.json`: an opt-in preset, read the same way, that
@@ -132,6 +134,7 @@ graph LR
 
 | Action               | What it does                                                                                                    | Issue       |
 | -------------------- | --------------------------------------------------------------------------------------------------------------- | ----------- |
+| `owner-approval`     | Fails the version PR until a named approver approves its head commit with a review                              | [#147]      |
 | `pack-release`       | Decides whether a release run versions, publishes or does nothing, and builds and packs it without write access | [#23]       |
 | `require-changeset`  | Fails a PR that adds no changeset; skips the version PR and Renovate PRs that ship nothing                      | [#5]        |
 | `setup`              | Installs pnpm, Node and the frozen-lockfile dependency tree                                                     | [#6]        |
@@ -158,8 +161,9 @@ graph LR
     `.github/scripts/check-versions.sh` (see
     [Why a PR can't change a published version](../decisions/version-change-check.md)).
 - `owner-approval.yml` runs on every PR and every review: its one job,
-  `🔏 Owner approval`, fails the version PR until the owner approves its head
-  commit, and skips every other PR (see
+  `🔏 Owner approval`, installs Node 26 and runs `$/actions/owner-approval`,
+  which fails the version PR until the owner approves its head commit; it skips
+  every other PR (see
   [Why the version PR waits for the owner's approval](../decisions/version-pr-owner-approval.md)).
 - `release.yml` runs on every push to `main`, in two jobs:
   - `📦 Plan and pack`, with `contents: read` alone, runs
@@ -235,5 +239,6 @@ graph TD
 [#11]: https://github.com/jjloneman/jj-kit/issues/11
 [#23]: https://github.com/jjloneman/jj-kit/issues/23
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
+[#147]: https://github.com/jjloneman/jj-kit/issues/147
 [#160]: https://github.com/jjloneman/jj-kit/issues/160
 [#170]: https://github.com/jjloneman/jj-kit/issues/170

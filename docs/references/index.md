@@ -36,6 +36,8 @@ okf_version: "0.2"
 
 - `actions`: The kit's composite GitHub Actions.
 - `agent-docs`: `AGENTS.md` and its byte budget.
+- `approvals`: The owner's review the version PR waits for, and the action that
+  checks it.
 - `badges`: The shields.io badges in the root README and atop each package's
   README.
 - `changelog`: Each package's `CHANGELOG.md`.

@@ -31,8 +31,9 @@
 - `actions/<name>/` — one composite GitHub Action each, with its `action.yml`
   and a private `package.json`, so Changesets versions, changelogs and tags it
   (see [How the actions are versioned](docs/decisions/action-versions.md)):
-  `pack-release/`, `require-changeset/`, `setup/` and `version-or-release/`.
-  - `lib/` is code the two TypeScript actions share, imported by relative path
+  `owner-approval/`, `pack-release/`, `require-changeset/`, `setup/` and
+  `version-or-release/`.
+  - `lib/` is code the TypeScript actions share, imported by relative path
     (`../../lib/src/…`); it isn't an action.
   - An action's own logic is zero-dependency TypeScript in its `src/`, which
     Node runs unbuilt, so it keeps `.ts` import specifiers.

@@ -32,8 +32,8 @@ sources:
     resource: https://docs.renovatebot.com/modules/manager/regex/
     title: Renovate, the regex custom manager
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
+verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 ---
 
 # How the actions are versioned
@@ -62,9 +62,9 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
     wouldn't say which action it is.
 - **Code the actions share lives in `actions/lib`**, a private package that
   isn't an action, which they import by relative path.
-  - Each action that uses it, `pack-release` and `require-changeset`, depends on
-    it as `workspace:*`, so a release of `lib` also patch-releases both, whose
-    behavior it changes.
+  - Each action that uses it, `owner-approval`, `pack-release` and
+    `require-changeset`, depends on it as `workspace:*`, so a release of `lib`
+    also patch-releases all three, whose behavior it changes.
   - `setup` and `version-or-release`, which run no code of their own, don't
     depend on it, so a `lib` release leaves them alone ([#23]).
   - `lib` is tagged `actions-lib@<version>` like the actions, though nothing

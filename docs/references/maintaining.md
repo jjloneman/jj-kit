@@ -32,8 +32,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T20:05:53Z }
-verified: { by: human:jjloneman, at: 2026-12-13T20:30:52Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
+verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 ---
 
 # Maintaining jj-kit
@@ -60,14 +60,14 @@ verified: { by: human:jjloneman, at: 2026-12-13T20:30:52Z }
 - **`actions/`:**
   - `version-or-release`'s one file of its own is `resolve-changesets-cli.sh`,
     its check that the Changesets CLI resolves, which `ci.yml` runs too.
-  - `lib/` holds code the two TypeScript actions share, such as annotations,
+  - `lib/` holds code the three TypeScript actions share, such as annotations,
     reading the release plan and the Node check; it isn't an action.
     - The actions import it by relative path (`../../lib/src/…`), since a
       consumer's runner has the whole repo at the pinned SHA but no
       `node_modules`.
-    - `pack-release` and `require-changeset` each depend on it as `workspace:*`,
-      so a release of `lib` also releases both; `setup` and `version-or-release`
-      don't use it.
+    - `owner-approval`, `pack-release` and `require-changeset` each depend on it
+      as `workspace:*`, so a release of `lib` also releases all three; `setup`
+      and `version-or-release` don't use it.
   - An action with logic of its own keeps it as zero-dependency TypeScript in
     its `src/`, with its own `tsconfig.json`, which Node runs unbuilt under type
     stripping, so it keeps `.ts` import specifiers.

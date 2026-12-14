@@ -54,12 +54,15 @@ sources:
   - id: scorecard-result
     resource: https://api.scorecard.dev/projects/github.com/jjloneman/jj-kit
     title: OpenSSF Scorecard API, jj-kit's published results
+  - id: scorecard-sast
+    resource: https://github.com/ossf/scorecard/blob/d7552fb3cdc05e9f6426177d3328887304fce554/checks/raw/sast.go
+    title: OpenSSF Scorecard, the SAST check's source
   - id: scorecard-verifier
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:19:02Z }
-verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:14:41Z }
+verified: { by: human:jjloneman, at: 2026-12-14T00:39:22Z }
 ---
 
 # How jj-kit scans its own security
@@ -135,16 +138,28 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 
 - **CodeQL runs through GitHub's default setup**, a repository setting with no
   workflow file, on PRs, pushes to `main` and weekly[^codeql-default-setup].
-  - It covers the `actions` and `javascript-typescript` languages, which
-    `code-scanning/default-setup` listed for jj-kit; the shell scripts are out
-    of its reach.
-  - It's the owner's step in Settings, never an agent's, as a settings change.
-  - **As of 2026-12-13, it isn't on yet**: `code-scanning/default-setup` reads
-    `not-configured`, so Scorecard's `SAST` scores 0 until it is.
+  - It runs two analyses, `actions` and `javascript-typescript`, which
+    `code-scanning/default-setup` lists as `actions`, `javascript`,
+    `javascript-typescript` and `typescript`; the shell scripts are out of its
+    reach.
+  - **As of 2026-12-13, it's on**: `code-scanning/default-setup` reads
+    `configured`, with the `default` query suite and a weekly schedule, updated
+    at 2026-12-13T23:01:27Z.
+  - Turning it on is a settings change, so it's the owner's call, never an
+    agent's on its own: on 2026-12-13 the owner asked an agent in chat to turn
+    it on, which it did through the `code-scanning/default-setup` API.
+  - **The "Require lockfile" policy didn't block its first run**, `CodeQL Setup`
+    (run 49175964161, event `dynamic`, at `66ae8dd`), which ran
+    `Analyze (actions)` and `Analyze (javascript-typescript)` to success and
+    uploaded one analysis per language to `main`.
+    - Nor a PR's: run 49177298212, at [#208]'s head `474bfd4`, ran both
+      `Analyze` jobs to success the same day.
+    - It leans on [How the actions' own dependencies are pinned] for the policy
+      being on: the `actions/permissions` API shows no lockfile field, so its
+      state today is unchecked.
   - It fills Scorecard's `SAST` check, which looks for code-scanning checks on
-    recent merged PRs[^scorecard-checks].
-  - Whether the repository's "Require lockfile" policy blocks default setup's
-    dynamic workflow is unchecked: check its first run once it's on.
+    recent merged PRs[^scorecard-checks], as the SAST row in
+    [The Scorecard checks](#the-scorecard-checks) says.
   - **Rejected: CodeQL advanced setup**, a `codeql.yml`, which is more to pin
     and maintain for the same two languages.
 - **Rejected: Snyk**, which needs an account and a token in the repo's secrets,
@@ -214,7 +229,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 | Maintained             | 0            | 0        | leave: the repo is under 90 days old until 2027-02-23                               |
 | Packaging              | unknown      | -1       | leave: publishing runs inside a composite action; "packaging workflow not detected" |
 | Pinned-Dependencies    | low          | 0        | accept: never trade the lockfile design for a score                                 |
-| SAST                   | 0 or pass    | 0        | fixed by CodeQL default setup, once it's on                                         |
+| SAST                   | 0 or pass    | 0        | CodeQL default setup, on since 2026-12-13; rises as checked PRs merge, as below     |
 | SBOM                   | 0            | not run  | accept: npm provenance covers what consumers check                                  |
 | Security-Policy        | 0            | 10       | fixed by `SECURITY.md` ([#145])                                                     |
 | Signed-Releases        | inconclusive | -1       | leave: the provenance is on npm, and the GitHub releases carry no assets            |
@@ -225,6 +240,26 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 - **Signed-Releases reads "no releases found"** though the GitHub releases
   exist: its probe skips a release with no assets[^scorecard-releases], and none
   of jj-kit's has any, as of 2026-12-13.
+
+- **SAST rises slowly now that CodeQL default setup is on**: it reads the last
+  30 commits on `main`, skips each that came from no merged PR, and of the rest
+  counts those whose PR head carries a `success` or `neutral` check from the
+  `github-advanced-security` or `github-code-scanning` app, scoring 10 times
+  that share, rounded down[^scorecard-sast].
+  - Default setup has no workflow file for its `sastToolConfigured` probe to
+    find, so the share alone sets the score: with every commit from a merged PR,
+    as on jj-kit's `main`, 3 checked commits of 30 score 1, and 10 needs all 30.
+  - Default setup's `Analyze` check runs belong to the `github-actions` app,
+    wherever they run, so they never count; only a check from one of the two
+    apps does.
+  - Default setup posts one on a PR's head: [#208]'s head `474bfd4` carries a
+    `CodeQL` check from `github-advanced-security`, `success`, as of 2026-12-13.
+  - The latest result, at `66ae8dd` at 2026-12-13T20:34:44Z, predates default
+    setup and reads "0 commits out of 30 are checked with a SAST
+    tool"[^scorecard-result].
+  - A version PR, opened by `github-actions[bot]`, may never carry a CodeQL
+    check, since its runs wait for approval, so SAST may stay short of 10
+    (unchecked).
 
 - **Pinned-Dependencies flags an exact-tag `uses:` even when the lockfile pins
   it** ([scorecard#5533]); support is in the open [scorecard#5247], and a tag on
@@ -249,14 +284,14 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 ## Consequences
 
 - The badge started at 4.3 and read 5.6 as of 2026-12-13, once [#153] and [#145]
-  landed; it rises again as Maintained clears and as SAST passes once CodeQL
-  default setup is on.
+  landed; it rises again as Maintained clears and as SAST rises with each merged
+  PR that CodeQL checks.
 - A rejected publish fails the run on `main`, and fixing it takes a PR; the
   badge likely keeps the last published score meanwhile, since the API serves
   only results it accepted, which is unchecked.
-- Once CodeQL default setup is on, and after Maintained clears on 2027-02-23,
-  compare the published per-check scores with the table, and update this record
-  where they differ.
+- Once Scorecard has rescored SAST after merged PRs that CodeQL checked, and
+  again after Maintained clears on 2027-02-23, compare the published per-check
+  scores with the table, and update this record where they differ ([#207]).
 - A job added to `scorecard.yml` must keep within the publish rules, or the
   badge stops updating.
 
@@ -266,6 +301,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 - [#145], which adds the security policy, `SECURITY.md`.
 - [#153], which readies jj-kit for the central Renovate runner.
 - [#156], which checks whether a ruleset edit fires `branch_protection_rule`.
+- [#207], which records that CodeQL default setup is on.
 
 [^codeql-default-setup]:
     GitHub's default setup picks the languages and runs on pushes, PRs and a
@@ -304,8 +340,16 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
     on 2026-12-13 at commit `d7552fb`.
 
 [^scorecard-result]:
-    Read on 2026-12-13 with `?commit=<full SHA>` for `dd75ba1` and `6fc1323`;
-    the score and each check's score and reason are the API's.
+    Read on 2026-12-13 with `?commit=<full SHA>` for `dd75ba1` and `6fc1323`,
+    and without it for the latest, `66ae8dd`; the score and each check's score
+    and reason are the API's.
+
+[^scorecard-sast]:
+    `checks/raw/sast.go` reads the check runs on each merged PR's head and keeps
+    the two apps and two conclusions above, and `checks/evaluation/sast.go`
+    scores the share proportionally when no CodeQL workflow is found, through
+    `checker/check_result.go`'s `CreateProportionalScore`, which divides as
+    integers, so it rounds down; read on 2026-12-13 at commit `d7552fb`.
 
 [^scorecard-verifier]:
     Read at `ossf/scorecard-infra` commit `0e16c86` on 2026-12-10, with
@@ -317,5 +361,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T18:27:04Z }
 [#145]: https://github.com/jjloneman/jj-kit/issues/145
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#156]: https://github.com/jjloneman/jj-kit/issues/156
+[#207]: https://github.com/jjloneman/jj-kit/issues/207
+[#208]: https://github.com/jjloneman/jj-kit/pull/208
 [scorecard#5247]: https://github.com/ossf/scorecard/pull/5247
 [scorecard#5533]: https://github.com/ossf/scorecard/issues/5533

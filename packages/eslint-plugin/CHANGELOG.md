@@ -1,5 +1,11 @@
 # @jjloneman/jj-kit-eslint-plugin
 
+## 0.4.0
+
+### Minor Changes
+
+- ✨ **repo:** Support pins of the kit's own reusable workflows: `jj-kit/pinned-uses` passes `jjloneman/jj-kit/.github/workflows/<name>.yml@<sha> # <name>@<x.y.z>`, and `require-changeset` ships a file outside every package's folder with the package whose manifest lists it in `"jj-kit": { "ships": [...] }`. (166b412)
+
 ## 0.3.0
 
 ### Minor Changes

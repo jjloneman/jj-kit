@@ -321,6 +321,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `regex`: Regular expressions and how they're written.
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
+- `reusable-workflows`: Reusable workflows the kit offers, called at job level.
 - `rulesets`: The branch rules that protect `main`.
 - `runners`: The GitHub Actions runners a job runs on.
 - `scorecard`: OpenSSF Scorecard, its checks and its published score.

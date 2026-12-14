@@ -113,10 +113,10 @@ repo inherits
   piece per line with `--fix`.
 - **`jj-kit/pinned-uses`** reports a GitHub Actions `uses:` that isn't a local
   path, a `docker://` image pinned by digest, or a full SHA with its `# vX.Y.Z`
-  tag or, for a kit action, its own `# <name>@<x.y.z>` tag. Its `lockfile`
-  option also passes an exact tag a workflow lockfile pins. It reads YAML, so
-  `recommended` leaves it out, and `jj-kit-eslint-config` turns it on for
-  GitHub's YAML.
+  tag or, for a kit action or reusable workflow, its own `# <name>@<x.y.z>` tag.
+  Its `lockfile` option also passes an exact tag a workflow lockfile pins. It
+  reads YAML, so `recommended` leaves it out, and `jj-kit-eslint-config` turns
+  it on for GitHub's YAML.
 - **`jj-kit/multi-key-item-spacing`** wants a blank line around a YAML list item
   that's a mapping with more than one key, such as a workflow step with `with:`,
   and adds it with `--fix`; `jj-kit-eslint-config` turns it on for every YAML
@@ -268,7 +268,13 @@ repo inherits
     folder.
   - Any other file in a versioned package, such as a build config or a file the
     PR deletes, needs a changeset, an empty one included.
-  - In a single-package repo, the root is judged the same way.
+  - A file outside every package's folder ships with the workspace package whose
+    manifest lists it in `"jj-kit": { "ships": [...] }`, such as a reusable
+    workflow under `.github/workflows/`; a change to a file whose claim the PR
+    drops needs a changeset, and a change to the workflow lockfile alone ships
+    nothing.
+  - In a single-package repo, the root is judged the same way, except that it
+    can't claim a file: a root `jj-kit.ships` fails the check.
 - **Needs** a `pull_request` event, `contents: read`, a checkout with
   `fetch-depth: 0`, a Linux or macOS runner, and, for Renovate PRs, pnpm 10.26
   or later and `yq` v4, which GitHub's Ubuntu runners ship.

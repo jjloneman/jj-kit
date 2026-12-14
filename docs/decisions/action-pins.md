@@ -18,6 +18,7 @@ tags:
   - github-actions
   - pinning
   - renovate
+  - reusable-workflows
   - rulesets
   - scorecard
   - setup-action
@@ -84,8 +85,8 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T02:46:05Z }
-verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T04:57:12Z }
+verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 ---
 
 # How the actions' own dependencies are pinned
@@ -157,9 +158,11 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
   - **An exact tag is `vX.Y.Z`,** or one with a prefix, such as `verify/v0.5.1`;
     the tool narrows a partial tag such as `v4` to one when it first locks
     it[^github-lock-how-to].
-  - **A reusable workflow keeps a SHA pin with its comment**, since a caller's
-    lockfile doesn't pin it[^github-workflow-lockfiles]; jj-kit's workflows call
-    none.
+  - **A reusable workflow call keeps a SHA pin with its comment**, since a
+    caller's lockfile doesn't pin the call[^github-workflow-lockfiles]; the
+    called workflow's steps are locked by the lockfile of the repo that defines
+    it, so a reusable workflow the kit offers is locked by jj-kit's own
+    ([#212]); jj-kit's workflows call none.
   - **Rejected: SHA pins in the workflows beside the lockfile.**
     - Run on 2026-12-10, `gh actions-lock` rewrote each workflow's
       `actions/checkout@<sha> # v7.0.1` to `@v7.0.1`; only GitHub's SHA-pinning
@@ -334,14 +337,30 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
       `jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>`, the form the
       kit's Renovate preset reads, but only when the comment's name is the
       path's, which the preset can't check ([#122]);
+      - **a kit reusable workflow's call is held to the same form** ([#212]), as
+        `jjloneman/jj-kit/.github/workflows/<name>.yml@<sha> # <name>@<x.y.z>`,
+        `.yml` alone and no `.` in the name, which a second manager in the
+        preset reads, limited to workflow files, since only a job calls one;
+        - Checked on 2026-12-14 with Renovate 44.255.2, in a `--platform=local`
+          lookup dry run of a scratch consumer: the second manager read a
+          job-level `.github/workflows/setup.yml@<sha> # setup@0.1.0` and
+          proposed `0.2.0` at the commit `setup@0.2.0` names, from that name's
+          tags alone, and the built-in manager's copy of each job-level call was
+          disabled by the preset's `packageRules`;
+      - **the agreement test runs the preset's managers over the kit fixtures**
+        ([#212]): each the rule passes matches exactly one manager, and each it
+        refuses matches none but a named list of gaps, each a line the rule
+        still fails, such as another name's tag, which the preset's RE2 match,
+        with no backreference, can't tell apart;
       - the tag is an exact `x.y.z`, stricter than the preset, which also reads
         a prerelease and any spacing after the `#`;
       - **every other pin of a path in jj-kit's repo is reported** ([#131]),
         since the preset turns Renovate's built-in manager off for each, so it
         never moves: a kit pin with `# vX.Y.Z`, a tag the kit doesn't have; a
         kit exact tag, even under `lockfile`; and any path in another case, or
-        outside `jjloneman/jj-kit/actions/<name>`, since Renovate matches the
-        preset's package names case-insensitively[^renovate-globs];
+        outside `jjloneman/jj-kit/actions/<name>` and
+        `jjloneman/jj-kit/.github/workflows/<name>.yml`, since Renovate matches
+        the preset's package names case-insensitively[^renovate-globs];
       - **a kit pin passes only as the preset's one-line match reads it**: on
         the `uses:` line, bare or quoted, with no anchor, tag or escape on its
         value and its key unquoted, compared against the source text from the
@@ -367,7 +386,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
       - **Rejected: an owner or repo option, for a fork of the kit**, since the
         preset names `jjloneman/jj-kit` too;
     - **its `lockfile` option passes an exact tag too**, but not a reusable
-      workflow's; jj-kit's root `eslint.config.ts` turns it on for
+      workflow call's; jj-kit's root `eslint.config.ts` turns it on for
       `.github/workflows/*.{yml,yaml}`, after `createConfig(…)`;
       - **Rejected: reading the lockfile from disk in the rule,** since an
         ESLint cache keyed on each file's content can't see a lockfile appear;
@@ -418,9 +437,10 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
         - A bad token's 401 is still retried, at the same cost: `gh` exits 1 for
           it as for a 5xx, and telling it apart needs a list of statuses not to
           retry, which a CI token that works on every other run doesn't earn.
-    - It reads a kit pin's `# <name>@<x.y.z>` as the rule does, and looks up
-      that tag on `jjloneman/jj-kit`; jj-kit's own workflows name its actions as
-      `$/actions/<name>`, so only the agreement test reads one.
+    - It reads a kit pin's `# <name>@<x.y.z>` as the rule does, a reusable
+      workflow's included, and looks up that tag on `jjloneman/jj-kit`; jj-kit's
+      own workflows name its actions as `$/actions/<name>`, so only the
+      agreement test reads one.
       - It fails every other pin of a path in jj-kit's repo, in any case, a
         locked exact tag included, as the rule does.
       - **How a pin is written, kit or third-party ([#142]), is the rule's
@@ -435,7 +455,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
       and a mapping or a sequence, as the rule does.
     - **It skips an exact tag in a workflow directly under `.github/workflows/`
       while `.github/workflows/actions.lock` is tracked**, which
-      `🔒 Actions lockfile` checks; a reusable workflow's tag still fails.
+      `🔒 Actions lockfile` checks; a reusable workflow call's tag still fails.
     - **Rejected: reading pins with bash regexes,** which missed four forms the
       rule accepts and failed `uses:` text in a `run: |` block, on a 21-case
       corpus run on 2026-11-28 ([#10]).
@@ -725,7 +745,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
 [^github-workflow-lockfiles]:
     The lockfile records the resolved commit of each action a workflow uses,
     transitive dependencies included, and the docs say it supersedes SHA pinning
-    for repos that adopt it.
+    for repos that adopt it; a reusable workflow's dependencies are covered by
+    the lockfile of the repo where it's defined, not the caller's.
 
 [^tj-actions-advisory]:
     Between March 14 and 15, 2025, version tags were retroactively pointed at a
@@ -746,3 +767,4 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:48:55Z }
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#171]: https://github.com/jjloneman/jj-kit/issues/171
 [#179]: https://github.com/jjloneman/jj-kit/issues/179
+[#212]: https://github.com/jjloneman/jj-kit/issues/212

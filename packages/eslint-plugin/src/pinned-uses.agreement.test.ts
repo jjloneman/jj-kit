@@ -5,7 +5,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { afterAll, beforeAll, describe, test } from "vitest";
+import { afterAll, beforeAll, describe, expect, test } from "vitest";
 
 import { PINNED_USES } from "./pinned-uses.ts";
 
@@ -97,6 +97,16 @@ const KIT_LOOKUP = `${LOOKUP_PREFIX} repos/jjloneman/jj-kit/commits/setup@1.2.3`
 /** The form the script's error names for a kit pin it can't read. */
 const KIT_ERROR = "jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>";
 
+/** A pin of one of jj-kit's own reusable workflows, without its tag. */
+const KIT_WORKFLOW_PIN = `jjloneman/jj-kit/.github/workflows/scorecard.yml@${SHA}`;
+
+/** The arguments the script passes `gh` for `KIT_WORKFLOW_PIN`'s own tag. */
+const KIT_WORKFLOW_LOOKUP = `${LOOKUP_PREFIX} repos/jjloneman/jj-kit/commits/scorecard@1.2.3`;
+
+/** The form the same error names for a kit reusable workflow. */
+const KIT_WORKFLOW_ERROR =
+  "jjloneman/jj-kit/.github/workflows/<name>.yml@<sha> # <name>@<x.y.z>";
+
 /**
  * Why the script passes a third-party pin the rule rejects for how it's
  * written, which Renovate's github-actions manager reads one line at a time.
@@ -178,6 +188,17 @@ const WORKFLOW_FILE = ".github/workflows/x.yml";
 
 /** The lockfile the script looks for. */
 const LOCKFILE = ".github/workflows/actions.lock";
+
+/**
+ * Builds a one-job workflow that calls a reusable workflow, with `uses` at
+ * the job's level, on line 5, the one place GitHub accepts it.
+ *
+ * @param uses - the job's `uses:` line, without its indent.
+ * @returns the workflow's YAML.
+ */
+function callerJob(uses: string): string {
+  return ["name: x", "on: push", "jobs:", "  a:", `    ${uses}`, ""].join("\n");
+}
 
 /**
  * Builds a one-job workflow whose one step, on line 7, is `step`.
@@ -654,6 +675,73 @@ const FIXTURES: Fixture[] = [
     lookups: 0,
     rejects: [7],
     yaml: workflow(`uses: ${KIT_PIN}`),
+  },
+  ...[
+    ["its own tag", `${KIT_WORKFLOW_PIN} # scorecard@1.2.3`, false],
+    [
+      "its own tag in a locked workflow",
+      `${KIT_WORKFLOW_PIN} # scorecard@1.2.3`,
+      true,
+    ],
+    [
+      "a quoted value and a tab",
+      `"${KIT_WORKFLOW_PIN}"\t# scorecard@1.2.3`,
+      false,
+    ],
+    [
+      "two spaces before the #",
+      `${KIT_WORKFLOW_PIN}  # scorecard@1.2.3`,
+      false,
+    ],
+  ].map(([form = "", uses = "", locked = false]) => ({
+    description: `a kit reusable workflow's pin: ${String(form)}`,
+    locked: Boolean(locked),
+    lookup: KIT_WORKFLOW_LOOKUP,
+    lookups: 1,
+    rejects: [],
+    yaml: callerJob(`uses: ${String(uses)}`),
+  })),
+  ...[
+    ["another workflow's tag", `${KIT_WORKFLOW_PIN} # setup@1.2.3`],
+    ["a vX.Y.Z tag", `${KIT_WORKFLOW_PIN} # v1.2.3`],
+    ["no comment", KIT_WORKFLOW_PIN],
+    [
+      "a .yaml file",
+      `jjloneman/jj-kit/.github/workflows/scorecard.yaml@${SHA} # scorecard@1.2.3`,
+    ],
+    [
+      "a nested path",
+      `jjloneman/jj-kit/.github/workflows/x/scorecard.yml@${SHA} # scorecard@1.2.3`,
+    ],
+    [
+      "a .. segment",
+      `jjloneman/jj-kit/.github/workflows/../scorecard.yml@${SHA} # scorecard@1.2.3`,
+    ],
+    [
+      "its name in another case",
+      `jjloneman/jj-kit/.github/workflows/Scorecard.yml@${SHA} # Scorecard@1.2.3`,
+    ],
+    [
+      "a . in its name",
+      `jjloneman/jj-kit/.github/workflows/a.b.yml@${SHA} # a.b@1.2.3`,
+    ],
+    ["an exact tag", "jjloneman/jj-kit/.github/workflows/scorecard.yml@v1.2.3"],
+  ].map(([form = "", uses = ""]) => ({
+    description: `a kit reusable workflow's pin form: ${form}`,
+    error: KIT_WORKFLOW_ERROR,
+    lookups: 0,
+    rejects: [5],
+    yaml: callerJob(`uses: ${uses}`),
+  })),
+  {
+    description: "a kit reusable workflow's exact tag in a locked workflow",
+    error: KIT_WORKFLOW_ERROR,
+    locked: true,
+    lookups: 0,
+    rejects: [5],
+    yaml: callerJob(
+      "uses: jjloneman/jj-kit/.github/workflows/scorecard.yml@v1.2.3"
+    ),
   },
   {
     description: "an image pinned by digest",
@@ -1185,6 +1273,121 @@ const FIXTURES: Fixture[] = [
   },
 ];
 
+/** One of the kit preset's custom managers, as the test reads it. */
+type PresetManager = {
+  /** The tag filter, with the captured name as a Handlebars field. */
+  extractVersionTemplate: string;
+
+  /** The files it reads, each written as `/<regex>/`. */
+  managerFilePatterns: string[];
+
+  /** The patterns it matches a file's whole text with. */
+  matchStrings: string[];
+};
+
+/** The kit's Renovate preset, which consumers extend from `main`. */
+const PRESET = path.join(import.meta.dirname, "../../../renovate/actions.json");
+
+/**
+ * The kit fixtures the rule refuses but a manager still matches, since the
+ * preset's managers read a looser form than the rule passes; listed by
+ * description, so a new gap fails the test until it's named here.
+ *
+ * - Each is harmless: the rule still fails the line, whatever Renovate does
+ *   to it.
+ *
+ * - A comment's name can't be compared with the path's in RE2, which has no
+ *   backreference, so another name's tag matches in both managers.
+ */
+const KNOWN_PRESET_GAPS: readonly string[] = [
+  "a kit pin form: a name that only starts the same",
+  "a kit pin form: a prerelease",
+  "a kit pin form: another action's tag",
+  "a kit pin form: its action's name in another case",
+  "a kit pin form: no space after the #",
+  "a kit pin form: text after its tag",
+  "a kit pin form: two spaces after the #",
+  "a kit reusable workflow's pin form: another workflow's tag",
+];
+
+/**
+ * A construct RE2, which Renovate compiles `matchStrings` with, rejects, but a
+ * JavaScript `RegExp` accepts: a lookaround or a backreference.
+ */
+const NOT_RE2 = /\(\?<?[!=]|\\k<|\\\d/u;
+
+/**
+ * Tells whether a manager reads a file and matches its text, as Renovate does:
+ * a file pattern written as `/<regex>/`, then each `matchStrings` entry with
+ * the `g` flag alone.
+ *
+ * @returns whether the manager would update a pin in the file.
+ */
+function managerMatches({
+  file,
+  manager,
+  yaml,
+}: {
+  /** The file's path in the repo. */
+  file: string;
+
+  /** The custom manager. */
+  manager: PresetManager;
+
+  /** The file's text. */
+  yaml: string;
+}): boolean {
+  const isFileRead = manager.managerFilePatterns.some((pattern) =>
+    new RegExp(pattern.slice(1, -1), "u").test(file)
+  );
+
+  return (
+    isFileRead &&
+    manager.matchStrings.some((source) => new RegExp(source, "g").test(yaml))
+  );
+}
+
+/**
+ * Reads the preset's custom managers, failing on any shape the test doesn't
+ * expect, so a renamed key can't pass by matching nothing.
+ *
+ * @param text - the preset's JSON.
+ * @returns its custom managers.
+ */
+function readManagers(text: string): PresetManager[] {
+  const preset: unknown = JSON.parse(text);
+
+  if (
+    typeof preset !== "object" ||
+    preset === null ||
+    !("customManagers" in preset) ||
+    !Array.isArray(preset.customManagers)
+  ) {
+    throw new Error("The preset has no customManagers list.");
+  }
+
+  return preset.customManagers.map((manager: unknown) => {
+    if (
+      typeof manager !== "object" ||
+      manager === null ||
+      !("extractVersionTemplate" in manager) ||
+      typeof manager.extractVersionTemplate !== "string" ||
+      !("managerFilePatterns" in manager) ||
+      !Array.isArray(manager.managerFilePatterns) ||
+      !("matchStrings" in manager) ||
+      !Array.isArray(manager.matchStrings)
+    ) {
+      throw new Error("A custom manager is missing a key the test reads.");
+    }
+
+    return {
+      extractVersionTemplate: manager.extractVersionTemplate,
+      managerFilePatterns: manager.managerFilePatterns.map(String),
+      matchStrings: manager.matchStrings.map(String),
+    };
+  });
+}
+
 /** The scratch folder holding the fake `gh` and each fixture's repo. */
 let scratch = "";
 
@@ -1418,4 +1621,108 @@ describe("pinned-uses and check-action-pins.sh", () => {
       expect(checked).toBe(lookups);
     }
   );
+});
+
+describe("the kit's Renovate preset and pinned-uses", () => {
+  /** The kit fixtures, the only ones the preset's managers are for. */
+  const kitFixtures = FIXTURES.filter(({ yaml }) =>
+    /jjloneman\/jj-kit[/@]/iu.test(yaml)
+  );
+
+  test("each kit pin the rule passes matches exactly one manager", async () => {
+    // Given - the preset's managers and the kit fixtures the rule passes
+    const managers = readManagers(await readFile(PRESET, "utf8"));
+    const passed = kitFixtures.filter(
+      ({ file = WORKFLOW_FILE, locked = false, rejects, yaml }) =>
+        Array.isArray(rejects) &&
+        rejects.length === 0 &&
+        lint({ file, locked, yaml }).length === 0
+    );
+
+    // When - each manager reads each fixture
+    const counts = passed.map(
+      ({ description, file = WORKFLOW_FILE, yaml }) => ({
+        description,
+        matches: managers.filter((manager) =>
+          managerMatches({ file, manager, yaml })
+        ).length,
+      })
+    );
+
+    // Then - one manager updates each, and none is left to the other
+    expect(passed.length).toBeGreaterThan(0);
+
+    expect(counts.filter(({ matches }) => matches !== 1)).toStrictEqual([]);
+  });
+
+  test("a kit pin the rule refuses matches no manager, but the known gaps", async () => {
+    // Given - the preset's managers and the kit fixtures the rule refuses
+    const managers = readManagers(await readFile(PRESET, "utf8"));
+    const refused = kitFixtures.filter(
+      ({ file = WORKFLOW_FILE, locked = false, yaml }) =>
+        lint({ file, locked, yaml }) !== "unparsed" &&
+        lint({ file, locked, yaml }).length > 0
+    );
+
+    // When - each manager reads each fixture
+    const matched = refused
+      .filter(({ file = WORKFLOW_FILE, yaml }) =>
+        managers.some((manager) => managerMatches({ file, manager, yaml }))
+      )
+      .map(({ description }) => description)
+      .sort();
+
+    // Then - only the named gaps match, so a new one fails until it's named
+    expect(matched).toStrictEqual([...KNOWN_PRESET_GAPS].sort());
+  });
+
+  test("its patterns hold only what RE2 reads as JavaScript does", async () => {
+    // Given - the preset's managers
+    const managers = readManagers(await readFile(PRESET, "utf8"));
+
+    // When - each pattern is checked for a construct RE2 rejects
+    const offending = managers
+      .flatMap(({ matchStrings }) => matchStrings)
+      .filter((source) => NOT_RE2.test(source));
+
+    // Then - none holds one
+    expect(offending).toStrictEqual([]);
+  });
+
+  test("a path that only looks like a kit workflow matches no manager", async () => {
+    // Given - the preset's managers and a path whose dots are other letters
+    const managers = readManagers(await readFile(PRESET, "utf8"));
+    const yaml = callerJob(
+      `uses: jjloneman/jj-kit/xgithub/workflows/scorecard-yml@${SHA} # scorecard@1.2.3`
+    );
+
+    // When - each manager reads it
+    const matches = managers.filter((manager) =>
+      managerMatches({ file: WORKFLOW_FILE, manager, yaml })
+    );
+
+    // Then - none does, since each `.` is escaped
+    expect(matches).toStrictEqual([]);
+  });
+
+  test("each manager's tag filter keeps its own name's tags alone", async () => {
+    // Given - the preset's managers, each filter filled with one name
+    const managers = readManagers(await readFile(PRESET, "utf8"));
+    const filters = managers.map(
+      ({ extractVersionTemplate }) =>
+        new RegExp(
+          extractVersionTemplate.replace(/\{\{\{\w+\}\}\}/u, "setup"),
+          "u"
+        )
+    );
+
+    // When - each reads its own tag and a longer name's
+    const verdicts = filters.map((filter) => [
+      filter.exec("setup@1.2.3")?.groups?.version,
+      filter.test("setup-x@1.2.3"),
+    ]);
+
+    // Then - each takes the version from its own tag alone
+    expect(verdicts).toStrictEqual(managers.map(() => ["1.2.3", false]));
+  });
 });

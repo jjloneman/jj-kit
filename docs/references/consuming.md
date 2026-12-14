@@ -34,8 +34,8 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
-verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T04:57:28Z }
+verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 ---
 
 # Consuming the kit
@@ -386,7 +386,16 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
     - one the preset's one-line match skips: a value with an anchor, a tag or an
       escape, on the line after `uses:`, or behind a quoted key;
     - a path in another case, or any path in the repo that isn't
-      `jjloneman/jj-kit/actions/<name>`.
+      `jjloneman/jj-kit/actions/<name>` or
+      `jjloneman/jj-kit/.github/workflows/<name>.yml`.
+  - **A reusable workflow the kit offers is pinned the same way**, at job level,
+    as
+    `uses: jjloneman/jj-kit/.github/workflows/<name>.yml@<sha> # <name>@<version>`,
+    and the preset updates it too; its steps are locked by jj-kit's own workflow
+    lockfile, not the caller's.
+    - Update `jj-kit-eslint-plugin` before writing the pin, since an older
+      `jj-kit/pinned-uses` reports every reusable workflow path in jj-kit's
+      repo.
   - **Its updates come from the `custom.regex` manager**, with the package name
     `jjloneman/jj-kit` and the dep type `action`.
     - A `packageRules` entry keyed on `matchManagers: ["github-actions"]`

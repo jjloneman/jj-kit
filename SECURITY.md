@@ -8,7 +8,8 @@
 - The published `@jjloneman/jj-kit-*` npm packages, from `packages/`.
 - The composite GitHub Actions in `actions/`, used as
   `jjloneman/jj-kit/actions/<name>@<sha>`, pinned to a `<name>@<version>` tag's
-  commit.
+  commit, and any reusable workflow the kit offers, called the same way as
+  `jjloneman/jj-kit/.github/workflows/<name>.yml@<sha>`.
 - The Renovate presets in `renovate/`, which consumers read from `main`.
 
 ## 🏷️ Supported versions

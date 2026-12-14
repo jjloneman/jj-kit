@@ -32,8 +32,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
-verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T04:54:05Z }
+verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 ---
 
 # Maintaining jj-kit
@@ -158,10 +158,10 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
     new version.
 - **Two checks enforce the pins:**
   - `jj-kit/pinned-uses` fails a `uses:` that's neither a local path, a
-    digest-pinned image nor a full SHA with its `# vX.Y.Z`, or a kit action's
-    own `# <name>@<x.y.z>`, on the same line; jj-kit's root `eslint.config.ts`
-    turns on its `lockfile` option for the workflows, where an exact tag passes
-    too;
+    digest-pinned image nor a full SHA with its `# vX.Y.Z`, or a kit action's or
+    reusable workflow's own `# <name>@<x.y.z>`, on the same line; jj-kit's root
+    `eslint.config.ts` turns on its `lockfile` option for the workflows, where
+    an exact tag passes too;
   - `.github/scripts/check-action-pins.sh`, in `🧹 Lint & format`, fails a SHA
     that isn't the commit its tag names, which needs the network; it reads each
     `uses:` through `yq` v4, which GitHub's Ubuntu runners ship, skips a
@@ -170,10 +170,14 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 - **`pinned-uses.agreement.test.ts`, in `jj-kit-eslint-plugin`, runs both checks
   over one set of `uses:` forms**, offline, through a fake `gh`; each fixture
   names what both say, or where they're meant to differ and why.
+  - It also runs the Renovate preset's managers over the kit fixtures: each one
+    the rule passes matches exactly one manager, and each one it refuses matches
+    none, but the gaps its `KNOWN_PRESET_GAPS` names.
 - **`gh actions-lock`** comes from
   `gh extension install github/gh-actions-lock`; it also pins the actions the
-  locked actions use, through their own SHA pins, and a reusable workflow keeps
-  a SHA pin, since the lockfile doesn't pin it.
+  locked actions use, through their own SHA pins, and a reusable workflow call
+  keeps a SHA pin, since the lockfile doesn't pin the call; it pins the called
+  workflow's steps in the lockfile of the repo that defines it.
 - See
   [How the actions' own dependencies are pinned](../decisions/action-pins.md).
 

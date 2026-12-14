@@ -16,12 +16,27 @@
         "uses:[ \\t]*['\"]?jjloneman/jj-kit/actions/(?<action>[\\w-]+)@(?<currentDigest>[0-9a-f]{40})['\"]?[ \\t]+#[ \\t]*[\\w.-]+@(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)(?:$|[^\\w.+-])"
       ],
       "packageNameTemplate": "jjloneman/jj-kit"
+    },
+    {
+      "customType": "regex",
+      "datasourceTemplate": "github-tags",
+      "depNameTemplate": "jjloneman/jj-kit/.github/workflows/{{{workflow}}}.yml",
+      "depTypeTemplate": "action",
+      "description": "Update jj-kit reusable workflow pins written as `.github/workflows/<name>.yml@<sha> # <name>@<version>`, from that workflow's own `<name>@<version>` tags.",
+      "extractVersionTemplate": "^{{{workflow}}}@(?<version>.+)$",
+      "managerFilePatterns": [
+        "/(^|/)(workflow-templates|\\.(?:github|gitea|forgejo)/workflows)/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "uses:[ \\t]*['\"]?jjloneman/jj-kit/\\.github/workflows/(?<workflow>[a-z0-9_-]+)\\.yml@(?<currentDigest>[0-9a-f]{40})['\"]?[ \\t]+#[ \\t]*[\\w.-]+@(?<currentValue>\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z-]+(?:\\.[0-9A-Za-z-]+)*)?)(?:$|[^\\w.+-])"
+      ],
+      "packageNameTemplate": "jjloneman/jj-kit"
     }
   ],
-  "description": "Keep jjloneman/jj-kit action pins up to date, which Renovate's built-in github-actions manager can't read.",
+  "description": "Keep jjloneman/jj-kit action and reusable workflow pins up to date, which Renovate's built-in github-actions manager can't read.",
   "packageRules": [
     {
-      "description": "Leave jj-kit's actions to the custom manager above, so no line is updated twice.",
+      "description": "Leave jj-kit's actions and reusable workflows to the custom managers above, so no line is updated twice.",
       "enabled": false,
       "matchManagers": ["github-actions"],
       "matchPackageNames": ["jjloneman/jj-kit", "jjloneman/jj-kit/**"]

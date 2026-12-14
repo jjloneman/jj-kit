@@ -15,6 +15,7 @@ tags:
   - pinning
   - releases
   - renovate
+  - reusable-workflows
   - semver
   - setup-action
   - workspace
@@ -32,8 +33,8 @@ sources:
     resource: https://docs.renovatebot.com/modules/manager/regex/
     title: Renovate, the regex custom manager
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
-verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:16:05Z }
+verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 ---
 
 # How the actions are versioned
@@ -81,6 +82,24 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
     every new commit, so consumers would run unreleased changes with no
     changelog.
 
+- **A reusable workflow the kit offers is versioned the same way** ([#212]): its
+  file must sit in `.github/workflows/`, where GitHub reads reusable workflows,
+  so a private package at `workflows/<name>/package.json` versions and tags it
+  as `<name>@<version>`.
+  - As of 2026-12-14, no such package exists yet: the first, `scorecard`, and
+    the `workflows/*` workspace glob arrive with [#162].
+  - **The package claims the file in its manifest**, as
+    `"jj-kit": { "ships": [".github/workflows/<name>.yml"] }`, so
+    `require-changeset` maps a change to the file to that package, as it maps a
+    file an action publishes to the action.
+  - A name is unique across `actions/` and `workflows/`, since both share the
+    `<name>@<version>` tags.
+  - A consumer calls it at job level, pinned the same way:
+    `uses: jjloneman/jj-kit/.github/workflows/<name>.yml@<sha> # <name>@<version>`.
+  - **Rejected: mapping by path convention**, `.github/workflows/<name>.yml` to
+    a `workflows/<name>` package, which would ship any workflow that happens to
+    share a package's name.
+
 - **Renovate's built-in `github-actions` manager can't update these pins.**
   - It names every action in the repo by `owner/repo` alone, and reads a
     trailing comment as a version only when it starts with a digit or `v`, so
@@ -93,6 +112,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
   - A regex custom manager reads the same files that manager does, and captures
     the action's name from the `uses:` line, the SHA as `currentDigest` and the
     comment's version as `currentValue`.
+  - A second manager reads a reusable workflow's call the same way, in workflow
+    files alone, capturing the name from `.github/workflows/<name>.yml` and
+    filtering tags by it ([#212]).
   - **It reads only `@<sha> # <name>@<x.y.z>` on one line**: a comment on the
     next line, a short version such as `# setup@0`, a `v` prefix, a version with
     text glued to it such as `1.2.3+abc`, or an action name with a dot isn't
@@ -165,3 +187,5 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 [#5]: https://github.com/jjloneman/jj-kit/issues/5
 [#23]: https://github.com/jjloneman/jj-kit/issues/23
 [#24]: https://github.com/jjloneman/jj-kit/issues/24
+[#162]: https://github.com/jjloneman/jj-kit/issues/162
+[#212]: https://github.com/jjloneman/jj-kit/issues/212

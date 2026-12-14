@@ -5,6 +5,7 @@ import { describe, expect, test } from "vitest";
 import PACKAGE from "../package.json" with { type: "json" };
 import KIT_PLUGIN, {
   EMOJI_JOB_STEP_NAMES,
+  HEADER_COMMENT_SPACING,
   type KitRules,
   LONG_COMMENT_BLOCK,
   MAX_COMMENT_LENGTH,
@@ -125,6 +126,19 @@ describe("jj-kit-eslint-plugin", () => {
     expect(rules).not.toHaveProperty("jj-kit/pinned-uses");
   });
 
+  test("exports header-comment-spacing by name, on in recommended", () => {
+    // Given - the named export and the plugin's recommended config
+    // When - it's compared with the plugin's rule and recommended is read
+    const { rules } = KIT_PLUGIN.configs.recommended;
+
+    // Then - it's the plugin's object, and on, since it needs no other plugin
+    expect(HEADER_COMMENT_SPACING).toBe(
+      KIT_PLUGIN.rules["header-comment-spacing"]
+    );
+
+    expect(rules).toHaveProperty("jj-kit/header-comment-spacing", "error");
+  });
+
   test("exports long-comment-block by name as the same object", () => {
     // Given - the named export and the plugin's rule
     // When - they're compared
@@ -215,6 +229,15 @@ describe("jj-kit-eslint-plugin", () => {
     // Given - the rule's meta
     // When - its languages are read
     const { languages } = NO_DOTTED_JSDOC_PARAM.meta;
+
+    // Then - ESLint refuses it, with a config error, on any other language
+    expect(languages).toEqual(["js/js"]);
+  });
+
+  test("declares that header-comment-spacing lints JavaScript only", () => {
+    // Given - the rule's meta
+    // When - its languages are read
+    const { languages } = HEADER_COMMENT_SPACING.meta;
 
     // Then - ESLint refuses it, with a config error, on any other language
     expect(languages).toEqual(["js/js"]);

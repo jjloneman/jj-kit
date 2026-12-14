@@ -58,10 +58,11 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   error.
   - It sets no `files` of its own, so it lints whatever you name, `.vue` or
     `.svelte` files included.
-  - `long-comment-block`, `max-regex-length` and `no-dotted-jsdoc-param` read
-    JavaScript only, and `max-comment-length` JavaScript, YAML and JSONC: turned
-    on for a file another language plugin parses, such as Markdown, each stops
-    ESLint with a config error naming the rule.
+  - `header-comment-spacing`, `long-comment-block`, `max-regex-length` and
+    `no-dotted-jsdoc-param` read JavaScript only, and `max-comment-length`
+    JavaScript, YAML and JSONC: turned on for a file another language plugin
+    parses, such as Markdown, each stops ESLint with a config error naming the
+    rule.
   - The YAML rules, `emoji-job-step-names`, `multi-key-item-spacing` and
     `pinned-uses`, read YAML, so `recommended` leaves them out; turn them on for
     your YAML, as [`jj-kit-eslint-config`](../eslint-config/README.md) does.
@@ -137,6 +138,7 @@ export default defineConfig(
 | Rule                                                                           | Reports                                                                        | In `recommended` | Fixable |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------------- | ------- |
 | [`emoji-job-step-names`](docs/rules/emoji-job-step-names.md)                   | A GitHub Actions job's or step's `name` with no leading emoji                  | No               | No      |
+| [`header-comment-spacing`](docs/rules/header-comment-spacing.md)               | A header block comment right above the file's first import                     | Yes              | Yes     |
 | [`lines-around-comment`](docs/rules/lines-around-comment.md)                   | A comment with no blank line above it, unless it opens a value                 | No               | Yes     |
 | [`long-comment-block`](docs/rules/long-comment-block.md)                       | A comment of three lines or more as stacked `//`                               | Yes              | Yes     |
 | [`max-comment-length`](docs/rules/max-comment-length.md)                       | A comment that runs past 80 columns, where it could wrap, in JS, YAML or JSONC | Yes              | No      |

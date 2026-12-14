@@ -4,6 +4,7 @@ import type { KitRule } from "./kit-rule.ts";
 
 import PACKAGE from "../package.json" with { type: "json" };
 import { EMOJI_JOB_STEP_NAMES } from "./emoji-job-step-names.ts";
+import { HEADER_COMMENT_SPACING } from "./header-comment-spacing.ts";
 import { LINES_AROUND_COMMENT } from "./lines-around-comment.ts";
 import { LONG_COMMENT_BLOCK } from "./long-comment-block.ts";
 import { MAX_COMMENT_LENGTH } from "./max-comment-length.ts";
@@ -49,6 +50,9 @@ export type KitRules = {
   /** Reports a GitHub Actions job's or step's `name` with no leading emoji. */
   "emoji-job-step-names": KitRule;
 
+  /** Reports a header comment right above the file's first import. */
+  "header-comment-spacing": KitRule;
+
   /** Reports a comment with no blank line above it, unless it opens a value. */
   "lines-around-comment": KitRule;
 
@@ -80,6 +84,7 @@ const NAMESPACE = "jj-kit";
 /** The rules, typed as the kit's own so `recommended` can read their meta. */
 const RULES: KitRules = {
   "emoji-job-step-names": EMOJI_JOB_STEP_NAMES,
+  "header-comment-spacing": HEADER_COMMENT_SPACING,
   "lines-around-comment": LINES_AROUND_COMMENT,
   "long-comment-block": LONG_COMMENT_BLOCK,
   "max-comment-length": MAX_COMMENT_LENGTH,
@@ -149,6 +154,7 @@ export type { KitRule } from "./kit-rule.ts";
 
 export {
   EMOJI_JOB_STEP_NAMES,
+  HEADER_COMMENT_SPACING,
   LINES_AROUND_COMMENT,
   LONG_COMMENT_BLOCK,
   MAX_COMMENT_LENGTH,

@@ -2,6 +2,7 @@
  * A variant of the base config for repos with zsh scripts, which Prettier's
  * shell parser reads as bash unless told otherwise.
  */
+
 import { LangVariant } from "sh-syntax";
 
 import CONFIG, { type BaseConfig, OVERRIDES, PLUGINS } from "./index.ts";

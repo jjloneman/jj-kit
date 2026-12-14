@@ -12,15 +12,17 @@ description:
   on a comment that opens a value or a list; `long-comment-block`, in
   `recommended`, reports a stacked `//` comment of three lines or more, fixing
   it into a starred block where it's safe, and a multi-line block that isn't
-  starred; the plugin's YAML rules, `pinned-uses`, `multi-key-item-spacing` and
-  `emoji-job-step-names`, and `lines-around-comment` and
-  `no-blank-line-in-import-group` stay out of `recommended`; each rule's docs
-  are their own `docs/rules/<rule>.md`, which its `meta.docs.url` names;
-  `max-regex-length` parses with `@eslint-community/regexpp`, its one runtime
-  dependency, at ESLint's own range; `max-comment-length`, in `recommended`,
-  reports a comment past column 80, line by line, in JavaScript, YAML and JSONC,
-  unless no wrap could bring its line there, it's a directive, or it's a YAML
-  pin's tag."
+  starred; `header-comment-spacing`, in `recommended`, reports a header block
+  comment that `sort-imports` would move with the file's first import, fixing it
+  ahead of the sorter; the plugin's YAML rules, `pinned-uses`,
+  `multi-key-item-spacing` and `emoji-job-step-names`, and
+  `lines-around-comment` and `no-blank-line-in-import-group` stay out of
+  `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
+  its `meta.docs.url` names; `max-regex-length` parses with
+  `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
+  range; `max-comment-length`, in `recommended`, reports a comment past column
+  80, line by line, in JavaScript, YAML and JSONC, unless no wrap could bring
+  its line there, it's a directive, or it's a YAML pin's tag."
 tags:
   - comments
   - deno
@@ -76,8 +78,8 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:34:40Z }
-verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T23:12:56Z }
+verified: { by: human:jjloneman, at: 2026-12-14T23:42:55Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -423,6 +425,69 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
     logic to change one report.
   - **Rejected: asking stylistic for an option**, which would wait on a release
     jj-kit doesn't control; the kit rule can go if one ships.
+- **`header-comment-spacing` wants a blank line between a file's header block
+  comment and its first import**, which `perfectionist/sort-imports` would
+  otherwise move the header with when another import sorts above ([#216]).
+  - **As of 2026-12-14,** against perfectionist 5.14.0, read in its
+    `dist/utils/get-node-range.js` and `dist/rules/sort-imports.js`, and through
+    a test that runs both rules over a corpus of 51 file openings.
+  - The first import is the program's first statement after its directive
+    prologue, when it's a node `sort-imports` registers: an import, an
+    `import x = require()`, or a declaration whose first declarator is
+    `require("<literal>")`.
+  - **It walks the comments above it as perfectionist's `getNodeRange` does:**
+    up from the import while each comment ends on the line right above the next,
+    stopping at a blank line or an `eslint-disable` or `eslint-enable` comment,
+    skipping a shebang and a comment after code on its line.
+    - It reads a toggle as `getEslintDisabledRules` does: cut before a `--`
+      justification and trimmed, the keyword alone or a literal space and its
+      rules, so `eslint-disable` with a tab or a line break after it doesn't
+      stop the walk, and is reported as a header.
+  - It reports the lowest block comment in that run that isn't a directive for
+    the next line, so the blank line goes above whatever belongs to the import:
+    a `//` line, or a block opening with `eslint-disable-next-line`,
+    `oxlint-disable-next-line`, `@ts-expect-error`, `@ts-ignore`,
+    `prettier-ignore`, a coverage `ignore next`, `biome-ignore`,
+    `deno-lint-ignore` or `tslint:disable-next-line`.
+    - A file-wide directive block, such as `/* @ts-nocheck */`,
+      `/* istanbul ignore file */` or `/* oxlint-disable x */`, counts as a
+      header, since the sorter drags it below code too.
+    - **The lowest doc comment above a first `require` declaration stays
+      attached**, and the header is the block above it, for the reason the first
+      function's is kept below: it documents the constant, and TypeScript 6.0
+      reads a JSDoc `@type` across a blank line (probed with `tsc --checkJs`),
+      so once split off, the sorter would leave it on whatever declaration comes
+      first.
+      - One with a file-level JSDoc tag, `@file`, `@fileoverview`, `@overview`,
+        `@module`, `@license` or `@copyright`, opening one of its lines as a
+        block tag does, is still the header ([#216]'s review); the same word in
+        prose or a scoped package's name, such as `@module/core`, isn't one.
+  - **The fix rewrites the run from its top comment to the header, adding the
+    file's own line break**, rather than inserting one after the header.
+    - The sorter's fix starts at the run's top, so an insert inside its range is
+      dropped in a `--fix` pass where both report, and the header moves anyway;
+      a fix with the same start and a sooner end is applied first.
+    - The test checks both in one `verifyAndFix` pass leave the header first
+      with nothing reported.
+  - **It reports whether or not a move is pending**, such as above a sole import
+    or a side-effect import, or under a repo's `partitionByComment`, since the
+    blank line is harmless; the test names each row where it reports and the
+    sorter moves nothing, or the sorter moves a directive the rule leaves
+    attached, and checks every other row agrees.
+  - It's in `recommended`, since it reads only comments and needs no other
+    plugin, unlike `no-blank-line-in-import-group`.
+  - Its `type` is `layout`, it's `fixable: "whitespace"` and it takes no
+    options.
+  - **Rejected: reporting a `//` header**, since a `//` line right above a
+    file's first import most often belongs to that import; file-wide `//`
+    pragmas, `/// <reference … />` and `// @ts-check`, are dragged too, and are
+    left to a follow-up.
+  - **Rejected: every first statement, not only an import**, since a doc comment
+    right above a file's first function must stay attached; `sort-exports` and
+    `sort-modules` drag a header too, left to the same follow-up.
+  - **Rejected: a perfectionist option**: `sort-imports` 5.14.0 has none, and
+    its shared fixer's `ignoreFirstNodeHighestBlockComment` is set only by
+    `sort-decorators`.
 - **`no-dotted-jsdoc-param` is not fixable**, as every copy before it was:
   moving the text means finding the matching property, deleting rather than
   moving it when the type is imported, and re-wrapping prose.
@@ -916,6 +981,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
   `lines-around-comment` on in place of stylistic's, `multi-key-item-spacing` on
   for every YAML file, and `emoji-job-step-names` and `pinned-uses` on for
   GitHub's YAML.
+- A repo already on `recommended` gets `header-comment-spacing`'s new reports,
+  which `--fix` clears.
 
 ## Links
 
@@ -936,6 +1003,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
 - [#94], which ended a run at Deno's type pragmas.
 - [#109], which ended a run at JSX pragmas, which a fold turns on.
 - [#123], which added `lines-around-comment`.
+- [#216], which added `header-comment-spacing`.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -1022,4 +1090,5 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
 [#123]: https://github.com/jjloneman/jj-kit/issues/123
 [#134]: https://github.com/jjloneman/jj-kit/issues/134
 [#186]: https://github.com/jjloneman/jj-kit/issues/186
+[#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#175]: https://github.com/jjloneman/jj-kit/issues/175

@@ -10,6 +10,7 @@
  *   only erasable syntax and `.ts` import specifiers; consumers load the
  *   built `dist/`, since Node won't strip types under `node_modules`.
  */
+
 import { execFileSync } from "node:child_process";
 
 /**

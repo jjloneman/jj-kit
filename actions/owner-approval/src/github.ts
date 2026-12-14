@@ -5,6 +5,7 @@
  * - It never throws: a network failure, a timeout, an unexpected status, or a
  *   body that isn't JSON becomes a reason, so the caller fails closed.
  */
+
 import { describeError } from "../../lib/src/annotate.ts";
 
 /** A failed request, with the reason to print. */

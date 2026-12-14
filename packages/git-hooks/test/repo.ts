@@ -8,6 +8,7 @@
  * - `node_modules` links to this package's own, so the real ESLint and
  *   Prettier run, as a consumer's install would provide them.
  */
+
 import { execFileSync } from "node:child_process";
 import {
   chmodSync,

@@ -307,6 +307,33 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual(["src/stacked.ts:1"]);
   });
 
+  test("wants a blank line between a header and the first import", async () => {
+    // Given - headers right above an import, and one with a blank line
+    const files = {
+      "src/apart.ts": source(
+        "/* The module's header. */",
+        "",
+        'import { VALUE } from "./value.ts";',
+        "export const COPY = VALUE;"
+      ),
+      "src/attached.ts": source(
+        "/* The module's header. */",
+        'import { VALUE } from "./value.ts";',
+        "export const COPY = VALUE;"
+      ),
+      "src/value.ts": source("export const VALUE = 1;"),
+    };
+
+    // When - they're linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/header-comment-spacing",
+    });
+
+    // Then - only the attached header is reported
+    expect(reports).toStrictEqual(["src/attached.ts:1"]);
+  });
+
   test("wants a regex to end within 80 columns", async () => {
     // Given - regexes that would end at column 80 and 81 on lines of their own
     const files = {

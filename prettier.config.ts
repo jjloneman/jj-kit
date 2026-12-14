@@ -6,6 +6,7 @@
  *   path, as `.changeset/config.json` loads the changelog formatter, so
  *   formatting needs no build first.
  */
+
 import type { Config } from "prettier";
 
 import BASE, { OVERRIDES } from "./packages/prettier-config/src/index.ts";

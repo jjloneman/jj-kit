@@ -64,8 +64,10 @@ okf_version: "0.2"
   runs stylistic's own rule, minus its report on a comment that opens a value or
   a list; `long-comment-block`, in `recommended`, reports a stacked `//` comment
   of three lines or more, fixing it into a starred block where it's safe, and a
-  multi-line block that isn't starred; the plugin's YAML rules, `pinned-uses`,
-  `multi-key-item-spacing` and `emoji-job-step-names`, and
+  multi-line block that isn't starred; `header-comment-spacing`, in
+  `recommended`, reports a header block comment that `sort-imports` would move
+  with the file's first import, fixing it ahead of the sorter; the plugin's YAML
+  rules, `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, and
   `lines-around-comment` and `no-blank-line-in-import-group` stay out of
   `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
   its `meta.docs.url` names; `max-regex-length` parses with
@@ -95,10 +97,11 @@ okf_version: "0.2"
 - [What the shared ESLint config holds](eslint-config.md) -
   `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order, `jj-kit/lines-around-comment`,
-  `jj-kit/long-comment-block`, `jj-kit/max-comment-length`,
-  `jj-kit/max-regex-length` and `jj-kit/no-blank-line-in-import-group` for
-  TypeScript, `jj-kit/max-comment-length` for YAML and JSONC too,
+  `description` order, `jj-kit/header-comment-spacing`,
+  `jj-kit/lines-around-comment`, `jj-kit/long-comment-block`,
+  `jj-kit/max-comment-length`, `jj-kit/max-regex-length` and
+  `jj-kit/no-blank-line-in-import-group` for TypeScript,
+  `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that

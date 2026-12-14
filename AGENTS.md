@@ -53,6 +53,9 @@
   - **Every `tsconfig.json` in jj-kit extends `jj-kit-tsconfig`'s `lib.json` and
     `node.json`**, through a `workspace:*` dev dependency, except
     `jj-kit-tsconfig`'s own, which extends them by relative path.
+- `workflows/<name>/` — a private, code-less package per reusable workflow,
+  versioning `.github/workflows/<name>.yml`, which its `jj-kit.ships` claims:
+  `scorecard/`.
 - `docs/decisions/` and `docs/references/` — the repo's own OKF bundles (see
   [Design decisions](#-design-decisions)).
 - `.changeset/` — pending changesets (see

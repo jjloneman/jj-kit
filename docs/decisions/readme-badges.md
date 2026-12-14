@@ -60,8 +60,8 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:35:22Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:48:10Z }
+verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 ---
 
 # Which badges the READMEs show
@@ -179,6 +179,10 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
   shields.io's `ossf-scorecard` route with its label set, since the route's
   default label is `score`, linking to the result in Scorecard's viewer.
   - It has no logo, since Simple Icons has no OpenSSF icon.
+  - In a consumer, that file is its caller of the kit's reusable
+    `scorecard.yml`, which
+    [Consuming the kit](../references/consuming.md#scorecard) says to name
+    `scorecard.yml`, so the badge appears with it ([#162]).
   - **Rejected: `api.scorecard.dev`'s own badge**, which shows the same score in
     a look unlike the rest of the row (see
     [How jj-kit scans its own security](security-scanning.md)).
@@ -192,7 +196,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
   two-space indent, so `typescript-eslint` never matches.
   - **Rejected: a static `TypeScript 6.0`**, a minor line, not a version.
 - **Each package and action `###` heading links to its folder**, as
-  `### [jj-kit-git-hooks](packages/git-hooks)`.
+  `### [jj-kit-git-hooks](packages/git-hooks)`, and each reusable workflow's to
+  its file, as `### [scorecard](.github/workflows/scorecard.yml)`.
   - GitHub builds a heading's anchor from its text, dropping
     markup[^github-section-links], so the table of contents and each action's
     `homepage` fragment still resolve.
@@ -360,3 +365,4 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
 [#144]: https://github.com/jjloneman/jj-kit/issues/144
 [#149]: https://github.com/jjloneman/jj-kit/issues/149
 [#160]: https://github.com/jjloneman/jj-kit/issues/160
+[#162]: https://github.com/jjloneman/jj-kit/issues/162

@@ -33,8 +33,8 @@ sources:
     resource: https://docs.renovatebot.com/modules/manager/regex/
     title: Renovate, the regex custom manager
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:16:05Z }
-verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:48:10Z }
+verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 ---
 
 # How the actions are versioned
@@ -86,8 +86,12 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
   file must sit in `.github/workflows/`, where GitHub reads reusable workflows,
   so a private package at `workflows/<name>/package.json` versions and tags it
   as `<name>@<version>`.
-  - As of 2026-12-14, no such package exists yet: the first, `scorecard`, and
-    the `workflows/*` workspace glob arrive with [#162].
+  - The first is `workflows/scorecard`, which versions
+    `.github/workflows/scorecard.yml`, added with the `workflows/*` workspace
+    glob in [#162].
+  - `require-changeset`'s `workflow-packages.test.ts` holds each package to its
+    file: the package's `name` is its folder's, its `.yml` file exists with no
+    `.yaml` twin, and it claims that file.
   - **The package claims the file in its manifest**, as
     `"jj-kit": { "ships": [".github/workflows/<name>.yml"] }`, so
     `require-changeset` maps a change to the file to that package, as it maps a

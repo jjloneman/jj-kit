@@ -4,13 +4,14 @@ okf_version: "0.2"
 
 # References
 
-- [Architecture](architecture.md) - How jj-kit is laid out, which packages and
-  actions it ships and what each depends on, and how a changeset becomes an npm
-  release and a git tag.
+- [Architecture](architecture.md) - How jj-kit is laid out, which packages,
+  actions and reusable workflows it ships and what each depends on, and how a
+  changeset becomes an npm release and a git tag.
 - [Consuming the kit](consuming.md) - How a repo installs and wires each kit
-  package and action, pins actions by SHA with a version comment that the kit's
-  Renovate preset updates, may lock its workflows with GitHub's workflow
-  lockfile, and excludes the kit from its own dependency moratorium.
+  package, action and reusable workflow, pins actions and workflows by SHA with
+  a version comment that the kit's Renovate preset updates, may lock its
+  workflows with GitHub's workflow lockfile, and excludes the kit from its own
+  dependency moratorium.
 - [Maintaining jj-kit](maintaining.md) - The procedures and details behind
   AGENTS.md's rules for working on jj-kit itself, from the layout's finer
   points, package exports, action pins, the `main` ruleset, dependencies,
@@ -68,6 +69,7 @@ okf_version: "0.2"
 - `pull-requests`: What every pull request must carry.
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
+- `reusable-workflows`: Reusable workflows the kit offers, called at job level.
 - `rulesets`: The ruleset that protects `main` and its required checks.
 - `scorecard`: OpenSSF Scorecard, its checks and its published score.
 - `setup-action`: The action that installs pnpm, Node and dependencies.

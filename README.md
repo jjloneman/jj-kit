@@ -43,6 +43,8 @@ repo inherits
   - [version-or-release](#version-or-release)
   - [owner-approval](#owner-approval)
   - [setup](#setup)
+- [🔁 Reusable workflows](#-reusable-workflows)
+  - [scorecard](#scorecard)
 - [📚 Design decisions](#-design-decisions)
 - [🛠️ Contributing](#️-contributing)
 
@@ -419,6 +421,31 @@ repo inherits
 | `cache`        | `"true"` | Whether to restore and save the pnpm store cache; `false` in either release job       |
 | `install`      | `all`    | `all` installs the whole workspace; `root`, only the root's `dependencies`            |
 | `node-version` | `"26"`   | The Node to install; pass an older one only for a job that tests published code on it |
+
+## 🔁 Reusable workflows
+
+- **Each is a workflow a repo calls at job level**, from
+  `.github/workflows/<name>.yml`, versioned by a private `workflows/<name>`
+  package and tagged `<name>@<version>`, as the actions are.
+- **Pin it by SHA with its tag in a comment**, as
+  `jjloneman/jj-kit/.github/workflows/<name>.yml@<sha> # <name>@<version>`,
+  which `jj-kit/pinned-uses` and the kit's Renovate preset read.
+- **jj-kit's own workflow lockfile locks its steps** for every caller, so a
+  caller needs no lockfile entry for them.
+
+### [scorecard](.github/workflows/scorecard.yml)
+
+- Runs OpenSSF Scorecard on the caller's repo, publishes its result to
+  api.scorecard.dev for the README badge, and uploads the SARIF to code
+  scanning.
+- **For public repos only**, since api.scorecard.dev serves public repos only;
+  it takes no inputs.
+- **The caller holds the triggers**, `push` to the default branch and a weekly
+  `schedule`, and grants the job `id-token: write` and `security-events: write`;
+  [Consuming the kit](docs/references/consuming.md#scorecard) gives the whole
+  caller.
+- **Name the caller `scorecard.yml`**, since `jj-kit-readme-badges` shows the
+  Scorecard badge only when that file exists.
 
 ## 📚 Design decisions
 

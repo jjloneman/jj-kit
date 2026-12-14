@@ -77,6 +77,10 @@ const CONFIG: Linter.Config[] = [
    *
    * - `check-action-pins.sh` skips the same tags in the same files while the
    *   lockfile is tracked, and the `🔒 Actions lockfile` job checks them.
+   *
+   * - It also locks the steps of `scorecard.yml`, the kit's reusable workflow,
+   *   for every repo that calls it, since a called workflow's steps are locked
+   *   by the lockfile of the repo that defines it.
    */
   {
     files: [".github/workflows/*.{yml,yaml}"],

@@ -2,10 +2,10 @@
 type: Reference
 title: Consuming the kit
 description:
-  How a repo installs and wires each kit package and action, pins actions by SHA
-  with a version comment that the kit's Renovate preset updates, may lock its
-  workflows with GitHub's workflow lockfile, and excludes the kit from its own
-  dependency moratorium.
+  How a repo installs and wires each kit package, action and reusable workflow,
+  pins actions and workflows by SHA with a version comment that the kit's
+  Renovate preset updates, may lock its workflows with GitHub's workflow
+  lockfile, and excludes the kit from its own dependency moratorium.
 tags:
   - actions
   - agent-docs
@@ -30,11 +30,13 @@ tags:
   - pull-requests
   - releases
   - renovate
+  - reusable-workflows
+  - scorecard
   - setup-action
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T04:57:28Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T19:45:09Z }
 verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 ---
 
@@ -50,7 +52,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
     packages.
 - **As of 2026-12-13,** `jj-kit-agents-size` and `jj-kit-readme-badges` are
   built too.
-- **As of 2026-12-14,** the `owner-approval` action is built too.
+- **As of 2026-12-14,** the `owner-approval` action and the `scorecard` reusable
+  workflow are built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -759,5 +762,64 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
   review, again after every push to it.
 - **A private repo's job needs `pull-requests: read`**, or the version PR's
   check fails on a `403` or `404`; other PRs make no request.
+
+## Reusable workflows
+
+- **Call each at job level, pinned by SHA with its tag in a comment**, as the
+  actions are, which `jj-kit/pinned-uses` and the preset above read.
+- **Its steps run at the commits jj-kit's own workflow lockfile records**, since
+  a reusable workflow's dependencies are covered by the lockfile of the repo
+  that defines it, so the caller's own lockfile, if any, needn't pin them.
+
+### scorecard
+
+- **Replace a copied Scorecard workflow with a caller of the kit's**, named
+  `.github/workflows/scorecard.yml`, since `jj-kit-readme-badges` shows the
+  Scorecard badge only when that file exists:
+
+  ```yaml
+  name: 🛡️ Scorecard
+
+  on:
+    push:
+      branches: [main]
+    schedule:
+      - cron: 15 14 * * 0
+
+  permissions: {}
+
+  jobs:
+    scorecard:
+      name: 🛡️ Scorecard
+      permissions:
+        id-token: write
+        security-events: write
+      uses: jjloneman/jj-kit/.github/workflows/scorecard.yml@<sha> # scorecard@<version>
+  ```
+
+- **Replace `main` with the repo's default branch**: the called job runs only
+  there, since Scorecard publishes from the default branch alone.
+- **Grant exactly those two permissions**, since a called workflow can only
+  lower the caller's token permissions: `id-token: write` signs the published
+  result, and `security-events: write` uploads the SARIF to code scanning.
+- **The called workflow sets its own `concurrency` group**,
+  `scorecard-${{ github.ref }}`, so the caller needs none; a caller's own
+  workflow-level group must not match it, in any letter case, such as a caller
+  named `Scorecard` with `${{ github.workflow }}-${{ github.ref }}`, or the
+  called run would cancel the caller's run.
+- **Never pin it `@main`**, which `jj-kit/pinned-uses` refuses, and which would
+  run unreleased changes with no changelog.
+- **For public repos only**: api.scorecard.dev serves public repos only, and the
+  workflow takes no inputs.
+- **The publish API checks the called file, not the caller**, so the caller may
+  hold anything else the repo needs, but the called job fails when the API
+  rejects the result.
+- **The scorecard-action's image is pinned by tag only**,
+  `ghcr.io/ossf/scorecard-action:<tag>`, which no lockfile pins, as
+  [How the actions' own dependencies are pinned](../decisions/action-pins.md)
+  accepts for jj-kit.
+- **A replaced copy's code-scanning analysis may stay**, with its open alerts,
+  since the SARIF's category follows the workflow and job; delete a stale one
+  from the repo's code-scanning settings.
 
 [#45]: https://github.com/jjloneman/jj-kit/issues/45

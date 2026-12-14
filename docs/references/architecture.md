@@ -2,8 +2,9 @@
 type: Reference
 title: Architecture
 description:
-  How jj-kit is laid out, which packages and actions it ships and what each
-  depends on, and how a changeset becomes an npm release and a git tag.
+  How jj-kit is laid out, which packages, actions and reusable workflows it
+  ships and what each depends on, and how a changeset becomes an npm release and
+  a git tag.
 tags:
   - actions
   - approvals
@@ -27,6 +28,7 @@ tags:
   - pinning
   - releases
   - renovate
+  - reusable-workflows
   - scorecard
   - setup-action
   - testing
@@ -35,7 +37,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:48:10Z }
 verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 ---
 
@@ -72,6 +74,10 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
   - `actions/lib/` holds the code `owner-approval`, `pack-release` and
     `require-changeset` share, imported by relative path; it's a private
     package, but not an action.
+- `workflows/<name>/`: one private, code-less package per reusable workflow,
+  which versions, changelogs and tags `.github/workflows/<name>.yml` as
+  `<name>@<version>`, claiming the file in its manifest's `jj-kit.ships`, since
+  GitHub reads a reusable workflow only from `.github/workflows/`.
 - `renovate/actions.json`: the Renovate preset that updates consumers' action
   pins, read from `main` with no version of its own.
 - `renovate/actions-lockfile.json`: an opt-in preset, read the same way, that
@@ -79,8 +85,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 - `docs/decisions/` and `docs/references/`: the two OKF bundles.
 - `.changeset/`: pending changesets and the Changesets config.
 - `.github/`: `workflows/ci.yml`, `workflows/owner-approval.yml`,
-  `workflows/release.yml`, `workflows/scorecard.yml` and the ruleset protecting
-  `main`.
+  `workflows/release.yml`, `workflows/scorecard.yml`, the reusable workflow,
+  `workflows/scorecard-caller.yml`, jj-kit's caller of it, and the ruleset
+  protecting `main`.
 - Root configs:
   - ESLint, a `createConfig` call on `jj-kit-eslint-config`, which loads it and
     `jj-kit-eslint-plugin` from source through their workspace `exports`;
@@ -140,6 +147,12 @@ graph LR
 | `setup`              | Installs pnpm, Node and the frozen-lockfile dependency tree                                                     | [#6]        |
 | `version-or-release` | Opens the rolling version PR, labeling and assigning it, or publishes what `pack-release` packed                | [#5], [#23] |
 
+## Reusable workflows
+
+| Workflow    | What it does                                                                                             | Issue  |
+| ----------- | -------------------------------------------------------------------------------------------------------- | ------ |
+| `scorecard` | Runs OpenSSF Scorecard on the caller's repo, publishes its result and uploads the SARIF to code scanning | [#162] |
+
 ## CI
 
 - `ci.yml` runs on every PR and every push to `main`, on Node 26:
@@ -171,9 +184,10 @@ graph LR
   - `🦋 Version PR or publish`, with the write permissions, runs
     `$/actions/version-or-release` while there's something to do (see
     [Why the release builds without write access](../decisions/unprivileged-release-build.md)).
-- `scorecard.yml` runs on every push to `main` and weekly: its one job,
-  `🛡️ Scorecard`, runs OpenSSF Scorecard, uploads its findings to the Security
-  tab and publishes its score for the root README's badge.
+- `scorecard-caller.yml` runs on every push to `main` and weekly, and calls the
+  reusable `scorecard.yml` by `./`, the file every consumer calls by SHA: its
+  one job, `🛡️ Scorecard`, runs OpenSSF Scorecard, uploads its findings to the
+  Security tab and publishes its score for the root README's badge.
 - CodeQL runs through GitHub's default setup, a repository setting with no
   workflow file, on PRs, pushes to `main` and weekly (see
   [How jj-kit scans its own security](../decisions/security-scanning.md)).
@@ -189,8 +203,9 @@ graph LR
   `.github/workflows/actions.lock` pins, and the actions' own are SHA pins (see
   [How the actions' own dependencies are pinned](../decisions/action-pins.md)).
 - Every `ci.yml` and `owner-approval.yml` job is a required check on `main`,
-  through `.github/rulesets/main.json`; `release.yml`'s and `scorecard.yml`'s
-  never run on a PR, so they aren't, and CodeQL's check isn't either (see
+  through `.github/rulesets/main.json`; `release.yml`'s and
+  `scorecard-caller.yml`'s never run on a PR, so they aren't, and CodeQL's check
+  isn't either (see
   [How jj-kit scans its own security](../decisions/security-scanning.md)).
 
 ## Release flow
@@ -241,4 +256,5 @@ graph TD
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
 [#147]: https://github.com/jjloneman/jj-kit/issues/147
 [#160]: https://github.com/jjloneman/jj-kit/issues/160
+[#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#170]: https://github.com/jjloneman/jj-kit/issues/170

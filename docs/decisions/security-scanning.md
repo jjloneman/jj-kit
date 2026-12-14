@@ -2,12 +2,13 @@
 type: Decision
 title: How jj-kit scans its own security
 description:
-  OpenSSF Scorecard runs in its own `scorecard.yml` on pushes to `main` and
-  weekly, publishing its score for a shields.io badge in the root README, and
-  CodeQL runs through GitHub's default setup with no workflow file; neither is a
-  required check, and the failing Scorecard checks a solo maintainer can't or
-  needn't fix are accepted, not traded for a score; a root `SECURITY.md` sends
-  reporters to GitHub's private vulnerability reporting.
+  OpenSSF Scorecard runs in the kit's reusable `scorecard.yml`, which jj-kit
+  calls from `scorecard-caller.yml` on pushes to `main` and weekly, as any
+  public consumer calls it, publishing its score for a shields.io badge in the
+  root README, and CodeQL runs through GitHub's default setup with no workflow
+  file; neither is a required check, and the failing Scorecard checks a solo
+  maintainer can't or needn't fix are accepted, not traded for a score; a root
+  `SECURITY.md` sends reporters to GitHub's private vulnerability reporting.
 tags:
   - actions
   - badges
@@ -21,6 +22,7 @@ tags:
   - pinning
   - releases
   - renovate
+  - reusable-workflows
   - rulesets
   - scorecard
   - security-policy
@@ -61,7 +63,7 @@ sources:
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T23:14:41Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T19:35:35Z }
 verified: { by: human:jjloneman, at: 2026-12-14T00:39:22Z }
 ---
 
@@ -84,7 +86,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T00:39:22Z }
 - **`ossf/scorecard-action` runs in a workflow of its own, `scorecard.yml`**,
   adapted from the action's `examples/scorecard.yml`[^scorecard-action].
   - It runs on `push` to `main` and a weekly `schedule`, the triggers the action
-    supports, so it never runs on a PR.
+    supports, so it never runs on a PR; as of 2026-12-14 these triggers sit in
+    jj-kit's caller, `scorecard-caller.yml`, as the reusable-workflow bullet
+    below says.
   - **It leaves out the example's `branch_protection_rule` trigger**, which
     GitHub documents for classic branch protection rules, with no workflow
     trigger for rulesets[^github-events].
@@ -100,13 +104,57 @@ verified: { by: human:jjloneman, at: 2026-12-14T00:39:22Z }
     tab, under a top-level `permissions: {}`.
   - It keeps the example's `cache-mode: none`, its `concurrency` group that
     cancels an older run on the same ref, and its `always()` upload steps, so a
-    rejected publish still uploads the results.
+    rejected publish still uploads the results; as of 2026-12-14 the group's
+    name is a literal, as the reusable-workflow bullet below says.
     - Unlike `ci.yml`, which never cancels a `main` run, a newer Scorecard run
       supersedes an older one, since each grades the repo as it stands; a
       cancelled run's code-scanning upload then fails on a missing
       `results.sarif`, and its artifact upload only warns, which is noise only.
   - Its third-party actions are exact tags that `actions.lock` pins, as in every
     jj-kit workflow (see [How the actions' own dependencies are pinned]).
+- **As of 2026-12-14, `scorecard.yml` is a reusable workflow** ([#162]), on
+  `workflow_call` alone, which every public repo of the owner's calls at job
+  level, so a fix lands in one place and reaches each through a pin bump.
+  - jj-kit calls it from `scorecard-caller.yml` by `./`, which holds the `push`
+    and `schedule` triggers and grants the two permissions the called job
+    declares, since a called workflow can only lower them.
+  - A called workflow's `github` context is the caller's, so the checkout, the
+    default-branch `if:` and the published result are the caller's repo.
+  - **Its `concurrency` group is the literal `scorecard-${{ github.ref }}`**,
+    since `github.workflow` there is the caller's, so the upstream example's
+    `${{ github.workflow }}-${{ github.ref }}` would match a caller's own
+    workflow-level group and cancel the caller's run.
+  - Its steps stay exact tags, locked by jj-kit's own `actions.lock`, which
+    covers a reusable workflow's dependencies for every caller; a consumer pins
+    the call by SHA with its `# scorecard@<version>` comment, which the kit's
+    Renovate preset updates.
+  - A consumer's caller is named `scorecard.yml`, since `jj-kit-readme-badges`
+    shows the badge only when that file exists; the caller it copies is in
+    [Consuming the kit].
+  - Moving jj-kit's run from `scorecard.yml` to `scorecard-caller.yml` may
+    change the SARIF's code-scanning category, which follows the workflow and
+    job (assumed, not checked), leaving the old analysis and its open alerts;
+    the owner deletes a stale one from the repo's code-scanning settings after
+    the first caller run.
+  - **The publish API checks the called file**, fetched from the repo the
+    signing certificate names, whose signer is the called workflow's
+    `job_workflow_ref`[^scorecard-verifier]: its rules above, an imposter-commit
+    check on each SHA-pinned step, any actionlint diagnostic but
+    `cache-mode: none`, and the analyzed repo's own default branch.
+  - **Rejected: a composite action under `actions/scorecard`**, since the
+    verifier needs a step whose `uses` is `ossf/scorecard-action` in the job and
+    rejects any other step, so the action's step fails both
+    ways[^scorecard-verifier].
+  - **Rejected: adding `workflow_call` beside the old triggers**, since on a
+    `push` or `schedule` run every `inputs.*` is null, and jj-kit's runs
+    wouldn't take the path the consumers' take.
+  - **Rejected: a second reusable file beside jj-kit's own**, so jj-kit's runs
+    would test a file consumers don't call.
+  - **Rejected: a template each repo copies**, which leaves every repo's copy to
+    drift and each fix to land once per repo.
+  - **Rejected: a `publish-results` input for private repos**, which are out of
+    the owner's Scorecard baseline and whose checkout would need a
+    `contents: read` every public caller then grants.
 - **It publishes its results** (`publish_results: true`), which the badge needs,
   with `fail_on_publish_error: true`, so a rejected publish fails the run
   instead of only warning; a network error or a 5xx still only
@@ -353,14 +401,20 @@ verified: { by: human:jjloneman, at: 2026-12-14T00:39:22Z }
 
 [^scorecard-verifier]:
     Read at `ossf/scorecard-infra` commit `0e16c86` on 2026-12-10, with
-    `verify_diagnostics.go` beside it allowing `cache-mode: none`.
+    `verify_diagnostics.go` beside it allowing `cache-mode: none`; read again on
+    2026-12-13 at commit `6cbe75a`, with `post_results.go` beside it, whose
+    `getAndVerifyWorkflowContent` fetches "the (possibly) reusable workflow" the
+    signing certificate names, and whose test data holds inter-repo and
+    intra-repo reusable-workflow results.
 
+[Consuming the kit]: ../references/consuming.md#scorecard
 [How the actions' own dependencies are pinned]: action-pins.md
 [Which badges the READMEs show]: readme-badges.md
 [#144]: https://github.com/jjloneman/jj-kit/issues/144
 [#145]: https://github.com/jjloneman/jj-kit/issues/145
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#156]: https://github.com/jjloneman/jj-kit/issues/156
+[#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#207]: https://github.com/jjloneman/jj-kit/issues/207
 [#208]: https://github.com/jjloneman/jj-kit/pull/208
 [scorecard#5247]: https://github.com/ossf/scorecard/pull/5247

@@ -25,12 +25,13 @@ okf_version: "0.2"
   conditions on whether a thing runs first, and its long block last, so nothing
   hides beneath it.
 - [How jj-kit scans its own security](security-scanning.md) - OpenSSF Scorecard
-  runs in its own `scorecard.yml` on pushes to `main` and weekly, publishing its
-  score for a shields.io badge in the root README, and CodeQL runs through
-  GitHub's default setup with no workflow file; neither is a required check, and
-  the failing Scorecard checks a solo maintainer can't or needn't fix are
-  accepted, not traded for a score; a root `SECURITY.md` sends reporters to
-  GitHub's private vulnerability reporting.
+  runs in the kit's reusable `scorecard.yml`, which jj-kit calls from
+  `scorecard-caller.yml` on pushes to `main` and weekly, as any public consumer
+  calls it, publishing its score for a shields.io badge in the root README, and
+  CodeQL runs through GitHub's default setup with no workflow file; neither is a
+  required check, and the failing Scorecard checks a solo maintainer can't or
+  needn't fix are accepted, not traded for a score; a root `SECURITY.md` sends
+  reporters to GitHub's private vulnerability reporting.
 - [How jj-kit's own Renovate config is shaped](renovate-config.md) - jj-kit's
   root `renovate.json5` holds only what differs from the owner's central
   Renovate runner's shared defaults, namely the `📦 dependencies` label, one

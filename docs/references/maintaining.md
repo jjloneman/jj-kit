@@ -32,7 +32,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T04:54:05Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:48:10Z }
 verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 ---
 
@@ -71,6 +71,15 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
   - An action with logic of its own keeps it as zero-dependency TypeScript in
     its `src/`, with its own `tsconfig.json`, which Node runs unbuilt under type
     stripping, so it keeps `.ts` import specifiers.
+- **`workflows/`:** one private, code-less package per reusable workflow, whose
+  folder name, `name` and file basename are one word, as `workflows/scorecard/`
+  versions `.github/workflows/scorecard.yml`.
+  - Its manifest claims the file in `jj-kit.ships`, so `require-changeset` maps
+    a change to it to the package, and a PR that changes the file takes a
+    changeset releasing it.
+  - `require-changeset`'s `workflow-packages.test.ts` fails a package whose name
+    isn't its folder's, whose `.yml` file is missing or has a `.yaml` twin, that
+    doesn't claim the file, or that shares its name with an action or package.
 - **`packages/`, how each package tests itself:**
   - `agents-size` measures fabricated files in a temp folder;
   - `eslint-config` lints fabricated files in a temp folder with its own
@@ -89,8 +98,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
     `.ts` configs load from source too.
 - **`.github/`:**
   - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml`,
-    `scorecard.yml` and `actions.lock`, the workflow lockfile `gh actions-lock`
-    writes;
+    `scorecard.yml`, the reusable workflow consumers call,
+    `scorecard-caller.yml`, jj-kit's own caller of it, and `actions.lock`, the
+    workflow lockfile `gh actions-lock` writes;
   - `rulesets/main.json` protects `main`;
   - `scripts/check-action-pins.sh` checks each third-party pin's SHA against its
     tag, run by `ci.yml`'s `🧹 Lint & format`;
@@ -190,8 +200,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
   display name,** so renaming or adding one means updating
   `required_status_checks` there and reapplying it.
   - **Never require a job no PR runs, such as `release.yml`'s or
-    `scorecard.yml`'s:** they run only on `main`, so they never report on a PR,
-    and every PR would wait on them forever.
+    `scorecard-caller.yml`'s:** they run only on `main`, so they never report on
+    a PR, and every PR would wait on them forever.
   - **Nor CodeQL's check:** the ruleset has no bypass actors, so a CodeQL outage
     would block every PR (see
     [How jj-kit scans its own security](../decisions/security-scanning.md)).
@@ -353,8 +363,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
   - The run on that merge builds with `pnpm build` and packs in the plan job,
     then publishes the packed tarballs from the release job, every package
     version npm doesn't have yet, and tags each as `<name>@<version>`, such as
-    `@jjloneman/jj-kit-tsconfig@1.0.0`; each action is tagged the same way, such
-    as `require-changeset@1.0.0`, with nothing published.
+    `@jjloneman/jj-kit-tsconfig@1.0.0`; each action and each reusable workflow
+    is tagged the same way, such as `require-changeset@1.0.0` or
+    `scorecard@0.1.0`, with nothing published.
 - **If a version PR's merge published nothing, a newer push cancelled its run**,
   since the concurrency group doesn't queue: the next push to `main` with no
   releasing changeset pending publishes it; to publish sooner, start

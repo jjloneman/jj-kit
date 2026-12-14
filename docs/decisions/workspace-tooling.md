@@ -25,7 +25,7 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T19:35:35Z }
 verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 ---
 
@@ -40,6 +40,8 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
   from `pnpm-workspace.yaml`, `package.json` and `.changeset/config.json`.
 - **A plain pnpm workspace:** `packages: [packages/*]` in `pnpm-workspace.yaml`.
   - As of 2026-12-02 it also lists `actions/*`, since [#5].
+  - As of 2026-12-14 it also lists `workflows/*`, the reusable workflows'
+    packages, since [#162].
   - **Rejected: Nx, Turborepo and Lerna.** No thread records the owner's
     reasons; the drafter's reading is in Why below, for the owner to confirm at
     sign-off.
@@ -111,3 +113,4 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
 [#140]: https://github.com/jjloneman/jj-kit/issues/140
+[#162]: https://github.com/jjloneman/jj-kit/issues/162

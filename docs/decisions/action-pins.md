@@ -85,7 +85,7 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T04:57:12Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T19:35:35Z }
 verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 ---
 
@@ -162,7 +162,19 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
     caller's lockfile doesn't pin the call[^github-workflow-lockfiles]; the
     called workflow's steps are locked by the lockfile of the repo that defines
     it, so a reusable workflow the kit offers is locked by jj-kit's own
-    ([#212]); jj-kit's workflows call none.
+    ([#212]).
+    - jj-kit's `scorecard-caller.yml` calls the kit's `scorecard.yml` by `./`,
+      which the lockfile records with an empty entry, since the called file's
+      steps sit under its own entry ([#162]).
+    - So `scorecard.yml`'s steps stay exact tags, locked for every caller by
+      jj-kit's lockfile, with no SHA pins of their own.
+    - **Rejected: SHA pins in `scorecard.yml` under GitHub's SHA-pinning
+      policy**, which needs a repository setting changed, every workflow's pins
+      rewritten and this record's rejection of SHA pins beside the lockfile
+      reversed, for commits the lockfile already pins.
+    - **Rejected: a second, lockfile-free repo for the workflow**, a new repo
+      with its own settings, CI and release, for a gap the lockfile already
+      closes.
   - **Rejected: SHA pins in the workflows beside the lockfile.**
     - Run on 2026-12-10, `gh actions-lock` rewrote each workflow's
       `actions/checkout@<sha> # v7.0.1` to `@v7.0.1`; only GitHub's SHA-pinning
@@ -523,6 +535,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
       a forged Scorecard result and forged code-scanning alerts, through its
       `security-events: write` (see
       [How jj-kit scans its own security](security-scanning.md)).
+    - Since `scorecard.yml` is the reusable workflow every public consumer
+      calls, the same accepted risk reaches each caller's repo: a moved image
+      tag could forge that repo's result and alerts, never publish its packages.
   - **Rejected: pinning only the actions**, which leaves the jobs with the most
     access on movable tags.
 - **Renovate's built-in `github-actions` manager reads these pins and proposes
@@ -765,6 +780,7 @@ verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
 [#143]: https://github.com/jjloneman/jj-kit/issues/143
 [#152]: https://github.com/jjloneman/jj-kit/issues/152
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
+[#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#171]: https://github.com/jjloneman/jj-kit/issues/171
 [#179]: https://github.com/jjloneman/jj-kit/issues/179
 [#212]: https://github.com/jjloneman/jj-kit/issues/212

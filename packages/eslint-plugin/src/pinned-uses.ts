@@ -122,12 +122,27 @@ const MANAGER_LINE = new RegExp(`${MANAGER_KEY}${MANAGER_VALUE}`, "u");
 const KIT_REPO = /^jjloneman\/jj-kit[/@]/iu;
 
 /**
- * One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@`, with the
- * action's name captured, in lowercase, as the kit's tags are, since the
- * preset looks up `<name>@` tags case-sensitively, and in the characters it
- * reads.
+ * A kit action's path, `actions/<name>`, with its name captured, in
+ * lowercase, as the kit's tags are, since the preset looks up `<name>@` tags
+ * case-sensitively, and in the characters it reads.
  */
-const KIT_ACTION = /^jjloneman\/jj-kit\/actions\/(?<name>[\d_a-z-]+)@/u;
+const KIT_ACTION = String.raw`actions\/(?<name>[\d_a-z-]+)`;
+
+/**
+ * A kit reusable workflow's path, `.github/workflows/<name>.yml`, with its
+ * name captured as `KIT_ACTION`'s is, so `.yaml`, a nested path or a `.` in
+ * the name never matches.
+ */
+const KIT_WORKFLOW = String.raw`\.github\/workflows\/(?<name>[\d_a-z-]+)\.yml`;
+
+/**
+ * One of jj-kit's own actions or reusable workflows, up to the `@`, with its
+ * name captured; both alternatives name the group, which ES2025 allows.
+ */
+const KIT_PATH = new RegExp(
+  String.raw`^jjloneman\/jj-kit\/(?:${KIT_ACTION}|${KIT_WORKFLOW})@`,
+  "u"
+);
 
 /** The `uses` key as the kit's Renovate preset matches it, unquoted. */
 const USES_KEY = "uses";
@@ -141,9 +156,9 @@ const USES_KEY = "uses";
 const PLAIN_KIT_PIN = new RegExp(String.raw`^uses:[ \t]*${MANAGER_VALUE}`, "u");
 
 /**
- * What follows a kit action's SHA pin up to the end of its line: the action's
- * own `<name>@<x.y.z>` tag, with the name captured, which the kit's Renovate
- * preset reads; sticky, as `TAG_COMMENT` is.
+ * What follows a kit pin's SHA up to the end of its line: the action's or
+ * workflow's own `<name>@<x.y.z>` tag, with the name captured, which the kit's
+ * Renovate preset reads; sticky, as `TAG_COMMENT` is.
  */
 const KIT_TAG_COMMENT = /[ \t]+# (?<name>[\w-]+)@\d+\.\d+\.\d+(?:\r?\n|$)/uy;
 
@@ -251,15 +266,19 @@ function isInKey(node: { parent: unknown }): boolean {
 /**
  * Tells whether a path in jj-kit's repo is pinned in the one form the kit's
  * Renovate preset updates, such as
- * `uses: jjloneman/jj-kit/actions/setup@<sha> # setup@1.2.3`.
+ * `uses: jjloneman/jj-kit/actions/setup@<sha> # setup@1.2.3`, or
+ * `uses: jjloneman/jj-kit/.github/workflows/scorecard.yml@<sha>` with
+ * `# scorecard@1.2.3` after it.
  *
- * - The value is a kit action's full SHA, in the preset's case.
+ * - The value is a kit action's or reusable workflow's full SHA, in the
+ *   preset's case.
  *
  * - It's written plainly on the `uses:` line, as `PLAIN_KIT_PIN` reads it,
  *   from the key's last four characters, so a quoted key doesn't match but a
  *   tag or an anchor on the key, which the preset's match skips over, does.
  *
- * - It's followed by the action's own tag, whose name is the path's.
+ * - It's followed by the action's or workflow's own tag, whose name is the
+ *   path's.
  *
  * @returns whether the preset updates the pin.
  */
@@ -284,7 +303,7 @@ function isKitPin({
    */
   value: YamlNode;
 }): boolean {
-  const name = KIT_ACTION.exec(uses)?.groups?.name;
+  const name = KIT_PATH.exec(uses)?.groups?.name;
 
   if (name === undefined || !SHA_PIN.test(uses)) {
     return false;
@@ -376,10 +395,11 @@ function isUsesPair(check: PairCheck): check is { pair: UsesPair } & PairCheck {
  *   other than `latest`, no `$`, and a name outside jj-kit's own.
  *
  * - A path in jj-kit's own repo passes only in the one form the kit's
- *   Renovate preset updates: `jjloneman/jj-kit/actions/<name>@<sha>`, with its
- *   own `# <name>@<x.y.z>` tag, written plainly on the `uses:` line, as long
- *   as the name is the path's. The preset turns the built-in manager off for
- *   every kit path, so any other form never moves.
+ *   Renovate preset updates: `jjloneman/jj-kit/actions/<name>@<sha>`, or a
+ *   reusable workflow's `jjloneman/jj-kit/.github/workflows/<name>.yml@<sha>`,
+ *   with its own `# <name>@<x.y.z>` tag, written plainly on the `uses:` line,
+ *   as long as the name is the path's. The preset turns the built-in manager
+ *   off for every kit path, so any other form never moves.
  *
  * - With `lockfile`, an exact tag passes too, since the lockfile pins it, but
  *   not a reusable workflow's, which a lockfile doesn't pin, nor a kit
@@ -619,9 +639,10 @@ export const PINNED_USES: KitRule = {
       kit:
         "`{{ uses }}` is in jj-kit's own repo. Write " +
         "`uses: jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>`, " +
-        "the SHA of the action's own `<name>@<x.y.z>` tag, on the `uses:` " +
-        "line, bare or quoted, with no anchor, tag or escape, for the kit's " +
-        "Renovate preset to update it.",
+        "or `jjloneman/jj-kit/.github/workflows/<name>.yml@<sha>` for a " +
+        "reusable workflow, the SHA of its own `<name>@<x.y.z>` tag, with " +
+        "that tag in a comment, on the `uses:` line, bare or quoted, with no " +
+        "anchor, tag or escape, for the kit's Renovate preset to update it.",
       locked:
         "`{{ uses }}` isn't pinned by an exact tag the lockfile can pin, or " +
         "by full commit SHA. Write `uses: <action>@vX.Y.Z`, or " +

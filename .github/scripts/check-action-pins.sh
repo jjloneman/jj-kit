@@ -3,11 +3,13 @@
 # Fails when a third-party `uses:` pin's SHA isn't the commit its `# vX.Y.Z`
 # tag points to on that action's own repo.
 #
-# - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`,
+# - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`, or
+#   reusable workflows, `jjloneman/jj-kit/.github/workflows/<name>.yml@<sha>`,
 #   names its own `# <name>@<x.y.z>` tag instead, as the rule requires; any
 #   other path in jj-kit's repo, in any case, fails, since the kit's Renovate
 #   preset never updates it. jj-kit's workflows run its actions as
-#   `$/actions/<name>`, so only the agreement test below reads one.
+#   `$/actions/<name>`, and would call a reusable workflow of its own by
+#   `./`, so only the agreement test below reads one.
 #
 # - How any pin is written, such as a tag or an anchor on its value or the
 #   value on the next line, is the rule's to judge, as the kit's Renovate
@@ -81,8 +83,14 @@ readonly KIT_REPO='^jjloneman/jj-kit[/@]'
 # kit's tags are, and in the characters the kit's Renovate preset reads.
 readonly KIT_ACTION='^jjloneman/jj-kit/actions/([a-z0-9_-]+)@'
 
-# A kit action's own tag, `<name>@<x.y.z>`, after `yq` drops the `# `; its
-# name is compared with the path's apart, since an ERE has no backreference.
+# One of jj-kit's own reusable workflows, `.github/workflows/<name>.yml`, its
+# name captured as `KIT_ACTION`'s is, so `.yaml` or a nested path never
+# matches; a pattern of its own, so the name stays the first group.
+readonly KIT_WORKFLOW='^jjloneman/jj-kit/\.github/workflows/([a-z0-9_-]+)\.yml@'
+
+# A kit action's or workflow's own tag, `<name>@<x.y.z>`, after `yq` drops the
+# `# `; its name is compared with the path's apart, since an ERE has no
+# backreference.
 readonly KIT_TAG='^([A-Za-z0-9_-]+)@[0-9]+\.[0-9]+\.[0-9]+$'
 
 # A `<owner>/<repo>[/<path>]@<tag>` value by an exact tag, or one with a
@@ -300,12 +308,12 @@ while IFS=$'\t' read -r shape line file value comment; do
     continue
   fi
 
-  # Whether its comment is its tag: a kit action's own `<name>@<x.y.z>`, by
-  # the path's name, or a third-party `vX.Y.Z`.
+  # Whether its comment is its tag: a kit action's or workflow's own
+  # `<name>@<x.y.z>`, by the path's name, or a third-party `vX.Y.Z`.
   is_tagged=false
 
   if [[ $is_kit == true ]]; then
-    if [[ $value =~ $KIT_ACTION ]]; then
+    if [[ $value =~ $KIT_ACTION || $value =~ $KIT_WORKFLOW ]]; then
       kit_name=${BASH_REMATCH[1]}
 
       if [[ $comment =~ $KIT_TAG && ${BASH_REMATCH[1]} == "$kit_name" ]]; then
@@ -320,7 +328,7 @@ while IFS=$'\t' read -r shape line file value comment; do
   if [[ $is_readable == false || $value =~ $DOT_SEGMENT ||
     $is_tagged == false || ! $value =~ $PIN ]]; then
     if [[ $is_kit == true ]]; then
-      echo "::error file=$file,line=$line::can't read this pin; write it as uses: jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>." >&2
+      echo "::error file=$file,line=$line::can't read this pin; write it as uses: jjloneman/jj-kit/actions/<name>@<sha> # <name>@<x.y.z>, or jjloneman/jj-kit/.github/workflows/<name>.yml@<sha> # <name>@<x.y.z> for a reusable workflow." >&2
     elif [[ $is_lockable == true ]]; then
       echo "::error file=$file,line=$line::can't read this pin; write it as uses: <owner>/<repo>@vX.Y.Z, which the lockfile pins, or <owner>/<repo>@<sha> # vX.Y.Z for a reusable workflow." >&2
     else

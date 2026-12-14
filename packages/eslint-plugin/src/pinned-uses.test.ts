@@ -20,6 +20,9 @@ const SHA = "0123456789abcdef0123456789abcdef01234567";
 /** The folder that holds jj-kit's own actions, as a consumer names them. */
 const KIT = "jjloneman/jj-kit/actions";
 
+/** The folder that holds jj-kit's own reusable workflows. */
+const KIT_WORKFLOWS = "jjloneman/jj-kit/.github/workflows";
+
 /** A fabricated 64-digit `sha256` digest. */
 const DIGEST = `sha256:${SHA}${SHA.slice(0, 24)}`;
 
@@ -551,6 +554,25 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
       errors: [{ messageId: "kit" }],
       name: "a kit action's full SHA with a vX.Y.Z tag",
     },
+    ...[
+      ["another workflow's tag", `scorecard.yml@${SHA} # setup@1.2.3`],
+      ["a vX.Y.Z tag", `scorecard.yml@${SHA} # v1.2.3`],
+      ["no comment", `scorecard.yml@${SHA}`],
+      ["a .yaml file", `scorecard.yaml@${SHA} # scorecard@1.2.3`],
+      ["a nested path", `x/scorecard.yml@${SHA} # scorecard@1.2.3`],
+      ["its name in another case", `Scorecard.yml@${SHA} # Scorecard@1.2.3`],
+      ["a . in its name", `a.b.yml@${SHA} # a.b@1.2.3`],
+    ].map(([name = "", uses = ""]) => ({
+      code: workflow(`uses: ${KIT_WORKFLOWS}/${uses}`),
+      errors: [{ messageId: "kit" }],
+      name: `a kit reusable workflow with ${name}`,
+    })),
+    {
+      code: workflow(`uses: ${KIT_WORKFLOWS}/scorecard.yml@v1.2.3`),
+      errors: [{ messageId: "kit" }],
+      name: "a kit reusable workflow's exact tag under a lockfile",
+      options: [{ lockfile: true }],
+    },
     {
       code: workflow(`uses: ${KIT}/setup@v1.2.3`),
       errors: [{ data: { uses: `${KIT}/setup@v1.2.3` }, messageId: "kit" }],
@@ -662,6 +684,17 @@ RULE_TESTER.run("pinned-uses", PINNED_USES, {
     {
       code: workflow(`uses: ${KIT}/setup@${SHA} # setup@1.2.3`),
       name: "a kit action's full SHA with its own tag under a lockfile",
+      options: [{ lockfile: true }],
+    },
+    {
+      code: workflow(
+        `uses: ${KIT_WORKFLOWS}/scorecard.yml@${SHA} # scorecard@1.2.3`
+      ),
+      name: "a kit reusable workflow's full SHA with its own tag",
+    },
+    {
+      code: workflow(`uses: ${KIT_WORKFLOWS}/run-x.yml@${SHA} # run-x@0.1.0`),
+      name: "a hyphenated kit reusable workflow's SHA under a lockfile",
       options: [{ lockfile: true }],
     },
     ...[

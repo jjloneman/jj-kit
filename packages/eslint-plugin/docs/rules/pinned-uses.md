@@ -44,9 +44,10 @@
         one-line flow mapping, an explicit `? uses` key, a key at the line's
         start and a tab right before the `#` are reported, with a message naming
         the plain form.
-    - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`,
-      names the action's own tag instead, as `# <name>@<x.y.z>`, the form the
-      kit's Renovate preset reads; the name must be the path's, so
+    - One of jj-kit's own actions, `jjloneman/jj-kit/actions/<name>@<sha>`, or
+      reusable workflows, `jjloneman/jj-kit/.github/workflows/<name>.yml@<sha>`,
+      names its own tag instead, as `# <name>@<x.y.z>`, the form the kit's
+      Renovate preset reads; the name must be the path's, so
       `setup@<sha> # pack-release@1.0.0` is reported.
     - The kit's tag is an exact `x.y.z`, with one space after the `#` and
       nothing after it.
@@ -56,7 +57,9 @@
       - on the `uses:` line, the value bare or quoted, with no anchor, tag or
         escape on it, and the key unquoted; a tag or an anchor on the key
         passes, since the preset reads past it;
-      - the path in lowercase, as `jjloneman/jj-kit/actions/<name>`;
+      - the path in lowercase, as `jjloneman/jj-kit/actions/<name>` or
+        `jjloneman/jj-kit/.github/workflows/<name>.yml`, with no `.` in the
+        name, so `.yaml` or a nested path is reported;
       - so a kit pin with `# vX.Y.Z`, a kit exact tag under `lockfile`, and any
         other path in jj-kit's repo, in any case, are reported, each with a
         message naming the kit's form.
@@ -89,8 +92,9 @@
     - The tag is written as the manager reads it too, as above, with nothing
       after it on its line but a ` #` comment, so a tab before the `#`, or a
       flow mapping's `}` or `,`, is reported.
-    - A reusable workflow, `<owner>/<repo>/.github/workflows/<file>@<ref>`,
-      still needs its SHA, since a lockfile doesn't pin it.
+    - A reusable workflow call, `<owner>/<repo>/.github/workflows/<file>@<ref>`,
+      still needs its SHA, since a lockfile doesn't pin the call itself; the
+      lockfile of the repo that defines it pins its steps.
     - A SHA pin with its tag still passes.
     - An image pinned by digest is held to the manager's line as without the
       option, since the lockfile doesn't pin images.

@@ -4,10 +4,11 @@ title: What the shared ESLint config holds
 description:
   "`jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
-  `description` order, `jj-kit/lines-around-comment`,
-  `jj-kit/long-comment-block`, `jj-kit/max-comment-length`,
-  `jj-kit/max-regex-length` and `jj-kit/no-blank-line-in-import-group` for
-  TypeScript, `jj-kit/max-comment-length` for YAML and JSONC too,
+  `description` order, `jj-kit/header-comment-spacing`,
+  `jj-kit/lines-around-comment`, `jj-kit/long-comment-block`,
+  `jj-kit/max-comment-length`, `jj-kit/max-regex-length` and
+  `jj-kit/no-blank-line-in-import-group` for TypeScript,
+  `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
   jj-kit lints with its source and the plugin's through workspace `exports` that
@@ -54,7 +55,7 @@ sources:
     resource: https://eslint.style/rules/multiline-comment-style
     title: ESLint Stylistic docs, multiline-comment-style
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:34:40Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T22:44:55Z }
 verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
 ---
 
@@ -298,6 +299,17 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
       can't split a run at a phase.
     - **Rejected: a docs-only rule**, which is what let a review rewrite a
       comment as stacked `//` lines with bullets in [#60].
+  - **A file's header block comment takes a blank line before its first
+    import**, through `jj-kit-eslint-plugin`'s `jj-kit/header-comment-spacing`,
+    on through the plugin's `recommended` ([#216], which asked for it), since
+    `perfectionist/sort-imports` moves the comments right above an import with
+    it; [How the ESLint plugin is shaped](eslint-plugin.md) records how it reads
+    and fixes.
+    - **Rejected: `@stylistic/lines-around-comment`'s `afterBlockComment`**,
+      which wants a blank line under every block comment, a doc comment above a
+      function included.
+    - **Rejected: `sort-imports`' `partitionByComment`**, which would let any
+      comment split the sort, as above.
   - **A regex ends within 80 columns**, through `jj-kit-eslint-plugin`'s
     `jj-kit/max-regex-length`, on through the plugin's `recommended` ([#71],
     chosen in its run, which the owner delegated), whose fix splits a long
@@ -580,3 +592,4 @@ verified: { by: human:jjloneman, at: 2026-12-13T03:52:48Z }
 [#123]: https://github.com/jjloneman/jj-kit/issues/123
 [#134]: https://github.com/jjloneman/jj-kit/issues/134
 [#186]: https://github.com/jjloneman/jj-kit/issues/186
+[#216]: https://github.com/jjloneman/jj-kit/issues/216

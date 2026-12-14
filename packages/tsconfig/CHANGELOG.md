@@ -1,5 +1,11 @@
 # @jjloneman/jj-kit-tsconfig
 
+## 0.1.2
+
+### Patch Changes
+
+- ✨ **readme-badges:** The README's badge row is now written by `jj-kit-readme-badges`, between two marker comments, from a `jj-kit.badges` key in `package.json`; on `jj-kit-git-hooks` the pnpm badge shows only `MAJOR.MINOR.PATCH`, as the root README's does. (6fc1323)
+
 ## 0.1.1
 
 ### Patch Changes

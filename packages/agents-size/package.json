@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-agents-size",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "📏 The jj-kit-agents-size command, which fails when AGENTS.md reaches its byte budget, before Codex stops reading it.",
   "author": {
     "name": "JJ Loneman",

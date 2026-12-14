@@ -1,5 +1,21 @@
 # @jjloneman/jj-kit-eslint-plugin
 
+## 0.3.0
+
+### Minor Changes
+
+- ✨ **eslint:** Add `max-comment-length`, in `recommended`, which reports a comment that runs past column 80, since Prettier never wraps one; a line no wrap could bring within 80, such as one holding a long URL or code span, and a directive are left alone. (7a1ff4d)
+- ✨ **eslint:** Let `max-comment-length` read YAML comments, under eslint-plugin-yml's `yml/yaml` language, and JSONC comments, under eslint-plugin-jsonc's `jsonc/x`, now an optional peer; a YAML tool's one-line directive, such as `# yaml-language-server:` or `# renovate:`, and a pin's trailing tag after a full commit SHA or `sha256` digest, such as `uses: <action>@<sha> # vX.Y.Z`, are left alone. (c13f999)
+
+### Patch Changes
+
+- 🔧 **eslint-plugin:** `pinned-uses` reports a `uses` key written as an alias, such as `*u : <pin>`, and a `uses:` inside a mapping key, such as `? uses: <pin>`, whatever the value, since Renovate never reads one, and the pin check misses a `uses:` in a key and reads an alias key only by its anchor's name, so an unpinned value there could pass. (1fdbb3b)
+- 🔧 **eslint-plugin:** `emoji-job-step-names` now checks a job's or step's `name` written as an alias key, such as `*n : build`, and reads `jobs`, `steps` and `runs` keys written that way, as well as a number used as a job id. (e29ec08)
+- 🔧 **eslint-plugin:** `pinned-uses` holds an image pinned by digest, `docker://<image>@sha256:<digest>`, to the form Renovate's github-actions manager reads, as it does a third-party pin: on the `uses:` key's own line, the value bare or quoted, with no YAML anchor, YAML tag or escape, and nothing after it but a ` #` comment, under `lockfile` too; any other form is reported with a new `managerImage` message, since its digest never updates. (8602640)
+- 🔧 **eslint-plugin:** `pinned-uses` now reports a digest-pinned image Renovate reads but never moves on purpose, each with its own message: one with no tag, an empty tag or `latest` (`imageTag`), whose digest follows `latest` across major versions; one with a `$` (`imageVariable`), which Renovate skips; and one named `jjloneman/jj-kit` or under it (`imageKit`), which the kit's preset turns Renovate off for. Write `docker://<image>:<tag>@sha256:<digest>`; an image with an empty name is reported as unpinned. (3b1e4d2)
+- 🔧 **eslint-plugin:** `pinned-uses` reports a third-party pin, or an exact tag under `lockfile`, written in a form Renovate's github-actions manager can't read, such as a tagged or anchored value, a quoted key, a value on the next line, a flow mapping or a tab before the tag's `#`, since such a pin never updates. (9a1ae2e)
+- ✨ **readme-badges:** The README's badge row is now written by `jj-kit-readme-badges`, between two marker comments, from a `jj-kit.badges` key in `package.json`; on `jj-kit-git-hooks` the pnpm badge shows only `MAJOR.MINOR.PATCH`, as the root README's does. (6fc1323)
+
 ## 0.2.0
 
 ### Minor Changes

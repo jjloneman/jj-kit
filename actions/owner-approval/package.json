@@ -1,6 +1,6 @@
 {
   "name": "owner-approval",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "🔏 A composite GitHub Action that fails the version PR until a named approver approves its head commit with a review.",
   "author": {
     "name": "JJ Loneman",

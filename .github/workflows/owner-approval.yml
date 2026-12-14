@@ -43,8 +43,7 @@ jobs:
     name: 🔏 Owner approval
     if: >-
       ${{ github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.head.ref ==
-      'feature/gh-147-owner-approval-action' }}
+      github.event.pull_request.head.ref == 'changeset-release/main' }}
     permissions:
       pull-requests: read
     runs-on: ubuntu-latest
@@ -64,4 +63,4 @@ jobs:
         with:
           approver-id: 16791848
           approver-login: jjloneman
-          version-branch: feature/gh-147-owner-approval-action
+          version-branch: changeset-release/main

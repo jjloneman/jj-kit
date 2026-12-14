@@ -1,0 +1,53 @@
+name: 🔏 Require the owner's approval
+description: >-
+  Fails the version PR until a named approver approves its head commit with a
+  review; every other PR passes.
+
+# Needs, from the caller:
+#
+# - a `pull_request` or `pull_request_review` event, and `pull-requests: read`
+#   for the version PR, the one PR it reads the API for;
+#
+# - Node 26 on `PATH`, such as from `actions/setup-node` or
+#   `jjloneman/jj-kit/actions/setup`; it needs no checkout or install, since
+#   it reads the PR and its reviews from the API;
+#
+# - a Linux or macOS runner, since its steps run in `bash`.
+inputs:
+  approver-id:
+    description: >-
+      The user ID whose approval counts, as `gh api users/<login> --jq .id`
+      prints it; a login can be renamed and reassigned, an ID can't.
+    required: true
+  approver-login:
+    default: ""
+    description: >-
+      The approver's login, for messages only; empty names them by ID.
+  token:
+    default: ${{ github.token }}
+    description: >-
+      The token that reads the PR and its reviews, with `pull-requests: read`.
+  version-branch:
+    default: ""
+    description: >-
+      The head branch of the PR it gates, from this repo, whatever the PR's
+      base; empty means `changeset-release/<default branch>`.
+
+runs:
+  using: composite
+  steps:
+    # The script is TypeScript that Node runs under type stripping, so an
+    # older default Node on the runner fails with a clear message instead.
+    - name: 🔍 Check Node
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/../lib/check-node.sh" owner-approval
+
+    # Every value goes through `env`, so an input can't inject shell.
+    - name: 🔏 Check the approval
+      env:
+        APPROVER_ID: ${{ inputs.approver-id }}
+        APPROVER_LOGIN: ${{ inputs.approver-login }}
+        TOKEN: ${{ inputs.token }}
+        VERSION_BRANCH: ${{ inputs.version-branch }}
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/src/index.ts"

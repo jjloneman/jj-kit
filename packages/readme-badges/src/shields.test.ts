@@ -1,12 +1,27 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  encodeParentheses,
   encodeQuery,
   escapeStatic,
+  jsonImage,
   query,
   renderBadge,
   staticImage,
 } from "./shields.ts";
+
+describe("encodeParentheses", () => {
+  test("encodes every parenthesis and nothing else", () => {
+    // Given - a URL with parentheses and an encoded character
+    const url = "https://example.com/a_(b)_(c)?d=%20*e";
+
+    // When - it's encoded
+    const encoded = encodeParentheses(url);
+
+    // Then - only the parentheses change
+    expect(encoded).toBe("https://example.com/a_%28b%29_%28c%29?d=%20*e");
+  });
+});
 
 describe("encodeQuery", () => {
   test("encodes the characters encodeURIComponent leaves raw", () => {
@@ -42,6 +57,26 @@ describe("escapeStatic", () => {
 
     // Then - shields.io reads it back as the same text
     expect(escaped).toBe(expected);
+  });
+});
+
+describe("jsonImage", () => {
+  test("encodes the URL and the path to the value", () => {
+    // Given - a file and a value in it
+    const badge = {
+      color: "blue",
+      label: "VS Code",
+      path: "$.engines.vscode",
+      url: "https://example.com/package.json",
+    };
+
+    // When - the image URL is built
+    const image = jsonImage(badge);
+
+    // Then - it's shields.io's dynamic JSON route, its values encoded
+    expect(image).toBe(
+      "https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fexample.com%2Fpackage.json&query=%24.engines.vscode&label=VS%20Code&color=blue"
+    );
   });
 });
 

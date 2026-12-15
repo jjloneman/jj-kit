@@ -23,13 +23,28 @@ describe("parseConfig", () => {
   test("reads every setting", () => {
     // Given - every setting, set right
     const badges = {
+      codeql: true,
       coverage: 100,
+      custom: [
+        {
+          alt: "Contributors",
+          image: "https://img.shields.io/github/contributors/acme/widget_kit",
+          label: "contributors",
+          link: "https://github.com/acme/widget_kit/graphs/contributors",
+        },
+      ],
+      dependencies: true,
+      lastCommit: true,
       okf: "docs/decisions/widget.md",
       okfLabel: "📚 decisions",
       pnpm: true,
+      prettier: true,
+      release: true,
       scorecard: true,
       set: "repo",
+      stars: true,
       typescript: false,
+      vscode: true,
     };
 
     // When - they're read
@@ -52,13 +67,24 @@ describe("parseConfig", () => {
       badges: { colour: "red" },
       description: "an unknown setting",
       message:
-        'package.json: "jj-kit.badges.colour" isn\'t a setting; use coverage, okf, okfLabel, pnpm, scorecard, set, typescript',
+        'package.json: "jj-kit.badges.colour" isn\'t a setting; use codeql, coverage, custom, dependencies, lastCommit, okf, okfLabel, pnpm, prettier, release, scorecard, set, stars, typescript, vscode',
     },
     {
       badges: { toString: 1 },
       description: "a setting named like an Object method",
       message:
-        'package.json: "jj-kit.badges.toString" isn\'t a setting; use coverage, okf, okfLabel, pnpm, scorecard, set, typescript',
+        'package.json: "jj-kit.badges.toString" isn\'t a setting; use codeql, coverage, custom, dependencies, lastCommit, okf, okfLabel, pnpm, prettier, release, scorecard, set, stars, typescript, vscode',
+    },
+    {
+      badges: { custom: { alt: "Stars" } },
+      description: "custom badges that aren't a list",
+      message: 'package.json: "jj-kit.badges.custom" must be a list of badges',
+    },
+    {
+      badges: { custom: ["stars"] },
+      description: "a custom badge that isn't an object",
+      message:
+        'package.json: "jj-kit.badges.custom[0]" must be an object with alt, image, label, link',
     },
     {
       badges: { coverage: 101 },
@@ -91,21 +117,6 @@ describe("parseConfig", () => {
         'package.json: "jj-kit.badges.okf" must be a repo-relative path to a ".md" record',
     },
     {
-      badges: { pnpm: "yes" },
-      description: "a pnpm that isn't a boolean",
-      message: 'package.json: "jj-kit.badges.pnpm" must be a boolean',
-    },
-    {
-      badges: { scorecard: "yes" },
-      description: "a scorecard that isn't a boolean",
-      message: 'package.json: "jj-kit.badges.scorecard" must be a boolean',
-    },
-    {
-      badges: { typescript: "6.0.3" },
-      description: "a typescript that isn't a boolean",
-      message: 'package.json: "jj-kit.badges.typescript" must be a boolean',
-    },
-    {
       badges: { okfLabel: "📚 decisions" },
       description: "a label with no record",
       message:
@@ -132,6 +143,32 @@ describe("parseConfig", () => {
         manifest: { "jj-kit": { badges } },
       })
     ).toThrow(new BadgeError(message));
+  });
+
+  test.each([
+    { description: "codeql" },
+    { description: "dependencies" },
+    { description: "lastCommit" },
+    { description: "pnpm" },
+    { description: "prettier" },
+    { description: "release" },
+    { description: "scorecard" },
+    { description: "stars" },
+    { description: "typescript" },
+    { description: "vscode" },
+  ])("fails on $description with text in it", ({ description: setting }) => {
+    // Given - an on-or-off setting with text in it
+    const badges = { [setting]: "yes" };
+
+    // When - it's read
+    // Then - it fails naming the setting
+    expect(() =>
+      parseConfig({ file: "package.json", manifest: { "jj-kit": { badges } } })
+    ).toThrow(
+      new BadgeError(
+        `package.json: "jj-kit.badges.${setting}" must be a boolean`
+      )
+    );
   });
 
   test.each<{ description: string; okfLabel: unknown }>([

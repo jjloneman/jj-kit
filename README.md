@@ -219,7 +219,8 @@ repo inherits
 
 - A published package's README gets the package row, sorted by label; a private
   root's gets the repo row, in a fixed order; per-README facts, such as the OKF
-  record a badge links to, live in that `package.json`'s `jj-kit.badges`.
+  record a badge links to, live in that `package.json`'s `jj-kit.badges`, where
+  either row can also ask for more badges, custom ones included.
 - jj-kit runs it from source over its own READMEs, so every row here is
   generated, never edited by hand.
 - Its [README](packages/readme-badges/README.md) has the setup, both sets and

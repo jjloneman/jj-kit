@@ -36,7 +36,7 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:25:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T16:36:08Z }
 verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 ---
 
@@ -325,6 +325,10 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
   - run: pnpm format:check
   - run: pnpm badges:check
   ```
+
+- **Ask for more badges in that README's `package.json`**, under
+  `jj-kit.badges`: either row takes opt-in ones, such as `"stars": true`, and
+  `custom` ones the kit doesn't make.
 
 - **The first run replaces a hand-written row** of shields.io `[![` lines right
   under the `#` title with the generated one, between

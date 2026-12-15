@@ -22,6 +22,40 @@ import { renderBadge } from "./shields.ts";
 /** The fixture's repository field, for manifests built from scratch. */
 const REPOSITORY = { type: "git", url: REPOSITORY_URL };
 
+/** A custom badge. */
+const CONTRIBUTORS = {
+  alt: "Contributors",
+  image: "https://img.shields.io/github/contributors/acme/widget_kit",
+  label: "contributors",
+  link: "https://github.com/acme/widget_kit/graphs/contributors",
+};
+
+/** Every setting both rows take, turned on. */
+const OPT_IN_CONFIG: BadgeContext["config"] = {
+  codeql: true,
+  custom: [CONTRIBUTORS],
+  dependencies: true,
+  lastCommit: true,
+  prettier: true,
+  release: true,
+  stars: true,
+  vscode: true,
+};
+
+/** The files the opt-in badges read, beside the default ones. */
+const OPT_IN_FILES = {
+  ".github/workflows/codeql.yml": "name: CodeQL\n",
+  "pnpm-workspace.yaml": "catalog:\n  prettier: 3.10.1\n  typescript: 6.0.3\n",
+};
+
+/** A published package with a VS Code range and little else. */
+const OPT_IN_MANIFEST = {
+  engines: { vscode: "^1.103.0" },
+  license: "MIT",
+  name: "@acme/widget",
+  repository: REPOSITORY,
+};
+
 afterEach(() => {
   removeRepos();
 });
@@ -168,6 +202,210 @@ describe("buildRow", () => {
       labels: ["CI", "📚 decisions", "downloads"],
       okf: "[![Design decisions in OKF](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fdocs%2Fdecisions%2Findex.md&search=okf_version%3A%20%22%28.%2A%29%22&replace=v%241&label=%F0%9F%93%9A%20decisions)](https://github.com/acme/widget_kit/blob/main/docs/decisions/index.md)",
     });
+  });
+
+  test.each<{
+    config: BadgeContext["config"];
+    description: string;
+    line: string;
+  }>([
+    {
+      config: { codeql: true },
+      description: "codeql",
+      line: "[![CodeQL status on main](https://img.shields.io/github/actions/workflow/status/acme/widget_kit/codeql.yml?branch=main&label=CodeQL&logo=github&logoColor=white)](https://github.com/acme/widget_kit/actions/workflows/codeql.yml?query=branch%3Amain)",
+    },
+    {
+      config: { custom: [CONTRIBUTORS] },
+      description: "custom",
+      line: "[![Contributors](https://img.shields.io/github/contributors/acme/widget_kit)](https://github.com/acme/widget_kit/graphs/contributors)",
+    },
+    {
+      config: { dependencies: true },
+      description: "dependencies",
+      line: "[![Runtime dependencies](https://img.shields.io/badge/dependencies-0-brightgreen?logo=npm&logoColor=white)](https://github.com/acme/widget_kit/blob/main/packages/widget/package.json)",
+    },
+    {
+      config: { lastCommit: true },
+      description: "lastCommit",
+      line: "[![Last commit to main](https://img.shields.io/github/last-commit/acme/widget_kit/main?path=packages%2Fwidget&logo=github&logoColor=white)](https://github.com/acme/widget_kit/commits/main/packages/widget)",
+    },
+    {
+      config: { prettier: true },
+      description: "prettier",
+      line: "[![Prettier version widget_kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fpnpm-workspace.yaml&search=%5Cn%20%20prettier%3A%20%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29%5Cn&replace=%241&label=Prettier&color=F7B93E&logo=prettier&logoColor=white)](https://prettier.io/)",
+    },
+    {
+      config: { stars: true },
+      description: "stars",
+      line: "[![GitHub stars](https://img.shields.io/github/stars/acme/widget_kit?style=flat&logo=github&logoColor=white)](https://github.com/acme/widget_kit/stargazers)",
+    },
+    {
+      config: { vscode: true },
+      description: "vscode",
+      line: "[![VS Code engine range](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fpackages%2Fwidget%2Fpackage.json&query=%24.engines.vscode&label=VS%20Code&color=0078D4)](https://code.visualstudio.com/)",
+    },
+  ])("adds only the badge $description asks for", ({ config, line }) => {
+    // Given - a package in a folder, whose repo holds what every badge reads
+    const base = { files: OPT_IN_FILES, manifest: OPT_IN_MANIFEST };
+    const plain = buildRow({ context: contextFor(base), set: "package" });
+
+    // When - its row is built with the setting
+    const row = buildRow({
+      context: contextFor({ ...base, config }),
+      set: "package",
+    });
+
+    // Then - that badge is the one line added
+    const lines = plain.map((badge) => renderBadge(badge));
+
+    expect(
+      row
+        .map((badge) => renderBadge(badge))
+        .filter((added) => !lines.includes(added))
+    ).toEqual([line]);
+  });
+
+  test("sorts every opt-in badge into a root package's row", () => {
+    // Given - a package at the root with every new setting on
+    const context = contextFor({
+      config: OPT_IN_CONFIG,
+      directory: "",
+      files: OPT_IN_FILES,
+      manifest: OPT_IN_MANIFEST,
+    });
+
+    // When - its row is built
+    const row = buildRow({ context, set: "package" });
+    const linkOf = (label: string): string | undefined =>
+      row.find((badge) => badge.label === label)?.link;
+
+    // Then - they sort by label, and link to the root
+    expect({
+      commits: linkOf("last commit"),
+      labels: row.map((badge) => badge.label),
+      manifest: linkOf("dependencies"),
+      releases: linkOf("release"),
+    }).toEqual({
+      commits: "https://github.com/acme/widget_kit/commits/main",
+      labels: [
+        "CI",
+        "CodeQL",
+        "contributors",
+        "dependencies",
+        "downloads",
+        "GitHub",
+        "last commit",
+        "last updated",
+        "license",
+        "npm",
+        "Prettier",
+        "provenance",
+        "release",
+        "stars",
+        "unpacked size",
+        "VS Code",
+      ],
+      manifest: "https://github.com/acme/widget_kit/blob/main/package.json",
+      releases: "https://github.com/acme/widget_kit/releases",
+    });
+  });
+
+  test("puts every opt-in badge in its place in the repo row, custom ones last", () => {
+    // Given - a root with every new setting on, and two custom badges
+    const context = contextFor({
+      config: {
+        ...OPT_IN_CONFIG,
+        custom: [CONTRIBUTORS, { ...CONTRIBUTORS, label: "a first letter" }],
+      },
+      directory: "",
+      files: OPT_IN_FILES,
+      manifest: { ...ROOT_MANIFEST, engines: { node: ">=26", vscode: "^1.0" } },
+    });
+
+    // When - its repo row is built
+    const row = buildRow({ context, set: "repo" });
+
+    // Then - each is in the record's order, and the manifest's link is relative
+    expect({
+      labels: row.map((badge) => badge.label),
+      manifest: row.find((badge) => badge.label === "dependencies")?.link,
+    }).toEqual({
+      labels: [
+        "CI",
+        "CodeQL",
+        "license",
+        "OpenSSF Scorecard",
+        "release",
+        "stars",
+        "last commit",
+        "dependencies",
+        "node",
+        "pnpm",
+        "TypeScript",
+        "VS Code",
+        "lint",
+        "Prettier",
+        "tests",
+        "contributors",
+        "a first letter",
+      ],
+      manifest: "package.json",
+    });
+  });
+
+  test("keeps two badges with one label, the kit's own first, and encodes parentheses", () => {
+    // Given - custom badges that share a label with the npm badge
+    const context = contextFor({
+      config: {
+        custom: [
+          {
+            alt: "Second",
+            image: "https://img.shields.io/badge/a-(b)-blue",
+            label: "NPM",
+            link: "https://example.com/(b)",
+          },
+          { ...CONTRIBUTORS, alt: "Third", label: "npm" },
+        ],
+      },
+    });
+
+    // When - its row is built
+    const row = buildRow({ context, set: "package" }).filter(
+      (badge) => badge.label.toLowerCase() === "npm"
+    );
+
+    // Then - all three are there in order, with no raw parenthesis
+    expect({
+      alts: row.map((badge) => badge.alt),
+      image: row[1]?.image,
+      link: row[1]?.link,
+    }).toEqual({
+      alts: ["npm version", "Second", "Third"],
+      image: "https://img.shields.io/badge/a-%28b%29-blue",
+      link: "https://example.com/%28b%29",
+    });
+  });
+
+  test("counts each runtime dependency once, optional ones included", () => {
+    // Given - a name in both fields, and one in each
+    const context = contextFor({
+      config: { dependencies: true },
+      manifest: {
+        ...PACKAGE_MANIFEST,
+        dependencies: { a: "1.0.0", b: "1.0.0" },
+        optionalDependencies: { b: "1.0.0", c: "1.0.0" },
+      },
+    });
+
+    // When - its row is built
+    const badge = buildRow({ context, set: "package" }).find(
+      ({ label }) => label === "dependencies"
+    );
+
+    // Then - it counts three, and isn't green
+    expect(badge?.image).toBe(
+      "https://img.shields.io/badge/dependencies-3-blue?logo=npm&logoColor=white"
+    );
   });
 
   test("writes every repo badge in the fixed order", () => {
@@ -504,6 +742,46 @@ describe("buildRow", () => {
         "\"jj-kit.badges.typescript\" needs typescript in pnpm-workspace.yaml's catalog or the root package.json's devDependencies",
     },
     {
+      config: { prettier: true },
+      description: "a Prettier badge with no prettier at the root",
+      files: {},
+      message:
+        "\"jj-kit.badges.prettier\" needs prettier in pnpm-workspace.yaml's catalog or the root package.json's devDependencies",
+    },
+    {
+      config: { prettier: true },
+      description: "a Prettier version the pattern misreads",
+      files: {
+        "package.json": json({
+          ...ROOT_MANIFEST,
+          devDependencies: { prettier: "^3.10.1" },
+        }),
+      },
+      message:
+        'package.json: shields.io\'s pattern "prettier": "([0-9]+\\.[0-9]+\\.[0-9]+)" reads nothing, not "^3.10.1"; write it as a plain MAJOR.MINOR.PATCH',
+    },
+    {
+      config: { codeql: true },
+      description: "a CodeQL badge with no CodeQL workflow",
+      files: {},
+      message:
+        '"jj-kit.badges.codeql" needs .github/workflows/codeql.yml; GitHub\'s default CodeQL setup has no file, so show it with "jj-kit.badges.custom"',
+    },
+    {
+      config: { release: true },
+      description: "a release badge on a README in a folder",
+      files: {},
+      message:
+        "\"jj-kit.badges.release\" needs a README at the repo's root, since the latest release may be another package's",
+    },
+    {
+      config: { vscode: true },
+      description: "a VS Code badge with no range",
+      files: {},
+      message:
+        '"jj-kit.badges.vscode" needs a range in the README\'s package.json\'s "engines.vscode"',
+    },
+    {
       config: { okf: "docs/decisions/missing.md" },
       description: "a record that doesn't exist",
       files: {},
@@ -546,6 +824,44 @@ describe("buildRow", () => {
     expect(() => buildRow({ context, set: "package" })).toThrow(
       new BadgeError(message)
     );
+  });
+
+  test.each<{
+    config: BadgeContext["config"];
+    description: string;
+    manifest: BadgeContext["manifest"];
+    message: string;
+  }>([
+    {
+      config: { vscode: true },
+      description: "a blank VS Code range",
+      manifest: { ...OPT_IN_MANIFEST, engines: { vscode: " " } },
+      message:
+        '"jj-kit.badges.vscode" needs a range in the README\'s package.json\'s "engines.vscode"',
+    },
+    {
+      config: { vscode: true },
+      description: "a manifest with no engines",
+      manifest: { name: "@acme/widget", repository: REPOSITORY },
+      message:
+        '"jj-kit.badges.vscode" needs a range in the README\'s package.json\'s "engines.vscode"',
+    },
+    {
+      config: { dependencies: true },
+      description: "dependencies that aren't an object",
+      manifest: { ...OPT_IN_MANIFEST, optionalDependencies: ["a"] },
+      message:
+        '"jj-kit.badges.dependencies" needs the README\'s package.json\'s "optionalDependencies" to be an object',
+    },
+  ])("fails in both rows on $description", ({ config, manifest, message }) => {
+    // Given - a manifest the setting can't read
+    const context = contextFor({ config, manifest });
+
+    // When - each row is built
+    // Then - both fail naming the field
+    for (const set of ["package", "repo"] as const) {
+      expect(() => buildRow({ context, set })).toThrow(new BadgeError(message));
+    }
   });
 
   test("reads a record in a repo with no okf.bundles", () => {

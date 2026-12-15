@@ -363,6 +363,32 @@ describe("runReadmeBadges", () => {
     }
   );
 
+  test("exits 2 and writes nothing on a repo row's setting whose file is missing", () => {
+    // Given - a private root that asks for a CodeQL badge with no workflow
+    const root = makeRepo({
+      "package.json": json({
+        ...ROOT_MANIFEST,
+        "jj-kit": { badges: { codeql: true } },
+      }),
+      "README.md": "# widget-kit\n",
+    });
+
+    // When - the command runs
+    const outcome = run({ argv: ["README.md"], cwd: root });
+
+    // Then - it names the setting, and the README is untouched
+    expect({
+      code: outcome.code,
+      first: outcome.stderr.split("\n")[0],
+      untouched: readme({ file: "README.md", root }),
+    }).toEqual({
+      code: 2,
+      first:
+        'jj-kit-readme-badges: README.md: "jj-kit.badges.codeql" needs .github/workflows/codeql.yml; GitHub\'s default CodeQL setup has no file, so show it with "jj-kit.badges.custom"',
+      untouched: "# widget-kit\n",
+    });
+  });
+
   test("--check exits 1 once a setting is turned on, until the row is rewritten", () => {
     // Given - a README written with no settings, then a setting turned on
     const root = makeRepo();

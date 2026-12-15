@@ -29,6 +29,19 @@ const LEFT_RAW = /[!'()*]/gu;
 const LOGO_COLOR = "white";
 
 /**
+ * Percent-encodes a whole URL's parentheses, leaving the rest as written.
+ *
+ * - A lone `)` would end the Markdown link early, and Prettier rewrites a URL
+ *   that holds a pair.
+ *
+ * @param url - The URL.
+ * @returns The URL with `%28` and `%29` in their place.
+ */
+export function encodeParentheses(url: string): string {
+  return url.replaceAll("(", "%28").replaceAll(")", "%29");
+}
+
+/**
  * Percent-encodes a query value, `!'()*` included.
  *
  * - A raw `)` would end the Markdown link early, as the record warns, and the
@@ -56,6 +69,40 @@ export function encodeQuery(value: string): string {
  */
 export function escapeStatic(text: string): string {
   return encodeQuery(text.replaceAll("-", "--").replaceAll("_", "__"));
+}
+
+/**
+ * Builds a shields.io dynamic JSON badge's URL.
+ *
+ * @returns The image URL.
+ */
+export function jsonImage({
+  color,
+  label,
+  path,
+  url,
+}: {
+  /** The message's color. */
+  color: string;
+
+  /** The badge's label. */
+  label: string;
+
+  /** The JSONPath of the value to show, such as `$.version`. */
+  path: string;
+
+  /** The URL shields.io fetches. */
+  url: string;
+}): string {
+  return shieldsImage({
+    params: [
+      ["url", url],
+      ["query", path],
+      ["label", label],
+      ["color", color],
+    ],
+    path: "badge/dynamic/json",
+  });
 }
 
 /**

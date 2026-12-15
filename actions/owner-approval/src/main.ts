@@ -80,7 +80,10 @@ async function check(env: Environment): Promise<string | undefined> {
     (env.VERSION_BRANCH ?? "").trim() ||
     `changeset-release/${event.defaultBranch}`;
 
-  if (!event.isSameRepo || event.headRef !== versionBranch) {
+  if (
+    !event.isSameRepo ||
+    !isSameBranch({ branch: event.headRef, other: versionBranch })
+  ) {
     annotate({
       level: "notice",
       message:
@@ -127,6 +130,31 @@ async function check(env: Environment): Promise<string | undefined> {
   console.log(verdict.line);
 
   return undefined;
+}
+
+/**
+ * Tells whether two branch names are the same in any letter case, as a
+ * workflow's `==` compares them.
+ *
+ * - A caller's `if:` runs the job for `Changeset-Release/main`, so an exact
+ *   comparison here would pass that PR unapproved.
+ *
+ * - The runner's `==` is .NET's `OrdinalIgnoreCase`, which uppercases;
+ *   lowercasing would miss pairs it matches, such as `σ` and `ς`.
+ *
+ * @returns `true` when only letter case, if anything, tells them apart.
+ */
+function isSameBranch({
+  branch,
+  other,
+}: {
+  /** A branch name. @example "Changeset-Release/main" */
+  branch: string;
+
+  /** The branch name to compare it with. @example "changeset-release/main" */
+  other: string;
+}): boolean {
+  return branch.toUpperCase() === other.toUpperCase();
 }
 
 /**

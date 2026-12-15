@@ -30,8 +30,8 @@ inputs:
   version-branch:
     default: ""
     description: >-
-      The head branch of the PR it gates, from this repo, whatever the PR's
-      base; empty means `changeset-release/<default branch>`.
+      The head branch of the PR it gates, in any letter case, from this repo,
+      whatever the PR's base; empty means `changeset-release/<default branch>`.
 
 runs:
   using: composite

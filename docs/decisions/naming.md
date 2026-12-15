@@ -12,7 +12,7 @@ tags:
   - packages
   - renovate
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T04:55:25Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T18:22:11Z }
 verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
 ---
 
@@ -35,10 +35,11 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
   - `jj-kit-prettier-config`;
   - `jj-kit-tsconfig`;
   - `jj-kit-agents-size`, as of 2026-12-13 ([#170]);
-  - `jj-kit-readme-badges`, as of 2026-12-13 ([#160]).
+  - `jj-kit-readme-badges`, as of 2026-12-13 ([#160]);
+  - `jj-kit-doctor`, as of 2026-12-15 ([#233]).
 - **`jj-kit-git-hooks`' commands take the prefix too:** `jj-kit-pre-commit` and
-  `jj-kit-pre-push`; so do `jj-kit-agents-size`'s and `jj-kit-readme-badges`'
-  commands, each named as its package is.
+  `jj-kit-pre-push`; so do `jj-kit-agents-size`'s, `jj-kit-readme-badges`' and
+  `jj-kit-doctor`'s commands, each named as its package is.
 - **Rejected: `@jjloneman/kit-<name>`,** the prefix until [#45], since "kit"
   alone could mean anything, while `jj-kit-` names the repo a package comes
   from.
@@ -78,6 +79,7 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
 - [#3], which records this decision.
 - [#45], which renamed the packages from `@jjloneman/kit-<name>`.
 - [#160], which adds `jj-kit-readme-badges`.
+- [#233], which adds `jj-kit-doctor`.
 
 [#1]: https://github.com/jjloneman/jj-kit/issues/1
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -85,3 +87,4 @@ verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#160]: https://github.com/jjloneman/jj-kit/issues/160
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
+[#233]: https://github.com/jjloneman/jj-kit/issues/233

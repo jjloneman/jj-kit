@@ -1,0 +1,74 @@
+{
+  "name": "@jjloneman/jj-kit-doctor",
+  "version": "0.0.0",
+  "description": "🩺 The jj-kit-doctor command, which lists what a repo uses from jj-kit, what's outdated or missing, and the next step for each.",
+  "author": {
+    "name": "JJ Loneman",
+    "url": "https://github.com/jjloneman"
+  },
+  "bin": {
+    "jj-kit-doctor": "dist/bin.js"
+  },
+  "bugs": {
+    "url": "https://github.com/jjloneman/jj-kit/issues"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "catalog:",
+    "@jjloneman/jj-kit-eslint-plugin": "workspace:*",
+    "@jjloneman/jj-kit-tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "eslint-plugin-yml": "catalog:",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/doctor#readme",
+  "jj-kit": {
+    "badges": {
+      "coverage": 100,
+      "okf": "docs/decisions/doctor.md"
+    }
+  },
+  "keywords": [
+    "agents",
+    "doctor",
+    "jj-kit",
+    "report"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "directory": "packages/doctor",
+    "type": "git",
+    "url": "git+https://github.com/jjloneman/jj-kit.git"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint:package": "pnpm build && publint && attw --pack --profile esm-only",
+    "typecheck": "tsc"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "types": "./dist/index.d.ts"
+}

@@ -1,0 +1,139 @@
+import type { PieceReport, Report, State } from "./inspect.ts";
+import type { Place } from "./pins.ts";
+
+/** Each state, in the order it's printed, and its heading. */
+const SECTIONS: readonly [State, string][] = [
+  ["outdated", "Outdated"],
+  ["missing", "Missing"],
+  ["in-use", "In use"],
+  ["not-applicable", "Not applicable"],
+];
+
+/** The space before each piece. */
+const INDENT = "  ";
+
+/** The space between the longest name and what follows it. */
+const GAP = 2;
+
+/**
+ * Prints a report for a person, or an agent reading the terminal.
+ *
+ * @returns The text, ending in a newline.
+ */
+export function formatReport({
+  report: { notes, pieces },
+  title,
+}: {
+  /** The report. */
+  report: Report;
+
+  /** The repo's name, which opens the summary. */
+  title: string;
+}): string {
+  const groups = SECTIONS.map(([state, heading]) => ({
+    heading,
+    members: pieces.filter((piece) => piece.state === state),
+  }));
+  const summary = groups
+    .map(
+      ({ heading, members }) =>
+        `${String(members.length)} ${heading.toLowerCase()}`
+    )
+    .join(", ");
+  const width = Math.max(...pieces.map(({ name }) => name.length)) + GAP;
+  const sections = groups
+    .filter(({ members }) => members.length > 0)
+    .map(({ heading, members }) =>
+      [
+        heading,
+        ...members.flatMap((piece) => formatPiece({ piece, width })),
+      ].join("\n")
+    );
+
+  return `${[
+    `${title}: ${summary}`,
+    ...sections,
+    ...notes.map((note) => `Note: ${note}`),
+  ].join("\n\n")}\n`;
+}
+
+/**
+ * Describes a place and anything wrong with its pin.
+ *
+ * @param place - The place.
+ * @returns Such as `.github/workflows/ci.yml:12, 0.1.0`.
+ */
+function describePlace(place: Place): string {
+  const { file, line, shaMatches, updatable, version } = place;
+
+  return [
+    line === null ? file : `${file}:${String(line)}`,
+    version ?? "version unknown",
+    ...(shaMatches === false ? ["its commit isn't that version's"] : []),
+    ...(updatable === false ? ["Renovate can't update this pin"] : []),
+  ].join(", ");
+}
+
+/**
+ * Prints one piece: its name and version, then what to do about it.
+ *
+ * @returns The lines.
+ */
+function formatPiece({
+  piece: {
+    copies,
+    docs,
+    latest,
+    name,
+    next,
+    places,
+    publicOnly,
+    reason,
+    state,
+    version,
+  },
+  width,
+}: {
+  /** The piece's report. */
+  piece: PieceReport;
+
+  /** The column the versions start at. */
+  width: number;
+}): string[] {
+  const used = version ?? "version unknown";
+  const newest = latest ?? "version unknown";
+  const summary = {
+    "in-use": places.length === 0 ? String(reason) : used,
+    missing: newest,
+    "not-applicable": String(reason),
+    outdated: `${used} -> ${newest}`,
+  }[state];
+  const isShown = state === "missing" || state === "outdated";
+  const isReasonLeft = reason !== null && summary !== reason;
+  const details = [
+    ...places
+      .filter((place) => state === "outdated" || isSuspect(place))
+      .map((place) => `in ${describePlace(place)}`),
+    ...(copies.length === 0 ? [] : [`may replace ${copies.join(", ")}`]),
+    ...(isReasonLeft ? [reason] : []),
+    ...(next === null ? [] : [next]),
+    ...(state === "in-use" ? [] : [docs]),
+  ];
+
+  return [
+    `${INDENT}${name.padEnd(width)}${summary}${
+      isShown && publicOnly ? " (public repos only)" : ""
+    }`,
+    ...details.map((detail) => `${INDENT}${INDENT}${detail}`),
+  ];
+}
+
+/**
+ * Says whether a pin needs a look even when its version is current.
+ *
+ * @param place - The place.
+ * @returns Whether its commit or its form is wrong.
+ */
+function isSuspect({ shaMatches, updatable }: Place): boolean {
+  return updatable === false || shaMatches === false;
+}

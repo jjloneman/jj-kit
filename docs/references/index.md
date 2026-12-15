@@ -52,6 +52,7 @@ okf_version: "0.2"
 - `jj-kit-agents-size`: The `@jjloneman/jj-kit-agents-size` package.
 - `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
   package.
+- `jj-kit-doctor`: The `@jjloneman/jj-kit-doctor` package.
 - `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.
 - `jj-kit-eslint-plugin`: The `@jjloneman/jj-kit-eslint-plugin` package.
 - `jj-kit-git-hooks`: The `@jjloneman/jj-kit-git-hooks` package.

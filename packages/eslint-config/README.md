@@ -39,7 +39,7 @@
 - `jiti`, which ESLint needs to load an `eslint.config.ts`.
 
 ```sh
-pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-config eslint jiti typescript
+pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-config eslint jiti typescript@6.0.x
 ```
 
 - **`eslint-plugin-tsdoc` pins `@typescript-eslint/utils` to `~8.56.0`**, whose

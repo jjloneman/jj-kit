@@ -417,6 +417,9 @@
 - **Either way, update the record in the same PR as the change**, and re-stamp
   `generated` (`by` and `at`), so a signed-off record shows as changed until it
   is verified again.
+- **Don't re-stamp a record for formatting, whitespace or a link repair, or when
+  only a file its `sources` cite changed and the record still holds** (see
+  [Records](docs/references/maintaining.md#records)).
 
 ## 🛑 Deleting things
 

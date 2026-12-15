@@ -33,8 +33,10 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T19:02:39Z }
-verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T20:59:08Z" }
+verified:
+  - { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
+  - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
 ---
 
 # Maintaining jj-kit
@@ -431,11 +433,25 @@ verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
   house rules `okf.rules` turns on, such as `issue-links`, and fails on a
   warning too, so every footnote needs a `sources` entry with its id, and a
   `generated.at` ahead of the clock fails.
-- **A `generated.at` ahead of the clock doesn't take a sign-off**, since
-  okf-tools reads a record as changed while `generated.at` is later than
-  `verified.at`.
+- **An edit that changes what a record says re-stamps `generated`** and keeps
+  its `status`; `okf status` then lists a signed-off one as changed until the
+  owner signs it off again.
+  - Any changed word counts, in the body, `title`, `description` or `sources`.
+  - `okf check` catches a missing re-stamp only for the body of a signed-off
+    record, not for its frontmatter.
+- **These keep `generated`, and the sign-off with it:** formatting, whitespace,
+  a repaired link or `sources` path, a reorder of `sources` or of the
+  frontmatter's keys, and an edit to `tags` alone.
+- **When only a repo file a record's `sources` cites changed, check that the
+  record still holds:**
+  - if it does, don't re-stamp it; tell the owner it needs a new sign-off, which
+    `okf check` notes as `T007` and `pnpm exec okf status --renew` lists;
+  - if it doesn't, edit and re-stamp it.
+- **A `generated.at` ahead of the clock doesn't take a sign-off:** `okf-verify`
+  refuses the record until it's re-stamped.
 - **`pnpm okf:verify --yes <paths>`** names the files rather than passing
-  `--changed`, unless the owner asked for every changed record; it commits the
-  stamp itself, such as `docs(decisions): 📝 verify 1 decision record`, and
-  never pushes, so push it after, or pass `--no-commit` to leave the edit
-  uncommitted.
+  `--changed`, unless the owner asked for every changed record, since
+  `--changed` also signs off again a signed-off record citing a file the branch
+  changed; it commits the stamp itself, such as
+  `docs(decisions): 📝 verify 1 decision record`, and never pushes, so push it
+  after, or pass `--no-commit` to leave the edit uncommitted.

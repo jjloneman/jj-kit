@@ -1,11 +1,11 @@
 ---
 type: Reference
-title: Consuming the kit
+title: "Consuming the kit"
 description:
-  How a repo installs and wires each kit package, action and reusable workflow,
+  "How a repo installs and wires each kit package, action and reusable workflow,
   pins actions and workflows by SHA with a version comment that the kit's
   Renovate preset updates, may lock its workflows with GitHub's workflow
-  lockfile, and excludes the kit from its own dependency moratorium.
+  lockfile, and excludes the kit from its own dependency moratorium."
 tags:
   - actions
   - agent-docs
@@ -37,8 +37,8 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T19:50:29Z }
-verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T19:50:29Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 ---
 
 # Consuming the kit

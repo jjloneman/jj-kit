@@ -1,10 +1,10 @@
 ---
 type: Decision
-title: How the repo and its packages are named
+title: "How the repo and its packages are named"
 description:
-  The repo is `jj-kit`, and each package is `@jjloneman/jj-kit-<name>` under the
-  owner's existing npm scope, so the packages sort together and Renovate can
-  group them by prefix.
+  "The repo is `jj-kit`, and each package is `@jjloneman/jj-kit-<name>` under
+  the owner's existing npm scope, so the packages sort together and Renovate can
+  group them by prefix."
 tags:
   - naming
   - npm
@@ -12,8 +12,8 @@ tags:
   - packages
   - renovate
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T18:22:11Z }
-verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T18:22:11Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 ---
 
 # How the repo and its packages are named

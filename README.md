@@ -483,7 +483,7 @@ repo inherits
   - [Architecture](docs/references/architecture.md);
   - [Consuming the kit](docs/references/consuming.md).
 - Both are
-  [Open Knowledge Format](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+  [Open Knowledge Format](https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md)
   bundles: agents draft each record, CI checks it with `okf check`, and the
   owner signs it off, both from
   [okf-tools](https://github.com/jjloneman/okf-tools).

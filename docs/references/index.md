@@ -1,5 +1,10 @@
 ---
-okf_version: "0.2"
+okf_version: "0.3"
+title: "References"
+description:
+  "How jj-kit is laid out, built, released and maintained, and how a repo
+  installs and wires each package, action and reusable workflow; read it before
+  working on the kit or adopting a piece of it."
 ---
 
 # References
@@ -23,7 +28,7 @@ okf_version: "0.2"
 # About this bundle
 
 - This directory is an
-  [Open Knowledge Format v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+  [Open Knowledge Format v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md)
   bundle of reference pages: how jj-kit is built and how a repo consumes it.
 - Listed above as `- [Title](file.md) - one-sentence description`, sorted by
   title.

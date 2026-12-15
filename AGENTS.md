@@ -390,14 +390,15 @@
 
 ## 📚 Design decisions
 
-- **Why the kit works the way it does is recorded in two OKF v0.2 bundles:**
+- **Why the kit works the way it does is recorded in two OKF v0.3 bundles:**
   [docs/decisions/](docs/decisions/index.md), one file per decision, and
   [docs/references/](docs/references/index.md), reference material; each lists
   its records in its `index.md`.
 - **A record's `tags` are a YAML block list**, one `- tag` per line, sorted
   alphabetically, naming every specific subject it covers, each from its
   bundle's tag vocabulary in `index.md`.
-- **`pnpm okf:check`** checks both bundles, failing on a warning too (see
+- **`pnpm okf:check`** checks both bundles, failing on a warning too;
+  `pnpm exec okf check --fix`, then `pnpm format`, fixes a record's layout (see
   [Records](docs/references/maintaining.md#records)).
 - **Base a record on the code and the closed threads**, not on memory: re-read
   the code before stating a setting or a fallback, and date-stamp facts that can

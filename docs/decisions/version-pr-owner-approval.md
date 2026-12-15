@@ -1,12 +1,12 @@
 ---
 type: Decision
-title: Why the version PR waits for the owner's approval
+title: "Why the version PR waits for the owner's approval"
 description:
-  The version PR can't merge until the owner approves its head commit with a
+  "The version PR can't merge until the owner approves its head commit with a
   review, checked by a required job in its own workflow that reruns on each
   review, since no ruleset setting can require a review on one PR without
   blocking the owner's own; the kit's `owner-approval` action holds the check,
-  so consumer repos can gate their own version PRs the same way.
+  so consumer repos can gate their own version PRs the same way."
 tags:
   - actions
   - approvals
@@ -16,8 +16,8 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:26:02Z }
-verified: { by: human:jjloneman, at: 2026-12-15T15:36:17Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T15:26:02Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T15:36:17Z" }
 ---
 
 # Why the version PR waits for the owner's approval

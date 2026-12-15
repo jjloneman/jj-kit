@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: Why a command reports what a repo uses from the kit
+title: "Why a command reports what a repo uses from the kit"
 description:
   "`jj-kit-doctor` is a read-only command a repo runs on itself, which lists
   every kit piece as in use, outdated, missing or not applicable with its next
@@ -18,8 +18,8 @@ tags:
   - reusable-workflows
   - testing
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T19:50:29Z }
-verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T19:50:29Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 ---
 
 # Why a command reports what a repo uses from the kit

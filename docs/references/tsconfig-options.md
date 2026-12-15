@@ -1,9 +1,9 @@
 ---
 type: Reference
-title: The tsconfig bases, option by option
+title: "The tsconfig bases, option by option"
 description:
-  Every option `jj-kit-tsconfig`'s four bases set, in the order each file sets
-  it, with why it's there, and what each base leaves out on purpose.
+  "Every option `jj-kit-tsconfig`'s four bases set, in the order each file sets
+  it, with why it's there, and what each base leaves out on purpose."
 tags:
   - consumers
   - jj-kit-tsconfig
@@ -14,8 +14,8 @@ sources:
     resource: https://www.typescriptlang.org/docs/handbook/modules/guides/choosing-compiler-options.html
     title: "TypeScript handbook, Modules: Choosing Compiler Options"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # The tsconfig bases, option by option

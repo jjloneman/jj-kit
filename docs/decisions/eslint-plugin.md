@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: How the ESLint plugin is shaped
+title: "How the ESLint plugin is shaped"
 description:
   "`jj-kit-eslint-plugin` registers its rules under the `jj-kit` namespace, set
   as `meta.namespace` too, exports the plugin as its default and each rule by
@@ -43,45 +43,45 @@ tags:
   - typescript
   - yaml
 sources:
-  - id: eslint-plugin-meta
-    resource: https://eslint.org/docs/latest/extend/plugins#meta-data-in-plugins
-    title: "ESLint docs, Create Plugins: Meta Data in Plugins"
-  - id: eslint-plugin-configs
-    resource: https://eslint.org/docs/latest/extend/plugins#configs-in-plugins
-    title: "ESLint docs, Create Plugins: Configs in Plugins"
-  - id: eslint-configure-plugins
-    resource: https://eslint.org/docs/latest/use/configure/plugins#use-plugin-rules
-    title: "ESLint docs, Configure Plugins: Use Plugin Rules"
-  - id: unicode-emoji
-    resource: https://www.unicode.org/reports/tr51/
-    title: "Unicode Technical Standard #51, Unicode Emoji"
-  - id: yaml-chomping
-    resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
-    title: YAML 1.2.2, Block Chomping Indicator
-  - id: oxlint-ignore-comments
-    resource: https://oxc.rs/docs/guide/usage/linter/ignore-comments.html#inline-ignore-comments
-    title: "oxc docs, Ignore comments: Inline ignore comments"
   - id: biome-suppressions
     resource: https://biomejs.dev/analyzer/suppressions/#write-a-suppression-comment
     title: "Biome docs, Suppressions: Write a suppression comment"
-  - id: deno-lint-ignore-directives
-    resource: https://github.com/denoland/deno_lint/blob/main/src/ignore_directives.rs
-    title: deno_lint source, ignore_directives.rs
-  - id: deno-graph-type-pragmas
-    resource: https://github.com/denoland/deno_graph/blob/c8786dc541753ffd12222890d3be24c4113a0102/src/analysis.rs
-    title: deno_graph 0.111.1 source, analysis.rs
   - id: deno-graph-jsx-pragmas
     resource: https://github.com/denoland/deno_graph/blob/c8786dc541753ffd12222890d3be24c4113a0102/src/ast/mod.rs
     title: deno_graph 0.111.1 source, ast/mod.rs
+  - id: deno-graph-type-pragmas
+    resource: https://github.com/denoland/deno_graph/blob/c8786dc541753ffd12222890d3be24c4113a0102/src/analysis.rs
+    title: deno_graph 0.111.1 source, analysis.rs
+  - id: deno-lint-ignore-directives
+    resource: https://github.com/denoland/deno_lint/blob/main/src/ignore_directives.rs
+    title: deno_lint source, ignore_directives.rs
+  - id: eslint-configure-plugins
+    resource: https://eslint.org/docs/latest/use/configure/plugins#use-plugin-rules
+    title: "ESLint docs, Configure Plugins: Use Plugin Rules"
+  - id: eslint-plugin-configs
+    resource: https://eslint.org/docs/latest/extend/plugins#configs-in-plugins
+    title: "ESLint docs, Create Plugins: Configs in Plugins"
+  - id: eslint-plugin-meta
+    resource: https://eslint.org/docs/latest/extend/plugins#meta-data-in-plugins
+    title: "ESLint docs, Create Plugins: Meta Data in Plugins"
+  - id: oxlint-ignore-comments
+    resource: https://oxc.rs/docs/guide/usage/linter/ignore-comments.html#inline-ignore-comments
+    title: "oxc docs, Ignore comments: Inline ignore comments"
   - id: swc-jsx-directives
     resource: https://github.com/swc-project/swc/blob/main/crates/swc_ecma_transforms_react/src/jsx/mod.rs
     title: swc source, swc_ecma_transforms_react's jsx/mod.rs
   - id: tslint-rule-flags
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
+  - id: unicode-emoji
+    resource: https://www.unicode.org/reports/tr51/
+    title: "Unicode Technical Standard #51, Unicode Emoji"
+  - id: yaml-chomping
+    resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
+    title: YAML 1.2.2, Block Chomping Indicator
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T03:57:37Z }
-verified: { by: human:jjloneman, at: 2026-12-15T04:07:04Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T03:57:37Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
 ---
 
 # How the ESLint plugin is shaped
@@ -1202,8 +1202,8 @@ verified: { by: human:jjloneman, at: 2026-12-15T04:07:04Z }
 [#109]: https://github.com/jjloneman/jj-kit/issues/109
 [#123]: https://github.com/jjloneman/jj-kit/issues/123
 [#134]: https://github.com/jjloneman/jj-kit/issues/134
+[#175]: https://github.com/jjloneman/jj-kit/issues/175
 [#186]: https://github.com/jjloneman/jj-kit/issues/186
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
 [#221]: https://github.com/jjloneman/jj-kit/issues/221
-[#175]: https://github.com/jjloneman/jj-kit/issues/175

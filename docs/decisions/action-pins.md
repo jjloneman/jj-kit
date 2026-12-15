@@ -1,12 +1,12 @@
 ---
 type: Decision
-title: How the actions' own dependencies are pinned
+title: "How the actions' own dependencies are pinned"
 description:
-  Every third-party action the kit's actions use is pinned by full commit SHA
+  "Every third-party action the kit's actions use is pinned by full commit SHA
   with its exact tag in a comment, which Renovate's built-in `github-actions`
   manager reads and updates, while jj-kit's workflows name exact tags that
   GitHub's workflow lockfile pins; never by a tag alone, which the upstream can
-  move under every consumer at once.
+  move under every consumer at once."
 tags:
   - actions
   - changesets
@@ -33,24 +33,24 @@ sources:
   - id: gh-actions-lock-verify
     resource: https://github.com/github/gh-actions-lock/blob/verify/v0.5.1/verify/README.md
     title: github/gh-actions-lock, the verify action
-  - id: github-enforce-lockfiles
-    resource: https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles
-    title: GitHub Docs, enforcing workflow lockfiles
-  - id: github-lock-how-to
-    resource: https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies
-    title: GitHub Docs, locking workflow dependencies
-  - id: github-lockfiles-ga
-    resource: https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/
-    title: GitHub Changelog, workflow lockfiles are generally available
   - id: github-actions-hardening
     resource: https://docs.github.com/en/actions/reference/security/secure-use#using-third-party-actions
     title: GitHub Docs, secure use of third-party actions
+  - id: github-enforce-lockfiles
+    resource: https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles
+    title: GitHub Docs, enforcing workflow lockfiles
   - id: github-get-commit
     resource: https://docs.github.com/en/rest/commits/commits#get-a-commit
     title: GitHub Docs, get a commit, with the `sha` media type
   - id: github-immutable-releases
     resource: https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases
     title: GitHub Docs, immutable releases
+  - id: github-lock-how-to
+    resource: https://docs.github.com/en/actions/how-tos/secure-your-work/lock-workflow-dependencies
+    title: GitHub Docs, locking workflow dependencies
+  - id: github-lockfiles-ga
+    resource: https://github.blog/changelog/2026-10-28-github-actions-workflow-lockfiles-are-generally-available/
+    title: GitHub Changelog, workflow lockfiles are generally available
   - id: github-workflow-lockfiles
     resource: https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles
     title: GitHub Docs, workflow dependency lockfiles
@@ -75,18 +75,18 @@ sources:
   - id: renovate-globs
     resource: https://docs.renovatebot.com/string-pattern-matching/
     title: Renovate, string pattern matching
-  - id: renovate-regex
-    resource: https://docs.renovatebot.com/modules/manager/regex/
-    title: Renovate, the regex custom manager
   - id: renovate-post-upgrade-tasks
     resource: https://docs.renovatebot.com/configuration-options/#postupgradetasks
     title: Renovate, the postUpgradeTasks option
+  - id: renovate-regex
+    resource: https://docs.renovatebot.com/modules/manager/regex/
+    title: Renovate, the regex custom manager
   - id: tj-actions-advisory
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T19:35:35Z }
-verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T19:35:35Z" }
+verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 ---
 
 # How the actions' own dependencies are pinned

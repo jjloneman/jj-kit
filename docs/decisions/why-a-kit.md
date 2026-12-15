@@ -1,11 +1,11 @@
 ---
 type: Decision
-title: Why a kit of packages and actions
+title: "Why a kit of packages and actions"
 description:
-  Shared tooling ships as published `@jjloneman/jj-kit-*` npm packages plus
+  "Shared tooling ships as published `@jjloneman/jj-kit-*` npm packages plus
   composite GitHub Actions that each repo depends on and pins; not a template
   repo, whose copies drift, or a central runner, which leaves repos unable to
-  run their own checks.
+  run their own checks."
 tags:
   - actions
   - ci
@@ -15,8 +15,8 @@ tags:
   - packages
   - renovate
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # Why a kit of packages and actions

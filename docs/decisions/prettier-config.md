@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: What the shared Prettier config holds
+title: "What the shared Prettier config holds"
 description:
   "`jj-kit-prettier-config` ships the settings every copy shared, with its
   plugins as imported modules so pnpm consumers can load them,
@@ -21,18 +21,18 @@ sources:
   - id: prettier-cli
     resource: https://prettier.io/docs/cli#--ignore-unknown
     title: Prettier docs, CLI, --ignore-unknown
+  - id: prettier-overrides
+    resource: https://prettier.io/docs/configuration#configuration-overrides
+    title: Prettier docs, Configuration Overrides
   - id: prettier-plugin-languages
     resource: https://prettier.io/docs/plugins#languages
     title: Prettier docs, Plugins, languages
   - id: prettier-plugins
     resource: https://prettier.io/docs/plugins#using-plugins
     title: Prettier docs, Using Plugins
-  - id: prettier-overrides
-    resource: https://prettier.io/docs/configuration#configuration-overrides
-    title: Prettier docs, Configuration Overrides
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T20:35:36Z }
-verified: { by: human:jjloneman, at: 2026-11-30T20:43:58Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T20:35:36Z" }
+verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
 ---
 
 # What the shared Prettier config holds

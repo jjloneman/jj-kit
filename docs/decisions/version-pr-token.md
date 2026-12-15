@@ -1,11 +1,11 @@
 ---
 type: Decision
-title: Which token opens the version PR
+title: "Which token opens the version PR"
 description:
-  The rolling version PR is opened with the workflow's own `GITHUB_TOKEN`, so
+  "The rolling version PR is opened with the workflow's own `GITHUB_TOKEN`, so
   its CI run needs one approval click per release and each repo allows GitHub
   Actions to create pull requests; a GitHub App token is a later, separate
-  decision.
+  decision."
 tags:
   - approvals
   - ci
@@ -18,7 +18,7 @@ tags:
 status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T20:59:08Z" }
 verified:
-  - { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+  - { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
 ---
 

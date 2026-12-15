@@ -1,10 +1,10 @@
 ---
 type: Decision
-title: Why decisions and references are two OKF bundles
+title: "Why decisions and references are two OKF bundles"
 description:
   "Why the kit works the way it does lives in `docs/decisions/` (`type:
   Decision`), and how it's built and consumed lives in `docs/references/`
-  (`type: Reference`), as two Open Knowledge Format v0.2 bundles that agents
+  (`type: Reference`), as two Open Knowledge Format v0.3 bundles that agents
   draft, CI checks with okf-tools' `okf check --strict` and its house rules, and
   the owner signs off with okf-tools' `okf-verify`."
 tags:
@@ -12,6 +12,8 @@ tags:
   - bundles
   - ci
   - decisions
+  - formatting
+  - frontmatter
   - markdown
   - okf
   - okf-tools
@@ -22,16 +24,17 @@ tags:
   - verification
 sources:
   - id: okf-spec
-    resource: https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md
-    title: Open Knowledge Format specification
+    resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md
+    title: Open Knowledge Format specification, v0.3
   - id: okf-tools-check
     resource: https://github.com/jjloneman/okf-tools/blob/v0.7.0/README.md
     title: okf-tools 0.7.0 README
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T20:59:08Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T21:28:16Z" }
 verified:
-  - { by: human:jjloneman, at: 2026-12-11T20:23:02Z }
+  - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
+  - { by: "human:jjloneman", at: "2026-12-15T21:40:56Z" }
 ---
 
 # Why decisions and references are two OKF bundles
@@ -42,7 +45,7 @@ verified:
 ## Decision
 
 - **As of 2026-11-25,** from `package.json`'s `okf` block.
-- **Two Open Knowledge Format v0.2 bundles**[^okf-spec]:
+- **Two Open Knowledge Format v0.3 bundles**[^okf-spec]:
   - `docs/decisions/`, one `type: Decision` record per choice, saying why;
   - `docs/references/`, `type: Reference` pages saying how the kit is built and
     how a repo consumes it.
@@ -83,30 +86,45 @@ verified:
   - `index-entry-missing`, `index-entry-stale` and `index-entry-order`, for an
     `index.md` that lists every record, by its current title and description,
     sorted by title.
+- **It also turns on, at `error`, five layout rules `okf check --fix` fixes by
+  itself**, the owner's pick of 2026-12-15 on [#245], so every record is laid
+  out one way; its fix reformatted all 34 and kept every sign-off:
+  - `text-quoted` and `trust-quoted`, for quotes around `title`, `description`
+    and each `by` and `at`, since YAML can read a bare value as a number, a
+    boolean or nothing;
+  - `key-order`, with its `order` as `type`, `title`, `description`, `tags`,
+    `sources`, `status`, `superseded_by`, `generated`, `verified`, the layout
+    each record already had;
+    - `superseded_by` sits where `okf deprecate` writes it, after `status`.
+    - **Rejected:** leaving `sources` out of `order`, which moves it below
+      `verified` in 25 records, since the rule puts the keys `order` doesn't
+      list last.
+    - **Rejected:** the `recommended` preset's `order`, which stops at `tags`,
+      so nothing would hold the keys after it in place.
+  - `sources-sorted`, for `sources` sorted by `id`;
+  - `link-definitions-sorted`, for the link definitions ending a record sorted
+    by label.
 - **The other house rules stay off**, as of 2026-12-15:
-  - seven that nothing here asks for, each of which would edit signed-off
-    records, this many of the 34[^okf-tools-check]:
-    - `text-quoted` and `trust-quoted`, all 34 each;
-    - `key-order`, 25, with its `order` as `type`, `title`, `description`,
-      `tags`, `status`, `generated`, `verified`;
-    - `tags-count`, 19;
-    - `sources-sorted`, 5;
-    - `source-uncited`, 4;
-    - `link-definitions-sorted`, 2;
-    - `okf check --fix` can't fix `tags-count` or `source-uncited`; it fixes the
-      other five and keeps each sign-off;
-  - the `recommended` preset, which turns on the five it can fix, with
-    `tags-sorted`, `tags-layout` and the index rules above: its fix would edit
-    all 34 records;
+  - `tags-count` and `source-uncited`, which nothing here asks for and
+    `okf check --fix` can't fix: they report 19 and 4 of the 34
+    records[^okf-tools-check], each an edit by hand;
   - `tags-vocabulary`: the vocabulary lives in each `index.md`, and a second
     copy in `package.json` would drift;
   - `tags-kebab-case` and `wikilink`: nothing here asks for them.
+- **Rejected: the `recommended` preset**, which turns on the five layout rules,
+  `tags-sorted`, `tags-layout` and the index rules: `okf.rules` names each of
+  them instead, so a rule a later okf-tools adds to the preset is a choice to
+  make, not a failed check on its bump.
 - **Markdown outside the bundles gets no check:** `issue-links` reads only
   records, and as of 2026-12-10 no README or other Markdown cites a bare issue
   number outside code, so AGENTS.md's rule and review guard it.
-- **The bundles stay OKF v0.2:** okf-tools 0.7.0 follows v0.3 but checks them
-  with no errors, and `okf migrate --check` lists the move, as of 2026-12-15,
-  which needs each `index.md` to gain a `description`, as a change of its own.
+- **Both bundles follow OKF v0.3**, the version okf-tools 0.7.0 follows, as of
+  2026-12-15: each `index.md` declares it as `okf_version`, with a `title` and a
+  `description` saying what the bundle covers and when to read it.
+  - The description is written by hand, and no `okf` check fails when it's
+    missing.
+  - The spec's links name the commit okf-tools pins, since the spec's `main` can
+    move to a later version.
 - **An agent drafts a record as `status: draft`** and records itself in
   `generated`; it never adds a `verified` entry on its own.
 - **A record is updated in the same PR as the behavior it describes**,
@@ -143,11 +161,14 @@ verified:
 - [#63], which bumped okf-tools to 0.3.0 and runs `okf check` in CI.
 - [#177], which bumped okf-tools to 0.5.0.
 - [#243], which bumped okf-tools to 0.7.0.
+- [#245], which moved the bundles to OKF v0.3 and turned on the five layout
+  rules.
 - [#112], which decides whether to adopt okf-tools' `okf-check.yml`.
 
 [^okf-spec]:
-    OKF v0.2 defines a bundle as a folder of Markdown records with YAML
-    frontmatter, listed in an `index.md`.
+    OKF v0.3 defines a bundle as a folder of Markdown records with YAML
+    frontmatter, listed in an `index.md`, whose own frontmatter may hold the
+    bundle's `okf_version`, `title` and `description`.
 
 [^okf-tools-check]:
     The README's "Rules" and "House rules" tables list each code, its severity
@@ -164,3 +185,4 @@ verified:
 [#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#177]: https://github.com/jjloneman/jj-kit/issues/177
 [#243]: https://github.com/jjloneman/jj-kit/issues/243
+[#245]: https://github.com/jjloneman/jj-kit/issues/245

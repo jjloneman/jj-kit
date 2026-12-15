@@ -1,14 +1,14 @@
 ---
 type: Decision
-title: How jj-kit's own Renovate config is shaped
+title: "How jj-kit's own Renovate config is shaped"
 description:
-  jj-kit's root `renovate.json5` holds only what differs from the owner's
+  "jj-kit's root `renovate.json5` holds only what differs from the owner's
   central Renovate runner's shared defaults, namely the `📦 dependencies` label,
   one group for every npm patch and minor update, in-range-only updates for two
   runtime dependencies that follow another package's range, `typescript` held
   under 6.1, a custom manager for the `yaml` CLI version the changeset writer
   runs, and the post-upgrade task that writes a shipping PR's changeset;
-  `ci.yml` passes the runner's App login to `require-changeset`.
+  `ci.yml` passes the runner's App login to `require-changeset`."
 tags:
   - approvals
   - catalog
@@ -44,8 +44,8 @@ sources:
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:25:07Z }
-verified: { by: human:jjloneman, at: 2026-12-13T19:00:22Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-13T18:25:07Z" }
+verified: { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
 ---
 
 # How jj-kit's own Renovate config is shaped

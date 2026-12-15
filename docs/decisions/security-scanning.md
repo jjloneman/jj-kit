@@ -1,14 +1,14 @@
 ---
 type: Decision
-title: How jj-kit scans its own security
+title: "How jj-kit scans its own security"
 description:
-  OpenSSF Scorecard runs in the kit's reusable `scorecard.yml`, which jj-kit
+  "OpenSSF Scorecard runs in the kit's reusable `scorecard.yml`, which jj-kit
   calls from `scorecard-caller.yml` on pushes to `main` and weekly, as any
   public consumer calls it, publishing its score for a shields.io badge in the
   root README, and CodeQL runs through GitHub's default setup with no workflow
   file; neither is a required check, and the failing Scorecard checks a solo
   maintainer can't or needn't fix are accepted, not traded for a score; a root
-  `SECURITY.md` sends reporters to GitHub's private vulnerability reporting.
+  `SECURITY.md` sends reporters to GitHub's private vulnerability reporting."
 tags:
   - actions
   - badges
@@ -64,8 +64,8 @@ sources:
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:12:04Z }
-verified: { by: human:jjloneman, at: 2026-12-15T15:25:47Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T15:12:04Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T15:25:47Z" }
 ---
 
 # How jj-kit scans its own security
@@ -426,9 +426,6 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:25:47Z }
     signing certificate names, and whose test data holds inter-repo and
     intra-repo reusable-workflow results.
 
-[Consuming the kit]: ../references/consuming.md#scorecard
-[How the actions' own dependencies are pinned]: action-pins.md
-[Which badges the READMEs show]: readme-badges.md
 [#144]: https://github.com/jjloneman/jj-kit/issues/144
 [#145]: https://github.com/jjloneman/jj-kit/issues/145
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
@@ -442,5 +439,8 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:25:47Z }
 [#214]: https://github.com/jjloneman/jj-kit/pull/214
 [#219]: https://github.com/jjloneman/jj-kit/pull/219
 [#228]: https://github.com/jjloneman/jj-kit/pull/228
+[Consuming the kit]: ../references/consuming.md#scorecard
+[How the actions' own dependencies are pinned]: action-pins.md
 [scorecard#5247]: https://github.com/ossf/scorecard/pull/5247
 [scorecard#5533]: https://github.com/ossf/scorecard/issues/5533
+[Which badges the READMEs show]: readme-badges.md

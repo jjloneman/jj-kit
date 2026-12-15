@@ -19,6 +19,15 @@ import {
 import { BadgeError } from "./errors.ts";
 import { renderBadge } from "./shields.ts";
 
+/** What a badge's URLs name. */
+type BadgeUrls = {
+  /** Where it links. */
+  link: string | undefined;
+
+  /** The file shields.io fetches, decoded from `url=`. */
+  source: null | string;
+};
+
 /** The fixture's repository field, for manifests built from scratch. */
 const REPOSITORY = { type: "git", url: REPOSITORY_URL };
 
@@ -903,6 +912,97 @@ describe("buildRow", () => {
       "https://github.com/acme/widget_kit/blob/main/docs/decisions/why%20%28v2%29.md"
     );
   });
+
+  test.each([
+    { directory: "packages/my app", encoded: "packages/my%20app" },
+    { directory: "C#/app", encoded: "C%23/app" },
+  ])("encodes the folder $directory in every URL", ({ directory, encoded }) => {
+    // Given - a README's folder and a bundle's whose names a URL can't hold
+    const context = contextFor({
+      config: {
+        dependencies: true,
+        okf: `${directory}/docs/widget.md`,
+        vscode: true,
+      },
+      directory,
+      files: {
+        [`${directory}/docs/index.md`]: 'okf_version: "0.2"\n',
+        [`${directory}/docs/widget.md`]: "# Widget\n",
+        "package.json": json({
+          ...ROOT_MANIFEST,
+          okf: { bundles: [`${directory}/docs`] },
+        }),
+      },
+      manifest: OPT_IN_MANIFEST,
+    });
+
+    // When - its row is built
+    const row = buildRow({ context, set: "package" });
+    const find = (label: string): BadgeUrls => {
+      const badge = row.find((entry) => entry.label === label);
+
+      return {
+        link: badge?.link,
+        source: new URL(badge?.image ?? "").searchParams.get("url"),
+      };
+    };
+
+    // Then - the URL shields.io fetches, once it decodes url=, is encoded
+    // once, as each link is
+    expect({
+      dependencies: find("dependencies").link,
+      github: find("GitHub").link,
+      okf: find("📚 OKF"),
+      vscode: find("VS Code").source,
+    }).toEqual({
+      dependencies: `https://github.com/acme/widget_kit/blob/main/${encoded}/package.json`,
+      github: `https://github.com/acme/widget_kit/tree/main/${encoded}`,
+      okf: {
+        link: `https://github.com/acme/widget_kit/blob/main/${encoded}/docs/widget.md`,
+        source: `https://raw.githubusercontent.com/acme/widget_kit/main/${encoded}/docs/index.md`,
+      },
+      vscode: `https://raw.githubusercontent.com/acme/widget_kit/main/${encoded}/package.json`,
+    });
+  });
+
+  test("encodes a folder shields.io takes once in the last commit badge", () => {
+    // Given - a README in a folder whose name holds a #
+    const context = contextFor({
+      config: { lastCommit: true },
+      directory: "C#/app",
+    });
+
+    // When - its row is built
+    const badge = buildRow({ context, set: "package" }).find(
+      ({ label }) => label === "last commit"
+    );
+
+    // Then - its path= and its link both name the folder
+    expect({ image: badge?.image, link: badge?.link }).toEqual({
+      image:
+        "https://img.shields.io/github/last-commit/acme/widget_kit/main?path=C%23%2Fapp&logo=github&logoColor=white",
+      link: "https://github.com/acme/widget_kit/commits/main/C%23/app",
+    });
+  });
+
+  test.each(["package", "repo"] as const)(
+    "fails in the %s row on a last commit badge in a folder shields.io refuses",
+    (set) => {
+      // Given - a README in a folder whose name holds a space
+      const context = contextFor({
+        config: { lastCommit: true },
+        directory: "packages/my app",
+      });
+
+      // When - its row is built
+      // Then - it fails naming the folder
+      expect(() => buildRow({ context, set })).toThrow(
+        new BadgeError(
+          `"jj-kit.badges.lastCommit": shields.io's badge refuses the folder name packages/my app; rename the folder, or remove the setting`
+        )
+      );
+    }
+  );
 
   test("fails on a published package with no name", () => {
     // Given - a manifest with no name

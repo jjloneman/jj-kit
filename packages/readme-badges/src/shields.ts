@@ -28,6 +28,19 @@ const LEFT_RAW = /[!'()*]/gu;
 /** The color of every logo, which reads on each badge's colored label. */
 const LOGO_COLOR = "white";
 
+/** Characters a relative URL may hold, a `#` aside (RFC 3986). */
+const URI_CHARACTERS = String.raw`[\w\-.~!$&'()*+,;=:@/?%]*`;
+
+/**
+ * A `path=` value shields.io's `last-commit` route takes: a relative URL, so
+ * at most one `#`, and no `:` before the first `/`, `?` or `#`, where it would
+ * read as a scheme.
+ */
+const LAST_COMMIT_PATH = new RegExp(
+  `^(?![^/?#]*:)${URI_CHARACTERS}(?:#${URI_CHARACTERS})?$`,
+  "u"
+);
+
 /**
  * Percent-encodes a whole URL's parentheses, leaving the rest as written.
  *
@@ -69,6 +82,19 @@ export function encodeQuery(value: string): string {
  */
 export function escapeStatic(text: string): string {
   return encodeQuery(text.replaceAll("-", "--").replaceAll("_", "__"));
+}
+
+/**
+ * Tells whether shields.io's `last-commit` route takes a folder as its `path=`.
+ *
+ * - The route checks the decoded value, so encoding the folder a second time
+ *   only makes it ask GitHub for a folder that isn't there.
+ *
+ * @param folder - The folder's path from the root, not encoded.
+ * @returns Whether it does.
+ */
+export function isLastCommitPath(folder: string): boolean {
+  return LAST_COMMIT_PATH.test(folder);
 }
 
 /**

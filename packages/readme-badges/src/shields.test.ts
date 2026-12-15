@@ -4,6 +4,7 @@ import {
   encodeParentheses,
   encodeQuery,
   escapeStatic,
+  isLastCommitPath,
   jsonImage,
   query,
   renderBadge,
@@ -57,6 +58,29 @@ describe("escapeStatic", () => {
 
     // Then - shields.io reads it back as the same text
     expect(escaped).toBe(expected);
+  });
+});
+
+describe("isLastCommitPath", () => {
+  test.each([
+    { description: "the root", folder: "", isTaken: true },
+    { description: "a scope", folder: "packages/@acme", isTaken: true },
+    { description: "one #", folder: "C#/app", isTaken: true },
+    { description: "two #", folder: "C#/F#", isTaken: false },
+    { description: "a late colon", folder: "packages/a:b", isTaken: true },
+    { description: "an early colon", folder: "a:b/app", isTaken: false },
+    { description: "a colon after a #", folder: "C#:b", isTaken: true },
+    { description: "a space", folder: "packages/my app", isTaken: false },
+    { description: "an accent", folder: "packages/café", isTaken: false },
+    { description: "a bracket", folder: "packages/[app]", isTaken: false },
+    { description: "a percent sign", folder: "packages/100%", isTaken: true },
+  ])("is $isTaken for $description", ({ folder, isTaken }) => {
+    // Given - a folder's path
+    // When - it's checked
+    const isAccepted = isLastCommitPath(folder);
+
+    // Then - it's what shields.io answered for that shape
+    expect(isAccepted).toBe(isTaken);
   });
 });
 

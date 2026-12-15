@@ -12,6 +12,7 @@ import {
   type Badge,
   encodeParentheses,
   encodeQuery,
+  isLastCommitPath,
   jsonImage,
   logo,
   regexImage,
@@ -524,8 +525,8 @@ function downloadsBadge(context: BadgeContext): Badge[] {
 }
 
 /**
- * Percent-encodes each segment of a repo-relative path for a link, so a
- * space or `)` can't end the Markdown link.
+ * Percent-encodes each segment of a repo-relative path for a URL, so a
+ * space or `)` can't end the Markdown link, nor a `#` or `?` the path.
  *
  * @param file - The path, with `/` between segments.
  * @returns The encoded path.
@@ -653,10 +654,18 @@ function isPublished(context: BadgeContext): boolean {
  *
  * @param context - What the badge reads.
  * @returns The badge, or none when the setting is off.
+ * @throws {@link BadgeError} For a folder shields.io's route refuses.
  */
 function lastCommitBadge(context: BadgeContext): Badge[] {
   if (context.config.lastCommit !== true) {
     return [];
+  }
+
+  if (!isLastCommitPath(context.directory)) {
+    throw new BadgeError(
+      `"jj-kit.badges.lastCommit": shields.io's badge refuses the folder ` +
+        `name ${context.directory}; rename the folder, or remove the setting`
+    );
   }
 
   const { name, owner } = context.repository;
@@ -1210,7 +1219,7 @@ function rawUrl({
 }): string {
   const { name, owner } = context.repository;
 
-  return `https://raw.githubusercontent.com/${owner}/${name}/${context.branch}/${file}`;
+  return `https://raw.githubusercontent.com/${owner}/${name}/${context.branch}/${encodePath(file)}`;
 }
 
 /**

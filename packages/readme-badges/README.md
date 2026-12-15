@@ -218,6 +218,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
       `--check` until the row is rewritten.
   - `lastCommit`: `true` to show the time since the last commit to the README's
     folder, the whole repo for a README at the root.
+    - It fails in a folder whose name shields.io's badge refuses, such as one
+      with a space or an accented letter.
   - `okf`: the repo-relative path of the OKF record behind the package's design;
     its folder is the bundle whose `index.md` the badge reads, and must be one
     of the root's `okf.bundles` when that's set.

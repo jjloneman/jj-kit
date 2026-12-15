@@ -17,7 +17,9 @@ tags:
   - version-pr
 status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T20:59:08Z" }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+verified:
+  - { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+  - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
 ---
 
 # Which token opens the version PR

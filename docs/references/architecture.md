@@ -15,6 +15,7 @@ tags:
   - git-tags
   - jj-kit-agents-size
   - jj-kit-changesets-changelog
+  - jj-kit-doctor
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
   - jj-kit-git-hooks
@@ -37,8 +38,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:48:10Z }
-verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T18:22:11Z }
+verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
 ---
 
 # Architecture
@@ -53,6 +54,7 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   built too.
 - **As of 2026-12-13,** `jj-kit-agents-size` ([#170]) and `jj-kit-readme-badges`
   ([#160]) are built too.
+- **As of 2026-12-15,** `jj-kit-doctor` ([#233]) is built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
@@ -106,6 +108,7 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 | ----------------------------- | -------------------------------------------------------------------------- | ------ |
 | `jj-kit-agents-size`          | The `jj-kit-agents-size` command, which fails AGENTS.md at its byte budget | [#170] |
 | `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope      | [#4]   |
+| `jj-kit-doctor`               | The `jj-kit-doctor` command, which reports what a repo uses from the kit   | [#233] |
 | `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                     | [#10]  |
 | `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`         | [#9]   |
 | `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                     | [#11]  |
@@ -258,3 +261,4 @@ graph TD
 [#160]: https://github.com/jjloneman/jj-kit/issues/160
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
+[#233]: https://github.com/jjloneman/jj-kit/issues/233

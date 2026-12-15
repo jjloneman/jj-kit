@@ -15,6 +15,7 @@ tags:
   - dogfooding
   - git-tags
   - jj-kit-agents-size
+  - jj-kit-doctor
   - jj-kit-readme-badges
   - layout
   - moratorium
@@ -32,8 +33,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:48:10Z }
-verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T19:02:39Z }
+verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
 ---
 
 # Maintaining jj-kit
@@ -82,6 +83,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
     doesn't claim the file, or that shares its name with an action or package.
 - **`packages/`, how each package tests itself:**
   - `agents-size` measures fabricated files in a temp folder;
+  - `doctor` reports on fabricated repos in a temp folder, with a fabricated tag
+    list or a fake `git`, so no test uses the network;
   - `eslint-config` lints fabricated files in a temp folder with its own
     `tsconfig.json`;
   - `git-hooks` runs real git, ESLint and Prettier in scratch repos;
@@ -93,9 +96,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   - `lib.json` brings `isolatedDeclarations`, which enforces the declared return
     types AGENTS.md's Code style asks for; no ESLint rule does.
   - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
-    the actions', `agents-size`'s, `changesets-changelog`'s, `git-hooks`',
-    `prettier-config`'s and `readme-badges`' source unbuilt, and the root's
-    `.ts` configs load from source too.
+    the actions', `agents-size`'s, `changesets-changelog`'s, `doctor`'s,
+    `git-hooks`', `prettier-config`'s and `readme-badges`' source unbuilt, and
+    the root's `.ts` configs load from source too.
 - **`.github/`:**
   - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml`,
     `scorecard.yml`, the reusable workflow consumers call,
@@ -151,6 +154,15 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   - `ci.yml`'s `🧹 Lint & format` runs `pnpm badges:check` right after
     `pnpm format:check`, failing on a row that no longer matches.
   - See [Which badges the READMEs show](../decisions/readme-badges.md).
+- **A new package, action or reusable workflow adds its row to `jj-kit-doctor`'s
+  table**, `PIECES` in `packages/doctor/src/pieces.ts`, with a changeset that
+  releases `jj-kit-doctor`, since a repo learns of the piece only from that
+  release.
+  - Its tests fail until the row is there and links a real heading of
+    [Consuming the kit](consuming.md).
+  - Renaming a heading that table links updates the row too.
+  - See
+    [Why a command reports what a repo uses from the kit](../decisions/doctor.md).
 - **Each ESLint rule's docs page** is its own
   `packages/eslint-plugin/docs/rules/<rule>.md`, which its `meta.docs.url` names
   through `ruleDocsUrl` and the plugin README's rules table links in one row.
@@ -252,6 +264,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
     - It releases a `require-changeset` patch, through the changeset the
       post-upgrade task below writes, since `writer.ts` ships in the action (see
       [How a shipping Renovate PR gets its changeset](../decisions/renovate-changeset.md)).
+    - `jj-kit-doctor` pins `yaml` too, in its own `package.json`, which the npm
+      PR bumps instead, so the two versions can differ.
 - **A PR that ships something gets its changeset from Renovate itself**: a
   post-upgrade task in `renovate.json5` runs
   `actions/require-changeset/src/write-changeset.ts`, which writes a patch

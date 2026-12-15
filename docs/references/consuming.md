@@ -17,6 +17,7 @@ tags:
   - consumers
   - jj-kit-agents-size
   - jj-kit-changesets-changelog
+  - jj-kit-doctor
   - jj-kit-eslint-config
   - jj-kit-eslint-plugin
   - jj-kit-git-hooks
@@ -36,12 +37,15 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T16:36:08Z }
-verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T19:50:29Z }
+verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
 ---
 
 # Consuming the kit
 
+- **Start with `pnpm dlx @jjloneman/jj-kit-doctor`**, run in the repo: it lists
+  what the repo already uses from the kit, what's outdated or missing, and which
+  section below sets each piece up (see [jj-kit-doctor](#jj-kit-doctor)).
 - **As of 2026-11-28,** `jj-kit-changesets-changelog`, `jj-kit-eslint-config`,
   `jj-kit-eslint-plugin`, `jj-kit-git-hooks`, `jj-kit-prettier-config`,
   `jj-kit-tsconfig` and the `pack-release`, `require-changeset`, `setup` and
@@ -54,6 +58,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
   built too.
 - **As of 2026-12-14,** the `owner-approval` action and the `scorecard` reusable
   workflow are built too.
+- **As of 2026-12-15,** `jj-kit-doctor` is built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -167,6 +172,27 @@ verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
 - **Keep PR titles conventional**, `<type>(<scope>): <gitmoji> <subject>`, since
   each squash commit's subject becomes its changelog line's prefix.
 
+### jj-kit-doctor
+
+- **Run it, with nothing to install**, from anywhere in the repo:
+
+  ```sh
+  pnpm dlx @jjloneman/jj-kit-doctor
+  ```
+
+  - It needs `git` on `PATH`, and a repo with a release-age floor excludes the
+    kit first, as [Dependency moratorium](#dependency-moratorium) says.
+
+- **In a private repo, add `--private`**, which marks the pieces that work in
+  public repos only as not applicable.
+- **For a script or an agent, add `--json`**, which prints the same report as
+  JSON.
+- **It only reads**: take each next step it prints together with the section it
+  links, which has the rest of that piece's setup.
+- **A missing piece may be a choice**, so it exits 0 whatever it finds.
+- Its [README](../../packages/doctor/README.md) has each state, what it checks,
+  the JSON's shape and the exit codes.
+
 ### jj-kit-eslint-config
 
 - **Install it with `eslint`, `jiti` and `typescript`**, ESLint 10.4 or later,
@@ -174,7 +200,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
   `eslint-plugin-perfectionist`, `-tsdoc`, `-jsonc` and `-yml`:
 
   ```sh
-  pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-config eslint jiti typescript
+  pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-config eslint jiti typescript@6.0.x
   ```
 
 - **Lift `eslint-plugin-tsdoc`'s `@typescript-eslint/utils`** with a pnpm

@@ -12,7 +12,7 @@
 - **jj-kit is the owner's shared repo kit**: the lint, format, TypeScript, git
   hook, changelog and CI setup every one of their repos inherits instead of
   copying.
-  - See [README.md](README.md) and the roadmap, [#1].
+  - See [README.md](README.md) and the roadmap, [#234].
 - **A public pnpm-workspace monorepo** of npm packages under
   `@jjloneman/jj-kit-*`, each versioned on its own, plus composite GitHub
   Actions.
@@ -39,14 +39,17 @@
     Node runs unbuilt, so it keeps `.ts` import specifiers.
 - `packages/<name>/` — one npm package each, with its own `package.json`,
   `tsconfig.json` and, unless it ships JSON only, `tsdown.config.ts`:
-  `agents-size/`, `changesets-changelog/`, `eslint-config/`, `eslint-plugin/`,
-  `git-hooks/`, `prettier-config/`, `readme-badges/` and `tsconfig/`.
+  `agents-size/`, `changesets-changelog/`, `doctor/`, `eslint-config/`,
+  `eslint-plugin/`, `git-hooks/`, `prettier-config/`, `readme-badges/` and
+  `tsconfig/`.
   - **jj-kit dogfoods them from source:** the root's `.changeset/config.json`,
     `eslint.config.ts`, `prettier.config.ts`, `.githooks/` and `tsconfig.json`s
     load the packages' source, with no build.
   - **A built package that another kit package or a root config imports by name
     points its `exports` at `src/`**, and `publishConfig` swaps in `dist/`, as
     [Packages](docs/references/maintaining.md#packages) says.
+  - **A new package, action or workflow adds its row to
+    `packages/doctor/src/pieces.ts`.**
   - **A new ESLint rule adds its own
     `packages/eslint-plugin/docs/rules/<rule>.md` page and a row in the plugin
     README's rules table.**
@@ -420,4 +423,4 @@
 - **Confirm with the owner before deleting anything the current task didn't
   create:** files; branches; issues; remote state.
 
-[#1]: https://github.com/jjloneman/jj-kit/issues/1
+[#234]: https://github.com/jjloneman/jj-kit/issues/234

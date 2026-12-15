@@ -64,8 +64,8 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T18:06:41Z }
-verified: { by: human:jjloneman, at: 2026-12-15T18:59:27Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T19:55:20Z }
+verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
 ---
 
 # Which badges the READMEs show
@@ -327,7 +327,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T18:59:27Z }
 
 ### How the rows are written
 
-- **As of 2026-12-15**, from `packages/readme-badges/src/` and the nine READMEs
+- **As of 2026-12-15**, from `packages/readme-badges/src/` and the ten READMEs
   it writes ([#160], [#225]).
 - **`jj-kit-readme-badges` writes each row between two marker lines**,
   `<!-- jj-kit-badges:start -->` and `<!-- jj-kit-badges:end -->`, each with a
@@ -372,9 +372,9 @@ verified: { by: human:jjloneman, at: 2026-12-15T18:59:27Z }
   - Both rows' `TypeScript` badge reads the `catalog:` block's `typescript`
     entry, or else the root's `typescript` dev dependency, never a package's
     own, and the `Prettier` badge reads `prettier`'s the same way.
-- **jj-kit runs it from source over its nine READMEs**, in `pnpm check` after
-  the formatter and with `--check` in CI's `🧹 Lint & format` job, as
-  `.githooks/` run `jj-kit-git-hooks`.
+- **jj-kit runs it from source over its ten READMEs**, in `pnpm check` after the
+  formatter and with `--check` in CI's `🧹 Lint & format` job, as `.githooks/`
+  run `jj-kit-git-hooks`.
 - **This reverses an earlier rejection of a shared generator**, which held while
   the rows were jj-kit's alone: the row changed rarely, and a wrong package name
   showed up as a broken badge; a set meant for every repo of the owner's drifts

@@ -127,6 +127,11 @@ okf_version: "0.2"
   PR is opened with the workflow's own `GITHUB_TOKEN`, so its CI run needs one
   approval click per release and each repo allows GitHub Actions to create pull
   requests; a GitHub App token is a later, separate decision.
+- [Why a command reports what a repo uses from the kit](doctor.md) -
+  `jj-kit-doctor` is a read-only command a repo runs on itself, which lists
+  every kit piece as in use, outdated, missing or not applicable with its next
+  step; it reads the latest versions from jj-kit's git tags at run time, takes a
+  `--private` flag, and exits 0 whatever it finds.
 - [Why a kit of packages and actions](why-a-kit.md) - Shared tooling ships as
   published `@jjloneman/jj-kit-*` npm packages plus composite GitHub Actions
   that each repo depends on and pins; not a template repo, whose copies drift,
@@ -294,6 +299,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - `jj-kit-agents-size`: The `@jjloneman/jj-kit-agents-size` package.
 - `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
   package.
+- `jj-kit-doctor`: The `@jjloneman/jj-kit-doctor` package.
 - `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.
 - `jj-kit-eslint-plugin`: The `@jjloneman/jj-kit-eslint-plugin` package.
 - `jj-kit-git-hooks`: The `@jjloneman/jj-kit-git-hooks` package.

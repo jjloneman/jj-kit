@@ -25,8 +25,11 @@ describe("parseConfig", () => {
     const badges = {
       coverage: 100,
       okf: "docs/decisions/widget.md",
+      okfLabel: "📚 decisions",
       pnpm: true,
+      scorecard: true,
       set: "repo",
+      typescript: false,
     };
 
     // When - they're read
@@ -49,13 +52,13 @@ describe("parseConfig", () => {
       badges: { colour: "red" },
       description: "an unknown setting",
       message:
-        'package.json: "jj-kit.badges.colour" isn\'t a setting; use coverage, okf, pnpm, set',
+        'package.json: "jj-kit.badges.colour" isn\'t a setting; use coverage, okf, okfLabel, pnpm, scorecard, set, typescript',
     },
     {
       badges: { toString: 1 },
       description: "a setting named like an Object method",
       message:
-        'package.json: "jj-kit.badges.toString" isn\'t a setting; use coverage, okf, pnpm, set',
+        'package.json: "jj-kit.badges.toString" isn\'t a setting; use coverage, okf, okfLabel, pnpm, scorecard, set, typescript',
     },
     {
       badges: { coverage: 101 },
@@ -93,6 +96,28 @@ describe("parseConfig", () => {
       message: 'package.json: "jj-kit.badges.pnpm" must be a boolean',
     },
     {
+      badges: { scorecard: "yes" },
+      description: "a scorecard that isn't a boolean",
+      message: 'package.json: "jj-kit.badges.scorecard" must be a boolean',
+    },
+    {
+      badges: { typescript: "6.0.3" },
+      description: "a typescript that isn't a boolean",
+      message: 'package.json: "jj-kit.badges.typescript" must be a boolean',
+    },
+    {
+      badges: { okfLabel: "📚 decisions" },
+      description: "a label with no record",
+      message:
+        'package.json: "jj-kit.badges.okfLabel" needs "jj-kit.badges.okf", the record its badge links to',
+    },
+    {
+      badges: { okfLabel: "📚 decisions", set: "repo" },
+      description: "a label with no record, in the repo set too",
+      message:
+        'package.json: "jj-kit.badges.okfLabel" needs "jj-kit.badges.okf", the record its badge links to',
+    },
+    {
       badges: { set: "monorepo" },
       description: "an unknown set",
       message: 'package.json: "jj-kit.badges.set" must be "package" or "repo"',
@@ -107,5 +132,53 @@ describe("parseConfig", () => {
         manifest: { "jj-kit": { badges } },
       })
     ).toThrow(new BadgeError(message));
+  });
+
+  test.each<{ description: string; okfLabel: unknown }>([
+    { description: "isn't text", okfLabel: 1 },
+    { description: "is empty", okfLabel: "" },
+    { description: "is an emoji alone", okfLabel: "📚" },
+    { description: "is a zero-width space", okfLabel: "\u200B" },
+    { description: "opens with a space", okfLabel: " decisions" },
+    { description: "ends with a space", okfLabel: "decisions " },
+    { description: "is a keycap emoji alone", okfLabel: "1️⃣" },
+    { description: "holds a line break", okfLabel: "design\ndecisions" },
+    { description: "holds a line separator", okfLabel: "📚\u2028decisions" },
+    { description: "holds a paragraph separator", okfLabel: "a\u2029b" },
+    { description: "holds half an emoji", okfLabel: "\uD83D decisions" },
+  ])("fails on a label that $description", ({ okfLabel }) => {
+    // Given - a label no badge could show well
+    const badges = { okf: "docs/decisions/widget.md", okfLabel };
+
+    // When - it's read
+    // Then - it fails saying what a label needs
+    expect(() =>
+      parseConfig({ file: "package.json", manifest: { "jj-kit": { badges } } })
+    ).toThrow(
+      new BadgeError(
+        'package.json: "jj-kit.badges.okfLabel" must be text with a letter or digit, no line breaks or control characters, and no space at either end'
+      )
+    );
+  });
+
+  test.each([
+    { description: "plain text", okfLabel: "decisions" },
+    { description: "an emoji and text", okfLabel: "📚 decisions" },
+    { description: "a joined emoji and text", okfLabel: "👩‍💻 API" },
+    { description: "a keycap emoji and text", okfLabel: "1️⃣ rules" },
+    { description: "a digit", okfLabel: "3" },
+    { description: "letters outside Latin", okfLabel: "決定" },
+  ])("takes a label of $description", ({ okfLabel }) => {
+    // Given - a label a badge can show
+    const badges = { okf: "docs/decisions/widget.md", okfLabel };
+
+    // When - it's read
+    const config = parseConfig({
+      file: "package.json",
+      manifest: { "jj-kit": { badges } },
+    });
+
+    // Then - it comes back as written
+    expect(config.okfLabel).toBe(okfLabel);
   });
 });

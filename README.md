@@ -452,6 +452,8 @@ repo inherits
   caller.
 - **Name the caller `scorecard.yml`**, since `jj-kit-readme-badges` shows the
   Scorecard badge only when that file exists.
+  - A published package's row also needs `"scorecard": true` in its
+    `package.json`'s `jj-kit.badges`.
 
 ## 📚 Design decisions
 

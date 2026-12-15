@@ -60,7 +60,7 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:48:10Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:07:45Z }
 verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 ---
 
@@ -115,9 +115,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
     `docs/decisions/index.md` through shields.io's dynamic regex
     badge[^shields-dynamic-regex], linking to the record behind the package's
     design.
-    - The 📚 emoji in its label stands in for a logo, since Simple Icons has no
-      OKF icon and shields.io's `logo=` takes no emoji; the emoji is drawn as
-      text, so it looks different on each system.
+    - The 📚 emoji in its default label stands in for a logo, since Simple Icons
+      has no OKF icon and shields.io's `logo=` takes no emoji; the emoji is
+      drawn as text, so it looks different on each system.
     - **Rejected: the Google Cloud logo**, which reads as a Google Cloud
       product, and **the Markdown logo**, which reads as a Markdown badge.
     - **Rejected: an okf-tools version badge**, since okf-tools is jj-kit's own
@@ -163,6 +163,37 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   the title would link to the folder the reader is in, on npmjs.com the `GitHub`
   badge already links there, and the edit would release all six.
 
+### What a package's row can ask for
+
+- **As of 2026-12-15**, from `packages/readme-badges/src/` and a run over a copy
+  of okf-tools, whose README kept these badges by hand ([#224]).
+- **`"scorecard": true` and `"typescript": true` in `jj-kit.badges` add the repo
+  row's own `OpenSSF Scorecard` and `TypeScript` badges**, the same image, alt
+  text and link, sorted by label like the rest.
+  - They describe the whole repo, as the stars badge above does, so they're off
+    unless asked for: they suit a repo that is its one package, whose npm page
+    is the repo's README. None of jj-kit's own packages asks.
+  - **Rejected: showing them whenever their files exist**, or whenever the
+    README is the repo's root one, which would change rows already written.
+  - **Rejected: a list of extra badges**, a second way to turn one on beside
+    `"pnpm": true`, and **one switch for both**, which a repo with only one of
+    the two couldn't use.
+  - **Rejected: `"set": "repo"` for such a repo**, which drops every npm badge.
+- **`okfLabel` replaces the `📚 OKF` badge's whole label**, emoji included, and
+  the badge sorts by it, so a README that already has a badge by that name, such
+  as one for the spec version a tool follows, doesn't show two.
+  - It must hold a letter or a digit, with no line breaks or control characters
+    and no space at either end, and it's an error without `okf`; the alt text
+    stays.
+  - The command doesn't look for another badge with the same label.
+  - **Rejected: `okf` as a path or an object**, two shapes for one setting; **a
+    map of labels**, which suggests every label can change; and **adding the 📚
+    to whatever text is given**, so the setting wouldn't read as the badge does.
+- **A setting whose file is missing fails the command**, naming it, as
+  `coverage`, `okf` and `pnpm` do.
+  - **Rejected: leaving the badge out**, as the repo row does, since a renamed
+    workflow would drop it unseen and `--check` would still pass.
+
 ### The root README
 
 - **It keeps its own row, in its own order**, not sorted by label: `CI`,
@@ -182,7 +213,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   - In a consumer, that file is its caller of the kit's reusable
     `scorecard.yml`, which
     [Consuming the kit](../references/consuming.md#scorecard) says to name
-    `scorecard.yml`, so the badge appears with it ([#162]).
+    `scorecard.yml`, so the badge appears with it in a repo's row ([#162]); a
+    package's row also needs `"scorecard": true`.
   - **Rejected: `api.scorecard.dev`'s own badge**, which shows the same score in
     a look unlike the rest of the row (see
     [How jj-kit scans its own security](security-scanning.md)).
@@ -235,10 +267,11 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   and offline: the README's own `package.json`, with `publishConfig`'s entry
   points laid over it in a pnpm repo as `pnpm pack` does, and the repo root's
   `package.json` and `pnpm-workspace.yaml`.
-- **Per-README facts the files can't give live in that `package.json`'s
-  `jj-kit.badges`**: the OKF record the `📚 OKF` badge links to, whose folder is
-  the bundle it reads; whether the package's commands run pnpm; the coverage
-  gate; and the set, when the default is wrong.
+- **Per-README facts and choices the files can't give live in that
+  `package.json`'s `jj-kit.badges`**: the OKF record the `📚 OKF` badge links
+  to, whose folder is the bundle it reads, and that badge's label; whether the
+  package's commands run pnpm; the coverage gate; whether a package's row shows
+  the Scorecard and TypeScript badges; and the set, when the default is wrong.
   - Options carry only repo-wide facts, the branch and the CI workflow's file,
     so one run over several READMEs needs no per-file options.
 - **A `private` manifest gets the repo row, any other the package row.**
@@ -246,14 +279,17 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   for a reason the repo could see: `CI` and `OpenSSF Scorecard` need their
   workflow, `license` a `LICENSE` file, and every badge that reads npm a
   manifest that isn't `private`.
+  - In a package's row, `OpenSSF Scorecard` and `TypeScript` also need their
+    setting, and a setting whose file is missing fails the command.
   - `types` needs a `types` key, top-level or an `exports` condition, naming a
     declaration file, since its pattern reads that key from npm.
 - **Each regex badge's pattern runs over the local file it will read remotely**,
   and must capture the value the file states, so a quoted version, a range, a
   trailing comment or a `+sha512` suffix fails the command instead of rendering
   a broken badge.
-  - The root's `TypeScript` badge reads the `catalog:` block's `typescript`
-    entry, or else the root's `typescript` dev dependency.
+  - Both rows' `TypeScript` badge reads the `catalog:` block's `typescript`
+    entry, or else the root's `typescript` dev dependency, never a package's
+    own.
 - **jj-kit runs it from source over its nine READMEs**, in `pnpm check` after
   the formatter and with `--check` in CI's `🧹 Lint & format` job, as
   `.githooks/` run `jj-kit-git-hooks`.
@@ -297,7 +333,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   `engines.node` major the kit requires, and `lint` and `tests` name tools, not
   versions, so each changes only with a deliberate edit to the kit's setup.
 - A badge that could mislead stays out, even though the owner asked for many.
-- Sorting by label makes each row predictable, so the package rows read alike.
+- Sorting by label makes each row predictable, so the package rows read alike,
+  but for a badge whose `okfLabel` moves it.
 - A version badge shows a full `MAJOR.MINOR.PATCH`, never a major or a minor
   line alone, so it states the exact version jj-kit runs.
 - Linked headings and a version badge per package let a reader of the root
@@ -316,7 +353,7 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 - Renaming `docs/decisions/index.md` or the root `package.json`'s
   `packageManager` field breaks the `📚 OKF` or both `pnpm` badges; moving the
   `typescript` catalog entry, writing it as a range, or adding a comment after
-  it breaks the root's `TypeScript` badge.
+  it breaks the root's `TypeScript` badge, and any package's that asks for one.
 - Both `pnpm` badges capture only `MAJOR.MINOR.PATCH`, so a corepack `+sha512`
   suffix in `packageManager` fails the command rather than showing.
 - A new package's README needs the markers' first run and its `jj-kit.badges`; a
@@ -337,6 +374,7 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 - [#144], which adds the `OpenSSF Scorecard` badge.
 - [#149], which fixes the root README's badges and links its headings.
 - [#160], which generates the rows with `jj-kit-readme-badges`.
+- [#224], which adds what a package's row can ask for.
 
 [^github-section-links]:
     GitHub lowercases a heading's text, drops punctuation other than hyphens,
@@ -366,3 +404,4 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 [#149]: https://github.com/jjloneman/jj-kit/issues/149
 [#160]: https://github.com/jjloneman/jj-kit/issues/160
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
+[#224]: https://github.com/jjloneman/jj-kit/issues/224

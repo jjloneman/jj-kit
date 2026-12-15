@@ -102,27 +102,31 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
     package row.
 - **A badge appears only when what it reads exists**, so none reads "not found"
   for a reason the repo could see.
+  - In a package's row, a badge a setting asks for fails the command instead,
+    naming what's missing.
 
 ### A published package's row
 
 - **Sorted by label, ignoring case and a leading emoji:**
 
-| Label           | Shows                                              | Appears when                                |
-| --------------- | -------------------------------------------------- | ------------------------------------------- |
-| `CI`            | the workflow's status on the branch                | the workflow exists                         |
-| `coverage`      | the gate `jj-kit.badges.coverage` states           | that's set                                  |
-| `downloads`     | npm downloads a month                              | not `private`                               |
-| `GitHub`        | `<owner>/<repo>`, linking to the README's folder   | always                                      |
-| `last updated`  | the time since the latest publish                  | not `private`                               |
-| `license`       | the published license, linking to `LICENSE`        | not `private`, with `license` and `LICENSE` |
-| `node`          | the `engines.node` range                           | not `private`, with `engines.node`          |
-| `npm`           | the latest version                                 | not `private`                               |
-| `📚 OKF`        | the bundle's OKF version, linking to the record    | `jj-kit.badges.okf` is set                  |
-| `peer <Tool>`   | each peer's range                                  | not `private`, for each peer not `optional` |
-| `pnpm`          | the root `packageManager`'s pnpm version           | `jj-kit.badges.pnpm` is `true`              |
-| `provenance`    | `signed` while the latest version has provenance   | not `private`                               |
-| `types`         | `bundled` while the latest version ships its types | not `private`, with a `types` key           |
-| `unpacked size` | the tarball's unpacked size                        | not `private`                               |
+| Label               | Shows                                              | Appears when                                |
+| ------------------- | -------------------------------------------------- | ------------------------------------------- |
+| `CI`                | the workflow's status on the branch                | the workflow exists                         |
+| `coverage`          | the gate `jj-kit.badges.coverage` states           | that's set                                  |
+| `downloads`         | npm downloads a month                              | not `private`                               |
+| `GitHub`            | `<owner>/<repo>`, linking to the README's folder   | always                                      |
+| `last updated`      | the time since the latest publish                  | not `private`                               |
+| `license`           | the published license, linking to `LICENSE`        | not `private`, with `license` and `LICENSE` |
+| `node`              | the `engines.node` range                           | not `private`, with `engines.node`          |
+| `npm`               | the latest version                                 | not `private`                               |
+| `📚 OKF`            | the bundle's OKF version, linking to the record    | `jj-kit.badges.okf` is set                  |
+| `OpenSSF Scorecard` | the score `scorecard.yml` publishes                | `jj-kit.badges.scorecard` is `true`         |
+| `peer <Tool>`       | each peer's range                                  | not `private`, for each peer not `optional` |
+| `pnpm`              | the root `packageManager`'s pnpm version           | `jj-kit.badges.pnpm` is `true`              |
+| `provenance`        | `signed` while the latest version has provenance   | not `private`                               |
+| `types`             | `bundled` while the latest version ships its types | not `private`, with a `types` key           |
+| `TypeScript`        | the catalog's `typescript`, else the root's        | `jj-kit.badges.typescript` is `true`        |
+| `unpacked size`     | the tarball's unpacked size                        | not `private`                               |
 
 - **`peer <Tool>`** names ESLint, Prettier, TypeScript, Changesets and Vitest
   with their logos and sites; any other peer gets its npm name and npm page.
@@ -155,7 +159,7 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
 
 ## ⚙️ Settings
 
-- **Per-README facts the files can't give live in that README's own
+- **Per-README facts and choices the files can't give live in that README's own
   `package.json`**, under `jj-kit.badges`, so one run over several READMEs needs
   no per-file options:
 
@@ -165,7 +169,10 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
       "badges": {
         "coverage": 100,
         "okf": "docs/decisions/my-package.md",
-        "pnpm": true
+        "okfLabel": "📚 decisions",
+        "pnpm": true,
+        "scorecard": true,
+        "typescript": true
       }
     }
   }
@@ -176,11 +183,23 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
   - `okf`: the repo-relative path of the OKF record behind the package's design;
     its folder is the bundle whose `index.md` the badge reads, and must be one
     of the root's `okf.bundles` when that's set.
+    - The bundle's own `index.md` works too, to link to every record.
+  - `okfLabel`: that badge's whole label, emoji included, `📚 OKF` unless given,
+    such as for a README that already has a badge by that name; the badge sorts
+    by it.
+    - It needs `okf`, a letter or a digit, no line breaks or control characters,
+      and no space at either end.
   - `pnpm`: `true` when the package's commands run pnpm.
+  - `scorecard`: `true` to show the repo's `OpenSSF Scorecard` badge, such as
+    for a repo that is its one package; it needs
+    `.github/workflows/scorecard.yml`.
   - `set`: `"package"` or `"repo"`, when the default from `private` is wrong.
+  - `typescript`: `true` to show the `TypeScript` version the repo builds with;
+    it needs a `typescript` catalog entry or root dev dependency, and never
+    reads a package's own.
 
-- `coverage`, `okf` and `pnpm` add badges to the package set only; the repo set
-  doesn't read them.
+- Every setting but `set` adds to the package set only; the repo set shows its
+  `OpenSSF Scorecard` and `TypeScript` badges without one.
 - An unknown setting or a wrong value is an error naming it.
 
 ## ✅ --check

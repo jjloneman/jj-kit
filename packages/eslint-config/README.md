@@ -293,9 +293,10 @@ const GITHUB_YAML: Linter.Config = {
   - a blank line before a comment, unless it's first in its block or opens a
     value or a list, through `jj-kit/lines-around-comment`, and around a
     statement that wraps;
-  - a blank line between a file's header block comment and its first import,
-    through `jj-kit/header-comment-spacing`, so `perfectionist/sort-imports`
-    never moves the header down with that import;
+  - a blank line between a file's header comment and its first import, re-export
+    or declaration, through `jj-kit/header-comment-spacing`, on in
+    `sortModulesMainLast`'s JavaScript scripts too, so perfectionist's sorters
+    never move the header down with that statement;
   - a comment of three lines or more as a starred `/* … */` block, through
     `jj-kit/long-comment-block`, with each `Given - `, `When - ` and `Then - `
     line of a test its own comment;

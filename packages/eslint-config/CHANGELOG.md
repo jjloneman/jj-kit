@@ -1,5 +1,11 @@
 # @jjloneman/jj-kit-eslint-config
 
+## 0.4.1
+
+### Patch Changes
+
+- ✨ **doctor:** Name `typescript@6.0.x` in the README's install command, since a plain `typescript` installs TypeScript 7, which the config doesn't support yet. (efc2b6e)
+
 ## 0.4.0
 
 ### Minor Changes

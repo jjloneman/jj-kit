@@ -13,7 +13,7 @@ tags:
   - renovate
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T18:22:11Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:57:21Z }
+verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
 ---
 
 # How the repo and its packages are named

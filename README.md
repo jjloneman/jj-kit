@@ -114,7 +114,8 @@ repo inherits
 - **`jj-kit/max-comment-length`** reports a comment that runs past 80 columns,
   in JavaScript, YAML or JSONC, since Prettier never wraps one, unless no wrap
   could bring it there, such as a line holding a long URL, or it's a directive
-  or a pin's tag.
+  or a pin's tag; `--fix` wraps a one-line doc comment, or a lone `//` one onto
+  a second line, when that takes no judgment.
 - **`jj-kit/max-regex-length`** reports a regex that runs past 80 columns, where
   Prettier can't wrap it, and splits a long alternation into one `String.raw`
   piece per line with `--fix`.

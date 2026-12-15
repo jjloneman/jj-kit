@@ -94,7 +94,8 @@
 - **Lexicographic ordering** of everything perfectionist's
   `recommended-alphabetical` preset sorts.
 - **80 columns** for code, comments and Markdown; `jj-kit/max-comment-length`
-  fails a longer comment, YAML's too, unless no wrap fits, and has no fix.
+  fails a longer comment, YAML's too, unless no wrap fits, and `pnpm lint:fix`
+  wraps only a simple one-line one.
 - **A regex that would run past 80 columns is built from named pieces**:
   doc-commented `String.raw` constants, joined in a `new RegExp(…)`, as
   `no-dotted-jsdoc-param.ts`'s `DOTTED_PARAM` is, since Prettier never wraps a

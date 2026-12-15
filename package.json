@@ -52,6 +52,24 @@
           "url": "https://github.com/jjloneman/jj-kit/issues/"
         }
       ],
+      "key-order": [
+        "error",
+        {
+          "order": [
+            "type",
+            "title",
+            "description",
+            "tags",
+            "sources",
+            "status",
+            "superseded_by",
+            "generated",
+            "verified"
+          ]
+        }
+      ],
+      "link-definitions-sorted": "error",
+      "sources-sorted": "error",
       "tags-layout": [
         "error",
         {
@@ -59,7 +77,9 @@
         }
       ],
       "tags-required": "error",
-      "tags-sorted": "error"
+      "tags-sorted": "error",
+      "text-quoted": "error",
+      "trust-quoted": "error"
     },
     "verifiedBy": "human:jjloneman"
   },

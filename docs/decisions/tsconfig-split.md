@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: How the shared tsconfigs are split
+title: "How the shared tsconfigs are split"
 description:
   "`jj-kit-tsconfig` ships four bases split by how code runs: `base.json` for
   the strict checks every project shares, `node.json` for code Node runs under
@@ -23,8 +23,8 @@ sources:
     resource: https://github.com/microsoft/TypeScript/wiki/Node-Target-Mapping
     title: TypeScript wiki, Node Target Mapping
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # How the shared tsconfigs are split

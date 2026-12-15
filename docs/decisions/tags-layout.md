@@ -1,10 +1,10 @@
 ---
 type: Decision
-title: How a record's tags are laid out
+title: "How a record's tags are laid out"
 description:
-  A record's `tags` are a YAML block list, one `- tag` per line, sorted
+  "A record's `tags` are a YAML block list, one `- tag` per line, sorted
   alphabetically, naming every specific subject the record covers, each from the
-  bundle's tag vocabulary; not a one-line flow list.
+  bundle's tag vocabulary; not a one-line flow list."
 tags:
   - formatting
   - frontmatter
@@ -20,8 +20,8 @@ sources:
     resource: https://prettier.io/docs/options#print-width
     title: Prettier options, print width
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # How a record's tags are laid out

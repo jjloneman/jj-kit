@@ -1,10 +1,10 @@
 ---
 type: Reference
-title: Architecture
+title: "Architecture"
 description:
-  How jj-kit is laid out, which packages, actions and reusable workflows it
+  "How jj-kit is laid out, which packages, actions and reusable workflows it
   ships and what each depends on, and how a changeset becomes an npm release and
-  a git tag.
+  a git tag."
 tags:
   - actions
   - approvals
@@ -38,8 +38,8 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T18:22:11Z }
-verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T18:22:11Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 ---
 
 # Architecture

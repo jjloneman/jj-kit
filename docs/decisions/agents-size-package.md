@@ -1,11 +1,11 @@
 ---
 type: Decision
-title: Why the AGENTS.md size check ships as a package
+title: "Why the AGENTS.md size check ships as a package"
 description:
-  The AGENTS.md byte-budget check ships as `jj-kit-agents-size`, a tested
+  "The AGENTS.md byte-budget check ships as `jj-kit-agents-size`, a tested
   zero-dependency command each repo runs as `pnpm agents:size` in its check and
   CI, rather than a bin in `jj-kit-git-hooks`, an action, a reusable workflow or
-  an ESLint rule.
+  an ESLint rule."
 tags:
   - agent-docs
   - ci
@@ -25,8 +25,8 @@ sources:
     resource: https://github.com/openai/codex/blob/52c2762786b45d64fad34cde2c0611208e4af008/codex-rs/config/defaults.toml
     title: Codex, default config values
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T18:19:18Z }
-verified: { by: human:jjloneman, at: 2026-12-13T19:00:06Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-13T18:19:18Z" }
+verified: { by: "human:jjloneman", at: "2026-12-13T19:00:06Z" }
 ---
 
 # Why the AGENTS.md size check ships as a package

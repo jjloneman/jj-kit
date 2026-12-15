@@ -1,11 +1,11 @@
 ---
 type: Decision
-title: Why every PR adds a changeset
+title: "Why every PR adds a changeset"
 description:
-  CI's required `🦋 Changeset` check fails a PR whose `changeset status
+  "CI's required `🦋 Changeset` check fails a PR whose `changeset status
   --output` lists no changeset, since `changeset status` alone passes any PR
   that changes no package; a PR that ships nothing adds `pnpm changeset
-  --empty`.
+  --empty`."
 tags:
   - actions
   - changesets
@@ -21,8 +21,8 @@ sources:
     resource: https://github.com/changesets/changesets/blob/main/docs/command-line-options.md
     title: Changesets, command line options
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T05:07:16Z }
-verified: { by: human:jjloneman, at: 2026-12-13T05:47:15Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-13T05:07:16Z" }
+verified: { by: "human:jjloneman", at: "2026-12-13T05:47:15Z" }
 ---
 
 # Why every PR adds a changeset

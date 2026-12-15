@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: Why empty changesets don't block a publish
+title: "Why empty changesets don't block a publish"
 description:
   "`pack-release` publishes whenever no releasing changeset is pending and
   `changeset publish-plan` lists a version npm or the git tags lack, empty
@@ -25,8 +25,8 @@ sources:
     resource: https://github.com/changesets/action/blob/v2.1.2/src/select-mode/index.ts
     title: changesets/action v2.1.2, src/select-mode/index.ts
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # Why empty changesets don't block a publish

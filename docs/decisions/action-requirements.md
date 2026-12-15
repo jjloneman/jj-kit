@@ -1,12 +1,12 @@
 ---
 type: Decision
-title: What the actions require of a consumer
+title: "What the actions require of a consumer"
 description:
-  The kit's actions run on a Linux or macOS runner after the consumer's own
+  "The kit's actions run on a Linux or macOS runner after the consumer's own
   setup step, with Node 26, pnpm, `@changesets/cli` 3 or later and, for a
   Renovate PR, pnpm 10.26 or later and `yq` v4, except `owner-approval`, which
   needs only Node 26; they fail clearly when Node or the Changesets CLI is too
-  old or missing, rather than bringing their own.
+  old or missing, rather than bringing their own."
 tags:
   - actions
   - changesets
@@ -22,8 +22,8 @@ sources:
     resource: https://nodejs.org/api/path.html#pathmatchesglobpath-pattern
     title: Node.js, path.matchesGlob
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
-verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T02:29:25Z" }
+verified: { by: "human:jjloneman", at: "2026-12-14T03:30:08Z" }
 ---
 
 # What the actions require of a consumer

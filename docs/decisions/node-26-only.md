@@ -1,10 +1,10 @@
 ---
 type: Decision
-title: Why the kit supports Node 26 only
+title: "Why the kit supports Node 26 only"
 description:
-  Every package declares `engines.node >=26`, and CI runs Node 26 alone with no
+  "Every package declares `engines.node >=26`, and CI runs Node 26 alone with no
   version matrix; a consumer whose own published code supports older Node keeps
-  that support, but runs its tooling, the kit included, on Node 26.
+  that support, but runs its tooling, the kit included, on Node 26."
 tags:
   - ci
   - consumers
@@ -17,8 +17,8 @@ sources:
     resource: https://github.com/actions/setup-node/blob/v7.1.0/docs/advanced-usage.md
     title: actions/setup-node, advanced usage
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # Why the kit supports Node 26 only

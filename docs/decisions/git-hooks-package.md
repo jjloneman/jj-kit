@@ -1,11 +1,11 @@
 ---
 type: Decision
-title: Why git hooks ship as a package
+title: "Why git hooks ship as a package"
 description:
-  Hook logic ships in `jj-kit-git-hooks` as the `jj-kit-pre-commit` and
+  "Hook logic ships in `jj-kit-git-hooks` as the `jj-kit-pre-commit` and
   `jj-kit-pre-push` commands, written in tested TypeScript, so each repo's hook
   file is one line that runs them; a partially staged file is fixed from its
-  staged copy alone, and jj-kit runs the commands from source.
+  staged copy alone, and jj-kit runs the commands from source."
 tags:
   - dogfooding
   - eslint
@@ -19,8 +19,8 @@ tags:
   - testing
   - type-stripping
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T21:47:28Z }
-verified: { by: human:jjloneman, at: 2026-11-30T22:59:28Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T21:47:28Z" }
+verified: { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
 ---
 
 # Why git hooks ship as a package

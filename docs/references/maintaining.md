@@ -1,10 +1,10 @@
 ---
 type: Reference
-title: Maintaining jj-kit
+title: "Maintaining jj-kit"
 description:
-  The procedures and details behind AGENTS.md's rules for working on jj-kit
+  "The procedures and details behind AGENTS.md's rules for working on jj-kit
   itself, from the layout's finer points, package exports, action pins, the
-  `main` ruleset, dependencies, releases and the OKF records.
+  `main` ruleset, dependencies, releases and the OKF records."
 tags:
   - actions
   - agent-docs
@@ -33,9 +33,9 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T20:59:08Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T21:28:16Z" }
 verified:
-  - { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
+  - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
 ---
 
@@ -433,6 +433,15 @@ verified:
   house rules `okf.rules` turns on, such as `issue-links`, and fails on a
   warning too, so every footnote needs a `sources` entry with its id, and a
   `generated.at` ahead of the clock fails.
+- **`pnpm exec okf check --fix`, then `pnpm format`, fixes a record's layout**:
+  its quotes, key order, sorted `tags`, `sources` and link definitions, bare
+  issue numbers, and its `index.md` line.
+  - Run both, in that order: the fix writes a wrapped `description` on one line,
+    which `pnpm format:check` fails until Prettier wraps it again.
+  - It changes no wording and no stamp, so a sign-off holds.
+- **Each bundle's `index.md` declares `okf_version`, `title` and `description`**
+  in its frontmatter; write the description by hand, quoted, since no `okf`
+  check fails when it's missing.
 - **An edit that changes what a record says re-stamps `generated`** and keeps
   its `status`; `okf status` then lists a signed-off one as changed until the
   owner signs it off again.

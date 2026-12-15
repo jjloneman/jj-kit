@@ -1,15 +1,15 @@
 ---
 type: Decision
-title: Which badges the READMEs show
+title: "Which badges the READMEs show"
 description:
-  Each published package's README opens with one row of shields.io badges,
+  "Each published package's README opens with one row of shields.io badges,
   sorted by label ignoring case and a leading emoji, nearly all read live from
   npm or GitHub, with Simple Icons logos where one exists, and absolute links so
   the row works on npmjs.com; the root README reads its pnpm and TypeScript
   versions live, links each package and action heading to its folder, and shows
   each package's npm version under its heading; `jj-kit-readme-badges` writes
   every row from one table of badge definitions and each `package.json`, and its
-  `--check` fails CI when a row drifts.
+  `--check` fails CI when a row drifts."
 tags:
   - actions
   - badges
@@ -64,8 +64,8 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T19:55:20Z }
-verified: { by: human:jjloneman, at: 2026-12-15T20:01:01Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T19:55:20Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 ---
 
 # Which badges the READMEs show

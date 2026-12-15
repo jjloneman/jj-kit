@@ -1,5 +1,10 @@
 ---
-okf_version: "0.2"
+okf_version: "0.3"
+title: "Decisions"
+description:
+  "Why jj-kit's packages, actions, workflows and repo rules work the way they
+  do, one record per decision with the options it rejected; read it before
+  changing how any of them behaves."
 ---
 
 # Decisions
@@ -145,7 +150,7 @@ okf_version: "0.2"
 - [Why decisions and references are two OKF bundles](okf-bundles.md) - Why the
   kit works the way it does lives in `docs/decisions/` (`type: Decision`), and
   how it's built and consumed lives in `docs/references/` (`type: Reference`),
-  as two Open Knowledge Format v0.2 bundles that agents draft, CI checks with
+  as two Open Knowledge Format v0.3 bundles that agents draft, CI checks with
   okf-tools' `okf check --strict` and its house rules, and the owner signs off
   with okf-tools' `okf-verify`.
 - [Why each package is versioned on its own](independent-versions.md) - Each
@@ -192,7 +197,7 @@ okf_version: "0.2"
 # About this bundle
 
 - This directory is an
-  [Open Knowledge Format v0.2](https://github.com/GoogleCloudPlatform/knowledge-catalog/blob/main/okf/SPEC.md)
+  [Open Knowledge Format v0.3](https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md)
   bundle of jj-kit's design decisions.
 - One Markdown file per decision, listed above as
   `- [Title](file.md) - one-sentence description`, sorted by title.
@@ -204,8 +209,8 @@ okf_version: "0.2"
 ```yaml
 ---
 type: Decision
-title: Why each package is versioned on its own
-description: Each package has its own SemVer version and changelog.
+title: "Why each package is versioned on its own"
+description: "Each package has its own SemVer version and changelog."
 tags:
   - changesets
   - releases
@@ -215,11 +220,13 @@ sources:
     resource: https://github.com/changesets/changesets/blob/main/docs/config-file-options.md
     title: Changesets, config file options
 status: stable
-generated: { by: claude-code/<model-id>, at: 2026-11-25T12:00:00Z }
-verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
+generated: { by: "claude-code/<model-id>", at: "2026-11-25T12:00:00Z" }
+verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 ---
 ```
 
+- **The keys keep this order, and `title`, `description` and each `by` and `at`
+  are quoted**; `pnpm exec okf check --fix`, then `pnpm format`, fixes both.
 - **`type`**: always `Decision`.
 - **`description`**: one sentence, the same text as the record's line above.
 - **`tags`**: every specific subject the record covers, usually 5 to 10, from
@@ -229,6 +236,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
   - Add a tag to the vocabulary before a record uses it.
 - **`sources`**: the external material a decision rests on, such as a tool's
   docs, when there is any.
+  - Sorted by `id`.
   - The body cites each one with a footnote keyed to its `id`.
 - **`status`**: the decision's lifecycle:
   - `draft`: written, not yet signed off;

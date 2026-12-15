@@ -1,10 +1,10 @@
 ---
 type: Decision
-title: How Markdown is wrapped
+title: "How Markdown is wrapped"
 description:
-  Prettier wraps Markdown at 80 columns, frontmatter included, through a
+  "Prettier wraps Markdown at 80 columns, frontmatter included, through a
   `proseWrap` override for Markdown files only that leaves changesets unwrapped,
-  so each summary reaches `CHANGELOG.md` as written.
+  so each summary reaches `CHANGELOG.md` as written."
 tags:
   - agents
   - changelog
@@ -22,8 +22,8 @@ sources:
     resource: https://prettier.io/docs/options#prose-wrap
     title: Prettier options, prose wrap
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # How Markdown is wrapped

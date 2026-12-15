@@ -1,11 +1,11 @@
 ---
 type: Decision
-title: How the monorepo is built
+title: "How the monorepo is built"
 description:
-  A plain pnpm workspace with Changesets, and no monorepo framework such as Nx,
+  "A plain pnpm workspace with Changesets, and no monorepo framework such as Nx,
   Turborepo or Lerna; shared versions live in a pnpm catalog, packages depend on
   each other as `workspace:*`, tsdown builds them and publint plus attw check
-  what they publish.
+  what they publish."
 tags:
   - attw
   - build
@@ -25,8 +25,8 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T19:35:35Z }
-verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T19:35:35Z" }
+verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 ---
 
 # How the monorepo is built

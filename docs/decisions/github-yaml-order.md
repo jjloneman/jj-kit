@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: How GitHub YAML keys are ordered
+title: "How GitHub YAML keys are ordered"
 description:
   "`jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
   file, except a few keys pinned for a stated reason: identity and the
@@ -12,21 +12,21 @@ tags:
   - jj-kit-eslint-config
   - yaml
 sources:
-  - id: yaml-spec
-    resource: https://yaml.org/spec/1.2.2/
-    title: YAML Ain't Markup Language version 1.2.2
-  - id: github-workflow-syntax
-    resource: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
-    title: GitHub docs, Workflow syntax for GitHub Actions
-  - id: github-metadata-syntax
-    resource: https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax
-    title: GitHub docs, Metadata syntax reference
   - id: github-issue-forms
     resource: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/syntax-for-issue-forms
     title: GitHub docs, Syntax for issue forms
+  - id: github-metadata-syntax
+    resource: https://docs.github.com/en/actions/reference/workflows-and-actions/metadata-syntax
+    title: GitHub docs, Metadata syntax reference
+  - id: github-workflow-syntax
+    resource: https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+    title: GitHub docs, Workflow syntax for GitHub Actions
+  - id: yaml-spec
+    resource: https://yaml.org/spec/1.2.2/
+    title: YAML Ain't Markup Language version 1.2.2
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-10T23:34:17Z }
-verified: { by: human:jjloneman, at: 2026-12-11T00:00:54Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-10T23:34:17Z" }
+verified: { by: "human:jjloneman", at: "2026-12-11T00:00:54Z" }
 ---
 
 # How GitHub YAML keys are ordered

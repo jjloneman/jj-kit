@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: What the shared ESLint config holds
+title: "What the shared ESLint config holds"
 description:
   "`jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
@@ -33,30 +33,30 @@ tags:
   - workspace
   - yaml
 sources:
+  - id: github-reuse-workflows
+    resource: https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows
+    title: GitHub docs, Reuse workflows
+  - id: import-group-comments
+    resource: https://perfectionist.dev/rules/sort-imports
+    title: eslint-plugin-perfectionist docs, sort-imports
+  - id: jsonc-sort-keys
+    resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
+    title: eslint-plugin-jsonc docs, jsonc/sort-keys
+  - id: multiline-comment-style
+    resource: https://eslint.style/rules/multiline-comment-style
+    title: ESLint Stylistic docs, multiline-comment-style
   - id: pnpm-publishconfig
     resource: https://pnpm.io/package_json#publishconfig
     title: pnpm docs, package.json publishConfig
   - id: tseslint-project-service
     resource: https://typescript-eslint.io/packages/parser#projectservice
     title: typescript-eslint docs, Parser projectService
-  - id: github-reuse-workflows
-    resource: https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows
-    title: GitHub docs, Reuse workflows
-  - id: jsonc-sort-keys
-    resource: https://ota-meshi.github.io/eslint-plugin-jsonc/rules/sort-keys.html
-    title: eslint-plugin-jsonc docs, jsonc/sort-keys
   - id: tseslint-type-side-effects
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
-  - id: import-group-comments
-    resource: https://perfectionist.dev/rules/sort-imports
-    title: eslint-plugin-perfectionist docs, sort-imports
-  - id: multiline-comment-style
-    resource: https://eslint.style/rules/multiline-comment-style
-    title: ESLint Stylistic docs, multiline-comment-style
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T01:24:59Z }
-verified: { by: human:jjloneman, at: 2026-12-15T01:59:26Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T01:24:59Z" }
+verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
 ---
 
 # What the shared ESLint config holds

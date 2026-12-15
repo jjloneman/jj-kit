@@ -1,12 +1,12 @@
 ---
 type: Decision
-title: How a shipping Renovate PR gets its changeset
+title: "How a shipping Renovate PR gets its changeset"
 description:
-  A Renovate post-upgrade task in jj-kit's `renovate.json5` runs
+  "A Renovate post-upgrade task in jj-kit's `renovate.json5` runs
   `require-changeset`'s own analysis on the branch's uncommitted updates and
   writes a patch changeset for each package or action it ships, or an empty one
   when only that is needed, into Renovate's own commit, so `🦋 Changeset` passes
-  with no commit from the owner.
+  with no commit from the owner."
 tags:
   - actions
   - changesets
@@ -47,8 +47,8 @@ sources:
     resource: https://github.com/eemeli/yaml/blob/v2.9.1/src/cli.ts
     title: The yaml package's command-line tool, at 2.9.1
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:16:05Z }
-verified: { by: human:jjloneman, at: 2026-12-14T18:33:55Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T18:16:05Z" }
+verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
 ---
 
 # How a shipping Renovate PR gets its changeset

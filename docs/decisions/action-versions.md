@@ -1,11 +1,11 @@
 ---
 type: Decision
-title: How the actions are versioned
+title: "How the actions are versioned"
 description:
-  Each action is a private workspace package under `actions/`, which Changesets
+  "Each action is a private workspace package under `actions/`, which Changesets
   versions, changelogs and tags as `<name>@<version>` with nothing published;
   consumers pin it by SHA with that tag in a comment, which the kit's Renovate
-  preset keeps up to date.
+  preset keeps up to date."
 tags:
   - actions
   - changelog
@@ -33,8 +33,8 @@ sources:
     resource: https://docs.renovatebot.com/modules/manager/regex/
     title: Renovate, the regex custom manager
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T18:48:10Z }
-verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T18:48:10Z" }
+verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 ---
 
 # How the actions are versioned

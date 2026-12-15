@@ -1,10 +1,10 @@
 ---
 type: Decision
-title: Why each package is versioned on its own
+title: "Why each package is versioned on its own"
 description:
-  Each package has its own SemVer version, changelog and `<name>@<version>` tag,
-  with no Changesets `fixed` or `linked` groups, so a breaking change in one
-  package never forces a major release of the others.
+  "Each package has its own SemVer version, changelog and `<name>@<version>`
+  tag, with no Changesets `fixed` or `linked` groups, so a breaking change in
+  one package never forces a major release of the others."
 tags:
   - changelog
   - changesets
@@ -19,8 +19,8 @@ sources:
     resource: https://github.com/changesets/changesets/blob/main/docs/config-file-options.md
     title: Changesets, config file options
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # Why each package is versioned on its own

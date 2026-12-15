@@ -1,6 +1,6 @@
 ---
 type: Decision
-title: How changelog lines are built
+title: "How changelog lines are built"
 description:
   "`jj-kit-changesets-changelog` prefixes each changeset's line with the gitmoji
   and scope of the commit that added it, as okf-tools does, and adds one
@@ -33,8 +33,8 @@ sources:
     resource: https://github.com/jjloneman/okf-tools/blob/main/docs/decisions/changelog-formatter.md
     title: okf-tools, How changelog lines are built
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
-verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
 # How changelog lines are built

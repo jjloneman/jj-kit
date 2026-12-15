@@ -1,12 +1,12 @@
 ---
 type: Decision
-title: Why a PR can't change a published version
+title: "Why a PR can't change a published version"
 description:
-  A required `ci.yml` job, `🔖 Versions`, fails any PR but the version PR that
+  "A required `ci.yml` job, `🔖 Versions`, fails any PR but the version PR that
   changes a workspace package's version, makes a private one public, or adds one
   at a version other than `0.0.0`, comparing the PR's merge commit with the base
   tip by package name, since only the version PR may decide what publishes or
-  tags on merge.
+  tags on merge."
 tags:
   - ci
   - git-tags
@@ -20,8 +20,8 @@ sources:
     resource: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request
     title: GitHub Docs, events that trigger workflows, pull_request
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-13T03:04:05Z }
-verified: { by: human:jjloneman, at: 2026-12-13T03:18:06Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-13T03:04:05Z" }
+verified: { by: "human:jjloneman", at: "2026-12-13T03:18:06Z" }
 ---
 
 # Why a PR can't change a published version

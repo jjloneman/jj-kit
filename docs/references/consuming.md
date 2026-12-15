@@ -36,8 +36,8 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T14:36:03Z }
-verified: { by: human:jjloneman, at: 2026-12-15T15:04:22Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:25:55Z }
+verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 ---
 
 # Consuming the kit
@@ -799,7 +799,8 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:04:22Z }
 
 - **Replace a copied Scorecard workflow with a caller of the kit's**, named
   `.github/workflows/scorecard.yml`, since `jj-kit-readme-badges` shows the
-  Scorecard badge only when that file exists:
+  Scorecard badge only when that file exists, and in a published package's row
+  only with `"scorecard": true` in its `jj-kit.badges` too:
 
   ```yaml
   name: 🛡️ Scorecard

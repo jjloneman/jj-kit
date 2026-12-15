@@ -64,7 +64,10 @@ type RegexSource = {
 /** The `pnpm` badges' pattern: `packageManager`'s `MAJOR.MINOR.PATCH`. */
 const PNPM_SEARCH = String.raw`"packageManager": "pnpm@([0-9]+\.[0-9]+\.[0-9]+)`;
 
-/** The `📚 OKF` badge's pattern: the bundle's `okf_version`. */
+/** The `okf` badge's label, unless `jj-kit.badges.okfLabel` gives one. */
+const OKF_LABEL = "📚 OKF";
+
+/** The `okf` badge's pattern: the bundle's `okf_version`. */
 const OKF_SEARCH = 'okf_version: "(.*)"';
 
 /** The `provenance` badge's pattern: a SLSA provenance attestation. */
@@ -85,8 +88,14 @@ const TYPES_SEARCH = String.raw`"types":"[^"]+\.d\.[cm]?ts"`;
 /** A declaration file's name, as the `types` badge's pattern reads it. */
 const DECLARATION_FILE = /\.d\.[cm]?ts$/u;
 
-/** A label's leading emoji and spaces, which the sort skips. */
-const LEADING_EMOJI = /^[\p{Extended_Pictographic}️\s]+/u;
+/**
+ * A label's leading emoji and spaces, which the sort skips.
+ *
+ * - `RGI_Emoji` matches an emoji of several code points whole, such as a flag
+ *   or one with a skin tone; the rest covers one written without its U+FE0F.
+ */
+const LEADING_EMOJI =
+  /^(?:\p{RGI_Emoji}|[\p{Extended_Pictographic}\u{FE0F}\s])+/v;
 
 /** A folder path's trailing slashes. */
 const TRAILING_SLASH = /\/+$/u;
@@ -120,7 +129,9 @@ const PACKAGE_SET: readonly Definition[] = [
   peerBadges,
   pnpmPackageBadge,
   provenanceBadge,
+  scorecardPackageBadge,
   typesBadge,
+  typescriptPackageBadge,
   unpackedSizeBadge,
 ];
 
@@ -727,8 +738,8 @@ function npmRouteBadge({
 }
 
 /**
- * The `📚 OKF` badge: the bundle's OKF version, linking to the record behind
- * the package's design.
+ * The `okf` badge, labeled `📚 OKF` unless `jj-kit.badges.okfLabel` is set:
+ * the bundle's OKF version, linking to the record behind the package's design.
  *
  * @param context - What the badge reads.
  * @returns The badge, or none when `jj-kit.badges.okf` is unset.
@@ -736,7 +747,7 @@ function npmRouteBadge({
  *   `okf_version` is missing, or the folder isn't in `okf.bundles`.
  */
 function okfBadge(context: BadgeContext): Badge[] {
-  const record = context.config.okf;
+  const { okf: record, okfLabel: label = OKF_LABEL } = context.config;
 
   if (record === undefined) {
     return [];
@@ -781,12 +792,12 @@ function okfBadge(context: BadgeContext): Badge[] {
     {
       alt: "Design decisions in OKF",
       image: regexImage({
-        label: "📚 OKF",
+        label,
         replace: "v$1",
         search: OKF_SEARCH,
         url: rawUrl({ context, file: index }),
       }),
-      label: "📚 OKF",
+      label,
       link: `${githubUrl(context)}/blob/${context.branch}/${encodePath(record)}`,
     },
   ];
@@ -1055,6 +1066,31 @@ function scorecardBadge(context: BadgeContext): Badge[] {
 }
 
 /**
+ * The `OpenSSF Scorecard` badge of a package's README, when
+ * `jj-kit.badges.scorecard` asks for it: the repo row's own.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ * @throws {@link BadgeError} Without the workflow, which publishes the score.
+ */
+function scorecardPackageBadge(context: BadgeContext): Badge[] {
+  if (context.config.scorecard !== true) {
+    return [];
+  }
+
+  const badges = scorecardBadge(context);
+
+  if (badges.length === 0) {
+    throw new BadgeError(
+      `"jj-kit.badges.scorecard" needs .github/workflows/` +
+        `${SCORECARD_WORKFLOW}, the workflow that publishes the score`
+    );
+  }
+
+  return badges;
+}
+
+/**
  * A label's sort key: lowercase, with any leading emoji dropped.
  *
  * @param label - The label.
@@ -1149,8 +1185,8 @@ function typesBadge(context: BadgeContext): Badge[] {
 }
 
 /**
- * The `TypeScript` badge of a repo's README: the catalog's `typescript`
- * entry, or else the root's `typescript` dev dependency.
+ * The `TypeScript` badge both rows show: the catalog's `typescript` entry, or
+ * else the root's `typescript` dev dependency.
  *
  * @param context - What the badge reads.
  * @returns The badge, or none when the root has neither.
@@ -1179,6 +1215,31 @@ function typescriptBadge(context: BadgeContext): Badge[] {
       link: "https://www.typescriptlang.org/",
     },
   ];
+}
+
+/**
+ * The `TypeScript` badge of a package's README, when
+ * `jj-kit.badges.typescript` asks for it: the repo row's own.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ * @throws {@link BadgeError} When the root has no `typescript` to read.
+ */
+function typescriptPackageBadge(context: BadgeContext): Badge[] {
+  if (context.config.typescript !== true) {
+    return [];
+  }
+
+  const badges = typescriptBadge(context);
+
+  if (badges.length === 0) {
+    throw new BadgeError(
+      `"jj-kit.badges.typescript" needs typescript in ${WORKSPACE_FILE}'s ` +
+        `catalog or the root package.json's devDependencies`
+    );
+  }
+
+  return badges;
 }
 
 /**

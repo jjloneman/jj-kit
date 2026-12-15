@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-readme-badges",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "🏷️ The jj-kit-readme-badges command, which writes a README's shields.io badge row from its package.json and checks it in CI.",
   "author": {
     "name": "JJ Loneman",

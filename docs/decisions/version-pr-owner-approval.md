@@ -17,7 +17,7 @@ tags:
   - version-pr
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T14:54:47Z }
-verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
+verified: { by: human:jjloneman, at: 2026-12-15T15:04:22Z }
 ---
 
 # Why the version PR waits for the owner's approval

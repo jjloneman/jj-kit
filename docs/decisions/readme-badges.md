@@ -64,8 +64,8 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T17:11:33Z }
-verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T18:06:41Z }
+verified: { by: human:jjloneman, at: 2026-12-15T18:59:27Z }
 ---
 
 # Which badges the READMEs show
@@ -191,6 +191,15 @@ verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
     - **Rejected: failing above 0**, so a repo with any could never show it.
   - `lastCommit`: the time since the branch's last commit to the README's
     folder, or to the whole repo at the root.
+    - It fails in a folder whose name shields.io's `last-commit` route refuses,
+      such as one with a space or an accented letter, as of 2026-12-15 ([#237]).
+      Encoding the name twice gets past the route's check, but the badge then
+      reads "no commits found".
+    - **Rejected: writing the badge anyway**, which would read "invalid query
+      parameter: path" while `--check` passes.
+    - **Rejected: shields.io's dynamic JSON badge over GitHub's API**, which
+      resolves but shows a raw timestamp and needs a second way to build the
+      badge.
     - **Rejected: the whole repo's last commit on a package's README**, which
       says nothing about the package.
   - `prettier`: the version the root pins, read as `TypeScript`'s is.
@@ -456,6 +465,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
 - [#160], which generates the rows with `jj-kit-readme-badges`.
 - [#224], which adds what a package's row can ask for.
 - [#225], which adds the badges either row can ask for, and custom ones.
+- [#237], which encodes the folder in the URLs shields.io fetches.
 
 [^github-section-links]:
     GitHub lowercases a heading's text, drops punctuation other than hyphens,
@@ -491,3 +501,4 @@ verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#224]: https://github.com/jjloneman/jj-kit/issues/224
 [#225]: https://github.com/jjloneman/jj-kit/issues/225
+[#237]: https://github.com/jjloneman/jj-kit/issues/237

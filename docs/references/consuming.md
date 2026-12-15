@@ -36,7 +36,7 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T03:57:37Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T14:36:03Z }
 verified: { by: human:jjloneman, at: 2026-12-15T04:07:04Z }
 ---
 
@@ -770,6 +770,9 @@ verified: { by: human:jjloneman, at: 2026-12-15T04:07:04Z }
   own too, so a job without it still works.
   - Keep the branch in the `if:` and `version-branch` the same: a PR the `if:`
     skips counts as passing.
+  - From `owner-approval@0.1.1`, the action ignores letter case, as the `if:`'s
+    `==` does, so a PR from `Changeset-Release/main` needs the approval too;
+    0.1.0 compares exactly and passes that PR unapproved.
 - **It needs no checkout or install**, only Node 26 on `PATH`; the kit's `setup`
   after a checkout works too.
 - **It runs on `pull_request` and `pull_request_review` only**, and fails on any

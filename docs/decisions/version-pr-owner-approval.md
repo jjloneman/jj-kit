@@ -16,7 +16,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T02:29:25Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T14:54:47Z }
 verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 ---
 
@@ -36,7 +36,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 - **As of 2026-12-11,** from `.github/workflows/owner-approval.yml`,
   `.github/rulesets/main.json`, `AGENTS.md` and
   [Maintaining jj-kit](../references/maintaining.md#releasing); as of
-  2026-12-14, also from `actions/owner-approval/`.
+  2026-12-14, also from `actions/owner-approval/`, and as of 2026-12-15 for how
+  it compares branch names.
 - **A required job, `🔏 Owner approval`, in a workflow of its own** runs on each
   `pull_request` event and each `pull_request_review` `submitted` or `dismissed`
   event; editing a review changes only its body, so `edited` is left out.
@@ -125,6 +126,24 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
     base, judged from the event before any API call; the default is
     `changeset-release/<default branch>`, and jj-kit names
     `changeset-release/main`.
+  - **It compares the two branch names without regard to letter case** ([#223]),
+    since GitHub's `==` [ignores case][expressions], so a job's `if:` runs for
+    `Changeset-Release/main`, and an exact comparison then passed that PR
+    unapproved.
+    - It compares them uppercased, as the runner's `==` does: that is .NET's
+      `OrdinalIgnoreCase`, which Microsoft documents as [comparing the uppercase
+      forms][ordinal]. That GitHub evaluates a job's `if:` the same way is
+      assumed, not checked.
+    - ASCII names match just as GitHub matches them; a non-ASCII pair that only
+      a newer Unicode version than Node's knows could still differ.
+    - JavaScript's uppercase also matches a few pairs GitHub doesn't, such as
+      `ß` and `ss`, which only asks one more PR for the approval.
+    - **Rejected: lowercasing both,** which misses pairs `OrdinalIgnoreCase`
+      matches, such as `σ` and `ς`, at least 24 of them as checked on 2026-12-15
+      against a Unicode 13 table; each would pass unapproved.
+    - **Rejected: leaving it to callers,** who can pass the PR's own branch as
+      `version-branch`: each would have to know of the gap, and without the
+      `if:` every PR from the repo would need the approval.
   - Of the approver's deciding reviews, it skips none it can't read: one with no
     ID or submission time fails the check, and one with no `commit_id` counts as
     not on the head, so an unreadable revocation never lets an older approval
@@ -136,6 +155,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
   - `actions/owner-approval/src/workflow.test.ts` checks that the job's branch,
     `ci.yml`'s version-PR conditions and `require-changeset`'s version-PR rule
     agree, and that the ruleset requires the job.
+    - They agree on the exact name only: `require-changeset` compares it
+      exactly, so it never takes `Changeset-Release/main` for the version PR and
+      asks it for a changeset, wherever the job's `if:` lets it run.
   - **Rejected: referencing the action at `@main` or a tag**, so `main`'s logic
     judges every PR, as okf-tools' port checks out the default branch. The
     workflow file is still the PR's copy, so a PR could change the `uses:` line,
@@ -173,6 +195,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 - **It gates only the version PR:** `pack-release` publishes any version npm
   lacks, so another PR that changes a `version` would publish on merge without
   it; `🔖 Versions` fails such a PR instead.
+  - jj-kit's `🔖 Versions` and `🦋 Changeset` jobs skip the version PR by an
+    `if:`, so they also skip one `github-actions[bot]` opens from
+    `Changeset-Release/main`; this check is the one that holds it.
 - That a passing review run replaces an earlier failing run of the same check
   was assumed, not checked, when this was decided; the first version PR after
   [#146] shows it, and dropping the check from the ruleset undoes it.
@@ -183,6 +208,7 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 - [#147], which offers it to consumer repos as an action.
 - [#148], whose `🔖 Versions` fails a hand-bumped version on any other PR.
 - [#161], which lets an agent approve and merge on the owner's word.
+- [#223], which makes the action ignore the branch's letter case.
 - [okf-tools#335], which ports the check to okf-tools with the same rule.
 
 [#22]: https://github.com/jjloneman/jj-kit/pull/22
@@ -193,7 +219,12 @@ verified: { by: human:jjloneman, at: 2026-12-14T03:30:08Z }
 [#147]: https://github.com/jjloneman/jj-kit/issues/147
 [#148]: https://github.com/jjloneman/jj-kit/issues/148
 [#161]: https://github.com/jjloneman/jj-kit/issues/161
+[#223]: https://github.com/jjloneman/jj-kit/issues/223
+[expressions]:
+  https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#operators
 [okf-tools#335]: https://github.com/jjloneman/okf-tools/issues/335
+[ordinal]:
+  https://learn.microsoft.com/en-us/dotnet/standard/base-types/best-practices-strings#ordinal-string-operations
 [rest]: https://docs.github.com/en/rest/repos/rules
 [rules]:
   https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets

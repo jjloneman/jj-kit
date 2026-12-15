@@ -154,8 +154,73 @@ describe("main", () => {
   );
 
   test.each([
+    {
+      description: "capitals in the PR's branch",
+      headRef: "Changeset-Release/main",
+      versionBranch: "changeset-release/main",
+    },
+    {
+      description: "capitals in the input",
+      headRef: "changeset-release/main",
+      versionBranch: "Changeset-Release/Main",
+    },
+    {
+      description: "capitals against the default",
+      headRef: "CHANGESET-RELEASE/MAIN",
+      versionBranch: undefined,
+    },
+    {
+      description: "a long s, which uppercases to S",
+      headRef: "changeſet-releaſe/main",
+      versionBranch: "changeset-release/main",
+    },
+    {
+      description: "a final sigma, which only uppercasing matches",
+      headRef: "release/ς",
+      versionBranch: "release/σ",
+    },
+  ])(
+    "gates the version branch in any letter case: $description",
+    async ({ headRef, versionBranch }) => {
+      // Given - a PR whose branch differs only in case, with no review
+      const env = { ...ENV, VERSION_BRANCH: versionBranch };
+
+      stubEvent(headRef);
+      stubApi({ reviews: [] });
+
+      // When - checking, then again once the approver approved the head
+      const unapproved = await main(env);
+
+      stubApi({});
+
+      const approved = await main(env);
+
+      // Then - it fails until the approval
+      expect(unapproved).toBe(1);
+
+      expect(log).toHaveBeenCalledWith(
+        "::error::Needs ada's approval on abc; found no review. " +
+          "Approve the PR to rerun this check."
+      );
+
+      expect(approved).toBe(0);
+      expect(log).toHaveBeenLastCalledWith("ada approved abc.");
+    }
+  );
+
+  test.each([
     { description: "another branch", headRef: "feature/x", isFork: false },
+    {
+      description: "a longer branch",
+      headRef: "Changeset-Release/main2",
+      isFork: false,
+    },
     { description: "a fork", headRef: "changeset-release/main", isFork: true },
+    {
+      description: "a fork, in capitals",
+      headRef: "Changeset-Release/main",
+      isFork: true,
+    },
   ])(
     "skips a PR from $description with no request",
     async ({ headRef, isFork }) => {

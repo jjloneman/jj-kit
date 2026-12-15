@@ -334,6 +334,30 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual(["src/attached.ts:1"]);
   });
 
+  test("wants a blank line above a first re-export or declaration", async () => {
+    // Given - headers right above a re-export and a function
+    const files = {
+      "src/declared.ts": source(
+        "/* The module's header. */",
+        "export function run(): void {}"
+      ),
+      "src/reexported.ts": source(
+        "/* The module's header. */",
+        'export * from "./value.ts";'
+      ),
+      "src/value.ts": source("export const VALUE = 1;"),
+    };
+
+    // When - they're linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/header-comment-spacing",
+    });
+
+    // Then - both headers are reported
+    expect(reports).toStrictEqual(["src/declared.ts:1", "src/reexported.ts:1"]);
+  });
+
   test("wants a regex to end within 80 columns", async () => {
     // Given - regexes that would end at column 80 and 81 on lines of their own
     const files = {
@@ -681,6 +705,35 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     // Then - it's paired with each extension's glob, none for JSON or YAML
     expect(objects.map(({ files }) => files)).toStrictEqual([
       expected.map((extension) => ["scripts/*", `**/*.${extension}`]),
+    ]);
+  });
+
+  test("keeps a JavaScript script's pragma above its functions", async () => {
+    // Given - an ES module script whose `// @ts-check` sits on its helper
+    const files = {
+      "src/run.mjs": source(
+        "// @ts-check",
+        "function run() {}",
+        "",
+        "function main() {",
+        "  run();",
+        "}",
+        "",
+        "main();"
+      ),
+    };
+
+    // When - it's linted with `src/*.mjs` as a main-last glob
+    const reports = await lintProject({
+      files,
+      options: { sortModulesMainLast: ["src/*.mjs"] },
+    });
+
+    // Then - the pragma is reported, as in a TypeScript file
+    expect(
+      reports.filter(({ ruleId }) => ruleId === "jj-kit/header-comment-spacing")
+    ).toStrictEqual([
+      { file: "src/run.mjs", line: 1, ruleId: "jj-kit/header-comment-spacing" },
     ]);
   });
 

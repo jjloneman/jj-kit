@@ -497,6 +497,9 @@ export function typescriptConfigs({
      * - `.jsx` stays out, since ESLint lints it only when a glob names it,
      *   and its default parser stops on JSX; a repo that parses `.jsx` itself
      *   writes its own `sort-modules` object.
+     *
+     * - `jj-kit/header-comment-spacing` comes along, so a JavaScript script's
+     *   header or `// @ts-check` isn't moved below its first function.
      */
     configs.push({
       files: narrowToFiles({
@@ -505,6 +508,7 @@ export function typescriptConfigs({
       }),
       name: "jj-kit-eslint-config/main-last",
       rules: {
+        "jj-kit/header-comment-spacing": "error",
         "perfectionist/sort-modules": [
           "error",
           {

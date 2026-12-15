@@ -50,7 +50,7 @@ export type KitRules = {
   /** Reports a GitHub Actions job's or step's `name` with no leading emoji. */
   "emoji-job-step-names": KitRule;
 
-  /** Reports a header comment right above the file's first import. */
+  /** Reports a header right above a first import, re-export or declaration. */
   "header-comment-spacing": KitRule;
 
   /** Reports a comment with no blank line above it, unless it opens a value. */

@@ -55,8 +55,8 @@ sources:
     resource: https://eslint.style/rules/multiline-comment-style
     title: ESLint Stylistic docs, multiline-comment-style
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T22:44:55Z }
-verified: { by: human:jjloneman, at: 2026-12-14T23:42:55Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T01:24:59Z }
+verified: { by: human:jjloneman, at: 2026-12-15T01:59:26Z }
 ---
 
 # What the shared ESLint config holds
@@ -299,12 +299,14 @@ verified: { by: human:jjloneman, at: 2026-12-14T23:42:55Z }
       can't split a run at a phase.
     - **Rejected: a docs-only rule**, which is what let a review rewrite a
       comment as stacked `//` lines with bullets in [#60].
-  - **A file's header block comment takes a blank line before its first
-    import**, through `jj-kit-eslint-plugin`'s `jj-kit/header-comment-spacing`,
-    on through the plugin's `recommended` ([#216], which asked for it), since
-    `perfectionist/sort-imports` moves the comments right above an import with
-    it; [How the ESLint plugin is shaped](eslint-plugin.md) records how it reads
-    and fixes.
+  - **A file's header comment takes a blank line before its first import,
+    re-export or declaration**, through `jj-kit-eslint-plugin`'s
+    `jj-kit/header-comment-spacing`, on through the plugin's `recommended`
+    ([#216], which asked for it, and [#217], which added re-exports,
+    declarations and `//` pragmas), since `perfectionist/sort-imports`,
+    `sort-exports` and `sort-modules` move the comments right above a statement
+    with it; [How the ESLint plugin is shaped](eslint-plugin.md) records how it
+    reads and fixes.
     - **Rejected: `@stylistic/lines-around-comment`'s `afterBlockComment`**,
       which wants a blank line under every block comment, a doc comment above a
       function included.
@@ -409,6 +411,14 @@ verified: { by: human:jjloneman, at: 2026-12-14T23:42:55Z }
         sorting the file's other functions and classes too; on espree, a
         statement such as `main();` still splits the sort, and a class stays
         above the code that uses it (run on 2026-12-10).
+      - It turns `jj-kit/header-comment-spacing` on there too ([#217]), since
+        `sort-modules` drags a JavaScript script's header or `// @ts-check`
+        below its first function as it does in TypeScript, while the plugin's
+        `recommended` covers the kit's TypeScript files only.
+        - No `sort-imports` runs there, so it also asks for the blank line under
+          a header above a first `import` or `require`, which nothing there
+          moves; that's harmless, as the rule reports whether or not a move is
+          pending.
       - It sorts case-insensitively there as in TypeScript, through
         perfectionist 5.14.0's default `ignoreCase`, since the kit's
         `settings.perfectionist` is set for TypeScript files only (run on
@@ -593,3 +603,4 @@ verified: { by: human:jjloneman, at: 2026-12-14T23:42:55Z }
 [#134]: https://github.com/jjloneman/jj-kit/issues/134
 [#186]: https://github.com/jjloneman/jj-kit/issues/186
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
+[#217]: https://github.com/jjloneman/jj-kit/issues/217

@@ -1,6 +1,7 @@
 import type { AST, Rule, SourceCode } from "eslint";
 
 import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
+import { hasJsxPragma, TS_PRAGMA } from "./long-comment-block.ts";
 
 /** The parts of a call the rule reads. */
 type Call = {
@@ -29,8 +30,29 @@ type Call = {
  */
 type Comment = ReturnType<SourceCode["getAllComments"]>[number];
 
+/** Where a node sits in the source, as ESLint gives every node. */
+type Located = {
+  /** Where it starts and ends, by line and column. */
+  loc: AST.SourceLocation;
+
+  /** Where it starts and ends, by offset. */
+  range: AST.Range;
+};
+
+/** What the rule names in its message: the statement and the sorter. */
+type Sorted = {
+  /** The kind of statement, as the message names it. */
+  kind: "declaration" | "import" | "re-export";
+
+  /** The perfectionist rule that moves it. */
+  sorter: "sort-exports" | "sort-imports" | "sort-modules";
+};
+
 /** The parts of a program's statement the rule reads. */
 type Statement = {
+  /** An export's declaration, `null` on an export list. */
+  declaration?: null | Statement;
+
   /** A variable declaration's declarators, of which it has at least one. */
   declarations?: [
     {
@@ -39,15 +61,21 @@ type Statement = {
     },
   ];
 
+  /** A class's decorators, in source order. */
+  decorators?: Located[];
+
   /** A directive prologue's text, such as `use strict`, on its statements. */
   directive?: string;
 
-  /** Where the statement starts and ends in the source. */
-  loc: AST.SourceLocation;
+  /** A declaration's name, `null` on an anonymous default export. */
+  id?: null | object;
+
+  /** An export's module, `null` on an export of local names. */
+  source?: null | object;
 
   /** The statement's node type. */
   type: string;
-};
+} & Located;
 
 /**
  * The end of a directive's name: no word character or hyphen after it, so
@@ -110,14 +138,66 @@ const NEXT_LINE_DIRECTIVE = new RegExp(
 const ESLINT_TOGGLE = /^eslint-(?:disable|enable)(?: [\s\S]+)?$/u;
 
 /**
- * A JSDoc tag that makes a doc comment the file's own, as JSDoc's `@file`,
- * `@fileoverview`, `@overview`, `@module`, `@license` and `@copyright` do,
- * where a block tag starts: first on one of the comment's lines, after any
- * whitespace and `*`, so a scoped package such as `@module/core` or the word
- * in prose doesn't count.
+ * The tags that make a doc comment the file's own: JSDoc's `@file`,
+ * `@fileoverview` (or Closure's `@fileOverview`), `@overview`, `@module`,
+ * `@license` and `@copyright`; TSDoc's `@packageDocumentation`; and the
+ * pragmas tools read from a file's first docblock, Jest's and Vitest's test
+ * environment and Prettier's `@format` and `@prettier`.
  */
-const FILE_TAG =
-  /^[\s*]*@(?:file(?:overview)?|overview|module|license|copyright)(?![\w/-])/mu;
+const FILE_TAG_NAMES = [
+  "file(?:[Oo]verview)?",
+  "overview",
+  "module",
+  "license",
+  "copyright",
+  "packageDocumentation",
+  "jest-environment",
+  "vitest-environment",
+  "format",
+  "prettier",
+].join("|");
+
+/**
+ * A tag by `FILE_TAG_NAMES` where a block tag starts: first on one of the
+ * comment's lines, after any whitespace and `*`, so a scoped package such as
+ * `@module/core` or the word in prose doesn't count.
+ */
+const FILE_TAG = new RegExp(
+  String.raw`^[\s*]*@(?:${FILE_TAG_NAMES})(?![\w/-])`,
+  "mu"
+);
+
+/**
+ * TypeScript's triple-slash pragmas, `/// <reference … />`,
+ * `/// <amd-dependency … />` and `/// <amd-module … />`, in a `//` comment's
+ * text, as its `tripleSlashXMLCommentStartRegEx` reads them: the name, then
+ * whitespace, then `/>` later on the line.
+ *
+ * - TypeScript lowercases the name, which the `i` flag matches here, since no
+ *   letter of these names folds from another character, as `s` does from `ſ`.
+ */
+const TRIPLE_SLASH_PRAGMA =
+  /^\/\s*<(?:reference|amd-dependency|amd-module)\s.*?\/>/iu;
+
+/**
+ * TypeScript's `@ts-check` and `@ts-nocheck` in a `//` or `///` comment's
+ * text, right after the slashes and any whitespace, as its
+ * `singleLinePragmaRegEx` reads them.
+ */
+const TS_LINE_PRAGMA = new RegExp(String.raw`^\/?\s*${TS_PRAGMA}`, "u");
+
+/**
+ * The declarations `perfectionist/sort-modules` sorts when they have a name,
+ * as its 5.14.0 `compute-node-details.js` gives them a selector.
+ */
+const MODULE_DECLARATIONS: ReadonlySet<string> = new Set([
+  "ClassDeclaration",
+  "FunctionDeclaration",
+  "TSDeclareFunction",
+  "TSEnumDeclaration",
+  "TSInterfaceDeclaration",
+  "TSTypeAliasDeclaration",
+]);
 
 /** The `--` before a directive's justification, as perfectionist cuts it. */
 const JUSTIFICATION = /\s-{2,}\s/u;
@@ -126,10 +206,15 @@ const JUSTIFICATION = /\s-{2,}\s/u;
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
 
 /**
- * Finds the comments `perfectionist/sort-imports` moves with a statement: the
- * run above it, each ending on the line right above the next, as its
+ * Finds the comments a perfectionist sorter moves with a statement: the run
+ * above it, each ending on the line right above the next, as its
  * `getNodeRange` walks them, up to a blank line or an `eslint-disable` or
  * `eslint-enable` comment.
+ *
+ * - A class whose decorators come before its `export`, as `@d export class`,
+ *   is walked from its first decorator, since the export's own range starts
+ *   after them; `getNodeRange` also takes a comment between the decorators
+ *   and `export`, which is never a file's header, so it isn't read.
  *
  * @returns the run, top to bottom.
  */
@@ -143,6 +228,12 @@ function attachedComments({
   /** The program's first statement after its directive prologue. */
   statement: Statement;
 }): Comment[] {
+  const [decorator] = (statement.declaration ?? statement).decorators ?? [];
+  const anchor =
+    decorator !== undefined && decorator.range[0] < statement.range[0]
+      ? decorator
+      : statement;
+
   /*
    * Every comment before the statement but a shebang and one after code on
    * its own line, as perfectionist's `getCommentsBefore` keeps them.
@@ -151,7 +242,7 @@ function attachedComments({
    *   leave out, so the type is read as a plain string.
    */
   const comments = sourceCode
-    .getCommentsBefore(statement as unknown as AST.Token)
+    .getCommentsBefore(anchor as unknown as AST.Token)
     .filter(
       (comment) =>
         (comment.type as string) !== "Shebang" &&
@@ -159,7 +250,7 @@ function attachedComments({
           (comment.loc as AST.SourceLocation).start.line
     );
   const run: Comment[] = [];
-  let anchorLine = statement.loc.start.line;
+  let anchorLine = anchor.loc.start.line;
   for (const comment of comments.toReversed()) {
     // ESLint gives every comment it parses a `loc`.
     const loc = comment.loc as AST.SourceLocation;
@@ -199,6 +290,24 @@ function isEslintToggle(text: string): boolean {
 }
 
 /**
+ * Tells whether a comment can be the header above the first statement: a
+ * block that isn't a directive for the line under it, or a `//` line that's
+ * one of TypeScript's file pragmas, which stop working once moved below code.
+ *
+ * @param comment - a comment in the run above the first statement.
+ * @returns whether the rule may report it.
+ */
+function isHeaderCandidate(comment: Comment): boolean {
+  if (comment.type === "Block") {
+    return !NEXT_LINE_DIRECTIVE.test(comment.value);
+  }
+  return (
+    TRIPLE_SLASH_PRAGMA.test(comment.value) ||
+    TS_LINE_PRAGMA.test(comment.value)
+  );
+}
+
+/**
  * Tells whether a statement is one `perfectionist/sort-imports` sorts, as its
  * 5.14.0 registers them: an import, a TypeScript `import x = require()`, or a
  * variable declaration whose first declarator is `require("<literal>")`.
@@ -228,14 +337,56 @@ function isSortedImport(statement: Statement): boolean {
 }
 
 /**
- * Wants a blank line between a file's header block comment and its first
- * import, which `perfectionist/sort-imports` would otherwise move with that
- * import when another sorts above it.
+ * Finds which perfectionist sorter can move a statement, as 5.14.0 registers
+ * them:
  *
- * - It reads the run of comments the sorter attaches to the first import, and
- *   reports the lowest block comment in it that isn't a directive for the
+ * - `sort-imports` an import, by `isSortedImport`;
+ *
+ * - `sort-exports` an `export * from` or an `export { … } from`, but not an
+ *   export of local names;
+ *
+ * - `sort-modules` a named interface, type alias, enum, class or function,
+ *   `declare function` included, bare or under `export` or `export default`,
+ *   as its `compute-node-details.js` reads them; an anonymous default export,
+ *   a namespace or a variable splits its sort instead.
+ *
+ * @param statement - the program's first statement.
+ * @returns the statement's kind and sorter, or `undefined` when none moves it.
+ */
+function sortedStatement(statement: Statement): Sorted | undefined {
+  if (isSortedImport(statement)) {
+    return { kind: "import", sorter: "sort-imports" };
+  }
+  if (
+    statement.type === "ExportAllDeclaration" ||
+    (statement.type === "ExportNamedDeclaration" && statement.source !== null)
+  ) {
+    return { kind: "re-export", sorter: "sort-exports" };
+  }
+
+  // An export always has a `declaration`, `null` on an export list.
+  const declaration =
+    statement.type === "ExportNamedDeclaration" ||
+    statement.type === "ExportDefaultDeclaration"
+      ? (statement.declaration as null | Statement)
+      : statement;
+  return declaration !== null &&
+    MODULE_DECLARATIONS.has(declaration.type) &&
+    declaration.id !== null
+    ? { kind: "declaration", sorter: "sort-modules" }
+    : undefined;
+}
+
+/**
+ * Wants a blank line between a file's header comment and its first import,
+ * re-export or declaration, which perfectionist's `sort-imports`,
+ * `sort-exports` or `sort-modules` would otherwise move with that statement
+ * when another sorts above it.
+ *
+ * - It reads the run of comments the sorter attaches to the first statement,
+ *   and reports the lowest one that's a block but not a directive for the
  *   line under it, such as `eslint-disable-next-line`, which belongs to the
- *   import.
+ *   statement, or a `//` line that's one of TypeScript's file pragmas.
  *
  * - The fix rewrites the run from its top to the reported comment, adding a
  *   line break: it starts where the sorter's own fix starts and ends sooner,
@@ -253,7 +404,8 @@ export const HEADER_COMMENT_SPACING: KitRule = {
     const { sourceCode } = context;
     return {
       /**
-       * Reports the header above the program's first import, if any.
+       * Reports the header above the program's first sorted statement, if
+       * any.
        *
        * @param program - the file's program node.
        */
@@ -261,30 +413,34 @@ export const HEADER_COMMENT_SPACING: KitRule = {
         const statement = firstStatement(
           program.body as unknown as Statement[]
         );
-        if (statement === undefined || !isSortedImport(statement)) {
+        if (statement === undefined) {
+          return;
+        }
+        const sorted = sortedStatement(statement);
+        if (sorted === undefined) {
           return;
         }
         const run = attachedComments({ sourceCode, statement });
-        const blocks = run.filter(
-          (comment) =>
-            comment.type === "Block" && !NEXT_LINE_DIRECTIVE.test(comment.value)
-        );
-        const lowest = blocks.at(-1);
+        const candidates = run.filter((comment) => isHeaderCandidate(comment));
+        const lowest = candidates.at(-1);
 
         /*
-         * The lowest doc comment above a `require` declaration documents the
-         * constant, such as its `@type`, so it stays attached, and the header
-         * is the block above it.
+         * The lowest doc comment above any statement but an `import`
+         * documents it, as a `require`'s `@type`, a function's JSDoc or a
+         * re-export's `@internal`, so it stays attached, and the header is the
+         * candidate above it.
          *
-         * - One with a file-level tag, such as `@file`, opening one of its
-         *   lines is the file's header.
+         * - One holding a file-level tag, such as `@file`, opening one of its
+         *   lines, or a JSX pragma, is the file's own.
          */
-        const isDeclarationDoc =
-          statement.type === "VariableDeclaration" &&
-          lowest !== undefined &&
+        const isStatementDoc =
+          statement.type !== "ImportDeclaration" &&
+          statement.type !== "TSImportEqualsDeclaration" &&
+          lowest?.type === "Block" &&
           lowest.value.startsWith("*") &&
-          !FILE_TAG.test(lowest.value);
-        const header = isDeclarationDoc ? blocks.at(-2) : lowest;
+          !FILE_TAG.test(lowest.value) &&
+          !hasJsxPragma(lowest.value);
+        const header = isStatementDoc ? candidates.at(-2) : lowest;
         if (header === undefined) {
           return;
         }
@@ -304,6 +460,7 @@ export const HEADER_COMMENT_SPACING: KitRule = {
           : rest.charAt(breakStart);
 
         context.report({
+          data: sorted,
           fix: (fixer) =>
             fixer.replaceTextRange(
               [start, end],
@@ -318,7 +475,7 @@ export const HEADER_COMMENT_SPACING: KitRule = {
   meta: {
     docs: {
       description:
-        "Require a blank line between a file's header comment and its first import.",
+        "Require a blank line between a file's header comment and its first import, re-export or declaration.",
       recommended: true,
       url: ruleDocsUrl("header-comment-spacing"),
     },
@@ -329,7 +486,7 @@ export const HEADER_COMMENT_SPACING: KitRule = {
     languages: ["js/js"],
     messages: {
       missing:
-        "Expected a blank line between the file's header comment and its first import, which `sort-imports` would move it with.",
+        "Expected a blank line between the file's header comment and its first {{kind}}, which `{{sorter}}` would move it with.",
     },
     schema: [],
     type: "layout",

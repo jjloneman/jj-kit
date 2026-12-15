@@ -328,6 +328,65 @@ describe("runReadmeBadges", () => {
     });
   });
 
+  test.each([
+    { argv: [], description: "a write" },
+    { argv: ["--check"], description: "--check" },
+  ])(
+    "exits 2 and writes nothing on $description with a setting whose file is missing",
+    ({ argv }) => {
+      // Given - a package that asks for a Scorecard badge with no workflow
+      const root = makeRepo({
+        ".github/workflows/scorecard.yml": null,
+        "packages/widget/package.json": json({
+          ...PACKAGE_MANIFEST,
+          "jj-kit": { badges: { scorecard: true } },
+        }),
+      });
+
+      // When - the command runs
+      const outcome = run({
+        argv: [...argv, "packages/widget/README.md"],
+        cwd: root,
+      });
+
+      // Then - it names the setting, and the README is untouched
+      expect({
+        code: outcome.code,
+        first: outcome.stderr.split("\n")[0],
+        untouched: readme({ file: "packages/widget/README.md", root }),
+      }).toEqual({
+        code: 2,
+        first:
+          'jj-kit-readme-badges: packages/widget/README.md: "jj-kit.badges.scorecard" needs .github/workflows/scorecard.yml, the workflow that publishes the score',
+        untouched: "# @acme/widget\n\n- A widget.\n",
+      });
+    }
+  );
+
+  test("--check exits 1 once a setting is turned on, until the row is rewritten", () => {
+    // Given - a README written with no settings, then a setting turned on
+    const root = makeRepo();
+    const argv = ["packages/widget/README.md"];
+
+    run({ argv, cwd: root });
+
+    writeFileSync(
+      path.join(root, "packages/widget/package.json"),
+      json({
+        ...PACKAGE_MANIFEST,
+        "jj-kit": { badges: { typescript: true } },
+      })
+    );
+
+    // When - it's checked, rewritten and checked again
+    const codes = [["--check", ...argv], argv, ["--check", ...argv]].map(
+      (each) => run({ argv: each, cwd: root }).code
+    );
+
+    // Then - only the first check finds a difference
+    expect(codes).toEqual([1, 0, 0]);
+  });
+
   test("writes a symlinked README through its link, keeping its mode", () => {
     // Given - a package README that links to a read-only-for-others doc
     const root = makeRepo({

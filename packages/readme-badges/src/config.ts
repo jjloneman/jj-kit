@@ -7,14 +7,23 @@ export type BadgesConfig = {
   /** The coverage gate, in percent, a static `coverage` badge states. */
   coverage?: number;
 
-  /** The repo-relative path of the OKF record the `📚 OKF` badge links to. */
+  /** The repo-relative path of the OKF record the `okf` badge links to. */
   okf?: string;
+
+  /** The `okf` badge's whole label, emoji included, `📚 OKF` unless given. */
+  okfLabel?: string;
 
   /** Whether the package's commands run pnpm, for the `pnpm` badge. */
   pnpm?: boolean;
 
+  /** Whether the package row shows the repo's `OpenSSF Scorecard` badge. */
+  scorecard?: boolean;
+
   /** The badge set, when the default from `private` is wrong. */
   set?: BadgeSet;
+
+  /** Whether the package row shows the root's `TypeScript` badge. */
+  typescript?: boolean;
 };
 
 /** Which row a README gets: a published package's, or a repo's. */
@@ -25,6 +34,21 @@ const COVERAGE_MIN = 0;
 
 /** The highest coverage gate, in percent: every line covered. */
 const COVERAGE_MAX = 100;
+
+/**
+ * A letter or digit, but not the digit a keycap emoji such as `1️⃣` opens with.
+ */
+const LETTER_OR_DIGIT = String.raw`[\p{L}\p{N}](?!\u{FE0F}?\u{20E3})`;
+
+/** Any character but a line break, a control character or a lone surrogate. */
+const LABEL_CHARACTER = String.raw`[^\p{Cc}\p{Cs}\p{Zl}\p{Zp}]`;
+
+/** A badge label: a letter or digit somewhere, and no space at either end. */
+const LABEL = new RegExp(
+  `^(?=${LABEL_CHARACTER}*${LETTER_OR_DIGIT})` +
+    String.raw`(?!\s)${LABEL_CHARACTER}+(?<!\s)$`,
+  "u"
+);
 
 /** Each setting's check, which returns a problem or nothing. */
 const CHECKS: Record<
@@ -39,16 +63,24 @@ const CHECKS: Record<
     typeof value === "string" && value.endsWith(".md")
       ? undefined
       : 'a repo-relative path to a ".md" record',
-  pnpm: (value) => (typeof value === "boolean" ? undefined : "a boolean"),
+  okfLabel: (value) =>
+    typeof value === "string" && LABEL.test(value)
+      ? undefined
+      : "text with a letter or digit, no line breaks or control characters, " +
+        "and no space at either end",
+  pnpm: checkBoolean,
+  scorecard: checkBoolean,
   set: (value) =>
     value === "package" || value === "repo" ? undefined : '"package" or "repo"',
+  typescript: checkBoolean,
 };
 
 /**
  * Reads and checks the `jj-kit.badges` settings.
  *
  * @returns The settings, empty when the manifest has none.
- * @throws {@link BadgeError} On an unknown setting or a wrong value.
+ * @throws {@link BadgeError} On an unknown setting, a wrong value, or an
+ *   `okfLabel` with no `okf`.
  */
 export function parseConfig({
   file,
@@ -92,8 +124,25 @@ export function parseConfig({
     }
   }
 
+  if (badges.okfLabel !== undefined && badges.okf === undefined) {
+    throw new BadgeError(
+      `${file}: "jj-kit.badges.okfLabel" needs "jj-kit.badges.okf", the ` +
+        `record its badge links to`
+    );
+  }
+
   // Every key and value was checked above.
   return badges;
+}
+
+/**
+ * Checks an on-or-off setting.
+ *
+ * @param value - The setting's value.
+ * @returns The problem, or nothing for a boolean.
+ */
+function checkBoolean(value: unknown): string | undefined {
+  return typeof value === "boolean" ? undefined : "a boolean";
 }
 
 /**

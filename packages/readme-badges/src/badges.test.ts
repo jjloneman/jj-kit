@@ -48,7 +48,13 @@ describe("buildRow", () => {
   test("writes every package badge, sorted by label, with escaped URLs", () => {
     // Given - a published package with every setting on
     const context = contextFor({
-      config: { coverage: 95, okf: "docs/decisions/widget.md", pnpm: true },
+      config: {
+        coverage: 95,
+        okf: "docs/decisions/widget.md",
+        pnpm: true,
+        scorecard: true,
+        typescript: true,
+      },
     });
 
     // When - its row is built
@@ -67,13 +73,101 @@ describe("buildRow", () => {
       "[![Node.js engine range](https://img.shields.io/node/v/@acme/widget?logo=nodedotjs&logoColor=white)](https://nodejs.org/)",
       "[![npm version](https://img.shields.io/npm/v/@acme/widget?logo=npm&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
       "[![Design decisions in OKF](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fdocs%2Fdecisions%2Findex.md&search=okf_version%3A%20%22%28.%2A%29%22&replace=v%241&label=%F0%9F%93%9A%20OKF)](https://github.com/acme/widget_kit/blob/main/docs/decisions/widget.md)",
+      "[![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/acme/widget_kit?label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/acme/widget_kit)",
       "[![ESLint peer range](https://img.shields.io/npm/dependency-version/@acme/widget/peer/eslint?label=peer%20ESLint&logo=eslint&logoColor=white)](https://eslint.org/)",
       "[![left-pad peer range](https://img.shields.io/npm/dependency-version/@acme/widget/peer/left-pad?label=peer%20left-pad)](https://www.npmjs.com/package/left-pad)",
       "[![pnpm version widget_kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fpackage.json&search=%22packageManager%22%3A%20%22pnpm%40%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29&replace=%241&label=pnpm&color=F69220&logo=pnpm&logoColor=white)](https://pnpm.io/)",
       "[![Provenance signed](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40acme%2Fwidget%2Flatest&search=%22predicateType%22%3A%22https%3A%2F%2Fslsa%5C.dev%2Fprovenance%2Fv%5B0-9%5D%2B%22&replace=signed&label=provenance&color=brightgreen&logo=npm&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
       "[![Types bundled](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fregistry.npmjs.org%2F%40acme%2Fwidget%2Flatest&search=%22types%22%3A%22%5B%5E%22%5D%2B%5C.d%5C.%5Bcm%5D%3Fts%22&replace=bundled&label=types&logo=typescript&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
+      "[![TypeScript version widget_kit uses](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fpnpm-workspace.yaml&search=%5Cn%20%20typescript%3A%20%28%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%29%5Cn&replace=%241&label=TypeScript&color=3178C6&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)",
       "[![Unpacked size](https://img.shields.io/npm/unpacked-size/@acme/widget?logo=npm&logoColor=white)](https://www.npmjs.com/package/@acme/widget)",
     ]);
+  });
+
+  test.each<{
+    added: string[];
+    config: BadgeContext["config"];
+    description: string;
+  }>([
+    {
+      added: ["OpenSSF Scorecard"],
+      config: { scorecard: true },
+      description: "scorecard alone",
+    },
+    {
+      added: ["TypeScript"],
+      config: { typescript: true },
+      description: "typescript alone",
+    },
+    {
+      added: [],
+      config: { scorecard: false, typescript: false },
+      description: "both turned off",
+    },
+  ])("adds to the package row for $description", ({ added, config }) => {
+    // Given - a repo holding what both badges read, its row with no settings
+    const plain = labelsOf({ context: contextFor({}) });
+
+    // When - its row is built with the settings
+    const labels = labelsOf({ context: contextFor({ config }) });
+
+    // Then - only the badges asked for are added
+    expect(labels.filter((label) => !plain.includes(label))).toEqual(added);
+  });
+
+  test.each([
+    { description: "the catalog", files: {} },
+    {
+      description: "a dev dependency",
+      files: {
+        "package.json": json({
+          ...ROOT_MANIFEST,
+          devDependencies: { typescript: "6.0.3" },
+        }),
+        "pnpm-workspace.yaml": null,
+      },
+    },
+  ])(
+    "shows the repo row's own Scorecard and TypeScript badges, from $description",
+    ({ files }) => {
+      // Given - a package that asks for both
+      const context = contextFor({
+        config: { scorecard: true, typescript: true },
+        files,
+      });
+
+      // When - both rows are built
+      const [packageBadges, repoBadges] = (["package", "repo"] as const).map(
+        (set) =>
+          buildRow({ context, set }).filter((badge) =>
+            ["OpenSSF Scorecard", "TypeScript"].includes(badge.label)
+          )
+      );
+
+      // Then - each has both badges, the same ones
+      expect(packageBadges).toHaveLength(2);
+      expect(packageBadges).toEqual(repoBadges);
+    }
+  );
+
+  test("labels the okf badge with okfLabel, sorts by it, and links to a bundle's index", () => {
+    // Given - a label of its own, for a badge that links to the whole bundle
+    const context = contextFor({
+      config: { okf: "docs/decisions/index.md", okfLabel: "📚 decisions" },
+    });
+
+    // When - its row is built
+    const row = buildRow({ context, set: "package" });
+    const okf = row.find((badge) => badge.label === "📚 decisions");
+
+    // Then - the badge shows the label, between CI and downloads
+    expect({
+      labels: row.slice(0, 3).map((badge) => badge.label),
+      okf: okf && renderBadge(okf),
+    }).toEqual({
+      labels: ["CI", "📚 decisions", "downloads"],
+      okf: "[![Design decisions in OKF](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fraw.githubusercontent.com%2Facme%2Fwidget_kit%2Fmain%2Fdocs%2Fdecisions%2Findex.md&search=okf_version%3A%20%22%28.%2A%29%22&replace=v%241&label=%F0%9F%93%9A%20decisions)](https://github.com/acme/widget_kit/blob/main/docs/decisions/index.md)",
+    });
   });
 
   test("writes every repo badge in the fixed order", () => {
@@ -105,6 +199,12 @@ describe("buildRow", () => {
       manifest: { ...PACKAGE_MANIFEST, private: true },
     },
     {
+      config: { scorecard: true, typescript: true },
+      description: "a private package shows the repo badges it asks for",
+      expected: ["CI", "GitHub", "OpenSSF Scorecard", "TypeScript"],
+      manifest: { ...PACKAGE_MANIFEST, private: true },
+    },
+    {
       description: "a package with no engines, license, peers or types",
       expected: [
         "CI",
@@ -120,9 +220,9 @@ describe("buildRow", () => {
         repository: REPOSITORY,
       },
     },
-  ])("$description", ({ expected, manifest }) => {
+  ])("$description", ({ config = {}, expected, manifest }) => {
     // Given - a manifest of that shape
-    const context = contextFor({ manifest });
+    const context = contextFor({ config, manifest });
 
     // When - its row is built
     const labels = labelsOf({ context });
@@ -387,6 +487,23 @@ describe("buildRow", () => {
         '"jj-kit.badges.coverage" needs .github/workflows/ci.yml, the CI that enforces the gate',
     },
     {
+      config: { scorecard: true },
+      description: "a Scorecard badge with no Scorecard workflow",
+      files: { ".github/workflows/scorecard.yml": null },
+      message:
+        '"jj-kit.badges.scorecard" needs .github/workflows/scorecard.yml, the workflow that publishes the score',
+    },
+    {
+      config: { typescript: true },
+      description: "a TypeScript badge with no typescript at the root",
+      files: {
+        "package.json": json({ ...ROOT_MANIFEST, devDependencies: {} }),
+        "pnpm-workspace.yaml": null,
+      },
+      message:
+        "\"jj-kit.badges.typescript\" needs typescript in pnpm-workspace.yaml's catalog or the root package.json's devDependencies",
+    },
+    {
       config: { okf: "docs/decisions/missing.md" },
       description: "a record that doesn't exist",
       files: {},
@@ -513,6 +630,38 @@ describe("sortByLabel", () => {
       "peer ESLint",
       "types",
     ]);
+  });
+
+  test.each([
+    { description: "a flag", emoji: "🇺🇸" },
+    { description: "a skin tone", emoji: "👍🏽" },
+    { description: "a joined emoji", emoji: "👩‍💻" },
+    { description: "a keycap", emoji: "#️⃣" },
+    { description: "an emoji with no U+FE0F", emoji: "✔" },
+  ])("skips $description", ({ emoji }) => {
+    // Given - a label that opens with it, after one that sorts later
+    const labels = ["npm", `${emoji} decisions`, "CI"];
+
+    // When - they're sorted
+    const sorted = sortByLabel(labels.map((label) => ({ label }))).map(
+      ({ label }) => label
+    );
+
+    // Then - it sorts by its first letter
+    expect(sorted).toEqual(["CI", `${emoji} decisions`, "npm"]);
+  });
+
+  test("keeps a label's leading digit, which is no emoji", () => {
+    // Given - a label that opens with a digit
+    const labels = ["apps", "3 rules"];
+
+    // When - they're sorted
+    const sorted = sortByLabel(labels.map((label) => ({ label }))).map(
+      ({ label }) => label
+    );
+
+    // Then - the digit sorts first
+    expect(sorted).toEqual(["3 rules", "apps"]);
   });
 });
 

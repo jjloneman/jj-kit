@@ -141,7 +141,7 @@ export default defineConfig(
 | [`header-comment-spacing`](docs/rules/header-comment-spacing.md)               | A header right above the file's first import, re-export or declaration         | Yes              | Yes     |
 | [`lines-around-comment`](docs/rules/lines-around-comment.md)                   | A comment with no blank line above it, unless it opens a value                 | No               | Yes     |
 | [`long-comment-block`](docs/rules/long-comment-block.md)                       | A comment of three lines or more as stacked `//`                               | Yes              | Yes     |
-| [`max-comment-length`](docs/rules/max-comment-length.md)                       | A comment that runs past 80 columns, where it could wrap, in JS, YAML or JSONC | Yes              | No      |
+| [`max-comment-length`](docs/rules/max-comment-length.md)                       | A comment that runs past 80 columns, where it could wrap, in JS, YAML or JSONC | Yes              | Yes     |
 | [`max-regex-length`](docs/rules/max-regex-length.md)                           | A regex that runs past 80 columns                                              | Yes              | Yes     |
 | [`multi-key-item-spacing`](docs/rules/multi-key-item-spacing.md)               | A multi-key YAML list item with no blank line beside it                        | No               | Yes     |
 | [`no-blank-line-in-import-group`](docs/rules/no-blank-line-in-import-group.md) | A blank line inside an import group with no comment under it                   | No               | Yes     |

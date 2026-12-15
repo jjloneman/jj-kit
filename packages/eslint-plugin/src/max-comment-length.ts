@@ -1,7 +1,8 @@
-import type { SourceCode } from "eslint";
+import type { Rule, SourceCode } from "eslint";
 
 import { type KitRule, ruleDocsUrl } from "./kit-rule.ts";
 import { isLineDirective } from "./long-comment-block.ts";
+import { widthOf, wordsOf, wrapComment } from "./wrap-comment.ts";
 
 /** A block comment's opening, `/*` and any more stars, such as `/**`'s. */
 const BLOCK_OPENING = /^\/\*+/u;
@@ -45,13 +46,6 @@ const YAML_DIRECTIVE = new RegExp(
   ].join(""),
   "u"
 );
-
-/**
- * A word no wrap can split: a run of non-space characters, where a code span,
- * with anything touching it, counts as one, since TSDoc rejects a code span
- * split across lines; a lone backtick is plain text.
- */
-const WORD = /(?:`[^`]*`|\S)+/gu;
 
 /**
  * A comment as ESLint hands it back, named through `SourceCode` so the plugin
@@ -189,7 +183,7 @@ function isUnwrappable({
   const restStart = widthOf(line.slice(0, end)) - widthOf(rest);
   const textStart =
     widthOf(indent) + widthOf(text) - widthOf(rest) - extraStars;
-  const overflow = Array.from(rest.matchAll(WORD)).find((match) => {
+  const overflow = wordsOf(rest).find((match) => {
     const wordStart = restStart + widthOf(rest.slice(0, match.index));
 
     return wordStart <= max && wordStart + widthOf(match[0]) > max;
@@ -235,17 +229,6 @@ function partsOf({
 }
 
 /**
- * Counts a text's columns as the kit's other rules do: one per code point,
- * with a tab as one.
- *
- * @param text - the text to measure.
- * @returns its width in columns.
- */
-function widthOf(text: string): number {
-  return Array.from(text).length;
-}
-
-/**
  * Reports a comment that runs past the column limit, line by line, since
  * Prettier wraps code but never a comment.
  *
@@ -256,6 +239,9 @@ function widthOf(text: string): number {
  * - A directive is left alone too: a comment ESLint reads as inline config,
  *   a `//` comment `long-comment-block` reads as another tool's directive, a
  *   YAML tool's `#` directive, and a shebang; so is a pin's trailing tag.
+ *
+ * - It fixes only a one-line JavaScript comment `wrapComment` can wrap
+ *   without judgment, and reports every other one without a fix.
  *
  * - It reads JavaScript's comments, and YAML's and JSONC's through
  *   eslint-plugin-yml's and eslint-plugin-jsonc's languages, whose comments
@@ -292,9 +278,18 @@ export const MAX_COMMENT_LENGTH: KitRule = {
             }
 
             const limit = indexAtColumn({ column: max, line: part.line });
+            const wrapped = wrapComment({ comment, max, sourceCode });
 
             context.report({
               data: { column: String(column), max: String(max) },
+              fix:
+                wrapped === undefined
+                  ? null
+                  : (fixer): Rule.Fix =>
+                      fixer.replaceTextRange(
+                        sourceCode.getRange(comment),
+                        wrapped
+                      ),
               loc: {
                 end: { column: part.end, line: part.number },
                 start: {
@@ -318,6 +313,7 @@ export const MAX_COMMENT_LENGTH: KitRule = {
       recommended: true,
       url: ruleDocsUrl("max-comment-length"),
     },
+    fixable: "code",
 
     // The rule reads JavaScript's, JSONC's and YAML's comments, so ESLint
     // refuses it on other languages rather than crashing inside it.

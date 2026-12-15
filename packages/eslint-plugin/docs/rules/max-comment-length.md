@@ -58,7 +58,7 @@
   - a shebang.
   - TypeScript's `@ts-expect-error` and `@ts-ignore` are checked like any
     comment, since TypeScript still applies one whose reason wraps onto the next
-    `//` line.
+    `//` line; wrap one by hand, since the fix leaves it alone.
 - **Leaves a pin's tag alone**: a YAML trailing comment after a value that ends
   in a full 40-character commit SHA or a `sha256` digest, after an `@`, a space
   or a quote, such as `uses: <action>@<sha> # vX.Y.Z` or pre-commit's
@@ -68,8 +68,42 @@
   wrap the comment in `/* eslint-disable jj-kit/max-comment-length */` and
   `/* eslint-enable jj-kit/max-comment-length */`, since an
   `eslint-disable-next-line` above a block reaches only its first line.
-- **Not fixable**, since wrapping a doc comment's bullets, indents and code
-  spans takes judgment.
+- **`--fix` wraps the simple forms**, in JavaScript and TypeScript, each alone
+  on its line:
+  - a one-line `/** … */` comment of plain prose, into a starred block;
+  - the same comment with one `@example` after its prose, into a starred block
+    with a blank line above the tag, when the tag fits whole on its own line;
+  - a `//` comment with no `//` comment on the line above or below, onto a
+    second `//` line, when two lines are enough, since
+    [`long-comment-block`](long-comment-block.md) reports three.
+- **Every other comment is reported without a fix**, to wrap by hand:
+  - a line inside a multi-line block, whose bullets, indents and tags take
+    judgment;
+  - a comment with code on its line, which has to move above it;
+  - a `//` comment beside another `//` comment, such as a test's long
+    `// Then - …` line under its `// When - …`, or one that ends like
+    commented-out code, in `;`, `,`, `{`, `}`, `(` or `[`;
+  - a plain `/* … */` or a license's `/*! … */` comment;
+  - a doc comment holding any other tag, or an inline one such as `{@link}`,
+    which TypeScript stops reading once it's split across lines;
+  - a comment a line of which would open with an `@`, a tool's directive or what
+    Markdown reads as a bullet, heading, quote, table row, numbered item, HTML
+    tag or `~~~` fence, or would end in a backslash;
+  - a doc comment that closes with `**/`;
+  - a cspell directive, such as `cspell:ignore`, or a type test's `$ExpectType`,
+    which each tool reads only to its line's end;
+  - a comment right under a next-line directive, such as
+    `eslint-disable-next-line`, which covers one line only;
+  - a comment with an unpaired or doubled backtick, a tab or a no-break space in
+    its text, or anything but one space before it;
+  - a comment set in so far that its wrapped lines would have no room;
+  - a YAML or JSONC comment.
+- **Known limits of the fix:**
+  - A one-line directive of a tool the rule doesn't know is wrapped like prose.
+  - A directive that counts lines, such as `/* c8 ignore next 3 */`, may cover
+    less code once a comment it counts takes more lines.
+  - With `long-comment-block`'s `minLines: 2`, the two `//` lines then become a
+    block, and both rules settle.
 - **Reads JavaScript's comments, and YAML's and JSONC's** through
   eslint-plugin-yml's `yml/yaml` and eslint-plugin-jsonc's `jsonc/x` languages;
   ESLint refuses it on any other language, and a Vue template's `<!-- -->`
@@ -96,12 +130,11 @@ export default defineConfig({
 type SortImports = { meta: object };
 ```
 
-- ✅ Passes, wrapped:
+- ✅ Passes, as `--fix` wraps it:
 
 ```ts
 /**
- * The parts of `sort-imports` the rule reads, with the `meta` it always
- * sets.
+ * The parts of `sort-imports` the rule reads, with the `meta` it always sets.
  */
 type SortImports = { meta: object };
 ```

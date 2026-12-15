@@ -56,6 +56,7 @@ RULE_TESTER.run("max-comment-length", MAX_COMMENT_LENGTH, {
         },
       ],
       name: "a line comment that ends at 81, underlined past 80",
+      output: `${lineTo({ column: 77, prefix: "// " })}\n// wor`,
     },
     {
       code: [
@@ -93,6 +94,7 @@ RULE_TESTER.run("max-comment-length", MAX_COMMENT_LENGTH, {
       code: `/** ${"a".repeat(77)} */`,
       errors: [{ line: 1, messageId: "tooLong" }],
       name: "a one-line doc comment whose word fits after a wrapped ` * `",
+      output: `/**\n * ${"a".repeat(77)}\n */`,
     },
     {
       code: ["/*", lineTo({ column: 81, prefix: "" }), "*/"].join("\n"),
@@ -105,6 +107,10 @@ RULE_TESTER.run("max-comment-length", MAX_COMMENT_LENGTH, {
         ` https://example.com/${"a".repeat(20)}`,
       errors: [{ line: 1, messageId: "tooLong" }],
       name: "a URL that fits on a line of its own",
+      output: [
+        lineTo({ column: 50, prefix: "// " }),
+        `// https://example.com/${"a".repeat(20)}`,
+      ].join("\n"),
     },
     {
       code:
@@ -112,6 +118,10 @@ RULE_TESTER.run("max-comment-length", MAX_COMMENT_LENGTH, {
         " `a code span that fits alone`",
       errors: [{ line: 1, messageId: "tooLong" }],
       name: "a code span that fits on a line of its own",
+      output: [
+        lineTo({ column: 60, prefix: "// " }),
+        "// `a code span that fits alone`",
+      ].join("\n"),
     },
     {
       code:
@@ -154,6 +164,7 @@ RULE_TESTER.run("max-comment-length", MAX_COMMENT_LENGTH, {
       errors: [{ data: { column: "61", max: "60" }, messageId: "tooLong" }],
       name: "a comment past a max of 60",
       options: [{ max: 60 }],
+      output: `${lineTo({ column: 57, prefix: "// " })}\n// wor`,
     },
   ],
   valid: [

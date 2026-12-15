@@ -301,7 +301,9 @@ const GITHUB_YAML: Linter.Config = {
     `jj-kit/long-comment-block`, with each `Given - `, `When - ` and `Then - `
     line of a test its own comment;
   - a comment that ends within 80 columns, through `jj-kit/max-comment-length`,
-    unless no wrap could bring it there, such as a line holding a long URL;
+    unless no wrap could bring it there, such as a line holding a long URL; its
+    fix wraps only a one-line doc comment, or a lone `//` one, that takes no
+    judgment;
   - a regex that ends within 80 columns, through `jj-kit/max-regex-length`,
     whose fix splits a long alternation into one `String.raw` piece per line;
   - imports sorted, with a blank line between groups, where a comment inside a

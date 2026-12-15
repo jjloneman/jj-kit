@@ -394,6 +394,59 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual(["src/long.ts:1", "src/trailing.ts:1"]);
   });
 
+  test("wraps a simple long comment with nothing left to report", async () => {
+    // Given - a long doc comment with an example, one above a sorted import,
+    // and a long line comment
+    const words = `${"word ".repeat(15)}ab`;
+    const files = {
+      "src/long.ts": source(
+        `/** ${words} more. */`,
+        'import { double } from "./value.ts";',
+        "",
+        `/** ${words} more. @example \`FOUR\` */`,
+        "export const FOUR = double(2);",
+        "",
+        `// ${words} more.`,
+        "export const SIX = double(3);"
+      ),
+      "src/value.ts": source(
+        "/** Doubles a number. */",
+        "export function double(value: number): number {",
+        "  return value * 2;",
+        "}"
+      ),
+    };
+
+    // When - the project is fixed with every rule the kit turns on
+    const { outputs, reports } = await fixProject({ files });
+
+    // Then - each comment is wrapped, and no rule objects to the result
+    expect(reports).toStrictEqual([]);
+
+    expect(outputs["src/long.ts"]).toBe(
+      source(
+        "/**",
+        ` * ${words}`,
+        " * more.",
+        " */",
+        "",
+        'import { double } from "./value.ts";',
+        "",
+        "/**",
+        ` * ${words}`,
+        " * more.",
+        " *",
+        " * @example `FOUR`",
+        " */",
+        "export const FOUR = double(2);",
+        "",
+        `// ${words}`,
+        "// more.",
+        "export const SIX = double(3);"
+      )
+    );
+  });
+
   test("lets a comment sit inside an import group", async () => {
     // Given - comments inside import groups, each with a blank line above it
     const files = {

@@ -23,7 +23,8 @@ description:
   dependency, at ESLint's own range; `max-comment-length`, in `recommended`,
   reports a comment past column 80, line by line, in JavaScript, YAML and JSONC,
   unless no wrap could bring its line there, it's a directive, or it's a YAML
-  pin's tag."
+  pin's tag, and fixes only a one-line JavaScript comment that wraps without
+  judgment."
 tags:
   - comments
   - deno
@@ -79,8 +80,8 @@ sources:
     resource: https://palantir.github.io/tslint/usage/rule-flags/
     title: "TSLint docs, Rule Flags"
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T01:29:25Z }
-verified: { by: human:jjloneman, at: 2026-12-15T01:59:26Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T03:57:37Z }
+verified: { by: human:jjloneman, at: 2026-12-15T04:07:04Z }
 ---
 
 # How the ESLint plugin is shaped
@@ -961,8 +962,46 @@ verified: { by: human:jjloneman, at: 2026-12-15T01:59:26Z }
       (run with TypeScript 6.0 on 2026-12-12).
     - **Rejected: checking a directive's `--` description,** which a `//`
       directive can't wrap either.
-  - It isn't fixable, since rewrapping a doc comment's bullets, indents and code
-    spans takes judgment.
+  - **Its fix wraps only the forms that take no judgment** ([#221]): a one-line
+    `/** … */` comment of plain prose, with or without one trailing `@example`,
+    into a starred block, and a `//` comment with no `//` line beside it, onto a
+    second `//` line. Every other comment is reported without a fix, since
+    rewrapping a multi-line block's bullets, indents and tags takes judgment.
+    - In okf-tools it clears 98 of the 137 errors the rule reports; 38 of the 39
+      left are lines in multi-line blocks, and one has an `@example` too wide
+      for its own line (run on its `main` at `aa1988e` on 2026-12-14).
+    - **It leaves anything a break could change the meaning of**, such as a
+      `{@link}`, which TypeScript stops reading once it's split across lines
+      (run with TypeScript 6.0 on 2026-12-14), a line that would open as a
+      Markdown bullet or a tool's directive, and a comment right under a
+      next-line directive, which covers one line only.
+    - A `//` comment that needs three lines is left too, since
+      `long-comment-block` would report the result.
+    - **It also leaves a cspell directive and a type test's `$ExpectType`**,
+      which each tool reads only to its line's end, so a wrap would drop words
+      (cspell's `InDocSettings.ts` read on its `main` on 2026-12-14; the owner
+      chose on 2026-12-15). They stay reported, unlike the directives the rule
+      leaves alone, since a long list splits by hand into two directives.
+      - **Rejected: adding them to `isLineDirective`'s list,** which stops the
+        rule reporting them and changes `long-comment-block` too.
+      - **Rejected: leaving any comment that opens like `word:word`,** which
+        misses `cspell: ignore` and a directive later in the line, and keeps
+        some prose from its fix.
+    - **The `@example` form is fixed too** (the owner chose on 2026-12-15),
+      since okf-tools had 38 of them, with a blank line above the tag, as its
+      multi-line comments have.
+    - It reads JavaScript alone, since no YAML or JSONC comment past 80 has been
+      measured, and a lone one is often a commented-out setting.
+    - Its `type` is `layout` and it's `fixable: "code"`, since it adds comment
+      marks, not only whitespace.
+    - **Rejected: no fix,** with the upgrade described in the docs alone, which
+      leaves every repo that upgrades to wrap all its comments by hand.
+    - **Rejected: rewrapping multi-line blocks,** which has to parse bullets,
+      nested indents, tags and fenced code.
+    - **Rejected: folding a long `//` comment into a starred block,** which puts
+      two rules' jobs in one fix.
+    - **Rejected: moving a trailing comment above its line,** since it may
+      belong to one element of that line.
   - It's in `recommended`, with `meta.languages` `js/js`, `jsonc/x` and
     `yml/yaml`, so it reads YAML's and JSONC's comments too ([#186], as of
     2026-12-13), since Prettier wraps neither, and eslint-plugin-yml's and
@@ -1077,6 +1116,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T01:59:26Z }
 - [#123], which added `lines-around-comment`.
 - [#216], which added `header-comment-spacing`.
 - [#217], which extended it to re-exports, declarations and `//` pragmas.
+- [#221], which gave `max-comment-length` its fix.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -1165,4 +1205,5 @@ verified: { by: human:jjloneman, at: 2026-12-15T01:59:26Z }
 [#186]: https://github.com/jjloneman/jj-kit/issues/186
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
+[#221]: https://github.com/jjloneman/jj-kit/issues/221
 [#175]: https://github.com/jjloneman/jj-kit/issues/175

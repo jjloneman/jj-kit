@@ -36,8 +36,8 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T19:45:09Z }
-verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T03:57:37Z }
+verified: { by: human:jjloneman, at: 2026-12-15T04:07:04Z }
 ---
 
 # Consuming the kit
@@ -211,6 +211,26 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
   - A regex past 80 columns is reported too: `lint:fix` splits a long
     alternation into `String.raw` pieces, and any other one is rebuilt from
     named pieces by hand.
+- **Expect comments past column 80 to be reported when upgrading from 0.2.0**,
+  by `jj-kit/max-comment-length`, on since 0.3.0.
+  - **From 0.4.0, `lint:fix` wraps the simple ones** in JavaScript and
+    TypeScript: a one-line `/** … */` comment of plain prose, with or without
+    one trailing `@example`, and a `//` comment with no other beside it that
+    fits on two lines.
+  - The rest are wrapped by hand, such as a line inside a multi-line block; the
+    rule's [page](../../packages/eslint-plugin/docs/rules/max-comment-length.md)
+    lists them.
+  - In okf-tools, 137 errors were reported and 39 were left after the fix (run
+    on its `main` at `aa1988e` on 2026-12-14).
+  - **To upgrade first and wrap later, turn the rule off** in the last config
+    object, then delete that object once the comments are wrapped:
+
+    ```ts
+    export default defineConfig(
+      createConfig({ tsconfigRootDir: import.meta.dirname }),
+      { rules: { "jj-kit/max-comment-length": "off" } }
+    );
+    ```
 
 ### jj-kit-eslint-plugin
 
@@ -396,7 +416,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
     `uses: jjloneman/jj-kit/.github/workflows/<name>.yml@<sha> # <name>@<version>`,
     and the preset updates it too; its steps are locked by jj-kit's own workflow
     lockfile, not the caller's.
-    - Update `jj-kit-eslint-plugin` before writing the pin, since an older
+    - Update to `jj-kit-eslint-config` 0.3.1 or later, or `jj-kit-eslint-plugin`
+      0.4.0 or later on its own, before writing the pin, since an older
       `jj-kit/pinned-uses` reports every reusable workflow path in jj-kit's
       repo.
   - **Its updates come from the `custom.regex` manager**, with the package name
@@ -797,6 +818,12 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
       uses: jjloneman/jj-kit/.github/workflows/scorecard.yml@<sha> # scorecard@<version>
   ```
 
+- **Update the kit's lint packages first**, to `jj-kit-eslint-config` 0.3.1 or
+  later, or `jj-kit-eslint-plugin` 0.4.0 or later on its own, the first whose
+  `jj-kit/pinned-uses` passes the pin.
+  - From `jj-kit-eslint-config` 0.2.0, that also turns on
+    `jj-kit/max-comment-length`; [its section](#jj-kit-eslint-config) says what
+    it reports and how to leave it off at first.
 - **Replace `main` with the repo's default branch**: the called job runs only
   there, since Scorecard publishes from the default branch alone.
 - **Grant exactly those two permissions**, since a called workflow can only

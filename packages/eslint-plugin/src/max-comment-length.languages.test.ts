@@ -60,6 +60,11 @@ function lineTo({
 YAML_TESTER.run("max-comment-length", MAX_COMMENT_LENGTH, {
   invalid: [
     {
+      code: `${lineTo({ column: 81, prefix: "#* " })}\na: 1\n`,
+      errors: [{ line: 1, messageId: "tooLong" }],
+      name: "a comment that opens like a doc comment's text, left unfixed",
+    },
+    {
       code: lineTo({ column: 81, prefix: "# " }),
       errors: [
         {
@@ -196,6 +201,11 @@ JSONC_TESTER.run("max-comment-length in JSONC", MAX_COMMENT_LENGTH, {
       code: `/*\n${lineTo({ column: 81, prefix: " * " })}\n */\n{}`,
       errors: [{ column: 81, line: 2, messageId: "tooLong" }],
       name: "a block's later line past 80",
+    },
+    {
+      code: `${lineTo({ column: 81, prefix: "/** " })} */\n{}`,
+      errors: [{ line: 1, messageId: "tooLong" }],
+      name: "a one-line doc comment, which only JavaScript's fix wraps",
     },
   ],
   valid: [

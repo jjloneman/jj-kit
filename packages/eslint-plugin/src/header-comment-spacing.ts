@@ -206,6 +206,18 @@ const JUSTIFICATION = /\s-{2,}\s/u;
 const LINE_BREAK = /\r\n|[\n\r\u2028\u2029]/u;
 
 /**
+ * Tells whether a comment is a directive for the line under it, by
+ * `NEXT_LINE_DIRECTIVE`, which `max-comment-length`'s fix reads too, to keep
+ * such a directive's comment on one line.
+ *
+ * @param value - the comment's text, after its `//` or `/*`.
+ * @returns whether the comment is one.
+ */
+export function isNextLineDirective(value: string): boolean {
+  return NEXT_LINE_DIRECTIVE.test(value);
+}
+
+/**
  * Finds the comments a perfectionist sorter moves with a statement: the run
  * above it, each ending on the line right above the next, as its
  * `getNodeRange` walks them, up to a blank line or an `eslint-disable` or
@@ -299,7 +311,7 @@ function isEslintToggle(text: string): boolean {
  */
 function isHeaderCandidate(comment: Comment): boolean {
   if (comment.type === "Block") {
-    return !NEXT_LINE_DIRECTIVE.test(comment.value);
+    return !isNextLineDirective(comment.value);
   }
   return (
     TRIPLE_SLASH_PRAGMA.test(comment.value) ||

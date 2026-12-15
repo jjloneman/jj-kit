@@ -75,7 +75,8 @@ okf_version: "0.2"
   `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
   range; `max-comment-length`, in `recommended`, reports a comment past column
   80, line by line, in JavaScript, YAML and JSONC, unless no wrap could bring
-  its line there, it's a directive, or it's a YAML pin's tag.
+  its line there, it's a directive, or it's a YAML pin's tag, and fixes only a
+  one-line JavaScript comment that wraps without judgment.
 - [How the monorepo is built](workspace-tooling.md) - A plain pnpm workspace
   with Changesets, and no monorepo framework such as Nx, Turborepo or Lerna;
   shared versions live in a pnpm catalog, packages depend on each other as

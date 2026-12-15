@@ -140,9 +140,9 @@ const TS_PRAGMA_NAME = String.raw`(?:[Nn][Oo])?[Cc][Hh][Ee][Cc][Kk\u212A]`;
  * TypeScript's `@ts-nocheck` and `@ts-check` in a `//` comment, by their whole
  * name, which ends at whitespace, a colon or the line's end, as TypeScript
  * reads one: it reads `// @TS-NOCHECK`, but not `// @ts-nocheck-foo` or
- * `// @ts-nocheck.`.
+ * `// @ts-nocheck.`; `header-comment-spacing` reads it too.
  */
-const TS_PRAGMA = String.raw`@${TS_PRAGMA_PREFIX}${TS_PRAGMA_NAME}(?=[\s:]|$)`;
+export const TS_PRAGMA: string = String.raw`@${TS_PRAGMA_PREFIX}${TS_PRAGMA_NAME}(?=[\s:]|$)`;
 
 /**
  * A `//` comment's text that makes it a tool's directive, which must stay a
@@ -250,6 +250,18 @@ type Run = {
   /** The line break between its lines, empty while it has one line. */
   lineBreak: string;
 };
+
+/**
+ * Whether a comment's text holds a JSX pragma, by `JSX_PRAGMA`, which
+ * `header-comment-spacing` reads too, to tell a file's pragma block from a
+ * declaration's doc comment.
+ *
+ * @param value - the comment's text.
+ * @returns whether it holds one.
+ */
+export function hasJsxPragma(value: string): boolean {
+  return JSX_PRAGMA.test(value);
+}
 
 /**
  * Whether a `//` comment is a tool's directive, which must stay one line

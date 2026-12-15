@@ -104,8 +104,10 @@ repo inherits
   no editor tooltip reads a dotted param; the doc belongs on the property in the
   type literal.
 - **`jj-kit/header-comment-spacing`** wants a blank line between a file's header
-  block comment and its first import, which `perfectionist/sort-imports` would
-  otherwise move the header with, and adds it with `--fix`.
+  comment, such as a block or a `// @ts-check` pragma, and its first import,
+  re-export or declaration, which perfectionist's `sort-imports`, `sort-exports`
+  or `sort-modules` would otherwise move the header with, and adds it with
+  `--fix`.
 - **`jj-kit/long-comment-block`** turns three or more stacked own-line `//`
   lines into a starred `/* … */` block with `--fix`; `jj-kit-eslint-config`
   keeps a test's `// Given - `, `// When - ` and `// Then - ` lines apart.

@@ -125,9 +125,9 @@
   - A comment between two imports takes the same blank line above it and none
     below, even above a group's first import; an `eslint-disable-next-line`
     directive may go without.
-  - A file's header block comment takes a blank line below it before the first
-    import, or `sort-imports` moves it with that import;
-    `jj-kit/header-comment-spacing` enforces it.
+  - A file's header comment takes a blank line below it before the first import,
+    re-export or declaration, or a perfectionist sorter moves it with that
+    statement; `jj-kit/header-comment-spacing` enforces it.
 - **American English** in all prose.
 
 ### TSDoc conventions

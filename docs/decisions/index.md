@@ -65,9 +65,10 @@ okf_version: "0.2"
   a list; `long-comment-block`, in `recommended`, reports a stacked `//` comment
   of three lines or more, fixing it into a starred block where it's safe, and a
   multi-line block that isn't starred; `header-comment-spacing`, in
-  `recommended`, reports a header block comment that `sort-imports` would move
-  with the file's first import, fixing it ahead of the sorter; the plugin's YAML
-  rules, `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, and
+  `recommended`, reports a header block comment or `//` pragma that
+  `sort-imports`, `sort-exports` or `sort-modules` would move with the file's
+  first statement, fixing it ahead of the sorter; the plugin's YAML rules,
+  `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`, and
   `lines-around-comment` and `no-blank-line-in-import-group` stay out of
   `recommended`; each rule's docs are their own `docs/rules/<rule>.md`, which
   its `meta.docs.url` names; `max-regex-length` parses with

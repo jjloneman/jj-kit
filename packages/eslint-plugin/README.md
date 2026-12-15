@@ -138,7 +138,7 @@ export default defineConfig(
 | Rule                                                                           | Reports                                                                        | In `recommended` | Fixable |
 | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ---------------- | ------- |
 | [`emoji-job-step-names`](docs/rules/emoji-job-step-names.md)                   | A GitHub Actions job's or step's `name` with no leading emoji                  | No               | No      |
-| [`header-comment-spacing`](docs/rules/header-comment-spacing.md)               | A header block comment right above the file's first import                     | Yes              | Yes     |
+| [`header-comment-spacing`](docs/rules/header-comment-spacing.md)               | A header right above the file's first import, re-export or declaration         | Yes              | Yes     |
 | [`lines-around-comment`](docs/rules/lines-around-comment.md)                   | A comment with no blank line above it, unless it opens a value                 | No               | Yes     |
 | [`long-comment-block`](docs/rules/long-comment-block.md)                       | A comment of three lines or more as stacked `//`                               | Yes              | Yes     |
 | [`max-comment-length`](docs/rules/max-comment-length.md)                       | A comment that runs past 80 columns, where it could wrap, in JS, YAML or JSONC | Yes              | No      |

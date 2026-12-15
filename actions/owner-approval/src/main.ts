@@ -76,14 +76,17 @@ async function check(env: Environment): Promise<string | undefined> {
     return event;
   }
 
+  const input = env.VERSION_BRANCH ?? "";
   const versionBranch =
-    (env.VERSION_BRANCH ?? "").trim() ||
-    `changeset-release/${event.defaultBranch}`;
+    input.trim() || `changeset-release/${event.defaultBranch}`;
 
-  if (
-    !event.isSameRepo ||
-    !isSameBranch({ branch: event.headRef, other: versionBranch })
-  ) {
+  // A branch can be named with nothing but spaces `trim()` strips, so a blank
+  // input gates such a branch as well as the default.
+  const isVersionBranch = [input, versionBranch].some((other) =>
+    isSameBranch({ branch: event.headRef, other })
+  );
+
+  if (!event.isSameRepo || !isVersionBranch) {
     annotate({
       level: "notice",
       message:
@@ -134,7 +137,7 @@ async function check(env: Environment): Promise<string | undefined> {
 
 /**
  * Tells whether two branch names are the same in any letter case, as a
- * workflow's `==` compares them.
+ * workflow's `==` compares them, and whatever spaces they start or end with.
  *
  * - A caller's `if:` runs the job for `Changeset-Release/main`, so an exact
  *   comparison here would pass that PR unapproved.
@@ -142,7 +145,12 @@ async function check(env: Environment): Promise<string | undefined> {
  * - The runner's `==` is .NET's `OrdinalIgnoreCase`, which uppercases;
  *   lowercasing would miss pairs it matches, such as `σ` and `ς`.
  *
- * @returns `true` when only letter case, if anything, tells them apart.
+ * - The `version-branch` input is trimmed, and git allows a name to start or
+ *   end in a space `trim()` strips, such as U+00A0, so trimming only one side
+ *   would pass that branch's PR unapproved.
+ *
+ * @returns `true` when only letter case and outer spaces, if anything, tell
+ *   them apart.
  */
 function isSameBranch({
   branch,
@@ -154,7 +162,7 @@ function isSameBranch({
   /** The branch name to compare it with. @example "changeset-release/main" */
   other: string;
 }): boolean {
-  return branch.toUpperCase() === other.toUpperCase();
+  return branch.trim().toUpperCase() === other.trim().toUpperCase();
 }
 
 /**

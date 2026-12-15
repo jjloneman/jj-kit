@@ -16,7 +16,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T14:54:47Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:26:02Z }
 verified: { by: human:jjloneman, at: 2026-12-15T15:04:22Z }
 ---
 
@@ -144,6 +144,25 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:04:22Z }
     - **Rejected: leaving it to callers,** who can pass the PR's own branch as
       `version-branch`: each would have to know of the gap, and without the
       `if:` every PR from the repo would need the approval.
+  - **It trims both names before comparing them** ([#226]), with JavaScript's
+    `trim()`, which strips U+00A0 and other Unicode spaces as well as ASCII
+    ones. It used to trim only the input, and git allows a branch name to start
+    or end in such a space, so that branch never matched its own name and its PR
+    passed unapproved.
+    - A PR whose branch differs from the version branch only by such a space now
+      needs the approval too, unless the job's `if:` skips it: GitHub's `==`
+      isn't documented to trim.
+    - A blank input means the default, and also gates a branch named with
+      nothing but such spaces, so a repo whose version branch is named that way
+      is gated too.
+    - That GitHub accepts a push of such a name is not checked.
+    - **Rejected: stripping only ASCII whitespace off the input,** which [#226]
+      recommended: an input with a stray U+00A0, such as a pasted one, already
+      matched its plain branch and would have stopped, passing the version PR
+      unapproved.
+    - **Rejected: leaving the PR's branch untrimmed and matching it against the
+      input both as given and trimmed,** which misses an input that ends in
+      U+00A0 and then a newline, as a YAML block scalar can give.
   - Of the approver's deciding reviews, it skips none it can't read: one with no
     ID or submission time fails the check, and one with no `commit_id` counts as
     not on the head, so an unreadable revocation never lets an older approval
@@ -209,6 +228,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:04:22Z }
 - [#148], whose `🔖 Versions` fails a hand-bumped version on any other PR.
 - [#161], which lets an agent approve and merge on the owner's word.
 - [#223], which makes the action ignore the branch's letter case.
+- [#226], which makes it ignore spaces at either end of the branch's name.
 - [okf-tools#335], which ports the check to okf-tools with the same rule.
 
 [#22]: https://github.com/jjloneman/jj-kit/pull/22
@@ -220,6 +240,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:04:22Z }
 [#148]: https://github.com/jjloneman/jj-kit/issues/148
 [#161]: https://github.com/jjloneman/jj-kit/issues/161
 [#223]: https://github.com/jjloneman/jj-kit/issues/223
+[#226]: https://github.com/jjloneman/jj-kit/issues/226
 [expressions]:
   https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#operators
 [okf-tools#335]: https://github.com/jjloneman/okf-tools/issues/335

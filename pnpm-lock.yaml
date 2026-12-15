@@ -240,8 +240,8 @@ importers:
         specifier: workspace:*
         version: link:packages/tsconfig
       '@jjloneman/okf-tools':
-        specifier: 0.5.0
-        version: 0.5.0
+        specifier: 0.7.0
+        version: 0.7.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -840,8 +840,8 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@jjloneman/okf-tools@0.5.0':
-    resolution: {integrity: sha512-CTbuiXZG0VN9PNOi3T0SOq7JH9iGD3SYKsotFPugP9KiqSqlsvQ4MZbhmJBh+iYslDAi+JKHtFvv8M80iK4W0Q==}
+  '@jjloneman/okf-tools@0.7.0':
+    resolution: {integrity: sha512-zfpXcW1pLseAFhEF1hhgNfKnlRGqFHhG/BOlKwUwyIwm+8lgYJtoLj2veCGpE56SKE4ioobTGyZdnHcjHFBZDQ==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2637,7 +2637,7 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@jjloneman/okf-tools@0.5.0':
+  '@jjloneman/okf-tools@0.7.0':
     dependencies:
       '@clack/prompts': 1.8.1
       '@octokit/core': 7.0.8

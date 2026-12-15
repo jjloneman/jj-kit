@@ -65,12 +65,17 @@ function stubApi({
   return stub;
 }
 
-/**
- * Sets what the event file holds.
- *
- * @param headRef - the PR's head branch.
- */
-function stubEvent(headRef: string): void {
+/** Sets what the event file holds. */
+function stubEvent({
+  defaultBranch = "main",
+  headRef,
+}: {
+  /** The repo's default branch; `main` when unset. */
+  defaultBranch?: string | undefined;
+
+  /** The PR's head branch. */
+  headRef: string;
+}): void {
   vi.mocked(readFileSync).mockReturnValue(
     JSON.stringify({
       pull_request: {
@@ -78,7 +83,7 @@ function stubEvent(headRef: string): void {
         head: { ref: headRef, repo: { id: 7 } },
         number: 12,
       },
-      repository: { default_branch: "main" },
+      repository: { default_branch: defaultBranch },
     })
   );
 }
@@ -88,7 +93,7 @@ describe("main", () => {
 
   beforeEach(() => {
     log = vi.spyOn(console, "log").mockImplementation(() => undefined);
-    stubEvent("changeset-release/main");
+    stubEvent({ headRef: "changeset-release/main" });
   });
 
   afterEach(() => {
@@ -123,6 +128,12 @@ describe("main", () => {
       versionBranch: " ",
     },
     { apiUrl: "", description: "blank", login: " ", versionBranch: undefined },
+    {
+      apiUrl: "",
+      description: "blank but for a no-break space",
+      login: "\u00A0",
+      versionBranch: "\u00A0",
+    },
   ])(
     "falls back to the defaults with inputs $description",
     async ({ apiUrl, login, versionBranch }) => {
@@ -179,13 +190,49 @@ describe("main", () => {
       headRef: "release/ς",
       versionBranch: "release/σ",
     },
+    {
+      description: "a no-break space ending both",
+      headRef: "release/next\u00A0",
+      versionBranch: "release/next\u00A0",
+    },
+    {
+      description: "a no-break space ending both, then a newline in the input",
+      headRef: "release/next\u00A0",
+      versionBranch: "release/next\u00A0\n",
+    },
+    {
+      description: "a no-break space starting both",
+      headRef: "\u00A0release/next",
+      versionBranch: "\u00A0release/next",
+    },
+    {
+      description: "a stray no-break space and capitals in the input",
+      headRef: "changeset-release/main",
+      versionBranch: "Changeset-Release/Main\u00A0",
+    },
+    {
+      description: "a no-break space ending only the PR's branch",
+      headRef: "changeset-release/main\u00A0",
+      versionBranch: undefined,
+    },
+    {
+      defaultBranch: "main\u00A0",
+      description: "a no-break space ending the default branch",
+      headRef: "changeset-release/main\u00A0",
+      versionBranch: undefined,
+    },
+    {
+      description: "nothing but a no-break space in both",
+      headRef: "\u00A0",
+      versionBranch: "\u00A0",
+    },
   ])(
-    "gates the version branch in any letter case: $description",
-    async ({ headRef, versionBranch }) => {
-      // Given - a PR whose branch differs only in case, with no review
+    "gates the version branch in any letter case or outer spaces: $description",
+    async ({ defaultBranch, headRef, versionBranch }) => {
+      // Given - a PR from the version branch, spelled its way, with no review
       const env = { ...ENV, VERSION_BRANCH: versionBranch };
 
-      stubEvent(headRef);
+      stubEvent({ defaultBranch, headRef });
       stubApi({ reviews: [] });
 
       // When - checking, then again once the approver approved the head
@@ -213,6 +260,11 @@ describe("main", () => {
     {
       description: "a longer branch",
       headRef: "Changeset-Release/main2",
+      isFork: false,
+    },
+    {
+      description: "a branch with a no-break space inside",
+      headRef: "changeset-release/\u00A0main",
       isFork: false,
     },
     { description: "a fork", headRef: "changeset-release/main", isFork: true },

@@ -27,6 +27,7 @@ tags:
   - scorecard
   - security-policy
   - supply-chain
+  - version-pr
   - workflow-lockfile
 sources:
   - id: codeql-default-setup
@@ -63,7 +64,7 @@ sources:
     resource: https://github.com/ossf/scorecard-infra/blob/main/api/app/server/verify_workflow.go
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-14T19:35:35Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:12:04Z }
 verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 ---
 
@@ -172,8 +173,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 - **The root README shows its score** through shields.io's `ossf-scorecard`
   route, linking to Scorecard's viewer (see [Which badges the READMEs show]).
   - It read "invalid repo path" until the first run on `main` published, at
-    2026-12-11T00:04:30Z for `dd75ba1`[^scorecard-result]; as of 2026-12-13 it
-    reads 5.6.
+    2026-12-11T00:04:30Z for `dd75ba1`[^scorecard-result]; as of 2026-12-15 it
+    reads 5.9.
   - **Rejected: `api.scorecard.dev`'s own badge**, the action's README snippet,
     which shows the same score in a look unlike the rest of the row, all
     shields.io.
@@ -250,11 +251,14 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 
 - **Estimated by hand from the check docs**[^scorecard-checks] before the first
   run, then measured: the Measured column is the result published for the run at
-  `6fc1323`, at 2026-12-13T06:01:07Z, scoring 5.6, read
-  2026-12-13[^scorecard-result].
+  `b611376`, at 2026-12-15T15:07:50Z, scoring 5.9, read
+  2026-12-15[^scorecard-result].
+  - The run at `6fc1323`, at 2026-12-13T06:01:07Z, scored 5.6, with
+    Pinned-Dependencies and SAST at 0; every other check scored as in the
+    Measured column.
   - The first run, at `dd75ba1` on 2026-12-11, scored 4.3, with
-    Dependency-Update-Tool and Security-Policy at 0 before [#153] and [#145]
-    merged; every other check scored as in the Measured column.
+    Dependency-Update-Tool and Security-Policy at 0 too, before [#153] and
+    [#145] merged; every other check scored as at `6fc1323`.
   - A -1 is an inconclusive check, which the aggregate leaves
     out[^scorecard-aggregate].
   - `not run` marks an experimental check, which runs only with
@@ -276,8 +280,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 | License                | pass         | 10       | —                                                                                   |
 | Maintained             | 0            | 0        | leave: the repo is under 90 days old until 2027-02-23                               |
 | Packaging              | unknown      | -1       | leave: publishing runs inside a composite action; "packaging workflow not detected" |
-| Pinned-Dependencies    | low          | 0        | accept: never trade the lockfile design for a score                                 |
-| SAST                   | 0 or pass    | 0        | CodeQL default setup, on since 2026-12-13; rises as checked PRs merge, as below     |
+| Pinned-Dependencies    | low          | 1        | accept: never trade the lockfile design for a score                                 |
+| SAST                   | 0 or pass    | 4        | CodeQL default setup, on since 2026-12-13; rises as checked PRs merge, as below     |
 | SBOM                   | 0            | not run  | accept: npm provenance covers what consumers check                                  |
 | Security-Policy        | 0            | 10       | fixed by `SECURITY.md` ([#145])                                                     |
 | Signed-Releases        | inconclusive | -1       | leave: the provenance is on npm, and the GitHub releases carry no assets            |
@@ -302,16 +306,28 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
     apps does.
   - Default setup posts one on a PR's head: [#208]'s head `474bfd4` carries a
     `CodeQL` check from `github-advanced-security`, `success`, as of 2026-12-13.
-  - The latest result, at `66ae8dd` at 2026-12-13T20:34:44Z, predates default
-    setup and reads "0 commits out of 30 are checked with a SAST
-    tool"[^scorecard-result].
-  - A version PR, opened by `github-actions[bot]`, may never carry a CodeQL
-    check, since its runs wait for approval, so SAST may stay short of 10
-    (unchecked).
+  - The last result before default setup, at `66ae8dd` at 2026-12-13T20:34:44Z,
+    reads "0 commits out of 30 are checked with a SAST tool"[^scorecard-result].
+  - **As of 2026-12-15 it scores 4**: the result at `b611376` reads "SAST tool
+    is not run on all commits -- score normalized to 4", from "12 commits out of
+    30 are checked with a SAST tool"[^scorecard-result].
+    - The 12 are every commit on `main` after `66ae8dd`, from [#208] on; the
+      other 18 merged before default setup was on, so the score reaches 10 once
+      18 more checked PRs merge.
+  - **A version PR, opened by `github-actions[bot]`, carries the check too**, so
+    it doesn't keep SAST short of 10: the heads of all four merged since default
+    setup went on, [#174], [#211], [#214] and [#219], each carry a `CodeQL`
+    check from `github-advanced-security`, `success`, as of 2026-12-15.
+    - CodeQL's run, event `dynamic`, doesn't wait for the owner's approval as
+      the PR's `pull_request` runs do: at [#228]'s head `90f7d9c` it succeeded
+      while `☁️ CI` and `🔏 Owner approval` read `action_required`.
 
 - **Pinned-Dependencies flags an exact-tag `uses:` even when the lockfile pins
   it** ([scorecard#5533]); support is in the open [scorecard#5247], and a tag on
   an immutable release counts as pinned[^scorecard-checks].
+  - As of 2026-12-15 it scores 1, with 2 of 16 GitHub-owned and 0 of 1
+    third-party action dependencies pinned at `b611376`, up from 0, with 1 of 15
+    and 0 of 1, at `6fc1323`[^scorecard-result].
   - Its SARIF alerts in the Security tab are dismissed as "won't fix", or left,
     until a Scorecard release reads the lockfile.
 - **The action's image is pinned by tag, not digest**, and runs with
@@ -331,15 +347,15 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 
 ## Consequences
 
-- The badge started at 4.3 and read 5.6 as of 2026-12-13, once [#153] and [#145]
-  landed; it rises again as Maintained clears and as SAST rises with each merged
-  PR that CodeQL checks.
+- The badge started at 4.3, read 5.6 as of 2026-12-13, once [#153] and [#145]
+  landed, and 5.9 as of 2026-12-15; it rises again as Maintained clears and as
+  SAST rises with merged PRs that CodeQL checks.
 - A rejected publish fails the run on `main`, and fixing it takes a PR; the
   badge likely keeps the last published score meanwhile, since the API serves
   only results it accepted, which is unchecked.
-- Once Scorecard has rescored SAST after merged PRs that CodeQL checked, and
-  again after Maintained clears on 2027-02-23, compare the published per-check
-  scores with the table, and update this record where they differ ([#207]).
+- After Maintained clears on 2027-02-23, compare the published per-check scores
+  with the table, and update this record where they differ ([#207]), as [#209]
+  did on 2026-12-15 once CodeQL-checked PRs had merged.
 - A job added to `scorecard.yml` must keep within the publish rules, or the
   badge stops updating.
 
@@ -350,6 +366,8 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 - [#153], which readies jj-kit for the central Renovate runner.
 - [#156], which checks whether a ruleset edit fires `branch_protection_rule`.
 - [#207], which records that CodeQL default setup is on.
+- [#209], which re-measures the checks table once CodeQL-checked PRs have
+  merged.
 
 [^codeql-default-setup]:
     GitHub's default setup picks the languages and runs on pushes, PRs and a
@@ -389,8 +407,9 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 
 [^scorecard-result]:
     Read on 2026-12-13 with `?commit=<full SHA>` for `dd75ba1` and `6fc1323`,
-    and without it for the latest, `66ae8dd`; the score and each check's score
-    and reason are the API's.
+    and without it for the latest then, `66ae8dd`; read again on 2026-12-15 with
+    it for `6fc1323`, `66ae8dd` and `b611376`. The score and each check's score,
+    reason and details are the API's.
 
 [^scorecard-sast]:
     `checks/raw/sast.go` reads the check runs on each merged PR's head and keeps
@@ -415,7 +434,13 @@ verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#156]: https://github.com/jjloneman/jj-kit/issues/156
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
+[#174]: https://github.com/jjloneman/jj-kit/pull/174
 [#207]: https://github.com/jjloneman/jj-kit/issues/207
 [#208]: https://github.com/jjloneman/jj-kit/pull/208
+[#209]: https://github.com/jjloneman/jj-kit/issues/209
+[#211]: https://github.com/jjloneman/jj-kit/pull/211
+[#214]: https://github.com/jjloneman/jj-kit/pull/214
+[#219]: https://github.com/jjloneman/jj-kit/pull/219
+[#228]: https://github.com/jjloneman/jj-kit/pull/228
 [scorecard#5247]: https://github.com/ossf/scorecard/pull/5247
 [scorecard#5533]: https://github.com/ossf/scorecard/issues/5533

@@ -1,5 +1,13 @@
 # @jjloneman/jj-kit-eslint-plugin
 
+## 0.5.0
+
+### Minor Changes
+
+- ✨ **eslint-plugin:** Extend `jj-kit/header-comment-spacing` past imports: it now also wants a blank line under a file's header comment above a first `export … from`, which `perfectionist/sort-exports` moves, or a first named function, class, type, interface or enum, which `perfectionist/sort-modules` moves, and it reports TypeScript's `//` file pragmas, such as `// @ts-check` and `/// <reference … />`, which stop working once moved below code. A doc comment above a first declaration or re-export stays attached to it, unless it holds a file-level tag such as `@packageDocumentation` or a JSX pragma. `jj-kit-eslint-config` also turns the rule on in its `sortModulesMainLast` JavaScript scripts. (416f925)
+- ✨ **eslint-config:** Add `jj-kit/header-comment-spacing`, on in `recommended` and in the shared TypeScript config: it wants a blank line between a file's header block comment and its first import, which `perfectionist/sort-imports` would otherwise move the header with, and adds it with `--fix`. (e6dc692)
+- ✨ **eslint-plugin:** Let `eslint --fix` wrap the simple comments `jj-kit/max-comment-length` reports in JavaScript and TypeScript: a one-line `/** … */` comment of plain prose, with or without one trailing `@example`, becomes a starred block, and a `//` comment with no other `//` line beside it goes onto a second line when two are enough. Every other comment past the limit, such as a line inside a multi-line block, is still reported to wrap by hand. (75394ea)
+
 ## 0.4.0
 
 ### Minor Changes

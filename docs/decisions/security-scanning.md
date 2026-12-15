@@ -65,7 +65,7 @@ sources:
     title: ossf/scorecard-infra, the publish API's workflow verifier
 status: stable
 generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:12:04Z }
-verified: { by: human:jjloneman, at: 2026-12-14T19:57:20Z }
+verified: { by: human:jjloneman, at: 2026-12-15T15:25:47Z }
 ---
 
 # How jj-kit scans its own security

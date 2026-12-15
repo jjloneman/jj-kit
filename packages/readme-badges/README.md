@@ -30,6 +30,7 @@
   - [A published package's row](#a-published-packages-row)
   - [A repo's row](#a-repos-row)
 - [⚙️ Settings](#️-settings)
+  - [Custom badges](#custom-badges)
 - [✅ --check](#---check)
 - [🧩 API](#-api)
 
@@ -73,6 +74,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
   - The first run puts them right under the `#` title, replacing a run of `[![`
     lines there whose image is on `img.shields.io`, so a hand-written row
     becomes the generated one.
+  - A badge there that the kit doesn't make is replaced too, so put it in
+    `jj-kit.badges.custom` before the first run.
   - A run with no shields.io badge, such as a logo alone, stays below the row.
   - A run that mixes shields.io badges with another image link, such as GitHub's
     own `badge.svg` or a logo on a badge's line, fails the first run instead, so
@@ -102,31 +105,40 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
     package row.
 - **A badge appears only when what it reads exists**, so none reads "not found"
   for a reason the repo could see.
-  - In a package's row, a badge a setting asks for fails the command instead,
-    naming what's missing.
+  - A badge a setting asks for fails the command instead, naming what's missing.
+  - The command can't see two things: whether the repo has a GitHub release yet,
+    and whether a custom badge resolves.
 
 ### A published package's row
 
 - **Sorted by label, ignoring case and a leading emoji:**
 
-| Label               | Shows                                              | Appears when                                |
-| ------------------- | -------------------------------------------------- | ------------------------------------------- |
-| `CI`                | the workflow's status on the branch                | the workflow exists                         |
-| `coverage`          | the gate `jj-kit.badges.coverage` states           | that's set                                  |
-| `downloads`         | npm downloads a month                              | not `private`                               |
-| `GitHub`            | `<owner>/<repo>`, linking to the README's folder   | always                                      |
-| `last updated`      | the time since the latest publish                  | not `private`                               |
-| `license`           | the published license, linking to `LICENSE`        | not `private`, with `license` and `LICENSE` |
-| `node`              | the `engines.node` range                           | not `private`, with `engines.node`          |
-| `npm`               | the latest version                                 | not `private`                               |
-| `📚 OKF`            | the bundle's OKF version, linking to the record    | `jj-kit.badges.okf` is set                  |
-| `OpenSSF Scorecard` | the score `scorecard.yml` publishes                | `jj-kit.badges.scorecard` is `true`         |
-| `peer <Tool>`       | each peer's range                                  | not `private`, for each peer not `optional` |
-| `pnpm`              | the root `packageManager`'s pnpm version           | `jj-kit.badges.pnpm` is `true`              |
-| `provenance`        | `signed` while the latest version has provenance   | not `private`                               |
-| `types`             | `bundled` while the latest version ships its types | not `private`, with a `types` key           |
-| `TypeScript`        | the catalog's `typescript`, else the root's        | `jj-kit.badges.typescript` is `true`        |
-| `unpacked size`     | the tarball's unpacked size                        | not `private`                               |
+| Label               | Shows                                                 | Appears when                                |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------- |
+| `CI`                | the workflow's status on the branch                   | the workflow exists                         |
+| `CodeQL`            | `codeql.yml`'s status on the branch                   | `jj-kit.badges.codeql` is `true`            |
+| `coverage`          | the gate `jj-kit.badges.coverage` states              | that's set                                  |
+| `dependencies`      | how many runtime dependencies the package has         | `jj-kit.badges.dependencies` is `true`      |
+| `downloads`         | npm downloads a month                                 | not `private`                               |
+| `GitHub`            | `<owner>/<repo>`, linking to the README's folder      | always                                      |
+| `last commit`       | the time since the last commit to the README's folder | `jj-kit.badges.lastCommit` is `true`        |
+| `last updated`      | the time since the latest publish                     | not `private`                               |
+| `license`           | the published license, linking to `LICENSE`           | not `private`, with `license` and `LICENSE` |
+| `node`              | the `engines.node` range                              | not `private`, with `engines.node`          |
+| `npm`               | the latest version                                    | not `private`                               |
+| `📚 OKF`            | the bundle's OKF version, linking to the record       | `jj-kit.badges.okf` is set                  |
+| `OpenSSF Scorecard` | the score `scorecard.yml` publishes                   | `jj-kit.badges.scorecard` is `true`         |
+| `peer <Tool>`       | each peer's range                                     | not `private`, for each peer not `optional` |
+| `pnpm`              | the root `packageManager`'s pnpm version              | `jj-kit.badges.pnpm` is `true`              |
+| `Prettier`          | the catalog's `prettier`, else the root's             | `jj-kit.badges.prettier` is `true`          |
+| `provenance`        | `signed` while the latest version has provenance      | not `private`                               |
+| `release`           | the repo's latest GitHub release                      | `jj-kit.badges.release` is `true`           |
+| `stars`             | the repo's GitHub stars                               | `jj-kit.badges.stars` is `true`             |
+| `types`             | `bundled` while the latest version ships its types    | not `private`, with a `types` key           |
+| `TypeScript`        | the catalog's `typescript`, else the root's           | `jj-kit.badges.typescript` is `true`        |
+| `unpacked size`     | the tarball's unpacked size                           | not `private`                               |
+| `VS Code`           | the `engines.vscode` range                            | `jj-kit.badges.vscode` is `true`            |
+| your own            | whatever its `image` draws                            | an entry in `jj-kit.badges.custom`          |
 
 - **`peer <Tool>`** names ESLint, Prettier, TypeScript, Changesets and Vitest
   with their logos and sites; any other peer gets its npm name and npm page.
@@ -139,23 +151,32 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
 
 - **In this fixed order**, repo-level badges before the toolchain:
 
-| Label               | Shows                                       | Appears when                                   |
-| ------------------- | ------------------------------------------- | ---------------------------------------------- |
-| `CI`                | the workflow's status on the branch         | the workflow exists                            |
-| `license`           | GitHub's reading of `LICENSE`               | `license` and a `LICENSE` file                 |
-| `OpenSSF Scorecard` | the score `scorecard.yml` publishes         | `.github/workflows/scorecard.yml` exists       |
-| `node`              | the `engines.node` range                    | `engines.node`                                 |
-| `pnpm`              | the root `packageManager`'s pnpm version    | `packageManager` pins pnpm                     |
-| `TypeScript`        | the catalog's `typescript`, else the root's | a `typescript` catalog entry or dev dependency |
-| `lint`              | ESLint                                      | an `eslint` dev dependency                     |
-| `tests`             | Vitest                                      | a `vitest` dev dependency                      |
+| Label               | Shows                                                 | Appears when                                      |
+| ------------------- | ----------------------------------------------------- | ------------------------------------------------- |
+| `CI`                | the workflow's status on the branch                   | the workflow exists                               |
+| `CodeQL`            | `codeql.yml`'s status on the branch                   | `jj-kit.badges.codeql` is `true`                  |
+| `license`           | GitHub's reading of `LICENSE`                         | `license` and a `LICENSE` file                    |
+| `OpenSSF Scorecard` | the score `scorecard.yml` publishes                   | `.github/workflows/scorecard.yml` exists          |
+| `release`           | the repo's latest GitHub release                      | `jj-kit.badges.release` is `true`                 |
+| `stars`             | the repo's GitHub stars                               | `jj-kit.badges.stars` is `true`                   |
+| `last commit`       | the time since the last commit to the README's folder | `jj-kit.badges.lastCommit` is `true`              |
+| `dependencies`      | how many runtime dependencies the package has         | `jj-kit.badges.dependencies` is `true`            |
+| `node`              | the `engines.node` range                              | `engines.node`                                    |
+| `pnpm`              | the root `packageManager`'s pnpm version              | `packageManager` pins pnpm                        |
+| `TypeScript`        | the catalog's `typescript`, else the root's           | a `typescript` catalog entry or dev dependency    |
+| `VS Code`           | the `engines.vscode` range                            | `jj-kit.badges.vscode` is `true`                  |
+| `lint`              | ESLint                                                | an `eslint` dev dependency                        |
+| `Prettier`          | the catalog's `prettier`, else the root's             | `jj-kit.badges.prettier` is `true`                |
+| `tests`             | Vitest                                                | a `vitest` dev dependency                         |
+| your own            | whatever its `image` draws                            | an entry in `jj-kit.badges.custom`, in list order |
 
-- **`pnpm` and `TypeScript` read the file live from the branch**, so they move
-  with each bump; the command runs each pattern over the local file first and
-  fails when it misses, such as for a quoted version, a range or a trailing
-  comment.
+- **`pnpm`, `Prettier` and `TypeScript` read the file live from the branch**, in
+  either row, so they move with each bump; the command runs each pattern over
+  the local file first and fails when it misses, such as for a quoted version, a
+  range or a trailing comment.
   - The catalog entry must sit in `catalog:` with a two-space indent, written as
     a plain `MAJOR.MINOR.PATCH`.
+  - `VS Code` reads its range live too, from the README's own `package.json`.
 
 ## ⚙️ Settings
 
@@ -167,19 +188,36 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
   {
     "jj-kit": {
       "badges": {
+        "codeql": true,
         "coverage": 100,
+        "dependencies": true,
+        "lastCommit": true,
         "okf": "docs/decisions/my-package.md",
         "okfLabel": "📚 decisions",
         "pnpm": true,
+        "prettier": true,
+        "release": true,
         "scorecard": true,
+        "stars": true,
         "typescript": true
       }
     }
   }
   ```
 
+  - `codeql`: `true` to show CodeQL's status; it needs
+    `.github/workflows/codeql.yml`.
+    - GitHub's default CodeQL setup has no such file, so show it with a
+      [custom badge](#custom-badges) instead.
   - `coverage`: the coverage gate in percent, for a static `coverage` badge;
     state it only where a gate in CI enforces it.
+  - `custom`: a list of [badges the kit doesn't make](#custom-badges).
+  - `dependencies`: `true` to count the package's `dependencies` and
+    `optionalDependencies`, a name in both once; green at 0, blue otherwise.
+    - The count is written into the row, so adding or dropping one fails
+      `--check` until the row is rewritten.
+  - `lastCommit`: `true` to show the time since the last commit to the README's
+    folder, the whole repo for a README at the root.
   - `okf`: the repo-relative path of the OKF record behind the package's design;
     its folder is the bundle whose `index.md` the badge reads, and must be one
     of the root's `okf.bundles` when that's set.
@@ -190,17 +228,68 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
     - It needs `okf`, a letter or a digit, no line breaks or control characters,
       and no space at either end.
   - `pnpm`: `true` when the package's commands run pnpm.
+  - `prettier`: `true` to show the Prettier version the repo formats with; it
+    needs a `prettier` catalog entry or root dev dependency.
+  - `release`: `true` to show the repo's latest GitHub release, on a README at
+    the repo's root only.
+    - It reads "no releases or repo not found" until the first release.
+    - In a monorepo, it shows whichever package released last.
   - `scorecard`: `true` to show the repo's `OpenSSF Scorecard` badge, such as
     for a repo that is its one package; it needs
     `.github/workflows/scorecard.yml`.
   - `set`: `"package"` or `"repo"`, when the default from `private` is wrong.
+  - `stars`: `true` to show the repo's GitHub stars.
   - `typescript`: `true` to show the `TypeScript` version the repo builds with;
     it needs a `typescript` catalog entry or root dev dependency, and never
     reads a package's own.
+  - `vscode`: `true` to show the `engines.vscode` range in the README's own
+    `package.json`, which it needs.
 
-- Every setting but `set` adds to the package set only; the repo set shows its
-  `OpenSSF Scorecard` and `TypeScript` badges without one.
+- **Either row takes `codeql`, `custom`, `dependencies`, `lastCommit`,
+  `prettier`, `release`, `stars` and `vscode`.**
+- **Only the package row takes `coverage`, `okf`, `okfLabel`, `pnpm`,
+  `scorecard` and `typescript`**; the repo row shows its `OpenSSF Scorecard`,
+  `pnpm` and `TypeScript` badges without them.
 - An unknown setting or a wrong value is an error naming it.
+
+### Custom badges
+
+- **`jj-kit.badges.custom` lists badges the kit doesn't make**, each with all
+  four of these fields:
+
+  ```json
+  {
+    "jj-kit": {
+      "badges": {
+        "custom": [
+          {
+            "alt": "CodeQL status",
+            "image": "https://img.shields.io/github/actions/workflow/status/my-org/my-repo/github-code-scanning%2Fcodeql?branch=main&label=CodeQL&logo=github&logoColor=white",
+            "label": "CodeQL",
+            "link": "https://github.com/my-org/my-repo/actions/workflows/github-code-scanning/codeql"
+          }
+        ]
+      }
+    }
+  }
+  ```
+
+  - `alt`: the image's alt text, by `okfLabel`'s rules, with no `[`, `]`, `<`,
+    `^`, `{`, `\`, backtick or `$$`, which could break the row.
+  - `image`: a URL that starts with `https://img.shields.io/`, with no `#`.
+  - `label`: the text the package row sorts it by, by `okfLabel`'s rules; the
+    text the badge shows comes from `image`.
+  - `link`: a URL that starts with `https://`.
+
+- **Percent-encode anything in a URL but letters, digits and
+  `-._~:/?@!$&'()*+,=`**; the command encodes the parentheses itself.
+- **The package row sorts them in by label**, after the kit's own badge when two
+  share one; the repo row puts them last, in list order.
+- **The command never checks that one resolves**, so open the README on GitHub
+  once after adding one.
+- With Prettier's `proseWrap: "always"` and a `printWidth` of 87 or more, two
+  very short custom badges could join on one line, which `--check` would then
+  report.
 
 ## ✅ --check
 

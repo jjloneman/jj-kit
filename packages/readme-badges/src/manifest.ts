@@ -4,11 +4,20 @@ import { BadgeError, messageOf } from "./errors.ts";
 
 /** The `package.json` fields the badges read. */
 export type Manifest = {
+  /** Runtime dependencies, by name, unchecked. */
+  dependencies?: unknown;
+
   /** Development dependencies, by name. */
   devDependencies?: Record<string, string>;
 
   /** The runtimes the package supports. */
-  engines?: { node?: string };
+  engines?: {
+    /** The Node.js range. */
+    node?: string;
+
+    /** The VS Code range, unchecked. */
+    vscode?: unknown;
+  };
 
   /** The package's entry points. */
   exports?: unknown;
@@ -24,6 +33,9 @@ export type Manifest = {
 
   /** okf-tools' settings, such as `bundles`. */
   okf?: { bundles?: unknown };
+
+  /** Runtime dependencies an install may skip, by name, unchecked. */
+  optionalDependencies?: unknown;
 
   /** The package manager and version corepack pins, such as `pnpm@12.0.0`. */
   packageManager?: string;

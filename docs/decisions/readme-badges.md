@@ -15,6 +15,7 @@ tags:
   - badges
   - catalog
   - ci
+  - code-scanning
   - consumers
   - dogfooding
   - drift
@@ -53,6 +54,9 @@ sources:
   - id: npm-types-badge
     resource: https://shields.io/badges/npm-types
     title: shields.io, npm types badge
+  - id: shields-dynamic-json
+    resource: https://shields.io/badges/dynamic-json-badge
+    title: shields.io, dynamic JSON badge
   - id: shields-dynamic-regex
     resource: https://shields.io/badges/dynamic-regex-badge
     title: shields.io, dynamic regex badge
@@ -60,8 +64,8 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T15:07:45Z }
-verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
+generated: { by: claude-code/claude-opus-5-5, at: 2026-12-15T17:11:33Z }
+verified: { by: human:jjloneman, at: 2026-12-15T17:20:33Z }
 ---
 
 # Which badges the READMEs show
@@ -87,8 +91,9 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 - **One badge row right under each README's `#` title**, before its intro
   bullets, one badge per line in plain Markdown, as the root README places its
   own row.
-  - Every badge line runs past 80 columns, so Prettier's `proseWrap: "always"`
-    leaves the row as it is; a badge line short enough would join its neighbor.
+  - No two badge lines fit in 80 columns together, so Prettier's
+    `proseWrap: "always"` leaves the row as it is; a badge line short enough
+    would join its neighbor.
 - **The badges, sorted by label, ignoring case and a leading emoji:**
   - `CI`: `ci.yml`'s status on `main`, linking to its runs there.
   - `coverage`: a static `100%`, linking to the same runs; true while
@@ -102,8 +107,10 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
       18-month count, saying less about current use than a month's.
   - `GitHub`: a static `jjloneman/jj-kit`, linking to the package's folder, so a
     reader on npmjs.com reaches the source in one click.
-    - **Rejected: stars, open issues, last commit and repo size**, which
-      describe the whole repo, not the package.
+    - **Rejected: open issues and repo size, and stars and last commit by
+      default**, which describe the whole repo, not the package; a README can
+      ask for the last two, the last commit then being its own folder's (see
+      [What a row can ask for](#what-a-row-can-ask-for)).
   - `last updated`: the time since the latest publish, the owner's pick; a
     stable package not republished for months may read as abandoned.
   - `license`: the published license, linking to the repo's `LICENSE`.
@@ -111,6 +118,8 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
   - `npm`: the latest version, linking to the npm page.
     - **Rejected: a GitHub release badge** filtered to the package's tags, which
       shows the whole `<name>@<version>` tag and repeats `npm`.
+      `"release": true` shows the repo's latest release, on a README at the root
+      only.
   - `📚 OKF`: the decisions bundle's OKF version, read from `main`'s
     `docs/decisions/index.md` through shields.io's dynamic regex
     badge[^shields-dynamic-regex], linking to the record behind the package's
@@ -163,21 +172,78 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
   the title would link to the folder the reader is in, on npmjs.com the `GitHub`
   badge already links there, and the edit would release all six.
 
-### What a package's row can ask for
+### What a row can ask for
 
-- **As of 2026-12-15**, from `packages/readme-badges/src/` and a run over a copy
-  of okf-tools, whose README kept these badges by hand ([#224]).
-- **`"scorecard": true` and `"typescript": true` in `jj-kit.badges` add the repo
-  row's own `OpenSSF Scorecard` and `TypeScript` badges**, the same image, alt
-  text and link, sorted by label like the rest.
-  - They describe the whole repo, as the stars badge above does, so they're off
-    unless asked for: they suit a repo that is its one package, whose npm page
-    is the repo's README. None of jj-kit's own packages asks.
+- **As of 2026-12-15**, from `packages/readme-badges/src/` and runs over copies
+  of okf-tools, safe-fns, commentsmith and pam-duo-macos-updater, the first
+  three of which kept such badges by hand ([#224], [#225]).
+- **Either row takes one boolean per badge**, all off by default, acting the
+  same in both ([#225]):
+  - `codeql`: `codeql.yml`'s status on the branch, linking to its runs.
+    - It fails on GitHub's default CodeQL setup, which has no workflow file for
+      the command to find; `custom` covers that one, since shields.io reads it
+      as `github-code-scanning%2Fcodeql`.
+    - **Rejected: `codeql` as a file name**, or finding default setup, which no
+      local file shows.
+  - `dependencies`: a static count of the names in the README's own
+    `dependencies` and `optionalDependencies`, each once, green at 0 and blue
+    otherwise, linking to that `package.json`.
+    - **Rejected: failing above 0**, so a repo with any could never show it.
+  - `lastCommit`: the time since the branch's last commit to the README's
+    folder, or to the whole repo at the root.
+    - **Rejected: the whole repo's last commit on a package's README**, which
+      says nothing about the package.
+  - `prettier`: the version the root pins, read as `TypeScript`'s is.
+  - `release`: the repo's latest GitHub release. It fails for a README in a
+    folder, since in a monorepo the latest release may be another package's.
+    - **Rejected: requiring a `release.yml`**, since a release made by hand
+      needs no workflow, and a workflow doesn't mean a release exists.
+  - `stars`: the repo's GitHub stars, with `style=flat`, since shields.io draws
+    this one badge in its white `social` style otherwise.
+  - `vscode`: the README's own `engines.vscode` range, read live through
+    shields.io's dynamic JSON badge[^shields-dynamic-json], so no pattern can
+    misread it.
+    - It has no logo, since shields.io draws none for VS Code.
+    - **Rejected: a static badge**, to rewrite with each bump of the range.
+  - **Rejected: names with their source, such as `githubRelease`**, longer, and
+    unlike `scorecard` and `typescript`.
+  - **Rejected: the package row only**, which a `private` repo such as
+    pam-duo-macos-updater couldn't use.
+- **`custom` lists badges the kit doesn't make**, in either row, each an object
+  with `alt`, `image`, `label` and `link` ([#225]).
+  - `label` only places the badge in the package row; the text drawn comes from
+    `image`. Two badges with one label both show, the kit's own first.
+  - `image` is a whole URL on `https://img.shields.io/`, so a pasted one works
+    as it is and the first run's pattern reads it back; `link` is any `https://`
+    URL.
+    - **Rejected: a shields.io path**, for which every pasted URL would need
+      trimming.
+    - **Rejected: an image on any host**, unlike the rest of the row, and short
+      enough that Prettier could join two on one line.
+  - **Text or a URL that could break the row fails the command**, naming the
+    entry and its field: brackets, a backslash, a backtick, `<`, `^`, `{` or
+    `$$` in `alt`, and anything a URL must percent-encode, `;` and brackets
+    included.
+    - **Rejected: escaping the text**, which reads worse in the README than a
+      message asking for another character.
+  - **Rejected: only `custom`, with no new badges built in**, since the command
+    can't check that a custom badge resolves, and one copied into several repos
+    drifts.
+- **Rejected: a bundle size badge**, since Bundlephobia was rate-limited again
+  on 2026-12-15; **weekly downloads**, which the monthly badge covers;
+  **Libraries.io and Snyk**, which read "invalid" and "badge not found" that
+  day; and **ESLint's and Vitest's versions**, whose badges name the tool.
+- **`"scorecard": true` and `"typescript": true` add the repo row's own
+  `OpenSSF Scorecard` and `TypeScript` badges to a package's row**, the same
+  image, alt text and link, sorted by label like the rest.
+  - They describe the whole repo, as the stars badge does, so they're off unless
+    asked for: they suit a repo that is its one package, whose npm page is the
+    repo's README. None of jj-kit's own packages asks.
   - **Rejected: showing them whenever their files exist**, or whenever the
     README is the repo's root one, which would change rows already written.
-  - **Rejected: a list of extra badges**, a second way to turn one on beside
-    `"pnpm": true`, and **one switch for both**, which a repo with only one of
-    the two couldn't use.
+  - **Rejected: a list naming extra built-in badges**, a second way to turn one
+    on beside `"pnpm": true`, and **one switch for both**, which a repo with
+    only one of the two couldn't use.
   - **Rejected: `"set": "repo"` for such a repo**, which drops every npm badge.
 - **`okfLabel` replaces the `📚 OKF` badge's whole label**, emoji included, and
   the badge sorts by it, so a README that already has a badge by that name, such
@@ -191,14 +257,19 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
     to whatever text is given**, so the setting wouldn't read as the badge does.
 - **A setting whose file is missing fails the command**, naming it, as
   `coverage`, `okf` and `pnpm` do.
-  - **Rejected: leaving the badge out**, as the repo row does, since a renamed
-    workflow would drop it unseen and `--check` would still pass.
+  - **Rejected: leaving the badge out**, as the repo row does for a badge it
+    shows unasked, since a renamed workflow would drop it unseen and `--check`
+    would still pass.
 
 ### The root README
 
 - **It keeps its own row, in its own order**, not sorted by label: `CI`,
   `license`, `OpenSSF Scorecard`, `node`, `pnpm`, `TypeScript`, `lint`, `tests`.
   - The repo-level badges stay together, before the toolchain ones.
+  - With every opt-in badge, it reads `CI`, `CodeQL`, `license`,
+    `OpenSSF Scorecard`, `release`, `stars`, `last commit`, `dependencies`,
+    `node`, `pnpm`, `TypeScript`, `VS Code`, `lint`, `Prettier`, `tests`, then
+    the custom ones in list order.
   - The root package is `private` and never on npm, so its README shows only on
     GitHub, and its links stay relative where they reach the repo.
 - `license`: `github/license`, since npm has no root package to read, with the
@@ -247,8 +318,8 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 
 ### How the rows are written
 
-- **As of 2026-12-13**, from `packages/readme-badges/src/` and the nine READMEs
-  it writes ([#160]).
+- **As of 2026-12-15**, from `packages/readme-badges/src/` and the nine READMEs
+  it writes ([#160], [#225]).
 - **`jj-kit-readme-badges` writes each row between two marker lines**,
   `<!-- jj-kit-badges:start -->` and `<!-- jj-kit-badges:end -->`, each with a
   blank line between it and the row, the one shape Prettier leaves as it is.
@@ -262,7 +333,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 - **`packages/readme-badges/src/badges.ts` is the source of truth for the set**:
   one definition per badge, holding its label, URL, alt text, link and when it
   applies; a badge change is an edit there plus its reason here, never a hand
-  edit of a row.
+  edit of a row; a one-off badge is an entry in that README's `custom`.
 - **It reads only local files, never the network**, so it runs the same in CI
   and offline: the README's own `package.json`, with `publishConfig`'s entry
   points laid over it in a pnpm repo as `pnpm pack` does, and the repo root's
@@ -270,8 +341,8 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 - **Per-README facts and choices the files can't give live in that
   `package.json`'s `jj-kit.badges`**: the OKF record the `📚 OKF` badge links
   to, whose folder is the bundle it reads, and that badge's label; whether the
-  package's commands run pnpm; the coverage gate; whether a package's row shows
-  the Scorecard and TypeScript badges; and the set, when the default is wrong.
+  package's commands run pnpm; the coverage gate; which opt-in badges a row
+  shows, and its custom ones; and the set, when the default is wrong.
   - Options carry only repo-wide facts, the branch and the CI workflow's file,
     so one run over several READMEs needs no per-file options.
 - **A `private` manifest gets the repo row, any other the package row.**
@@ -279,8 +350,10 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
   for a reason the repo could see: `CI` and `OpenSSF Scorecard` need their
   workflow, `license` a `LICENSE` file, and every badge that reads npm a
   manifest that isn't `private`.
+  - `release` and a custom badge can't be checked from local files.
   - In a package's row, `OpenSSF Scorecard` and `TypeScript` also need their
-    setting, and a setting whose file is missing fails the command.
+    setting, and a setting whose file is missing fails the command, in either
+    row for the settings both take.
   - `types` needs a `types` key, top-level or an `exports` condition, naming a
     declaration file, since its pattern reads that key from npm.
 - **Each regex badge's pattern runs over the local file it will read remotely**,
@@ -289,7 +362,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
   a broken badge.
   - Both rows' `TypeScript` badge reads the `catalog:` block's `typescript`
     entry, or else the root's `typescript` dev dependency, never a package's
-    own.
+    own, and the `Prettier` badge reads `prettier`'s the same way.
 - **jj-kit runs it from source over its nine READMEs**, in `pnpm check` after
   the formatter and with `--check` in CI's `🧹 Lint & format` job, as
   `.githooks/` run `jj-kit-git-hooks`.
@@ -317,26 +390,30 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 ### Every README
 
 - **Every logo is a Simple Icons slug with `logoColor=white`**; a badge whose
-  tool Simple Icons lacks has none, such as `OpenSSF Scorecard`.
+  tool Simple Icons lacks has none, such as `OpenSSF Scorecard`, and a custom
+  badge's look is its own URL's.
   - An icon missing from shields.io's pinned `simple-icons` draws the badge with
     no logo, rather than breaking it.
 - **Every badge has alt text naming it**, such as `npm version`.
 - **The regex badges percent-encode their patterns**, `(` and `)` included,
-  since a raw `)` ends the Markdown link early.
+  since a raw `)` ends the Markdown link early, and a custom badge's parentheses
+  are encoded for it.
 
 ## Why
 
 - A row read live from npm and GitHub never drifts from a hand-typed number; in
-  the package rows only `coverage` and `GitHub` are static, each stating a fact
-  no release changes.
+  the package rows only `coverage`, `dependencies` and `GitHub` are static, each
+  stating a fact the repo's own files hold.
 - The root row's `node`, `lint` and `tests` stay static: `node` is the
   `engines.node` major the kit requires, and `lint` and `tests` name tools, not
   versions, so each changes only with a deliberate edit to the kit's setup.
+  - `Prettier` shows its version, as `TypeScript` does, only where asked.
 - A badge that could mislead stays out, even though the owner asked for many.
 - Sorting by label makes each row predictable, so the package rows read alike,
-  but for a badge whose `okfLabel` moves it.
-- A version badge shows a full `MAJOR.MINOR.PATCH`, never a major or a minor
-  line alone, so it states the exact version jj-kit runs.
+  but for opt-in badges and a label the repo sets.
+- A version badge for a tool the repo runs shows a full `MAJOR.MINOR.PATCH`,
+  never a major or a minor line alone, so it states the exact version; `VS Code`
+  shows the `engines.vscode` range.
 - Linked headings and a version badge per package let a reader of the root
   README reach a package's source and its npm page in one click each.
 
@@ -353,7 +430,10 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 - Renaming `docs/decisions/index.md` or the root `package.json`'s
   `packageManager` field breaks the `📚 OKF` or both `pnpm` badges; moving the
   `typescript` catalog entry, writing it as a range, or adding a comment after
-  it breaks the root's `TypeScript` badge, and any package's that asks for one.
+  it breaks the root's `TypeScript` badge, and any package's that asks for one;
+  the same goes for `prettier`'s entry where a row shows `Prettier`.
+- Adding or dropping a runtime dependency changes a row that counts them, and
+  renaming `codeql.yml` fails the command for one that shows its status.
 - Both `pnpm` badges capture only `MAJOR.MINOR.PATCH`, so a corepack `+sha512`
   suffix in `packageManager` fails the command rather than showing.
 - A new package's README needs the markers' first run and its `jj-kit.badges`; a
@@ -375,6 +455,7 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 - [#149], which fixes the root README's badges and links its headings.
 - [#160], which generates the rows with `jj-kit-readme-badges`.
 - [#224], which adds what a package's row can ask for.
+- [#225], which adds the badges either row can ask for, and custom ones.
 
 [^github-section-links]:
     GitHub lowercases a heading's text, drops punctuation other than hyphens,
@@ -388,6 +469,10 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
     Checked on 2026-12-10, shields.io's npm types badge read `TypeScript` for
     `jj-kit-tsconfig`, which has no `types` field but a `typescript` dev
     dependency.
+
+[^shields-dynamic-json]:
+    shields.io's dynamic JSON badge fetches a JSON file and shows the value a
+    JSONPath query finds in it.
 
 [^shields-dynamic-regex]:
     shields.io's dynamic regex badge fetches a URL, matches a regular expression
@@ -405,3 +490,4 @@ verified: { by: human:jjloneman, at: 2026-12-15T15:36:32Z }
 [#160]: https://github.com/jjloneman/jj-kit/issues/160
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#224]: https://github.com/jjloneman/jj-kit/issues/224
+[#225]: https://github.com/jjloneman/jj-kit/issues/225

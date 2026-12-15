@@ -3,13 +3,16 @@ import path from "node:path";
 
 import type { BadgesConfig, BadgeSet } from "./config.ts";
 
+import { isObject } from "./checks.ts";
 import { BadgeError } from "./errors.ts";
 import { type Manifest, readText, type Repository } from "./manifest.ts";
 import { describePeer } from "./peers.ts";
 import { type RootFacts, toLf } from "./repo.ts";
 import {
   type Badge,
+  encodeParentheses,
   encodeQuery,
+  jsonImage,
   logo,
   regexImage,
   shieldsImage,
@@ -61,6 +64,9 @@ type RegexSource = {
   text: string;
 };
 
+/** A tool whose version the root pins, by its npm name. */
+type VersionedTool = "prettier" | "typescript";
+
 /** The `pnpm` badges' pattern: `packageManager`'s `MAJOR.MINOR.PATCH`. */
 const PNPM_SEARCH = String.raw`"packageManager": "pnpm@([0-9]+\.[0-9]+\.[0-9]+)`;
 
@@ -73,11 +79,8 @@ const OKF_SEARCH = 'okf_version: "(.*)"';
 /** The `provenance` badge's pattern: a SLSA provenance attestation. */
 const PROVENANCE_SEARCH = String.raw`"predicateType":"https://slsa\.dev/provenance/v[0-9]+"`;
 
-/** The `TypeScript` badge's pattern for the catalog entry, by its indent. */
-const CATALOG_TYPESCRIPT_SEARCH = String.raw`\n  typescript: ([0-9]+\.[0-9]+\.[0-9]+)\n`;
-
-/** The `TypeScript` badge's pattern for a root dev dependency. */
-const DEV_TYPESCRIPT_SEARCH = String.raw`"typescript": "([0-9]+\.[0-9]+\.[0-9]+)"`;
+/** A tool's `MAJOR.MINOR.PATCH`, captured, in the version badges' patterns. */
+const VERSION_SEARCH = String.raw`([0-9]+\.[0-9]+\.[0-9]+)`;
 
 /** The advice for a pattern that misreads a version. */
 const PLAIN_VERSION = "write it as a plain MAJOR.MINOR.PATCH";
@@ -100,11 +103,17 @@ const LEADING_EMOJI =
 /** A folder path's trailing slashes. */
 const TRAILING_SLASH = /\/+$/u;
 
+/** The manifest beside a README, and at the root. */
+const MANIFEST_FILE = "package.json";
+
 /** The license file both `license` badges link to. */
 const LICENSE_FILE = "LICENSE";
 
 /** pnpm's workspace file, which holds the catalog. */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
+
+/** The CodeQL workflow the `CodeQL` badge needs. */
+const CODEQL_WORKFLOW = "codeql.yml";
 
 /** The OpenSSF Scorecard workflow the `OpenSSF Scorecard` badge needs. */
 const SCORECARD_WORKFLOW = "scorecard.yml";
@@ -115,12 +124,20 @@ const NODE_SITE = "https://nodejs.org/";
 /** pnpm's site, which both `pnpm` badges link to. */
 const PNPM_SITE = "https://pnpm.io/";
 
-/** The badges of a published package's README, sorted by label. */
+/**
+ * The badges of a published package's README, sorted by label.
+ *
+ * - The custom ones come last, so the kit's own goes first when two share a
+ *   label.
+ */
 const PACKAGE_SET: readonly Definition[] = [
   ciPackageBadge,
+  codeqlBadge,
   coverageBadge,
+  dependenciesPackageBadge,
   downloadsBadge,
   githubBadge,
+  lastCommitBadge,
   lastUpdatedBadge,
   licensePackageBadge,
   nodePackageBadge,
@@ -128,23 +145,36 @@ const PACKAGE_SET: readonly Definition[] = [
   okfBadge,
   peerBadges,
   pnpmPackageBadge,
+  prettierBadge,
   provenanceBadge,
+  releaseBadge,
   scorecardPackageBadge,
+  starsBadge,
   typesBadge,
   typescriptPackageBadge,
   unpackedSizeBadge,
+  vscodeBadge,
+  customBadges,
 ];
 
 /** The badges of a repo's README, in this fixed order. */
 const REPO_SET: readonly Definition[] = [
   ciRepoBadge,
+  codeqlBadge,
   licenseRepoBadge,
   scorecardBadge,
+  releaseBadge,
+  starsBadge,
+  lastCommitBadge,
+  dependenciesRepoBadge,
   nodeRepoBadge,
   pnpmRepoBadge,
   typescriptBadge,
+  vscodeBadge,
   lintBadge,
+  prettierBadge,
   testsBadge,
+  customBadges,
 ];
 
 /**
@@ -238,15 +268,11 @@ export function sortByLabel<Item extends { label: string }>(
  * @returns The image URL.
  */
 function ciImage(context: BadgeContext): string {
-  const { name, owner } = context.repository;
-
-  return shieldsImage({
-    params: [
-      ["branch", context.branch],
-      ["label", "CI"],
-      ...logo("githubactions"),
-    ],
-    path: `github/actions/workflow/status/${owner}/${name}/${context.workflow}`,
+  return workflowImage({
+    context,
+    file: context.workflow,
+    label: "CI",
+    logoSlug: "githubactions",
   });
 }
 
@@ -299,10 +325,73 @@ function ciRepoBadge(context: BadgeContext): Badge[] {
  * @returns The link.
  */
 function ciRunsLink(context: BadgeContext): string {
-  return (
-    `${githubUrl(context)}/actions/workflows/${context.workflow}` +
-    `?query=${encodeQuery(`branch:${context.branch}`)}`
+  return workflowRunsLink({ context, file: context.workflow });
+}
+
+/**
+ * The `CodeQL` badge, when `jj-kit.badges.codeql` asks for it: `codeql.yml`'s
+ * status on the branch.
+ *
+ * - GitHub's default CodeQL setup has no workflow file to find, so the message
+ *   points to a custom badge.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ * @throws {@link BadgeError} Without the workflow.
+ */
+function codeqlBadge(context: BadgeContext): Badge[] {
+  if (context.config.codeql !== true) {
+    return [];
+  }
+
+  if (!hasWorkflow({ context, file: CODEQL_WORKFLOW })) {
+    throw new BadgeError(
+      `"jj-kit.badges.codeql" needs .github/workflows/${CODEQL_WORKFLOW}; ` +
+        `GitHub's default CodeQL setup has no file, so show it with ` +
+        `"jj-kit.badges.custom"`
+    );
+  }
+
+  return [
+    {
+      alt: `CodeQL status on ${context.branch}`,
+      image: workflowImage({
+        context,
+        file: CODEQL_WORKFLOW,
+        label: "CodeQL",
+        logoSlug: "github",
+      }),
+      label: "CodeQL",
+      link: workflowRunsLink({ context, file: CODEQL_WORKFLOW }),
+    },
+  ];
+}
+
+/**
+ * Counts the packages an install of the README's package brings in directly:
+ * the names in `dependencies` and `optionalDependencies`, each once.
+ *
+ * @param manifest - The manifest.
+ * @returns The count, 0 when it has neither field.
+ * @throws {@link BadgeError} When a field isn't an object.
+ */
+function countDependencies(manifest: Manifest): number {
+  const names = (["dependencies", "optionalDependencies"] as const).flatMap(
+    (field) => {
+      const value = manifest[field] ?? {};
+
+      if (!isObject(value)) {
+        throw new BadgeError(
+          `"jj-kit.badges.dependencies" needs the README's package.json's ` +
+            `"${field}" to be an object`
+        );
+      }
+
+      return Object.keys(value);
+    }
   );
+
+  return new Set(names).size;
 }
 
 /**
@@ -339,6 +428,84 @@ function coverageBadge(context: BadgeContext): Badge[] {
       link: ciRunsLink(context),
     },
   ];
+}
+
+/**
+ * The badges `jj-kit.badges.custom` describes, in its order.
+ *
+ * @param context - What the badges read.
+ * @returns The badges, their URLs' parentheses encoded.
+ */
+function customBadges(context: BadgeContext): Badge[] {
+  const { custom = [] } = context.config;
+
+  return custom.map((badge) => ({
+    ...badge,
+    image: encodeParentheses(badge.image),
+    link: encodeParentheses(badge.link),
+  }));
+}
+
+/**
+ * The `dependencies` badge, when `jj-kit.badges.dependencies` asks for it: a
+ * static count of the runtime dependencies.
+ *
+ * @returns The badge, or none when the setting is off.
+ * @throws {@link BadgeError} When a dependency field isn't an object.
+ */
+function dependenciesBadge({
+  context,
+  link,
+}: {
+  /** What the badge reads. */
+  context: BadgeContext;
+
+  /** Where it links: the `package.json` it counts from. */
+  link: string;
+}): Badge[] {
+  if (context.config.dependencies !== true) {
+    return [];
+  }
+
+  const count = countDependencies(context.manifest);
+
+  return [
+    {
+      alt: "Runtime dependencies",
+      image: staticImage({
+        color: count === 0 ? "brightgreen" : "blue",
+        label: "dependencies",
+        logoSlug: "npm",
+        message: String(count),
+      }),
+      label: "dependencies",
+      link,
+    },
+  ];
+}
+
+/**
+ * The `dependencies` badge of a package's README, with an absolute link.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ */
+function dependenciesPackageBadge(context: BadgeContext): Badge[] {
+  return dependenciesBadge({
+    context,
+    link: `${githubUrl(context)}/blob/${context.branch}/${encodePath(manifestFile(context))}`,
+  });
+}
+
+/**
+ * The `dependencies` badge of a repo's README, linking to the `package.json`
+ * beside it.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ */
+function dependenciesRepoBadge(context: BadgeContext): Badge[] {
+  return dependenciesBadge({ context, link: MANIFEST_FILE });
 }
 
 /**
@@ -481,6 +648,35 @@ function isPublished(context: BadgeContext): boolean {
 }
 
 /**
+ * The `last commit` badge, when `jj-kit.badges.lastCommit` asks for it: the
+ * time since the branch's last commit to the README's folder.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ */
+function lastCommitBadge(context: BadgeContext): Badge[] {
+  if (context.config.lastCommit !== true) {
+    return [];
+  }
+
+  const { name, owner } = context.repository;
+  const folder = context.directory === "" ? undefined : context.directory;
+  const commits = `${githubUrl(context)}/commits/${context.branch}`;
+
+  return [
+    {
+      alt: `Last commit to ${context.branch}`,
+      image: shieldsImage({
+        params: [["path", folder], ...logo("github")],
+        path: `github/last-commit/${owner}/${name}/${context.branch}`,
+      }),
+      label: "last commit",
+      link: folder === undefined ? commits : `${commits}/${encodePath(folder)}`,
+    },
+  ];
+}
+
+/**
  * The `last updated` badge: the time since the latest publish.
  *
  * @param context - What the badge reads.
@@ -578,6 +774,16 @@ function lintBadge(context: BadgeContext): Badge[] {
     link: "https://eslint.org/",
     tool: "eslint",
   });
+}
+
+/**
+ * The README's own `package.json`, from the root.
+ *
+ * @param context - What the badge reads.
+ * @returns The path, with `/` between segments.
+ */
+function manifestFile(context: BadgeContext): string {
+  return path.posix.join(context.directory, MANIFEST_FILE);
 }
 
 /**
@@ -892,7 +1098,7 @@ function pnpmImage(context: BadgeContext): string | undefined {
   matchLocally({
     advice: PLAIN_VERSION,
     expected: pinned.slice("pnpm@".length),
-    file: "package.json",
+    file: MANIFEST_FILE,
     search: PNPM_SEARCH,
     text: manifestText,
   });
@@ -903,7 +1109,7 @@ function pnpmImage(context: BadgeContext): string | undefined {
     logoSlug: "pnpm",
     replace: "$1",
     search: PNPM_SEARCH,
-    url: rawUrl({ context, file: "package.json" }),
+    url: rawUrl({ context, file: MANIFEST_FILE }),
   });
 }
 
@@ -942,6 +1148,31 @@ function pnpmRepoBadge(context: BadgeContext): Badge[] {
   const image = pnpmImage(context);
 
   return image === undefined ? [] : [pnpmBadge({ context, image })];
+}
+
+/**
+ * The `Prettier` badge, when `jj-kit.badges.prettier` asks for it: the
+ * version the root pins.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ * @throws {@link BadgeError} When the root has no `prettier` to read.
+ */
+function prettierBadge(context: BadgeContext): Badge[] {
+  if (context.config.prettier !== true) {
+    return [];
+  }
+
+  return requireVersion({
+    badges: versionBadge({
+      color: "F7B93E",
+      context,
+      label: "Prettier",
+      link: "https://prettier.io/",
+      tool: "prettier",
+    }),
+    tool: "prettier",
+  });
 }
 
 /**
@@ -1040,6 +1271,71 @@ function registryRegexBadge({
 }
 
 /**
+ * The `release` badge, when `jj-kit.badges.release` asks for it: the repo's
+ * latest GitHub release.
+ *
+ * - It reads "no releases or repo not found" until the first release, which no
+ *   local file shows.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ * @throws {@link BadgeError} For a README in a folder, where the latest
+ *   release may be another package's.
+ */
+function releaseBadge(context: BadgeContext): Badge[] {
+  if (context.config.release !== true) {
+    return [];
+  }
+
+  if (context.directory !== "") {
+    throw new BadgeError(
+      `"jj-kit.badges.release" needs a README at the repo's root, since the ` +
+        `latest release may be another package's`
+    );
+  }
+
+  const { name, owner } = context.repository;
+
+  return [
+    {
+      alt: "Latest GitHub release",
+      image: shieldsImage({
+        params: logo("github"),
+        path: `github/v/release/${owner}/${name}`,
+      }),
+      label: "release",
+      link: `${githubUrl(context)}/releases`,
+    },
+  ];
+}
+
+/**
+ * Fails when a version badge a setting asks for has no version to read.
+ *
+ * @returns The badges, at least one.
+ * @throws {@link BadgeError} When there are none.
+ */
+function requireVersion({
+  badges,
+  tool,
+}: {
+  /** What {@link versionBadge} built. */
+  badges: Badge[];
+
+  /** The tool's npm name, which is also its setting's. */
+  tool: VersionedTool;
+}): Badge[] {
+  if (badges.length === 0) {
+    throw new BadgeError(
+      `"jj-kit.badges.${tool}" needs ${tool} in ${WORKSPACE_FILE}'s ` +
+        `catalog or the root package.json's devDependencies`
+    );
+  }
+
+  return badges;
+}
+
+/**
  * The `OpenSSF Scorecard` badge: the score `scorecard.yml` publishes.
  *
  * @param context - What the badge reads.
@@ -1098,6 +1394,35 @@ function scorecardPackageBadge(context: BadgeContext): Badge[] {
  */
 function sortKey(label: string): string {
   return label.replace(LEADING_EMOJI, "").toLowerCase();
+}
+
+/**
+ * The `stars` badge, when `jj-kit.badges.stars` asks for it.
+ *
+ * - shields.io draws this badge in its `social` style unless told otherwise,
+ *   unlike the rest of the row.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ */
+function starsBadge(context: BadgeContext): Badge[] {
+  if (context.config.stars !== true) {
+    return [];
+  }
+
+  const { name, owner } = context.repository;
+
+  return [
+    {
+      alt: "GitHub stars",
+      image: shieldsImage({
+        params: [["style", "flat"], ...logo("github")],
+        path: `github/stars/${owner}/${name}`,
+      }),
+      label: "stars",
+      link: `${githubUrl(context)}/stargazers`,
+    },
+  ];
 }
 
 /**
@@ -1192,29 +1517,13 @@ function typesBadge(context: BadgeContext): Badge[] {
  * @returns The badge, or none when the root has neither.
  */
 function typescriptBadge(context: BadgeContext): Badge[] {
-  const source = typescriptSource(context.root);
-
-  if (source === undefined) {
-    return [];
-  }
-
-  matchLocally(source);
-
-  return [
-    {
-      alt: `TypeScript version ${context.repository.name} uses`,
-      image: regexImage({
-        color: "3178C6",
-        label: "TypeScript",
-        logoSlug: "typescript",
-        replace: "$1",
-        search: source.search,
-        url: rawUrl({ context, file: source.file }),
-      }),
-      label: "TypeScript",
-      link: "https://www.typescriptlang.org/",
-    },
-  ];
+  return versionBadge({
+    color: "3178C6",
+    context,
+    label: "TypeScript",
+    link: "https://www.typescriptlang.org/",
+    tool: "typescript",
+  });
 }
 
 /**
@@ -1230,62 +1539,10 @@ function typescriptPackageBadge(context: BadgeContext): Badge[] {
     return [];
   }
 
-  const badges = typescriptBadge(context);
-
-  if (badges.length === 0) {
-    throw new BadgeError(
-      `"jj-kit.badges.typescript" needs typescript in ${WORKSPACE_FILE}'s ` +
-        `catalog or the root package.json's devDependencies`
-    );
-  }
-
-  return badges;
-}
-
-/**
- * Picks the file the `TypeScript` badge reads: the catalog when it has a
- * `typescript` entry, else the root `package.json`'s dev dependency.
- *
- * @param root - The root's facts.
- * @returns The source, or nothing when neither has one.
- */
-function typescriptSource(root: RootFacts): RegexSource | undefined {
-  const catalogEntry =
-    root.workspaceText === undefined
-      ? undefined
-      : readCatalogEntry({ name: "typescript", text: root.workspaceText });
-
-  if (root.workspaceText !== undefined && catalogEntry !== undefined) {
-    return {
-      advice:
-        "make the catalog's entry the file's first typescript line indented " +
-        "two spaces, as a plain MAJOR.MINOR.PATCH",
-      expected: catalogEntry,
-      file: WORKSPACE_FILE,
-      search: CATALOG_TYPESCRIPT_SEARCH,
-      text: root.workspaceText,
-    };
-  }
-
-  const devDependency = root.manifest.devDependencies?.typescript;
-
-  if (devDependency?.startsWith("catalog:") === true) {
-    throw new BadgeError(
-      `package.json: typescript is "${devDependency}", but ` +
-        `${WORKSPACE_FILE} has no typescript entry, indented two spaces, ` +
-        `in a top-level "catalog:" line's block`
-    );
-  }
-
-  return devDependency === undefined
-    ? undefined
-    : {
-        advice: PLAIN_VERSION,
-        expected: devDependency,
-        file: "package.json",
-        search: DEV_TYPESCRIPT_SEARCH,
-        text: root.manifestText,
-      };
+  return requireVersion({
+    badges: typescriptBadge(context),
+    tool: "typescript",
+  });
 }
 
 /**
@@ -1301,4 +1558,204 @@ function unpackedSizeBadge(context: BadgeContext): Badge[] {
     label: "unpacked size",
     route: "npm/unpacked-size",
   });
+}
+
+/**
+ * A badge showing the version of a tool the root pins, read live.
+ *
+ * @returns The badge, or none when the root has no such tool.
+ * @throws {@link BadgeError} When the pattern would misread the version.
+ */
+function versionBadge({
+  color,
+  context,
+  label,
+  link,
+  tool,
+}: {
+  /** The message's color. */
+  color: string;
+
+  /** What the badge reads. */
+  context: BadgeContext;
+
+  /** The label, the tool's name. */
+  label: string;
+
+  /** The tool's site. */
+  link: string;
+
+  /** The tool's npm name, which is also its Simple Icons slug. */
+  tool: VersionedTool;
+}): Badge[] {
+  const source = versionSource({ root: context.root, tool });
+
+  if (source === undefined) {
+    return [];
+  }
+
+  matchLocally(source);
+
+  return [
+    {
+      alt: `${label} version ${context.repository.name} uses`,
+      image: regexImage({
+        color,
+        label,
+        logoSlug: tool,
+        replace: "$1",
+        search: source.search,
+        url: rawUrl({ context, file: source.file }),
+      }),
+      label,
+      link,
+    },
+  ];
+}
+
+/**
+ * Picks the file a tool's version badge reads: the catalog when it has an
+ * entry for the tool, else the root `package.json`'s dev dependency.
+ *
+ * @returns The source, or nothing when neither has one.
+ * @throws {@link BadgeError} When the dev dependency points to a catalog entry
+ *   that isn't there.
+ */
+function versionSource({
+  root,
+  tool,
+}: {
+  /** The root's facts. */
+  root: RootFacts;
+
+  /** The tool's npm name. */
+  tool: VersionedTool;
+}): RegexSource | undefined {
+  const catalogEntry =
+    root.workspaceText === undefined
+      ? undefined
+      : readCatalogEntry({ name: tool, text: root.workspaceText });
+
+  if (root.workspaceText !== undefined && catalogEntry !== undefined) {
+    return {
+      advice:
+        `make the catalog's entry the file's first ${tool} line indented ` +
+        `two spaces, as a plain MAJOR.MINOR.PATCH`,
+      expected: catalogEntry,
+      file: WORKSPACE_FILE,
+      search: String.raw`\n  ${tool}: ${VERSION_SEARCH}\n`,
+      text: root.workspaceText,
+    };
+  }
+
+  const devDependency = root.manifest.devDependencies?.[tool];
+
+  if (devDependency?.startsWith("catalog:") === true) {
+    throw new BadgeError(
+      `package.json: ${tool} is "${devDependency}", but ` +
+        `${WORKSPACE_FILE} has no ${tool} entry, indented two spaces, ` +
+        `in a top-level "catalog:" line's block`
+    );
+  }
+
+  return devDependency === undefined
+    ? undefined
+    : {
+        advice: PLAIN_VERSION,
+        expected: devDependency,
+        file: MANIFEST_FILE,
+        search: `"${tool}": "${VERSION_SEARCH}"`,
+        text: root.manifestText,
+      };
+}
+
+/**
+ * The `VS Code` badge, when `jj-kit.badges.vscode` asks for it: the README's
+ * own `engines.vscode` range, read live.
+ *
+ * - It has no logo, since shields.io draws none for VS Code.
+ *
+ * @param context - What the badge reads.
+ * @returns The badge, or none when the setting is off.
+ * @throws {@link BadgeError} Without a range.
+ */
+function vscodeBadge(context: BadgeContext): Badge[] {
+  if (context.config.vscode !== true) {
+    return [];
+  }
+
+  const range = context.manifest.engines?.vscode;
+
+  if (typeof range !== "string" || range.trim() === "") {
+    throw new BadgeError(
+      `"jj-kit.badges.vscode" needs a range in the README's package.json's ` +
+        `"engines.vscode"`
+    );
+  }
+
+  return [
+    {
+      alt: "VS Code engine range",
+      image: jsonImage({
+        color: "0078D4",
+        label: "VS Code",
+        path: "$.engines.vscode",
+        url: rawUrl({ context, file: manifestFile(context) }),
+      }),
+      label: "VS Code",
+      link: "https://code.visualstudio.com/",
+    },
+  ];
+}
+
+/**
+ * A workflow's status image on the branch.
+ *
+ * @returns The image URL.
+ */
+function workflowImage({
+  context,
+  file,
+  label,
+  logoSlug,
+}: {
+  /** What the badge reads. */
+  context: BadgeContext;
+
+  /** The workflow's file name. */
+  file: string;
+
+  /** The badge's label. */
+  label: string;
+
+  /** The Simple Icons slug. */
+  logoSlug: string;
+}): string {
+  const { name, owner } = context.repository;
+
+  return shieldsImage({
+    params: [["branch", context.branch], ["label", label], ...logo(logoSlug)],
+    path: `github/actions/workflow/status/${owner}/${name}/${file}`,
+  });
+}
+
+/**
+ * A workflow's runs on the branch.
+ *
+ * @returns The link.
+ */
+function workflowRunsLink({
+  context,
+  file,
+}: {
+  /** What the badge reads. */
+  context: BadgeContext;
+
+  /** The workflow's file name. */
+  file: string;
+}): string {
+  return (
+    `${githubUrl(context)}/actions/workflows/${file}` +
+    `?query=${encodeQuery(`branch:${context.branch}`)}`
+  );
 }

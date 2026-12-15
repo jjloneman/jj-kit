@@ -34,6 +34,7 @@ generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T21:28:16Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
+  - { by: "human:jjloneman", at: "2026-12-15T21:40:56Z" }
 ---
 
 # Why decisions and references are two OKF bundles

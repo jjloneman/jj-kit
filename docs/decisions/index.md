@@ -231,7 +231,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
   docs, when there is any.
   - The body cites each one with a footnote keyed to its `id`.
 - **`status`**: the decision's lifecycle:
-  - `draft`: written or changed, not yet signed off;
+  - `draft`: written, not yet signed off;
   - `stable`: in force;
   - `deprecated`: superseded, kept for links and history.
 - **`generated`**: who wrote the current text, and when.
@@ -241,6 +241,7 @@ verified: { by: human:jjloneman, at: 2026-11-25T13:00:00Z }
 - **`verified`**: who signed the record off, and when, added only by
   `pnpm okf:verify`.
   - Absent means unreviewed.
+  - A sign-off after a change adds an entry, and the older ones stay as history.
   - `human:jjloneman` means the owner signed it off: change the behavior it
     describes only with their agreement.
 

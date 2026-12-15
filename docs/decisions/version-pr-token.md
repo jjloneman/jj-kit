@@ -16,7 +16,7 @@ tags:
   - releases
   - version-pr
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-30T23:25:55Z }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T20:59:08Z" }
 verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 ---
 
@@ -41,8 +41,8 @@ verified: { by: human:jjloneman, at: 2026-12-01T00:04:14Z }
 - **A GitHub App token is a later, separate decision.**
   - The kit's `version-or-release` action takes its token as a `github-token`
     input, so it can take an App token later without a breaking change ([#5]).
-- **Choosing an App token edits this record** in the same PR, which sends it
-  back to `status: draft` for the owner to sign off again.
+- **Choosing an App token edits this record** in the same PR, for the owner to
+  sign off again.
 
 ## Why
 

@@ -38,6 +38,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:40:56Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
 ---
 
 # Maintaining jj-kit

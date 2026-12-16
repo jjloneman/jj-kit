@@ -41,12 +41,13 @@ sources:
   - id: okf-tools-check
     resource: https://github.com/jjloneman/okf-tools/blob/v0.7.1/README.md
     title: okf-tools 0.7.1 README
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:40:56Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
 ---
 
 # Why decisions and references are two OKF bundles

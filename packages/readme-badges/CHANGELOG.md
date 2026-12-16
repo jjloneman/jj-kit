@@ -1,5 +1,13 @@
 # @jjloneman/jj-kit-readme-badges
 
+## 0.2.2
+
+### Patch Changes
+
+- 🔧 **readme-badges:** Percent-encode the branch name in every badge URL, and let `--branch` take any name git allows, such as `release/v1#2`, except one with no letter or digit, or with `]`, `<`, `{`, a backtick or `$$`, which could break the row. `"lastCommit": true` fails the command on a branch with a `#`, which shields.io's badge refuses. (a1231b7)
+- 🔧 **readme-badges:** Refuse a `jj-kit.badges.custom` badge whose `image` URL holds `%00`, since GitHub's renderer, which npmjs.com uses too, drops such an image. The README now says npmjs.com shows a custom badge as GitHub does. (cab2547)
+- 🔧 **readme-badges:** Write a folder's name as git holds it in every badge URL, so a name macOS keeps in decomposed Unicode, such as `café`, no longer gives a 404. A `jj-kit.badges.okf` path written with a backslash now fails the command with a message asking for `/`. (a1231b7)
+
 ## 0.2.1
 
 ### Patch Changes

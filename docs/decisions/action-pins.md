@@ -84,8 +84,8 @@ sources:
   - id: tj-actions-advisory
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T19:35:35Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
 verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 ---
 
@@ -168,6 +168,11 @@ verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
       steps sit under its own entry ([#162]).
     - So `scorecard.yml`'s steps stay exact tags, locked for every caller by
       jj-kit's lockfile, with no SHA pins of their own.
+    - **jj-kit's three `okf-*-caller.yml` files call okf-tools' reusable
+      workflows by SHA** ([#112]), with the tag in a comment, which `okf init`
+      writes and alone moves; jj-kit's lockfile records each with an empty
+      entry, as of 2026-12-16 (see
+      [Why decisions and references are two OKF bundles](okf-bundles.md)).
     - **Rejected: SHA pins in `scorecard.yml` under GitHub's SHA-pinning
       policy**, which needs a repository setting changed, every workflow's pins
       rewritten and this record's rejection of SHA pins beside the lockfile
@@ -661,6 +666,7 @@ verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 - [#55], which runs both checks over one set of fixtures.
 - [#42], which adopted the workflow lockfile.
 - [#104], which added the lockfile preset for consumers' kit bumps.
+- [#112], which calls okf-tools' reusable workflows.
 - [#131], which reports every kit pin the preset can't update.
 - [#153], which readies jj-kit for the owner's central Renovate runner.
 
@@ -774,6 +780,7 @@ verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 [#42]: https://github.com/jjloneman/jj-kit/issues/42
 [#55]: https://github.com/jjloneman/jj-kit/issues/55
 [#104]: https://github.com/jjloneman/jj-kit/issues/104
+[#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#122]: https://github.com/jjloneman/jj-kit/issues/122
 [#131]: https://github.com/jjloneman/jj-kit/issues/131
 [#142]: https://github.com/jjloneman/jj-kit/issues/142

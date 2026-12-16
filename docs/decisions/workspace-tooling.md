@@ -24,8 +24,8 @@ sources:
   - id: pnpm-catalogs
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T19:35:35Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:59:31Z" }
 verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 ---
 
@@ -74,8 +74,11 @@ verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 - **Root scripts run across the workspace** with `pnpm -r --if-present`, and
   `pnpm check` runs lint, format, typecheck, tests with coverage,
   `check-versions.test.sh`, the package checks and `okf check`; only
-  `🦋 Changeset`, `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`
-  are left to CI.
+  `🦋 Changeset`, `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`,
+  `⏳ OKF drafts` and `🧹 Lint & format`'s `check-action-pins.sh` are left to
+  CI.
+  - As of 2026-12-16 it also runs `check-record-drafts.test.sh`,
+    `pnpm okf:callers` and `pnpm okf:drafts`, since [#112].
   - As of 2026-12-11 it also runs `pnpm agents:size` right after the format,
     which fails once `AGENTS.md` reaches its 24 KiB budget, since [#140].
 
@@ -112,5 +115,6 @@ verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 [#10]: https://github.com/jjloneman/jj-kit/issues/10
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#59]: https://github.com/jjloneman/jj-kit/issues/59
+[#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#140]: https://github.com/jjloneman/jj-kit/issues/140
 [#162]: https://github.com/jjloneman/jj-kit/issues/162

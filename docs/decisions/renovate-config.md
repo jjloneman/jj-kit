@@ -4,20 +4,24 @@ title: "How jj-kit's own Renovate config is shaped"
 description:
   "jj-kit's root `renovate.json5` holds only what differs from the owner's
   central Renovate runner's shared defaults, namely the `📦 dependencies` label,
-  one group for every npm patch and minor update, in-range-only updates for two
-  runtime dependencies that follow another package's range, `typescript` held
-  under 6.1, a custom manager for the `yaml` CLI version the changeset writer
-  runs, and the post-upgrade task that writes a shipping PR's changeset;
-  `ci.yml` passes the runner's App login to `require-changeset`."
+  one group for every npm patch and minor update but okf-tools', in-range-only
+  updates for two runtime dependencies that follow another package's range,
+  okf-tools' workflow pins left to `okf init`, `typescript` held under 6.1, a
+  custom manager for the `yaml` CLI version the changeset writer runs, and the
+  post-upgrade task that writes a shipping PR's changeset; `ci.yml` passes the
+  runner's App login to `require-changeset`."
 tags:
   - approvals
   - catalog
   - changesets
   - ci
+  - okf-tools
   - peer-dependencies
+  - pinning
   - pnpm
   - regex
   - renovate
+  - reusable-workflows
   - rulesets
   - scorecard
   - typescript
@@ -43,8 +47,8 @@ sources:
   - id: scorecard-dependency-update-tool
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-13T18:25:07Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
 verified: { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
 ---
 
@@ -120,6 +124,20 @@ verified: { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
     hand-kept list of the catalog names `jj-kit-eslint-config` ships, which
     drifts, and it saves no work, since that PR still needs a changeset most
     weeks.
+- **okf-tools gets a PR of its own, and Renovate leaves its workflow pins
+  alone** ([#112]): its bump fails `pnpm okf:callers` until `pnpm exec okf init`
+  runs on the branch and moves the OKF callers with it, which in the weekly
+  group would hold up every other npm update.
+  - `groupName: null`, in a rule after the group's own, since a later rule wins;
+    a rule with `enabled: false` covers `jjloneman/okf-tools` for the
+    `github-actions` manager, since a pin moved alone fails the same check.
+  - Run on 2026-12-16 with Renovate 44.251.0: in a lookup dry run with no GitHub
+    token, okf-tools moved from the group's branch to
+    `renovate/jjloneman-okf-tools-0.x`, and its three workflow pins were read
+    but not looked up; its own `applyPackageRules`, run over `renovate.json5`,
+    marked those pins `enabled: false` and left `actions/checkout`'s alone.
+  - **Rejected, for now: Renovate running `okf init` itself**, as a post-upgrade
+    task, which needs the runner's admin to allow the command.
 - **`sh-syntax` and `@eslint-community/regexpp`, as runtime dependencies, take
   `rangeStrategy: "in-range-only"`**[^renovate-range-strategy], so only the
   lockfile moves within their range.
@@ -179,6 +197,7 @@ verified: { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
 - [#153], which adds the config and the login.
 - [#159], which writes a shipping Renovate PR's changeset.
 - [#199], which lets Renovate update the `yaml` CLI's version.
+- [#112], which gives okf-tools a PR of its own.
 
 [^renovate-allowed-versions]:
     "`allowedVersions` and `matchUpdateTypes` cannot be used in the same package
@@ -207,6 +226,7 @@ verified: { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
     The check passes when it finds a Renovate config file, such as
     `renovate.json5` or `.github/renovate.json5`.
 
+[#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
 [#199]: https://github.com/jjloneman/jj-kit/issues/199

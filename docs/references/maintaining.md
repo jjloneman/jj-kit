@@ -25,6 +25,7 @@ tags:
   - pinning
   - releases
   - renovate
+  - reusable-workflows
   - rulesets
   - scorecard
   - testing
@@ -32,8 +33,8 @@ tags:
   - version-pr
   - workflow-lockfile
   - workspace
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:26:18Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:59:31Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -106,8 +107,10 @@ verified:
 - **`.github/`:**
   - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml`,
     `scorecard.yml`, the reusable workflow consumers call,
-    `scorecard-caller.yml`, jj-kit's own caller of it, and `actions.lock`, the
-    workflow lockfile `gh actions-lock` writes;
+    `scorecard-caller.yml`, jj-kit's own caller of it, the three
+    `okf-*-caller.yml` files `okf init` writes, which call okf-tools' workflows
+    (see [Records](#records)), and `actions.lock`, the workflow lockfile
+    `gh actions-lock` writes;
   - `rulesets/main.json` protects `main`;
   - `scripts/check-action-pins.sh` checks each third-party pin's SHA against its
     tag, run by `ci.yml`'s `🧹 Lint & format`;
@@ -115,7 +118,12 @@ verified:
     publishes or tags on merge, run by `ci.yml`'s `🔖 Versions`;
   - `scripts/check-versions.test.sh` runs it over fabricated git repos, run by
     `🧪 Tests` after Vitest and by `pnpm check` after `test:coverage`; both need
-    git, `jq` and mikefarah's `yq` v4, and run under macOS's bash 3.2.
+    git, `jq` and mikefarah's `yq` v4, and run under macOS's bash 3.2;
+  - `scripts/check-record-drafts.sh`, which `pnpm okf:drafts` pipes `okf status`
+    into, fails a record that needs a sign-off and isn't a draft, run by
+    `🧹 Lint & format` and `pnpm check`;
+  - `scripts/check-record-drafts.test.sh` runs it over fabricated reports, in
+    the same two places as `check-versions.test.sh`; both need `jq`.
 - **`renovate/`:** `actions.json` is the Renovate preset that updates consumers'
   action pins, extended as `github>jjloneman/jj-kit//renovate/actions`, and
   `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`;
@@ -215,9 +223,20 @@ verified:
 - **Every `ci.yml` and `owner-approval.yml` job is a required check, by its
   display name,** so renaming or adding one means updating
   `required_status_checks` there and reapplying it.
-  - **Never require a job no PR runs, such as `release.yml`'s or
-    `scorecard-caller.yml`'s:** they run only on `main`, so they never report on
-    a PR, and every PR would wait on them forever.
+  - **So are two checks okf-tools' workflow posts:**
+    `📚 OKF records / 🩺 OKF check`, the caller's job name and the called
+    workflow's, and the `⏳ OKF drafts` status.
+    - When an okf-tools bump renames either, the ruleset changes with it, which
+      `pnpm okf:callers` can't see.
+    - `📚 OKF records / 💬 OKF sign-off comment` isn't required: it's skipped on
+      a push, and the status carries its result.
+    - If that job fails before it posts the status, the PR waits on a check that
+      never reports: rerun the job.
+    - A fork's PR never gets the status, since a fork's token can't post one:
+      push its commits to a branch here and open the PR from that.
+  - **Never require a job no PR runs, such as `release.yml`'s,
+    `scorecard-caller.yml`'s or `okf-dashboard-caller.yml`'s:** they never
+    report on a PR, and every PR would wait on them forever.
   - **Nor CodeQL's check:** the ruleset has no bypass actors, so a CodeQL outage
     would block every PR (see
     [How jj-kit scans its own security](../decisions/security-scanning.md)).
@@ -258,7 +277,7 @@ verified:
   [How jj-kit's own Renovate config is shaped](../decisions/renovate-config.md)).
 - **What a week brings:**
   - one `📦 npm patch and minor` PR for every npm patch and minor update, root,
-    catalog and packages alike;
+    catalog and packages alike, but okf-tools, which gets a PR of its own;
   - one `🤖 actions patch and minor` PR for third-party actions;
   - a PR of its own for each major, or one for a monorepo's majors together;
   - a PR of its own for each bump of the `yaml` CLI version
@@ -293,6 +312,10 @@ verified:
     raise jj-kit's to match in the same PR.
 - **By hand on a Renovate PR:**
   - each doc that states the pin or version it bumps, as `AGENTS.md` asks;
+  - on okf-tools' own PR, `pnpm install`, then `pnpm exec okf init`, which moves
+    the three OKF callers to the new version, then `gh actions-lock --no-narrow`
+    for any change it makes; `pnpm okf:callers` fails until then, and Renovate
+    never touches those pins;
   - `🔒 Actions lockfile`'s `github/gh-actions-lock@verify/v<x>`, which Renovate
     never updates, when the runner's `gh-actions-lock` version moves;
   - `gh actions-lock --no-narrow`, if a pin bump in an `actions/*/action.yml`
@@ -430,7 +453,8 @@ verified:
 - **A record's `tags`** each come from its bundle's tag vocabulary in
   `index.md`; add a new tag there first.
 - **Records are signed off with okf-tools' `okf-verify`**, configured by
-  `okf.bundles` and `okf.verifiedBy` in `package.json`.
+  `okf.bundles` and `okf.verifiedBy` in `package.json`, or on GitHub, as
+  [Signing off on GitHub](#signing-off-on-github) says.
 - **`pnpm okf:check` runs `okf check --strict`** over both bundles, with the
   house rules `okf.rules` turns on, such as `issue-links`, and fails on a
   warning too, so every footnote needs a `sources` entry with its id, and a
@@ -447,12 +471,18 @@ verified:
 - **Each bundle's `index.md` declares `okf_version`, `title` and `description`**
   in its frontmatter; write the description by hand, quoted, since no `okf`
   check fails when it's missing.
-- **An edit that changes what a record says re-stamps `generated`** and keeps
-  its `status`; `okf status` then lists a signed-off one as changed until the
+- **An edit that changes what a record says re-stamps `generated` and sets it
+  back to `status: draft`**, with
+  `pnpm exec okf touch --draft --by claude-code/<model-id> <path>`, until the
   owner signs it off again.
   - Any changed word counts, in the body, `title`, `description` or `sources`.
   - `okf check` catches a missing re-stamp only for the body of a signed-off
     record, not for its frontmatter.
+  - `pnpm okf:drafts` fails a re-stamped record that isn't a draft, since the
+    sign-off comment and `⏳ OKF drafts` see drafts alone.
+  - On a `deprecated` record, `--draft` re-stamps `generated` and leaves the
+    status alone; on one with no `status`, it adds none, so write
+    `status: draft` by hand.
 - **These keep `generated`, and the sign-off with it:** formatting, whitespace,
   a repaired link or `sources` path, a reorder of `sources` or of the
   frontmatter's keys, and an edit to `tags` alone.
@@ -469,3 +499,33 @@ verified:
   changed; it commits the stamp itself, such as
   `docs(decisions): 📝 verify 1 decision record`, and never pushes, so push it
   after, or pass `--no-commit` to leave the edit uncommitted.
+
+### Signing off on GitHub
+
+- **On a PR that changes records**, okf-tools keeps one comment listing each
+  draft, and `⏳ OKF drafts` fails while one waits. The owner, the one login in
+  `okf.signers`, settles them one of these ways:
+  - ticking the comment's box, which verifies every record it lists as waiting;
+  - commenting `/okf verify all`, or `/okf verify <path>, <path>`;
+  - running `✍️ OKF sign-off` from the Actions tab;
+  - commenting `/okf leave-draft all`, or with paths, to merge them as drafts.
+- **The sign-off lands as a commit on the PR's branch**, from the sign-off
+  GitHub App, so CI runs again: fetch before pushing to that branch, and never
+  force-push over it.
+- **An agent never ticks a box or posts an `/okf` command**, since each one is
+  the owner's own sign-off; it verifies only as `AGENTS.md` says.
+- **The "📝 OKF records to verify" issue** lists each record on `main` that
+  needs a sign-off, with a box that verifies it, and is open only while one
+  does.
+  - Ticked records wait on a PR from `okf-sign-off/dashboard`, which the owner
+    merges; `🦋 Changeset` skips that branch.
+  - Never edit the issue beyond its boxes, since the next run then opens a new
+    one, or push to that branch, which each run rebuilds whole.
+- **The App's ID and key are secrets of the `okf-sign-off` environment**,
+  `OKF_SIGN_OFF_CLIENT_ID` and `OKF_SIGN_OFF_PRIVATE_KEY`, which only `main` may
+  deploy to; never make them repository secrets, which any branch's run reads.
+- **The callers are `okf init`'s**: run `pnpm exec okf init` rather than edit
+  one, apart from its triggers and `with:` inputs, which it keeps;
+  `pnpm okf:callers` fails one that's out of date.
+- See
+  [Why decisions and references are two OKF bundles](../decisions/okf-bundles.md).

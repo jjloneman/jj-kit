@@ -503,11 +503,13 @@ pnpm check
 ```
 
 - **`pnpm check` runs every gate CI requires except `🦋 Changeset`,
-  `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`:**
+  `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`, `⏳ OKF drafts`
+  and `🧹 Lint & format`'s `check-action-pins.sh`:**
   - it fixes lint and formatting;
   - then checks `AGENTS.md`'s size with `pnpm agents:size`;
-  - then runs the typecheck, the tests with coverage, `🔖 Versions`' script
-    test, the package checks and `pnpm okf:check`.
+  - then runs the typecheck, the tests with coverage, the CI scripts' own tests,
+    the package checks, and the OKF checks, `pnpm okf:callers`, `pnpm okf:check`
+    and `pnpm okf:drafts`.
 - **Every PR adds or edits a changeset**, and CI's `🦋 Changeset` job fails a PR
   without one:
   - `pnpm changeset` for a change a package ships;

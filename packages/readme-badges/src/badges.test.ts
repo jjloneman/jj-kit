@@ -1018,6 +1018,45 @@ describe("buildRow", () => {
     }
   );
 
+  test("encodes a branch shields.io takes in the last commit badge", () => {
+    // Given - a root README on a branch whose name holds a + and an @
+    const context = {
+      ...contextFor({ config: { lastCommit: true }, directory: "" }),
+      branch: "next/a+b@1",
+    };
+
+    // When - its row is built
+    const badge = buildRow({ context, set: "package" }).find(
+      ({ label }) => label === "last commit"
+    );
+
+    // Then - its route and its link both name the branch, keeping its /
+    expect({ image: badge?.image, link: badge?.link }).toEqual({
+      image:
+        "https://img.shields.io/github/last-commit/acme/widget_kit/next/a%2Bb%401?logo=github&logoColor=white",
+      link: "https://github.com/acme/widget_kit/commits/next/a%2Bb%401",
+    });
+  });
+
+  test.each(["package", "repo"] as const)(
+    "fails in the %s row on a last commit badge on a branch shields.io refuses",
+    (set) => {
+      // Given - a branch whose name holds a #
+      const context = {
+        ...contextFor({ config: { lastCommit: true } }),
+        branch: "release/v1#2",
+      };
+
+      // When - its row is built
+      // Then - it fails naming the branch
+      expect(() => buildRow({ context, set })).toThrow(
+        new BadgeError(
+          `"jj-kit.badges.lastCommit": shields.io's badge refuses the # in the branch release/v1#2; rename the branch, or remove the setting`
+        )
+      );
+    }
+  );
+
   test("fails on a published package with no name", () => {
     // Given - a manifest with no name
     const context = contextFor({

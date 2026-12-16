@@ -65,7 +65,7 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T23:58:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:14:51Z" }
 verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 ---
 
@@ -196,6 +196,11 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
       such as one with a space or an accented letter, as of 2026-12-15 ([#237]).
       Encoding the name twice gets past the route's check, but the badge then
       reads "no commits found".
+    - It fails on a branch with a `#` in its name too, which that route answers
+      with "badge not found" however it's encoded, as of 2026-12-15 ([#241]).
+      - **Rejected: leaving the branch out of the route**, which reads the
+        repo's default branch, and shows another branch's date unseen when
+        `--branch` isn't it.
     - **Rejected: writing the badge anyway**, which would read "invalid query
       parameter: path" while `--check` passes.
     - **Rejected: shields.io's dynamic JSON badge over GitHub's API**, which
@@ -373,6 +378,12 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   shows, and its custom ones; and the set, when the default is wrong.
   - Options carry only repo-wide facts, the branch and the CI workflow's file,
     so one run over several READMEs needs no per-file options.
+  - `--branch` takes any name git allows that `custom`'s `alt` would take too,
+    so one with a letter or a digit and nothing that could break the row, since
+    three alt texts name the branch; every URL holds it percent-encoded, with
+    its `/` kept ([#241]).
+    - **Rejected: only letters, digits, `.`, `_`, `-` and `/`**, as before,
+      which left a repo on a branch such as `release/v1#2` with no badges.
 - **A `private` manifest gets the repo row, any other the package row.**
 - **A badge appears only when what it reads exists**, so none reads "not found"
   for a reason the repo could see: `CI` and `OpenSSF Scorecard` need their
@@ -486,6 +497,7 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 - [#225], which adds the badges either row can ask for, and custom ones.
 - [#237], which encodes the folder in the URLs shields.io fetches.
 - [#240], which writes a folder's and a record's path as git holds it.
+- [#241], which encodes the branch in every URL.
 
 [^github-section-links]:
     GitHub lowercases a heading's text, drops punctuation other than hyphens,
@@ -523,3 +535,4 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 [#225]: https://github.com/jjloneman/jj-kit/issues/225
 [#237]: https://github.com/jjloneman/jj-kit/issues/237
 [#240]: https://github.com/jjloneman/jj-kit/issues/240
+[#241]: https://github.com/jjloneman/jj-kit/issues/241

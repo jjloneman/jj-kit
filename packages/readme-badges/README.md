@@ -91,8 +91,9 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
 - **`repository` must be a GitHub URL**, as a string or `{ "url": … }`, such as
   `git+https://github.com/<owner>/<repo>.git`.
 - **Options are for facts about the whole repo:**
-  - `--branch <name>`: the default branch, `main` unless given, of letters,
-    digits, `.`, `_`, `-` and `/`;
+  - `--branch <name>`: the default branch, `main` unless given: any name git
+    allows with a letter or digit, no line break, no space at either end, and no
+    `]`, `<`, `{`, backtick or `$$`, which could break the row;
   - `--workflow <file>`: the CI workflow under `.github/workflows/`, `ci.yml`
     unless given.
   - Give the same options to the write and the `--check`, or they disagree.
@@ -219,7 +220,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
   - `lastCommit`: `true` to show the time since the last commit to the README's
     folder, the whole repo for a README at the root.
     - It fails in a folder whose name shields.io's badge refuses, such as one
-      with a space or an accented letter.
+      with a space or an accented letter, and on a branch with a `#` in its
+      name.
   - `okf`: the repo-relative path of the OKF record behind the package's design;
     its folder is the bundle whose `index.md` the badge reads, and must be one
     of the root's `okf.bundles` when that's set.

@@ -85,6 +85,20 @@ export function escapeStatic(text: string): string {
 }
 
 /**
+ * Tells whether shields.io's `last-commit` route takes a branch.
+ *
+ * - shields.io decodes the path before it looks for a route, and no route's
+ *   segment holds a `#`, so encoding it doesn't help; encoding it twice only
+ *   asks GitHub for another branch.
+ *
+ * @param branch - The branch's name, not encoded.
+ * @returns Whether it does.
+ */
+export function isLastCommitBranch(branch: string): boolean {
+  return !branch.includes("#");
+}
+
+/**
  * Tells whether shields.io's `last-commit` route takes a folder as its `path=`.
  *
  * - The route checks the decoded value, so encoding the folder a second time

@@ -10,6 +10,7 @@ import { parseArgs } from "node:util";
 
 import type { RootFacts } from "./repo.ts";
 
+import { checkAlt } from "./checks.ts";
 import { BadgeError, messageOf } from "./errors.ts";
 import { computeReadme, type ReadmeResult } from "./readme.ts";
 
@@ -28,8 +29,11 @@ export type RunOptions = {
   stdout: (text: string) => void;
 };
 
-/** A branch name whose characters every link can hold unencoded. */
-const BRANCH_NAME = /^[\w./-]+$/u;
+/**
+ * Characters git allows in no branch name, but for those `checkAlt` refuses
+ * (git-check-ref-format).
+ */
+const NOT_IN_A_BRANCH = /[ ~:?*]/u;
 
 /** The exit code when every row matches, or every write went through. */
 const EXIT_OK = 0;
@@ -228,9 +232,14 @@ function parseOptions(argv: string[]): {
     );
   }
 
-  if (!BRANCH_NAME.test(values.branch)) {
+  // The name goes into the alt text of the badges that read the branch.
+  if (
+    checkAlt(values.branch) !== undefined ||
+    NOT_IN_A_BRANCH.test(values.branch)
+  ) {
     throw new BadgeError(
-      "--branch takes a branch name of letters, digits, '.', '_', '-' and '/'"
+      "--branch takes a branch name git allows, with a letter or digit, no " +
+        "line break, no space at either end, and none of ] < { ` $$"
     );
   }
 

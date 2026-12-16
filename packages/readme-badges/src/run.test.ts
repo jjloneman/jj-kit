@@ -258,6 +258,76 @@ describe("runReadmeBadges", () => {
     );
   });
 
+  test("encodes a --branch name in every URL, keeping its /", async () => {
+    // Given - a package README with every badge that reads the branch, one
+    // whose shields.io route refuses a # aside
+    const manifest = {
+      ...PACKAGE_MANIFEST,
+      "jj-kit": {
+        badges: {
+          coverage: 100,
+          dependencies: true,
+          okf: "docs/decisions/widget.md",
+          pnpm: true,
+        },
+      },
+    };
+    const root = makeRepo({ "packages/widget/package.json": json(manifest) });
+    const file = "packages/widget/README.md";
+
+    // When - its row is written for a branch with a # and parentheses
+    const outcome = run({
+      argv: ["--branch", "release/v1#2(b)", file],
+      cwd: root,
+    });
+    const text = readme({ file, root });
+
+    // Then - each link and fetched file names it encoded, and the row is one
+    // Prettier leaves as it is
+    const blob =
+      "https://github.com/acme/widget_kit/blob/release/v1%232%28b%29";
+
+    expect(outcome.code).toBe(0);
+    expect(text).toContain(`(${blob}/LICENSE)`);
+    expect(text).toContain(`(${blob}/packages/widget/package.json)`);
+    expect(text).toContain(`(${blob}/docs/decisions/widget.md)`);
+
+    expect(text).toContain(
+      "/widget_kit/tree/release/v1%232%28b%29/packages/widget)"
+    );
+
+    expect(text).toContain(
+      `url=${encodeURIComponent("https://raw.githubusercontent.com/acme/widget_kit/release/v1%232%28b%29/package.json")}&`
+    );
+
+    expect(text).toContain(
+      "[![CI status on release/v1#2(b)](https://img.shields.io/github/actions/workflow/status/acme/widget_kit/ci.yml?branch=release%2Fv1%232%28b%29&"
+    );
+
+    expect(await format(text, { parser: "markdown" })).toBe(text);
+  });
+
+  test.each([
+    "main",
+    "HEAD",
+    "release/v1#2",
+    "100%",
+    "deploy@1",
+    "a+b|c",
+    'it\'s-"ok"!',
+    "caf\u00E9",
+  ])("takes the branch %j", (branch) => {
+    // Given - a repo
+    // When - its row is written for a branch git allows
+    const outcome = run({
+      argv: ["--branch", branch, "packages/widget/README.md"],
+      cwd: makeRepo(),
+    });
+
+    // Then - it's written
+    expect(outcome.code).toBe(0);
+  });
+
   test.each([
     {
       description: "no markers yet",
@@ -568,10 +638,20 @@ describe("runReadmeBadges", () => {
       description: "an empty branch",
       message: "--branch takes a branch name",
     },
+    ...["release 1", "a~1", "a:b", "a?", "a*b"].map((branch) => ({
+      argv: ["--branch", branch],
+      description: `the branch ${branch}, which git refuses`,
+      message: "--branch takes a branch name git allows",
+    })),
     {
-      argv: ["--branch", "release 1"],
-      description: "a branch a link can't hold",
-      message: "--branch takes a branch name of letters, digits",
+      argv: ["--branch", "a]b"],
+      description: "a branch that would end its alt text",
+      message: "none of ] < { ` $$",
+    },
+    {
+      argv: ["--branch", "a\u2028b"],
+      description: "a branch that would break its line",
+      message: "--branch takes a branch name git allows",
     },
   ])("exits 2 with the usage on $description", ({ argv, message }) => {
     // Given - a bad argument

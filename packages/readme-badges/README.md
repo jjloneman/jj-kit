@@ -281,7 +281,9 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
 
   - `alt`: the image's alt text, by `okfLabel`'s rules, with no `[`, `]`, `<`,
     `^`, `{`, `\`, backtick or `$$`, which could break the row.
-  - `image`: a URL that starts with `https://img.shields.io/`, with no `#`.
+  - `image`: a URL that starts with `https://img.shields.io/`, with no `#`, and
+    no `%00`, since GitHub's renderer, which npmjs.com uses too, drops an image
+    whose URL holds one.
   - `label`: the text the package row sorts it by, by `okfLabel`'s rules; the
     text the badge shows comes from `image`.
   - `link`: a URL that starts with `https://`.
@@ -292,6 +294,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
   share one; the repo row puts them last, in list order.
 - **The command never checks that one resolves**, so open the README on GitHub
   once after adding one.
+  - npmjs.com shows it the same way, since it renders READMEs through GitHub,
+    but only once you publish a version whose README holds it.
 - With Prettier's `proseWrap: "always"` and a `printWidth` of 87 or more, two
   very short custom badges could join on one line, which `--check` would then
   report.

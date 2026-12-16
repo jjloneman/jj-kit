@@ -13,9 +13,14 @@ const URL_CHARACTER = String.raw`[\w\-.~:/?@!$&'()*+,=]|%[\dA-Fa-f]{2}`;
 /** The characters {@link URL_CHARACTER} allows, for a message. */
 const URL_CHARACTER_NAMES = "letters, digits and -._~:/?@!$&'()*+,=";
 
-/** An image on shields.io, written as the first run's pattern reads one. */
+/**
+ * An image on shields.io, written as the first run's pattern reads one.
+ *
+ * - `%00` is refused, since GitHub's renderer drops an image whose URL holds
+ *   one; a link keeps it.
+ */
 const IMAGE = new RegExp(
-  String.raw`^https://img\.shields\.io/(?:${URL_CHARACTER})+$`,
+  String.raw`^https://img\.shields\.io/(?!.*%00)(?:${URL_CHARACTER})+$`,
   "u"
 );
 
@@ -29,7 +34,7 @@ const CHECKS: Record<keyof Badge, (value: unknown) => string | undefined> = {
     typeof value === "string" && IMAGE.test(value)
       ? undefined
       : `a URL that starts with https://img.shields.io/ and holds only ` +
-        `${URL_CHARACTER_NAMES}, with anything else percent-encoded`,
+        `${URL_CHARACTER_NAMES}, with anything else percent-encoded and no %00`,
   label: checkLabel,
   link: (value) =>
     typeof value === "string" && LINK.test(value) && URL.canParse(value)

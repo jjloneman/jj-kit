@@ -66,7 +66,9 @@ sources:
     title: Simple Icons, contributing guide
 status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:14:51Z" }
-verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T00:23:02Z" }
 ---
 
 # Which badges the READMEs show

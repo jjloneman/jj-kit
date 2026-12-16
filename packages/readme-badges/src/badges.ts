@@ -7,11 +7,12 @@ import { isObject } from "./checks.ts";
 import { BadgeError } from "./errors.ts";
 import { type Manifest, readText, type Repository } from "./manifest.ts";
 import { describePeer } from "./peers.ts";
-import { type RootFacts, toLf } from "./repo.ts";
+import { composePath, type RootFacts, toLf } from "./repo.ts";
 import {
   type Badge,
   encodeParentheses,
   encodeQuery,
+  isLastCommitBranch,
   isLastCommitPath,
   jsonImage,
   logo,
@@ -263,6 +264,30 @@ export function sortByLabel<Item extends { label: string }>(
 }
 
 /**
+ * A GitHub page's URL on the branch.
+ *
+ * @returns The URL, its branch and path encoded.
+ */
+function branchUrl({
+  context,
+  file,
+  view,
+}: {
+  /** What the badge reads. */
+  context: BadgeContext;
+
+  /** The file's or folder's path from the root, or none for the branch's. */
+  file?: string | undefined;
+
+  /** The page, as GitHub's path names it. */
+  view: "blob" | "commits" | "tree";
+}): string {
+  const branch = `${githubUrl(context)}/${view}/${encodePath(context.branch)}`;
+
+  return file === undefined ? branch : `${branch}/${encodePath(file)}`;
+}
+
+/**
  * The CI workflow's status image on the branch.
  *
  * @param context - What the badge reads.
@@ -494,7 +519,7 @@ function dependenciesBadge({
 function dependenciesPackageBadge(context: BadgeContext): Badge[] {
   return dependenciesBadge({
     context,
-    link: `${githubUrl(context)}/blob/${context.branch}/${encodePath(manifestFile(context))}`,
+    link: branchUrl({ context, file: manifestFile(context), view: "blob" }),
   });
 }
 
@@ -525,10 +550,11 @@ function downloadsBadge(context: BadgeContext): Badge[] {
 }
 
 /**
- * Percent-encodes each segment of a repo-relative path for a URL, so a
- * space or `)` can't end the Markdown link, nor a `#` or `?` the path.
+ * Percent-encodes each segment of a repo-relative path or a branch name for a
+ * URL, so a space or `)` can't end the Markdown link, nor a `#` or `?` the
+ * path.
  *
- * @param file - The path, with `/` between segments.
+ * @param file - The path or branch, with `/` between segments.
  * @returns The encoded path.
  */
 function encodePath(file: string): string {
@@ -566,7 +592,7 @@ function githubBadge(context: BadgeContext): Badge[] {
   const folder =
     context.directory === ""
       ? githubUrl(context)
-      : `${githubUrl(context)}/tree/${context.branch}/${encodePath(context.directory)}`;
+      : branchUrl({ context, file: context.directory, view: "tree" });
 
   return [
     {
@@ -654,11 +680,18 @@ function isPublished(context: BadgeContext): boolean {
  *
  * @param context - What the badge reads.
  * @returns The badge, or none when the setting is off.
- * @throws {@link BadgeError} For a folder shields.io's route refuses.
+ * @throws {@link BadgeError} For a branch or folder shields.io's route refuses.
  */
 function lastCommitBadge(context: BadgeContext): Badge[] {
   if (context.config.lastCommit !== true) {
     return [];
+  }
+
+  if (!isLastCommitBranch(context.branch)) {
+    throw new BadgeError(
+      `"jj-kit.badges.lastCommit": shields.io's badge refuses the # in the ` +
+        `branch ${context.branch}; rename the branch, or remove the setting`
+    );
   }
 
   if (!isLastCommitPath(context.directory)) {
@@ -670,17 +703,16 @@ function lastCommitBadge(context: BadgeContext): Badge[] {
 
   const { name, owner } = context.repository;
   const folder = context.directory === "" ? undefined : context.directory;
-  const commits = `${githubUrl(context)}/commits/${context.branch}`;
 
   return [
     {
       alt: `Last commit to ${context.branch}`,
       image: shieldsImage({
         params: [["path", folder], ...logo("github")],
-        path: `github/last-commit/${owner}/${name}/${context.branch}`,
+        path: `github/last-commit/${owner}/${name}/${encodePath(context.branch)}`,
       }),
       label: "last commit",
-      link: folder === undefined ? commits : `${commits}/${encodePath(folder)}`,
+      link: branchUrl({ context, file: folder, view: "commits" }),
     },
   ];
 }
@@ -735,7 +767,7 @@ function licensePackageBadge(context: BadgeContext): Badge[] {
         path: `npm/l/${packageName(context)}`,
       }),
       label: "license",
-      link: `${githubUrl(context)}/blob/${context.branch}/${LICENSE_FILE}`,
+      link: branchUrl({ context, file: LICENSE_FILE, view: "blob" }),
     },
   ];
 }
@@ -958,35 +990,47 @@ function npmRouteBadge({
  *
  * @param context - What the badge reads.
  * @returns The badge, or none when `jj-kit.badges.okf` is unset.
- * @throws {@link BadgeError} When the record, its bundle's `index.md` or its
- *   `okf_version` is missing, or the folder isn't in `okf.bundles`.
+ * @throws {@link BadgeError} When the path holds a backslash, the record, its
+ *   bundle's `index.md` or its `okf_version` is missing, or the folder isn't
+ *   in `okf.bundles`.
  */
 function okfBadge(context: BadgeContext): Badge[] {
-  const { okf: record, okfLabel: label = OKF_LABEL } = context.config;
+  const { okf: file, okfLabel: label = OKF_LABEL } = context.config;
 
-  if (record === undefined) {
+  if (file === undefined) {
     return [];
   }
 
-  const recordPath = path.join(context.root.dir, record);
+  if (file.includes("\\")) {
+    throw new BadgeError(
+      `"jj-kit.badges.okf": ${file} holds a backslash, which GitHub doesn't ` +
+        `read as a folder separator; write the path with /`
+    );
+  }
+
+  const { dir } = context.root;
+
+  if (
+    path.posix.isAbsolute(file) ||
+    file.split("/").includes("..") ||
+    !existsSync(path.join(dir, file))
+  ) {
+    throw new BadgeError(
+      `"jj-kit.badges.okf": ${file} isn't a record inside the repo`
+    );
+  }
+
+  const record = composePath({ dir, file });
   const bundle = path.posix.dirname(record);
   const index = `${bundle}/index.md`;
   const { bundles } = context.root.manifest.okf ?? {};
 
   if (
-    path.posix.isAbsolute(record) ||
-    record.split("/").includes("..") ||
-    !existsSync(recordPath)
-  ) {
-    throw new BadgeError(
-      `"jj-kit.badges.okf": ${record} isn't a record inside the repo`
-    );
-  }
-
-  if (
     Array.isArray(bundles) &&
     !bundles.some(
-      (entry) => normalizeFolder(String(entry)) === normalizeFolder(bundle)
+      (entry) =>
+        composePath({ dir, file: normalizeFolder(String(entry)) }) ===
+        normalizeFolder(bundle)
     )
   ) {
     throw new BadgeError(
@@ -994,9 +1038,7 @@ function okfBadge(context: BadgeContext): Badge[] {
     );
   }
 
-  const text = toLf(
-    readText({ file: index, path: path.join(context.root.dir, index) })
-  );
+  const text = toLf(readText({ file: index, path: path.join(dir, index) }));
   const version = new RegExp(OKF_SEARCH, "u").exec(text)?.[1];
 
   if (version === undefined) {
@@ -1013,7 +1055,7 @@ function okfBadge(context: BadgeContext): Badge[] {
         url: rawUrl({ context, file: index }),
       }),
       label,
-      link: `${githubUrl(context)}/blob/${context.branch}/${encodePath(record)}`,
+      link: branchUrl({ context, file: record, view: "blob" }),
     },
   ];
 }
@@ -1219,7 +1261,7 @@ function rawUrl({
 }): string {
   const { name, owner } = context.repository;
 
-  return `https://raw.githubusercontent.com/${owner}/${name}/${context.branch}/${encodePath(file)}`;
+  return `https://raw.githubusercontent.com/${owner}/${name}/${encodePath(context.branch)}/${encodePath(file)}`;
 }
 
 /**

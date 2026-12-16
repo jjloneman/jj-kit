@@ -10,7 +10,7 @@ import {
   readText,
 } from "./manifest.ts";
 import { placeRow } from "./markers.ts";
-import { findRoot, loadRoot, type RootFacts } from "./repo.ts";
+import { composePath, findRoot, loadRoot, type RootFacts } from "./repo.ts";
 import { renderBadge } from "./shields.ts";
 
 /** A README's row as it is and as the command would write it. */
@@ -58,7 +58,10 @@ export function computeReadme({
   const dir = path.dirname(readmePath);
   const rootDir = findRoot(dir);
   const root = roots.get(rootDir) ?? loadRoot(rootDir);
-  const directory = path.relative(rootDir, dir).split(path.sep).join("/");
+  const directory = composePath({
+    dir: rootDir,
+    file: path.relative(rootDir, dir).split(path.sep).join("/"),
+  });
   const manifestFile = path.posix.join(directory, "package.json");
   const manifest = readManifest({
     file: manifestFile,

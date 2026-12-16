@@ -4,6 +4,7 @@ import {
   encodeParentheses,
   encodeQuery,
   escapeStatic,
+  isLastCommitBranch,
   isLastCommitPath,
   jsonImage,
   query,
@@ -58,6 +59,22 @@ describe("escapeStatic", () => {
 
     // Then - shields.io reads it back as the same text
     expect(escaped).toBe(expected);
+  });
+});
+
+describe("isLastCommitBranch", () => {
+  test.each([
+    { branch: "release/v1", isTaken: true },
+    { branch: "deploy@1", isTaken: true },
+    { branch: "vs+vc/a", isTaken: true },
+    { branch: "release/v1#2", isTaken: false },
+  ])("is $isTaken for $branch", ({ branch, isTaken }) => {
+    // Given - a branch's name
+    // When - it's checked
+    const isAccepted = isLastCommitBranch(branch);
+
+    // Then - it's what shields.io answered for that shape
+    expect(isAccepted).toBe(isTaken);
   });
 });
 

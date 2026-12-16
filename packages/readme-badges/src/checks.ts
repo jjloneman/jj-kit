@@ -14,6 +14,33 @@ const LABEL = new RegExp(
 );
 
 /**
+ * Characters that can break a badge, or the one after it, from its alt text.
+ *
+ * - A bracket or a backslash can end the image or its link early, and a
+ *   backtick or `<` can pair with one in a later badge.
+ *
+ * - GitHub reads an alt text that opens with `^` as a footnote, and drops the
+ *   image.
+ *
+ * - Prettier reads `$$`, `{{` or `{%` as opening a span that a later badge can
+ *   close, and then drops that badge.
+ */
+const ALT_BREAKER = /[[\]<^{\\`]|\$\$/u;
+
+/**
+ * Checks a badge's alt text, or text the kit's own alt texts hold.
+ *
+ * @param value - The text.
+ * @returns The problem, or nothing for text that can't break the row.
+ */
+export function checkAlt(value: unknown): string | undefined {
+  return checkLabel(value) === undefined && !ALT_BREAKER.test(String(value))
+    ? undefined
+    : "text with a letter or digit, no line breaks or control characters, " +
+        "no space at either end, and none of [ ] < ^ { \\ ` $$";
+}
+
+/**
  * Checks an on-or-off setting.
  *
  * @param value - The setting's value.

@@ -44,6 +44,7 @@ tags:
   - testing
   - type-stripping
   - typescript
+  - unicode
 sources:
   - id: github-section-links
     resource: https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links
@@ -64,8 +65,10 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T19:55:20Z" }
-verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:14:51Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T00:23:02Z" }
 ---
 
 # Which badges the READMEs show
@@ -195,6 +198,11 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
       such as one with a space or an accented letter, as of 2026-12-15 ([#237]).
       Encoding the name twice gets past the route's check, but the badge then
       reads "no commits found".
+    - It fails on a branch with a `#` in its name too, which that route answers
+      with "badge not found" however it's encoded, as of 2026-12-15 ([#241]).
+      - **Rejected: leaving the branch out of the route**, which reads the
+        repo's default branch, and shows another branch's date unseen when
+        `--branch` isn't it.
     - **Rejected: writing the badge anyway**, which would read "invalid query
       parameter: path" while `--check` passes.
     - **Rejected: shields.io's dynamic JSON badge over GitHub's API**, which
@@ -347,6 +355,24 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   and offline: the README's own `package.json`, with `publishConfig`'s entry
   points laid over it in a pnpm repo as `pnpm pack` does, and the repo root's
   `package.json` and `pnpm-workspace.yaml`.
+- **A folder's or record's path goes into a URL as git holds it** ([#240]),
+  since GitHub finds a path only by its exact bytes, as of 2026-12-15.
+  - macOS can keep a name in decomposed Unicode that git commits composed, so a
+    decomposed name is composed, as git does it, when the composed one leads to
+    the same folder; on Linux the two are different names, so it stays as
+    written.
+    - A repo whose git holds decomposed names still gets URLs that don't resolve
+      when the command runs on macOS; `--check` on Linux then reports the row.
+  - An `okf` path with a backslash fails the command, since GitHub reads `%5C`
+    as part of a name.
+  - **Rejected: always composing the name**, or `normalize("NFC")` alone, which
+    also swaps look-alike characters and reorders marks git keeps; either breaks
+    a URL that resolves.
+  - **Rejected: failing on a decomposed name**, when its URL can be written.
+  - **Rejected: asking git for the name**, which is exact, but the command reads
+    only files and would need git beside it.
+  - **Rejected: turning a backslash into `/`**, so the manifest keeps one way to
+    write a path.
 - **Per-README facts and choices the files can't give live in that
   `package.json`'s `jj-kit.badges`**: the OKF record the `📚 OKF` badge links
   to, whose folder is the bundle it reads, and that badge's label; whether the
@@ -354,6 +380,12 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   shows, and its custom ones; and the set, when the default is wrong.
   - Options carry only repo-wide facts, the branch and the CI workflow's file,
     so one run over several READMEs needs no per-file options.
+  - `--branch` takes any name git allows that `custom`'s `alt` would take too,
+    so one with a letter or a digit and nothing that could break the row, since
+    three alt texts name the branch; every URL holds it percent-encoded, with
+    its `/` kept ([#241]).
+    - **Rejected: only letters, digits, `.`, `_`, `-` and `/`**, as before,
+      which left a repo on a branch such as `release/v1#2` with no badges.
 - **A `private` manifest gets the repo row, any other the package row.**
 - **A badge appears only when what it reads exists**, so none reads "not found"
   for a reason the repo could see: `CI` and `OpenSSF Scorecard` need their
@@ -466,6 +498,8 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 - [#224], which adds what a package's row can ask for.
 - [#225], which adds the badges either row can ask for, and custom ones.
 - [#237], which encodes the folder in the URLs shields.io fetches.
+- [#240], which writes a folder's and a record's path as git holds it.
+- [#241], which encodes the branch in every URL.
 
 [^github-section-links]:
     GitHub lowercases a heading's text, drops punctuation other than hyphens,
@@ -502,3 +536,5 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 [#224]: https://github.com/jjloneman/jj-kit/issues/224
 [#225]: https://github.com/jjloneman/jj-kit/issues/225
 [#237]: https://github.com/jjloneman/jj-kit/issues/237
+[#240]: https://github.com/jjloneman/jj-kit/issues/240
+[#241]: https://github.com/jjloneman/jj-kit/issues/241

@@ -1,6 +1,7 @@
 import {
   chmodSync,
   lstatSync,
+  readdirSync,
   readFileSync,
   statSync,
   symlinkSync,
@@ -11,6 +12,9 @@ import { format, resolveConfig } from "prettier";
 import { afterEach, describe, expect, test } from "vitest";
 
 import {
+  aliasComposed,
+  COMPOSED,
+  DECOMPOSED,
   json,
   makeRepo,
   PACKAGE_MANIFEST,
@@ -173,6 +177,65 @@ describe("runReadmeBadges", () => {
     );
   });
 
+  test("names a decomposed folder in every URL as git on macOS commits it", () => {
+    // Given - a README, its record and okf.bundles in a folder whose name is
+    // decomposed, found by either form
+    const manifest = {
+      ...PACKAGE_MANIFEST,
+      "jj-kit": { badges: { okf: `${DECOMPOSED}/docs/widget.md` } },
+    };
+    const root = makeRepo({
+      [`${DECOMPOSED}/docs/index.md`]: 'okf_version: "0.2"\n',
+      [`${DECOMPOSED}/docs/widget.md`]: "# Widget\n",
+      [`${DECOMPOSED}/package.json`]: json(manifest),
+      [`${DECOMPOSED}/README.md`]: "# @acme/widget\n",
+      "package.json": json({
+        ...ROOT_MANIFEST,
+        okf: { bundles: [`${DECOMPOSED}/docs`] },
+      }),
+    });
+
+    aliasComposed({ root });
+
+    // When - its row is written
+    const outcome = run({ argv: [`${DECOMPOSED}/README.md`], cwd: root });
+    const row = readme({ file: `${DECOMPOSED}/README.md`, root });
+
+    // Then - the folder, the record and its index are named composed
+    expect(outcome.stderr).toBe("");
+    expect(row).toContain("/widget_kit/tree/main/caf%C3%A9)");
+    expect(row).toContain("/widget_kit/blob/main/caf%C3%A9/docs/widget.md)");
+    expect(row).toContain("main%2Fcaf%25C3%25A9%2Fdocs%2Findex.md&");
+  });
+
+  test("tells a bundle from a folder whose name differs only in form", () => {
+    // Given - a record in the decomposed folder, and okf.bundles naming the
+    // composed one, which are one folder where the filesystem reads both alike
+    const manifest = {
+      ...PACKAGE_MANIFEST,
+      "jj-kit": { badges: { okf: `${DECOMPOSED}/widget.md` } },
+    };
+    const root = makeRepo({
+      [`${DECOMPOSED}/index.md`]: 'okf_version: "0.2"\n',
+      [`${DECOMPOSED}/widget.md`]: "# Widget\n",
+      // eslint-disable-next-line perfectionist/sort-objects -- in this order
+      [`${COMPOSED}/index.md`]: 'okf_version: "0.2"\n',
+      "package.json": json({ ...ROOT_MANIFEST, okf: { bundles: [COMPOSED] } }),
+      "packages/widget/package.json": json(manifest),
+    });
+    const isOneFolder =
+      readdirSync(root).filter((name) => name.normalize("NFC") === COMPOSED)
+        .length === 1;
+
+    // When - its row is written
+    const outcome = run({ argv: ["packages/widget/README.md"], cwd: root });
+
+    // Then - the record is in the bundle only when they're one
+    expect(outcome.stderr.includes("isn't one of okf.bundles")).toBe(
+      !isOneFolder
+    );
+  });
+
   test("reads --branch and --workflow", () => {
     // Given - a repo whose CI lives in build.yaml
     const root = makeRepo({ ".github/workflows/build.yaml": "name: B\n" });
@@ -193,6 +256,76 @@ describe("runReadmeBadges", () => {
     expect(readme({ file: "packages/widget/README.md", root })).toContain(
       "[![CI status on trunk](https://img.shields.io/github/actions/workflow/status/acme/widget_kit/build.yaml?branch=trunk&label=CI&logo=githubactions&logoColor=white)](https://github.com/acme/widget_kit/actions/workflows/build.yaml?query=branch%3Atrunk)"
     );
+  });
+
+  test("encodes a --branch name in every URL, keeping its /", async () => {
+    // Given - a package README with every badge that reads the branch, one
+    // whose shields.io route refuses a # aside
+    const manifest = {
+      ...PACKAGE_MANIFEST,
+      "jj-kit": {
+        badges: {
+          coverage: 100,
+          dependencies: true,
+          okf: "docs/decisions/widget.md",
+          pnpm: true,
+        },
+      },
+    };
+    const root = makeRepo({ "packages/widget/package.json": json(manifest) });
+    const file = "packages/widget/README.md";
+
+    // When - its row is written for a branch with a # and parentheses
+    const outcome = run({
+      argv: ["--branch", "release/v1#2(b)", file],
+      cwd: root,
+    });
+    const text = readme({ file, root });
+
+    // Then - each link and fetched file names it encoded, and the row is one
+    // Prettier leaves as it is
+    const blob =
+      "https://github.com/acme/widget_kit/blob/release/v1%232%28b%29";
+
+    expect(outcome.code).toBe(0);
+    expect(text).toContain(`(${blob}/LICENSE)`);
+    expect(text).toContain(`(${blob}/packages/widget/package.json)`);
+    expect(text).toContain(`(${blob}/docs/decisions/widget.md)`);
+
+    expect(text).toContain(
+      "/widget_kit/tree/release/v1%232%28b%29/packages/widget)"
+    );
+
+    expect(text).toContain(
+      `url=${encodeURIComponent("https://raw.githubusercontent.com/acme/widget_kit/release/v1%232%28b%29/package.json")}&`
+    );
+
+    expect(text).toContain(
+      "[![CI status on release/v1#2(b)](https://img.shields.io/github/actions/workflow/status/acme/widget_kit/ci.yml?branch=release%2Fv1%232%28b%29&"
+    );
+
+    expect(await format(text, { parser: "markdown" })).toBe(text);
+  });
+
+  test.each([
+    "main",
+    "HEAD",
+    "release/v1#2",
+    "100%",
+    "deploy@1",
+    "a+b|c",
+    'it\'s-"ok"!',
+    "caf\u00E9",
+  ])("takes the branch %j", (branch) => {
+    // Given - a repo
+    // When - its row is written for a branch git allows
+    const outcome = run({
+      argv: ["--branch", branch, "packages/widget/README.md"],
+      cwd: makeRepo(),
+    });
+
+    // Then - it's written
+    expect(outcome.code).toBe(0);
   });
 
   test.each([
@@ -505,10 +638,20 @@ describe("runReadmeBadges", () => {
       description: "an empty branch",
       message: "--branch takes a branch name",
     },
+    ...["release 1", "a~1", "a:b", "a?", "a*b"].map((branch) => ({
+      argv: ["--branch", branch],
+      description: `the branch ${branch}, which git refuses`,
+      message: "--branch takes a branch name git allows",
+    })),
     {
-      argv: ["--branch", "release 1"],
-      description: "a branch a link can't hold",
-      message: "--branch takes a branch name of letters, digits",
+      argv: ["--branch", "a]b"],
+      description: "a branch that would end its alt text",
+      message: "none of ] < { ` $$",
+    },
+    {
+      argv: ["--branch", "a\u2028b"],
+      description: "a branch that would break its line",
+      message: "--branch takes a branch name git allows",
     },
   ])("exits 2 with the usage on $description", ({ argv, message }) => {
     // Given - a bad argument

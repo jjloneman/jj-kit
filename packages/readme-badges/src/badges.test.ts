@@ -798,6 +798,13 @@ describe("buildRow", () => {
         '"jj-kit.badges.okf": docs/decisions/missing.md isn\'t a record inside the repo',
     },
     {
+      config: { okf: "cafe\u0301\u0000.md" },
+      description: "a record path no file can have",
+      files: {},
+      message:
+        '"jj-kit.badges.okf": cafe\u0301\u0000.md isn\'t a record inside the repo',
+    },
+    {
       config: { okf: "../outside.md" },
       description: "a record outside the repo",
       files: {},
@@ -810,6 +817,13 @@ describe("buildRow", () => {
       files: {},
       message:
         '"jj-kit.badges.okf": /etc/record.md isn\'t a record inside the repo',
+    },
+    {
+      config: { okf: "docs\\decisions\\widget.md" },
+      description: "a record path written with backslashes",
+      files: {},
+      message:
+        '"jj-kit.badges.okf": docs\\decisions\\widget.md holds a backslash, which GitHub doesn\'t read as a folder separator; write the path with /',
     },
     {
       config: { okf: "notes/widget.md" },
@@ -999,6 +1013,45 @@ describe("buildRow", () => {
       expect(() => buildRow({ context, set })).toThrow(
         new BadgeError(
           `"jj-kit.badges.lastCommit": shields.io's badge refuses the folder name packages/my app; rename the folder, or remove the setting`
+        )
+      );
+    }
+  );
+
+  test("encodes a branch shields.io takes in the last commit badge", () => {
+    // Given - a root README on a branch whose name holds a + and an @
+    const context = {
+      ...contextFor({ config: { lastCommit: true }, directory: "" }),
+      branch: "next/a+b@1",
+    };
+
+    // When - its row is built
+    const badge = buildRow({ context, set: "package" }).find(
+      ({ label }) => label === "last commit"
+    );
+
+    // Then - its route and its link both name the branch, keeping its /
+    expect({ image: badge?.image, link: badge?.link }).toEqual({
+      image:
+        "https://img.shields.io/github/last-commit/acme/widget_kit/next/a%2Bb%401?logo=github&logoColor=white",
+      link: "https://github.com/acme/widget_kit/commits/next/a%2Bb%401",
+    });
+  });
+
+  test.each(["package", "repo"] as const)(
+    "fails in the %s row on a last commit badge on a branch shields.io refuses",
+    (set) => {
+      // Given - a branch whose name holds a #
+      const context = {
+        ...contextFor({ config: { lastCommit: true } }),
+        branch: "release/v1#2",
+      };
+
+      // When - its row is built
+      // Then - it fails naming the branch
+      expect(() => buildRow({ context, set })).toThrow(
+        new BadgeError(
+          `"jj-kit.badges.lastCommit": shields.io's badge refuses the # in the branch release/v1#2; rename the branch, or remove the setting`
         )
       );
     }

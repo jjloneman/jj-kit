@@ -21,9 +21,11 @@ sources:
   - id: prettier-prose-wrap
     resource: https://prettier.io/docs/options#prose-wrap
     title: Prettier options, prose wrap
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T16:29:34Z" }
-verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T16:38:00Z" }
 ---
 
 # How Markdown is wrapped

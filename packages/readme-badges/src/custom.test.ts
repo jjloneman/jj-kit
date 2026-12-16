@@ -22,7 +22,7 @@ const ALT_PROBLEM =
 
 /** What a custom badge's image must be, as the messages say it. */
 const IMAGE_PROBLEM =
-  "a URL that starts with https://img.shields.io/ and holds only letters, digits and -._~:/?@!$&'()*+,=, with anything else percent-encoded";
+  "a URL that starts with https://img.shields.io/ and holds only letters, digits and -._~:/?@!$&'()*+,=, with anything else percent-encoded and no %00";
 
 /** What a custom badge's label must be, as the messages say it. */
 const LABEL_PROBLEM =
@@ -65,6 +65,14 @@ describe("checkCustom", () => {
     {
       badge: { link: "https://example.com/wiki/Badge_(scouting)#top" },
       description: "parentheses and a fragment in its link",
+    },
+    {
+      badge: { image: "https://img.shields.io/badge/a%2500b-c-blue" },
+      description: "an encoded %00 in its image",
+    },
+    {
+      badge: { link: "https://example.com/a%00b" },
+      description: "%00 in its link",
     },
     {
       badge: { image: "https://img.shields.io/x", link: "https://a.b" },
@@ -185,6 +193,14 @@ describe("checkCustom", () => {
     {
       description: "holds a bare %",
       image: "https://img.shields.io/badge/9%-a",
+    },
+    {
+      description: "holds %00 in its path",
+      image: "https://img.shields.io/badge/a%00b-c-blue",
+    },
+    {
+      description: "holds %00 in its query",
+      image: "https://img.shields.io/badge/a-b-blue?label=c%00",
     },
     {
       description: "holds an emoji",

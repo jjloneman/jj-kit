@@ -21,8 +21,10 @@ sources:
     resource: https://github.com/changesets/changesets/blob/main/docs/command-line-options.md
     title: Changesets, command line options
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-13T05:07:16Z" }
-verified: { by: "human:jjloneman", at: "2026-12-13T05:47:15Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-13T05:47:15Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
 ---
 
 # Why every PR adds a changeset
@@ -69,6 +71,11 @@ verified: { by: "human:jjloneman", at: "2026-12-13T05:47:15Z" }
     - **Rejected: a separate classify job** that the changeset job depends on,
       which costs an extra runner on every PR, more than the install it saves
       ([#5]'s review).
+- **jj-kit's `ci.yml` also skips the OKF dashboard's PR**, through the action's
+  `skip-branches: okf-sign-off/dashboard` ([#112]): it only verifies records, so
+  it ships nothing, and okf-tools rebuilds its branch whole, so a changeset
+  added to it would be lost (see
+  [Why decisions and references are two OKF bundles](okf-bundles.md)).
 - **A Renovate PR from this repo skips it only when it ships nothing**, as the
   action decides.
   - It's a Renovate PR when its branch matches the action's `renovate-branches`
@@ -214,4 +221,5 @@ verified: { by: "human:jjloneman", at: "2026-12-13T05:47:15Z" }
 [#5]: https://github.com/jjloneman/jj-kit/issues/5
 [#12]: https://github.com/jjloneman/jj-kit/issues/12
 [#27]: https://github.com/jjloneman/jj-kit/issues/27
+[#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#153]: https://github.com/jjloneman/jj-kit/issues/153

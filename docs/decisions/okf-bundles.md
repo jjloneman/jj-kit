@@ -6,19 +6,31 @@ description:
   Decision`), and how it's built and consumed lives in `docs/references/`
   (`type: Reference`), as two Open Knowledge Format v0.3 bundles that agents
   draft, CI checks with okf-tools' `okf check --strict` and its house rules, and
-  the owner signs off with okf-tools' `okf-verify`."
+  the owner signs off with okf-tools' `okf-verify` or on GitHub, through
+  okf-tools' own reusable workflows."
 tags:
+  - agent-docs
   - agents
+  - approvals
   - bundles
+  - changesets
   - ci
   - decisions
+  - drift
   - formatting
   - frontmatter
+  - github-actions
+  - github-app
   - markdown
   - okf
   - okf-tools
+  - permissions
+  - pull-requests
   - references
+  - renovate
+  - reusable-workflows
   - rulesets
+  - shell
   - status
   - tags
   - verification
@@ -27,14 +39,15 @@ sources:
     resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md
     title: Open Knowledge Format specification, v0.3
   - id: okf-tools-check
-    resource: https://github.com/jjloneman/okf-tools/blob/v0.7.0/README.md
-    title: okf-tools 0.7.0 README
+    resource: https://github.com/jjloneman/okf-tools/blob/v0.7.1/README.md
+    title: okf-tools 0.7.1 README
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T21:28:16Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:40:56Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
 ---
 
 # Why decisions and references are two OKF bundles
@@ -54,30 +67,90 @@ verified:
 - **Records are signed off with okf-tools' `okf-verify`**, configured by
   `okf.bundles` and `okf.verifiedBy: human:jjloneman`, and run as
   `pnpm okf:verify`.
-- **`okf check --strict` checks both bundles**, as `pnpm okf:check`, in CI's
-  `📚 OKF records` job, a required check, and in `pnpm check`, as of 2026-12-15
-  on okf-tools 0.7.0.
+- **`okf check --strict` checks both bundles**, as `pnpm okf:check` in
+  `pnpm check`, and in CI through okf-tools' reusable `okf-check.yml`, as of
+  2026-12-16 on okf-tools 0.7.1.
   - It fails on a warning too, so every footnote needs a `sources` entry with
     its id, and a `generated.at` ahead of the clock fails.
   - A notice passes, such as `T007`, for a repo file a record's `sources` cites
     that changed since its sign-off: the record needs a new sign-off, not a new
     `generated`. No record cites one as of 2026-12-15.
-  - The job checks out the full history, since `okf check` diffs each record
-    against `origin/main` to fail a signed-off body changed, beyond formatting,
-    whitespace and link repair, with no new `generated.at`; a shallow checkout
-    falls back to `HEAD` and sees no change.
-  - It checks every record, not only the branch's changes, so a push to `main`
-    checks them all too.
-  - It runs as a job of its own, so only it pays for the full history, and a
-    records failure is named as one.
+  - The called workflow checks out the full history, since `okf check` diffs
+    each record against `origin/main` to fail a signed-off body changed, beyond
+    formatting, whitespace and link repair, with no new `generated.at`; a
+    shallow checkout falls back to `HEAD` and sees no change.
+  - **`changed: false` checks every record**, not only the branch's changes, so
+    a push to `main` checks them all too.
+    - **Rejected:** `changed: true`, as okf-tools has, under which a push to
+      `main` checks nothing.
+  - It runs the repo's own okf from the lockfile, so CI and `pnpm okf:verify`
+    use one version.
+    - **Rejected:** its `okf-version` input, which keeps the pnpm cache out of
+      the job with write access, but lets CI's okf drift from the one that
+      signs; only a PR from this repo reaches that job.
   - **Rejected:** a step in `🧹 Lint & format`, which needs no ruleset change
     but would fetch the full history for linting and read as a lint failure.
-  - **Rejected:** okf-tools' reusable `okf-check.yml`, which as of 2026-12-10
-    turned each draft into a review thread the ruleset makes block a merge; that
-    flow is a choice of its own.
-    - On 0.7.0, with `review-comments: true`, it instead keeps one sign-off
-      comment on the PR and posts a `⏳ OKF drafts` status, which a ruleset can
-      require; [#112] decides whether to adopt it.
+- **Records are checked, and can be signed off, on GitHub, by the workflows
+  okf-tools runs on itself** ([#112]), the owner's pick of 2026-12-12, so a
+  record can be verified before a merge with no terminal and no agent:
+  - `okf-check-caller.yml` runs the check, keeps one sign-off comment on a PR
+    that lists its drafts, and posts the `⏳ OKF drafts` status, which fails
+    while one waits;
+  - `okf-sign-off-caller.yml` signs drafts off as the owner when they tick the
+    comment's box, comment `/okf verify` or start it from the Actions tab, and
+    leaves them as drafts on `/okf leave-draft`;
+  - `okf-dashboard-caller.yml` keeps one issue, "📝 OKF records to verify", as
+    below.
+  - **`okf.signers` maps the owner's GitHub login to `human:jjloneman`**, so a
+    sign-off asked for by anyone else is refused; it's read from `main`, never
+    from the PR.
+  - **The sign-off commit comes from a GitHub App**, whose ID and key are
+    secrets of the `okf-sign-off` environment, which only `main` may deploy to,
+    so no other branch's run reads them, and whose push starts CI.
+  - **The ruleset requires `📚 OKF records / 🩺 OKF check` and
+    `⏳ OKF drafts`**, so a draft merges only once it's verified or left as one
+    on purpose.
+    - The job that writes the comment isn't required, since it's skipped on a
+      push, and the status already carries its result.
+    - **Rejected: `okf.drafts: "block"`**, which takes away `/okf leave-draft`,
+      the one way to merge a draft on purpose.
+  - **A fork's PR can't merge as it is**: its token can't post `⏳ OKF drafts`,
+    so the owner moves it to a branch here first, as okf-tools' README
+    says[^okf-tools-check].
+  - **Rejected: `📚 OKF records` as a job of `ci.yml`**, as it was until [#112],
+    which checks the records but leaves a terminal the only way to sign one off.
+  - **Rejected: the comment alone**, with no sign-off workflow or with
+    `⏳ OKF drafts` not required, which shows the drafts but can't act on them,
+    or lets one merge unseen.
+- **The three callers are written by `okf init`**, never by hand, and
+  `pnpm okf:callers`, which is `okf init --check`, fails in `pnpm check` and
+  `🧹 Lint & format` when one isn't what the installed okf-tools writes.
+  - jj-kit's own triggers and `with:` inputs are kept by `okf init`; the rest,
+    the SHA pin and the permissions included, is okf-tools'.
+  - Run on 2026-12-16 in a depth-1 clone, as that job checks out: it passes when
+    the callers are current, and fails on an older pin or a weakened permission.
+  - **`okf.skip` leaves out `okf init`'s other parts**: `agent-block`, since its
+    1.2 KB doesn't fit `AGENTS.md`'s budget, `skills` and `merge-driver`.
+  - **Rejected: hand-written callers**, which drift at each okf-tools release
+    with nothing to catch it.
+  - **Rejected: `okf:callers` as a job of its own**, one more required check for
+    a step that needs no history.
+- **One issue lists each record on `main` that needs verifying, with a box that
+  verifies it**, the owner's pick of 2026-12-16 ([#112]): a record merged as a
+  draft, or a signed-off one whose cited file a later merge changed.
+  - It opens when there's one to list and closes when there's none.
+  - A ticked record waits on one PR, from `okf-sign-off/dashboard`, which the
+    owner merges; the App rebuilds that branch whole on each run, so
+    `🦋 Changeset` skips it through `require-changeset`'s `skip-branches`.
+  - It uses the sign-off workflow's App and environment, so the App's key is
+    used on every push to `main`, to rebuild that PR, not only when the owner
+    asks.
+  - As of 2026-12-16 okf-tools had tested the boxes against a fake GitHub alone;
+    `checkbox: false` turns them off and keeps the list.
+  - **Rejected: no dashboard, or a list with no boxes**, since a record that
+    reaches `main` unverified would need a terminal again.
+  - **Rejected: skipping that branch in the `🦋 Changeset` job's `if:`**, since
+    `skip-branches` is the kit's own input for it.
 - **`okf.rules` turns on, at `error`, the house rules that enforce what this
   record and AGENTS.md already ask**:
   - `issue-links`, which fails a record that cites an issue as a bare `#N`;
@@ -128,10 +201,21 @@ verified:
 - **An agent drafts a record as `status: draft`** and records itself in
   `generated`; it never adds a `verified` entry on its own.
 - **A record is updated in the same PR as the behavior it describes**,
-  re-stamping `generated`, so a signed-off record shows as changed until the
-  owner verifies it again.
+  re-stamping `generated` and going back to `status: draft`, through
+  `okf touch --draft`, until the owner verifies it again: the owner's pick of
+  2026-12-16 ([#112]).
   - [Maintaining jj-kit](../references/maintaining.md#records) lists the edits
-    that keep the stamp.
+    that keep the stamp and the status.
+  - **Rejected: re-stamping alone, with the status kept**, the rule from [#243]
+    until then: the sign-off comment and `⏳ OKF drafts` read drafts alone, so
+    an edited record would merge unseen and couldn't be verified on GitHub, as
+    run on 2026-12-16 on 0.7.1.
+  - **`pnpm okf:drafts` fails a record that needs a sign-off and isn't a
+    draft**, in `pnpm check` and `🧹 Lint & format`, through
+    `.github/scripts/check-record-drafts.sh`, which reads
+    `okf status --format json`, since no okf rule does as of 0.7.1.
+    - It catches a new record written as `stable` too.
+    - A `deprecated` record passes, since a draft would lose its retirement.
 
 ## Why
 
@@ -151,6 +235,16 @@ verified:
 
 - Each package or action PR, [#4] to [#11], updates `architecture.md` and
   `consuming.md` in the same PR as its change.
+- **A PR that edits a signed-off record waits for the owner**, to verify it or
+  leave it as a draft, before it can merge.
+- **A bump of okf-tools runs `pnpm exec okf init` in the same PR**, or
+  `pnpm okf:callers` fails it, so Renovate gives it a PR of its own (see
+  [How jj-kit's own Renovate config is shaped](renovate-config.md)).
+- **A sign-off from GitHub is a commit on the PR's branch**, so whoever works on
+  it fetches before pushing; one that's lost fails `⏳ OKF drafts` again rather
+  than passing.
+- **If the App or its secrets fail**, `pnpm okf:verify` and a push still sign a
+  record off.
 - `docs/` is outside every package's `files`, so the bundles never ship to npm.
 
 ## Links
@@ -163,7 +257,8 @@ verified:
 - [#243], which bumped okf-tools to 0.7.0.
 - [#245], which moved the bundles to OKF v0.3 and turned on the five layout
   rules.
-- [#112], which decides whether to adopt okf-tools' `okf-check.yml`.
+- [#112], which bumped okf-tools to 0.7.1 and adopted its check, sign-off and
+  dashboard workflows.
 
 [^okf-spec]:
     OKF v0.3 defines a bundle as a folder of Markdown records with YAML
@@ -172,9 +267,10 @@ verified:
 
 [^okf-tools-check]:
     The README's "Rules" and "House rules" tables list each code, its severity
-    and what turns it on. Run on 2026-12-15: okf-tools 0.7.0's
-    `okf check --strict` over both bundles, with each house rule turned on
-    alone, gave the counts above.
+    and what turns it on, and its reusable workflow sections say what each
+    caller needs and what a fork's pull request can't do. Run on 2026-12-15:
+    okf-tools 0.7.0's `okf check --strict` over both bundles, with each house
+    rule turned on alone, gave the counts above.
 
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
 [#4]: https://github.com/jjloneman/jj-kit/issues/4

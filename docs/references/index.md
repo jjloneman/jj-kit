@@ -75,7 +75,8 @@ description:
 - `pull-requests`: What every pull request must carry.
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
-- `reusable-workflows`: Reusable workflows the kit offers, called at job level.
+- `reusable-workflows`: Reusable workflows the kit offers or jj-kit calls, at
+  job level.
 - `rulesets`: The ruleset that protects `main` and its required checks.
 - `scorecard`: OpenSSF Scorecard, its checks and its published score.
 - `setup-action`: The action that installs pnpm, Node and dependencies.

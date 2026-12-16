@@ -38,8 +38,10 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T18:22:11Z" }
-verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:59:31Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
 ---
 
 # Architecture
@@ -88,8 +90,9 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 - `.changeset/`: pending changesets and the Changesets config.
 - `.github/`: `workflows/ci.yml`, `workflows/owner-approval.yml`,
   `workflows/release.yml`, `workflows/scorecard.yml`, the reusable workflow,
-  `workflows/scorecard-caller.yml`, jj-kit's caller of it, and the ruleset
-  protecting `main`.
+  `workflows/scorecard-caller.yml`, jj-kit's caller of it, the three
+  `workflows/okf-*-caller.yml` files, which call okf-tools' reusable workflows,
+  and the ruleset protecting `main`.
 - Root configs:
   - ESLint, a `createConfig` call on `jj-kit-eslint-config`, which loads it and
     `jj-kit-eslint-plugin` from source through their workspace `exports`;
@@ -159,23 +162,32 @@ graph LR
 ## CI
 
 - `ci.yml` runs on every PR and every push to `main`, on Node 26:
-  - `🧹 Lint & format`;
+  - `🧹 Lint & format`, which also checks that the OKF callers are current and
+    that each record needing a sign-off is a draft;
   - `🔷 Typecheck`;
   - `🧪 Tests`, with a 100% coverage gate over `actions/*/src` and
-    `packages/*/src`, then `check-versions.test.sh` over fabricated repos;
+    `packages/*/src`, then `check-versions.test.sh` and
+    `check-record-drafts.test.sh` over fabricated input;
   - `📦 Package`, which builds each package and checks it with publint and attw;
   - `🚀 Release install`, which installs only the root's `dependencies`, as the
     release job does, and runs `changeset version` on a fabricated changeset;
   - `🔒 Actions lockfile`, which runs GitHub's verify action over
     `.github/workflows/actions.lock`;
-  - `📚 OKF records`, which runs okf-tools' `okf check --strict` over the two
-    bundles (see
-    [Why decisions and references are two OKF bundles](../decisions/okf-bundles.md));
   - `🦋 Changeset`, on PRs only, through `$/actions/require-changeset`;
   - `🔖 Versions`, on PRs only, which fails a PR other than the version PR that
     changes what a workspace package publishes or tags on merge, through
     `.github/scripts/check-versions.sh` (see
     [Why a PR can't change a published version](../decisions/version-change-check.md)).
+- Three callers `okf init` writes run okf-tools' reusable workflows, by SHA (see
+  [Why decisions and references are two OKF bundles](../decisions/okf-bundles.md)):
+  - `okf-check-caller.yml`, on every PR and every push to `main`, runs
+    `okf check --strict` over the two bundles as
+    `📚 OKF records / 🩺 OKF check`, and on a PR keeps the sign-off comment and
+    the `⏳ OKF drafts` status;
+  - `okf-sign-off-caller.yml`, on a comment or by hand, signs drafts off for the
+    owner, or leaves them as drafts;
+  - `okf-dashboard-caller.yml`, on every push to `main`, on an issue's edit or
+    by hand, keeps the issue listing the records on `main` that need verifying.
 - `owner-approval.yml` runs on every PR and every review: its one job,
   `🔏 Owner approval`, installs Node 26 and runs `$/actions/owner-approval`,
   which fails the version PR until the owner approves its head commit; it skips
@@ -206,9 +218,10 @@ graph LR
   `.github/workflows/actions.lock` pins, and the actions' own are SHA pins (see
   [How the actions' own dependencies are pinned](../decisions/action-pins.md)).
 - Every `ci.yml` and `owner-approval.yml` job is a required check on `main`,
-  through `.github/rulesets/main.json`; `release.yml`'s and
-  `scorecard-caller.yml`'s never run on a PR, so they aren't, and CodeQL's check
-  isn't either (see
+  through `.github/rulesets/main.json`, and so are
+  `📚 OKF records / 🩺 OKF check` and `⏳ OKF drafts`; `release.yml`'s,
+  `scorecard-caller.yml`'s and `okf-dashboard-caller.yml`'s never run on a PR,
+  so they aren't, and CodeQL's check isn't either (see
   [How jj-kit scans its own security](../decisions/security-scanning.md)).
 
 ## Release flow

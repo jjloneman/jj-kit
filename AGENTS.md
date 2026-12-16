@@ -254,13 +254,13 @@
 ## ✅ Pre-commit checks
 
 - **Run `pnpm check` before committing**, every gate CI requires except
-  `🦋 Changeset`, `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`;
-  it rewrites files: read the diff after.
+  `🦋 Changeset`, `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`,
+  `⏳ OKF drafts` and `check-action-pins.sh`; it edits files: read the diff.
 - **`pnpm install` points `core.hooksPath` at `.githooks/`**: `pre-commit` runs
   `okf check --fix`, ESLint `--fix` and Prettier `--write` on the staged files
   and stages the fixes, and `pre-push` typechecks the working tree (see
   [Why git hooks ship as a package](docs/decisions/git-hooks-package.md)).
-- Don't bypass the hooks (`--no-verify`) without the owner's approval.
+- Don't use `--no-verify` without the owner's approval.
 - **ESLint's typed lint needs every `.ts` file inside a project**, through the
   nearest `tsconfig.json`: a new top-level folder of `.ts` files goes in the
   root `tsconfig.json`'s `include`, unless each package in it has its own
@@ -311,13 +311,13 @@
   the emoji, a fully-qualified one, so `☁` needs U+FE0F after it, as `☁️`.
 - **Every job declares its own `permissions`**, under a top-level
   `permissions: {}`.
-- **Every `ci.yml` and `owner-approval.yml` job is a required check** in
-  [.github/rulesets/main.json](.github/rulesets/main.json), by its display name;
+- **Every `ci.yml` and `owner-approval.yml` job is a required check**, as are
+  okf-tools' check and `⏳ OKF drafts`, in
+  [.github/rulesets/main.json](.github/rulesets/main.json), by display name;
   never require a job no PR runs.
-  - Adding or renaming one updates `required_status_checks` and reapplies the
-    ruleset, right after the merge for an added job, right before it for a
-    renamed or removed one
-    ([The ruleset](docs/references/maintaining.md#the-ruleset)).
+  - Changing one updates `required_status_checks` and reapplies the ruleset,
+    right after the merge for an added job, right before it for a renamed or
+    removed one ([The ruleset](docs/references/maintaining.md#the-ruleset)).
 
 ## 🕒 7-day dependency moratorium
 
@@ -411,15 +411,15 @@
   of" date.
 - **An agent verifies only when the owner asks**, with
   `pnpm okf:verify --yes <paths>`, never `--changed` unless the owner asked for
-  every changed record, and never pushes.
+  every changed record, and never pushes, ticks a sign-off box or posts an
+  `/okf` command.
 - **Check a record's `verified` before changing the behavior it describes:** any
-  `verified` entry means someone signed it off, so change the behavior only with
-  the owner's agreement; no `verified` means an unreviewed draft.
-- **Either way, update the record in the same PR as the change**, and re-stamp
-  `generated` (`by` and `at`), so a signed-off record shows as changed until it
-  is verified again.
-- **Don't re-stamp a record for formatting, whitespace or a link repair, or when
-  only a file its `sources` cite changed and the record still holds** (see
+  entry is a sign-off, so change it only with the owner's agreement.
+- **Either way, update the record in the same PR as the change**, then run
+  `pnpm exec okf touch --draft --by claude-code/<model-id> <path>`, so it's a
+  draft until verified.
+- **Don't re-stamp one for formatting, whitespace or a link repair, or when only
+  a file it cites changed and it still holds** (see
   [Records](docs/references/maintaining.md#records)).
 
 ## 🛑 Deleting things

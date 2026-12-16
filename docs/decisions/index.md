@@ -40,11 +40,12 @@ description:
 - [How jj-kit's own Renovate config is shaped](renovate-config.md) - jj-kit's
   root `renovate.json5` holds only what differs from the owner's central
   Renovate runner's shared defaults, namely the `📦 dependencies` label, one
-  group for every npm patch and minor update, in-range-only updates for two
-  runtime dependencies that follow another package's range, `typescript` held
-  under 6.1, a custom manager for the `yaml` CLI version the changeset writer
-  runs, and the post-upgrade task that writes a shipping PR's changeset;
-  `ci.yml` passes the runner's App login to `require-changeset`.
+  group for every npm patch and minor update but okf-tools', in-range-only
+  updates for two runtime dependencies that follow another package's range,
+  okf-tools' workflow pins left to `okf init`, `typescript` held under 6.1, a
+  custom manager for the `yaml` CLI version the changeset writer runs, and the
+  post-upgrade task that writes a shipping PR's changeset; `ci.yml` passes the
+  runner's App login to `require-changeset`.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
   columns, frontmatter included, through a `proseWrap` override for Markdown
   files only that leaves changesets unwrapped, so each summary reaches
@@ -152,7 +153,8 @@ description:
   how it's built and consumed lives in `docs/references/` (`type: Reference`),
   as two Open Knowledge Format v0.3 bundles that agents draft, CI checks with
   okf-tools' `okf check --strict` and its house rules, and the owner signs off
-  with okf-tools' `okf-verify`.
+  with okf-tools' `okf-verify` or on GitHub, through okf-tools' own reusable
+  workflows.
 - [Why each package is versioned on its own](independent-versions.md) - Each
   package has its own SemVer version, changelog and `<name>@<version>` tag, with
   no Changesets `fixed` or `linked` groups, so a breaking change in one package
@@ -343,7 +345,8 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `regex`: Regular expressions and how they're written.
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
-- `reusable-workflows`: Reusable workflows the kit offers, called at job level.
+- `reusable-workflows`: Reusable workflows the kit offers or jj-kit calls, at
+  job level.
 - `rulesets`: The branch rules that protect `main`.
 - `runners`: The GitHub Actions runners a job runs on.
 - `scorecard`: OpenSSF Scorecard, its checks and its published score.

@@ -1,8 +1,8 @@
 import type { StagedFile } from "./staged.ts";
 
 import {
-  type EslintResult,
   type EslintRun,
+  reportFailure,
   reportProblems,
   runEslint,
 } from "./eslint.ts";
@@ -37,12 +37,16 @@ type PrettierFileInfo = {
  * - Each tool takes the path in its flag's `=` form, since `--` doesn't
  *   cover a flag's value and a name such as `-dash.js` would read as a flag.
  *
+ * - A file okf fixed starts from okf's text, but the result is compared with
+ *   the staged copy, so a fix only okf made isn't lost.
+ *
  * @returns whether the tools passed, and the fixed copy if they changed it.
  */
 export function fixStagedCopy({
   env,
   eslint,
   file,
+  okfText,
   prettier,
   root,
 }: {
@@ -55,6 +59,9 @@ export function fixStagedCopy({
   /** The staged file. */
   file: StagedFile;
 
+  /** The file's text after okf's fixes, or `undefined` when it had none. */
+  okfText: Buffer | undefined;
+
   /** Prettier's command. */
   prettier: string;
 
@@ -66,7 +73,8 @@ export function fixStagedCopy({
     cwd: root,
     env,
   });
-  let text = original;
+  const input = okfText ?? original;
+  let text = input;
 
   if (eslint !== undefined) {
     // The path follows `=`, since `--` doesn't cover a flag's value.
@@ -79,7 +87,7 @@ export function fixStagedCopy({
         ],
         env,
         eslint,
-        input: original,
+        input: isFixing ? input : original,
         root,
       });
     const { results, status } = lint(true);
@@ -92,11 +100,13 @@ export function fixStagedCopy({
     const [result] = results;
 
     if (result !== undefined && result.errorCount > 0) {
-      // The fixed text's line numbers aren't the staged copy's, so the
-      // errors shown come from a second run that fixes nothing.
-      const [unfixed] = lint(false).results as [EslintResult];
-
-      reportProblems({ filePath: file.path, messages: unfixed.messages });
+      // Neither ESLint's nor okf's fixed text has the staged copy's line
+      // numbers, so the errors shown come from a second run over that copy.
+      reportFailure({
+        filePath: file.path,
+        fixed: result.messages,
+        unfixed: lint(false).results.flatMap(({ messages }) => messages),
+      });
 
       return { isClean: false };
     }

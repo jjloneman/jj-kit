@@ -2,12 +2,19 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 
 /** The tools the hooks run, by package name. */
-export type ToolName = "eslint" | "prettier";
+export type ToolName = "@jjloneman/okf-tools" | "eslint" | "prettier";
 
 /** The part of a tool's `package.json` that names its command. */
 type ToolManifest = {
   /** One command's path, or a map of command names to paths. */
   bin?: Record<string, unknown> | string;
+};
+
+/** The name each package's `bin` map gives its command. */
+const COMMANDS: Readonly<Record<ToolName, string>> = {
+  "@jjloneman/okf-tools": "okf",
+  eslint: "eslint",
+  prettier: "prettier",
 };
 
 /** The read errors that mean the tool's manifest isn't there. */
@@ -31,7 +38,7 @@ export function resolveToolBin({
   name,
   root,
 }: {
-  /** The tool's package name, which is also its command's. */
+  /** The tool's package name. */
   name: ToolName;
 
   /** The repo root, whose `node_modules` holds the tool. */
@@ -48,9 +55,11 @@ export function resolveToolBin({
   const folder = path.join(root, "node_modules", name);
   const manifest = readManifest(path.join(folder, "package.json"));
 
-  // ESLint's `bin` is a map and Prettier's a string.
+  // ESLint's and okf-tools' `bin` is a map, and Prettier's a string.
   const bin =
-    typeof manifest?.bin === "string" ? manifest.bin : manifest?.bin?.[name];
+    typeof manifest?.bin === "string"
+      ? manifest.bin
+      : manifest?.bin?.[COMMANDS[name]];
 
   return typeof bin === "string" && bin !== ""
     ? path.resolve(folder, bin)

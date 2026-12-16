@@ -16,6 +16,7 @@
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
+    "@jjloneman/okf-tools": "catalog:",
     "@types/node": "catalog:",
     "eslint": "catalog:",
     "prettier": "catalog:",
@@ -48,16 +49,21 @@
   "keywords": [
     "eslint",
     "git-hooks",
+    "okf",
     "pre-commit",
     "pre-push",
     "prettier"
   ],
   "license": "MIT",
   "peerDependencies": {
+    "@jjloneman/okf-tools": ">=0.7.0 <1.0.0",
     "eslint": "^10.0.0",
     "prettier": "^3.0.0"
   },
   "peerDependenciesMeta": {
+    "@jjloneman/okf-tools": {
+      "optional": true
+    },
     "eslint": {
       "optional": true
     }

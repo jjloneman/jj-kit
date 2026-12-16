@@ -184,7 +184,9 @@ repo inherits
 
 - `jj-kit-pre-commit` runs ESLint `--fix` and Prettier `--write` on what's
   staged, and stages the fixes without sweeping in unstaged work; `--no-eslint`
-  runs Prettier alone.
+  leaves ESLint out.
+  - Staged OKF records get `okf check --fix` first, in a repo that keeps some
+    and installs okf-tools; `--no-okf` leaves it out.
 - `jj-kit-pre-push` runs `pnpm typecheck`, and `pnpm test` too with `--test`.
 - Its [README](packages/git-hooks/README.md) has the setup, how each kind of
   staged file is handled, and the known limits.

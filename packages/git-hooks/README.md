@@ -35,6 +35,9 @@
 
 - Node 26 or later and pnpm, with Prettier 3 installed in the repo root's
   `node_modules`, and ESLint 10 unless the hook passes `--no-eslint`.
+- In a repo that keeps OKF records,
+  [okf-tools](https://github.com/jjloneman/okf-tools) 0.7 or later there too, so
+  the hook fixes them.
 - `jj-kit-pre-push` runs the repo's own `typecheck` script, and its `test`
   script with `--test`, so the repo defines them.
 - macOS or Linux; Windows isn't supported, since the commands start `pnpm` and
@@ -84,6 +87,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
     it was in the index.
   - After a failed check, ESLint runs again without `--fix` over the files with
     errors, so the errors it shows point at the lines in the restored files.
+    - An error only the fixed text has, such as on a line okf's fix wrote, is
+      shown without a line number, once the file has no error of its own.
   - A fixed file outside a sparse checkout's cone is re-staged with
     `git add --sparse`.
   - A file that vanishes during the run stays staged as it was, with a warning,
@@ -100,6 +105,26 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
 - **A staged file with no regular file on disk is checked from the index by
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk; the command names each one.
+- **Staged OKF records get `okf check --fix` first**, when the staged
+  `package.json` names a bundle in `okf.bundles` and okf-tools is installed;
+  `--no-okf` skips it.
+  - It runs before ESLint and Prettier, since it writes a wrapped `description`
+    on one line, which Prettier then wraps again.
+  - okf reads a temp copy of the commit's files, so it never sees or changes
+    unstaged work; only the staged files' fixes are brought back.
+  - It fixes only what the repo's `okf.rules` turn on, such as with
+    `"recommended"`, and nothing when they're unset.
+  - An error left in a staged file stops the commit, and so does a staged record
+    okf can't read. Warnings are printed, as are errors from okf's sign-off and
+    source rules, whose codes start with `T`, since a later commit settles them.
+  - An `index.md` a staged record made out of date is fixed and added to the
+    commit, with a message, even when it isn't staged.
+    - An error left in an added index stops the commit too, even one older than
+      the commit.
+    - It's fixed in the index alone while it, or a Markdown file beside or below
+      it, has unstaged or untracked changes.
+  - It adds about a second to a commit with a staged Markdown file, more in a
+    repo of many thousands of files, and nothing to any other commit.
 - **Symlinks and submodules are skipped**, and left as staged.
 - **Any path is safe**: spaces, non-ASCII, a leading `-`, glob characters, or a
   name such as `:0:x`.
@@ -112,7 +137,11 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
     since the hook can't tell your write from a tool's;
   - `git commit -- <path>` commits the fix, but git builds that commit from a
     temporary index, so the real index keeps the unfixed copy and shows it
-    staged afterward;
+    staged afterward, as it does the old text of an `index.md` the hook added;
+  - a deleted record's line stays in `index.md`, unless another staged record
+    makes okf rewrite that index;
+  - stopping the hook with Ctrl-C while okf runs leaves its copy of the commit's
+    files, a `jj-kit-tree-` folder, in the system's temp folder;
   - typed lint of a partially staged file reads its imports from the disk, not
     the index;
   - a fix that undoes every change staged since HEAD leaves nothing new to

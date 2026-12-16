@@ -6,6 +6,21 @@ import { chunkPaths, git, splitNul, zipLines } from "./process.ts";
 /** An index bit that `git update-index` sets, and clears on a rewrite. */
 export type IndexFlag = "--assume-unchanged" | "--skip-worktree";
 
+/** Files by how each is checked. */
+export type SortedFiles = {
+  /** Files whose working copy matches the index, checked on disk. */
+  full: StagedFile[];
+
+  /**
+   * Files with no regular file on disk, such as one deleted since or one
+   * outside a sparse checkout, checked from the index by Prettier alone.
+   */
+  offDisk: StagedFile[];
+
+  /** Files with unstaged changes too, checked from the index alone. */
+  partial: StagedFile[];
+};
+
 /** One regular file the commit adds or changes. */
 export type StagedFile = {
   /** Its assume-unchanged and skip-worktree bits, which a rewrite clears. */
@@ -29,24 +44,12 @@ export type StagedFile = {
 
 /** How each staged file is checked. */
 export type StagedFiles = {
-  /** Files whose working copy matches the index, checked on disk. */
-  full: StagedFile[];
-
-  /**
-   * Files with no regular file on disk, such as one deleted since or one
-   * outside a sparse checkout, checked from the index by Prettier alone.
-   */
-  offDisk: StagedFile[];
-
-  /** Files with unstaged changes too, checked from the index alone. */
-  partial: StagedFile[];
-
   /**
    * Files whose names aren't valid UTF-8, which Node can't pass back to git
    * or the tools, named here with U+FFFD in place of each bad byte.
    */
   unreadable: StagedFile[];
-};
+} & SortedFiles;
 
 /**
  * One `git diff --raw -z` entry: the new mode, the new blob's SHA, an
@@ -249,46 +252,45 @@ export function listStagedFiles({
     return [{ ...entry, path: filePath }];
   });
 
-  const paths = entries.map(({ path: filePath }) => filePath);
-  const changed = listChanged({ env, paths, root });
-  const flags = listIndexFlags({ env, paths, root });
-  const onDisk = new Set(
-    paths.filter((filePath) => isRegularFile(path.join(root, filePath)))
+  return { ...sortByDisk({ entries, env, root }), unreadable };
+}
+
+/**
+ * Lists tracked files as if they were staged, such as an `index.md` the hook
+ * adds to the commit, and sorts each by how it can be checked.
+ *
+ * @returns the files, in git's order within each group.
+ */
+export function listTrackedFiles({
+  env,
+  paths,
+  root,
+}: {
+  /** The hook's environment, which carries `GIT_INDEX_FILE`. */
+  env: NodeJS.ProcessEnv;
+
+  /** The files to list, each a regular file in the index. */
+  paths: readonly string[];
+
+  /** The repo root. */
+  root: string;
+}): SortedFiles {
+  const entries = chunkPaths({ paths }).flatMap((chunk) =>
+    splitNul(
+      git({
+        args: ["ls-files", "--stage", "-z", "--", ...chunk],
+        cwd: root,
+        env,
+      })
+    ).map((entry) => {
+      // Each is the mode, SHA and stage, a tab, then the path.
+      const [mode, sha] = entry.split(" ") as [string, string];
+
+      return { mode, path: entry.slice(entry.indexOf("\t") + 1), sha };
+    })
   );
-  const inSync = listInSync({
-    env,
-    files: entries.filter(
-      ({ path: filePath }) => flags.has(filePath) && onDisk.has(filePath)
-    ),
-    root,
-  });
 
-  const files: StagedFiles = { full: [], offDisk: [], partial: [], unreadable };
-
-  for (const entry of entries) {
-    const file: StagedFile = {
-      ...entry,
-      flags: flags.get(entry.path) ?? [],
-      isDiskInSync: inSync.has(entry.path),
-    };
-
-    /*
-     * A file with a bit always goes through the index, since `git add` skips
-     * it; one whose disk copy is in sync then gets the fix on disk too.
-     *
-     * - Under `core.ignoreStat`, git gives every added file the
-     *   assume-unchanged bit, so this is the usual case there.
-     */
-    if (!onDisk.has(file.path)) {
-      files.offDisk.push(file);
-    } else if (file.flags.length > 0 || changed.has(file.path)) {
-      files.partial.push(file);
-    } else {
-      files.full.push(file);
-    }
-  }
-
-  return files;
+  return sortByDisk({ entries, env, root });
 }
 
 /**
@@ -344,4 +346,65 @@ function listInSync({
   }
 
   return inSync;
+}
+
+/**
+ * Sorts index entries by how each can be checked.
+ *
+ * @returns the files, in the entries' order within each group.
+ */
+function sortByDisk({
+  entries,
+  env,
+  root,
+}: {
+  /** The entries, each a regular file. */
+  entries: readonly Omit<StagedFile, "flags" | "isDiskInSync">[];
+
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** The repo root. */
+  root: string;
+}): SortedFiles {
+  const paths = entries.map(({ path: filePath }) => filePath);
+  const changed = listChanged({ env, paths, root });
+  const flags = listIndexFlags({ env, paths, root });
+  const onDisk = new Set(
+    paths.filter((filePath) => isRegularFile(path.join(root, filePath)))
+  );
+  const inSync = listInSync({
+    env,
+    files: entries.filter(
+      ({ path: filePath }) => flags.has(filePath) && onDisk.has(filePath)
+    ),
+    root,
+  });
+
+  const files: SortedFiles = { full: [], offDisk: [], partial: [] };
+
+  for (const entry of entries) {
+    const file: StagedFile = {
+      ...entry,
+      flags: flags.get(entry.path) ?? [],
+      isDiskInSync: inSync.has(entry.path),
+    };
+
+    /*
+     * A file with a bit always goes through the index, since `git add` skips
+     * it; one whose disk copy is in sync then gets the fix on disk too.
+     *
+     * - Under `core.ignoreStat`, git gives every added file the
+     *   assume-unchanged bit, so this is the usual case there.
+     */
+    if (!onDisk.has(file.path)) {
+      files.offDisk.push(file);
+    } else if (file.flags.length > 0 || changed.has(file.path)) {
+      files.partial.push(file);
+    } else {
+      files.full.push(file);
+    }
+  }
+
+  return files;
 }

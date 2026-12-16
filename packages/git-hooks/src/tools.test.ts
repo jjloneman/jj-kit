@@ -68,6 +68,11 @@ describe("resolveToolBin", () => {
       expected: "bin/prettier.cjs",
       name: "prettier",
     },
+    {
+      description: "okf-tools' map",
+      expected: "dist/okf-bin.js",
+      name: "@jjloneman/okf-tools",
+    },
   ] as const)("reads $description of commands", ({ expected, name }) => {
     // Given - a folder that installs the tool
     // When - its command is resolved

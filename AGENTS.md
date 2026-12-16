@@ -257,8 +257,8 @@
   `🦋 Changeset`, `🔖 Versions`, `🚀 Release install` and `🔒 Actions lockfile`;
   it rewrites files: read the diff after.
 - **`pnpm install` points `core.hooksPath` at `.githooks/`**: `pre-commit` runs
-  ESLint `--fix` and Prettier `--write` on the staged files and stages the
-  fixes, and `pre-push` typechecks the working tree (see
+  `okf check --fix`, ESLint `--fix` and Prettier `--write` on the staged files
+  and stages the fixes, and `pre-push` typechecks the working tree (see
   [Why git hooks ship as a package](docs/decisions/git-hooks-package.md)).
 - Don't bypass the hooks (`--no-verify`) without the owner's approval.
 - **ESLint's typed lint needs every `.ts` file inside a project**, through the

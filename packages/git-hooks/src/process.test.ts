@@ -70,6 +70,24 @@ describe("runCommand", () => {
     });
   });
 
+  test.each([
+    { expected: "oops", stderr: "pipe" },
+    { expected: "", stderr: "ignore" },
+  ] as const)("returns stderr only when it's piped: $stderr", (row) => {
+    // Given - a command that writes to stderr
+    // When - it runs
+    const { stderr } = runCommand({
+      args: ["-c", "printf oops >&2"],
+      command: "sh",
+      cwd: "/",
+      env: process.env,
+      stderr: row.stderr,
+    });
+
+    // Then - it comes back when piped, and is empty otherwise
+    expect(stderr.toString()).toBe(row.expected);
+  });
+
   test("throws when the command can't start", () => {
     // Given - a command that doesn't exist
     // When - it runs

@@ -33,7 +33,7 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T21:28:16Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:26:18Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -90,7 +90,7 @@ verified:
     list or a fake `git`, so no test uses the network;
   - `eslint-config` lints fabricated files in a temp folder with its own
     `tsconfig.json`;
-  - `git-hooks` runs real git, ESLint and Prettier in scratch repos;
+  - `git-hooks` runs real git, okf-tools, ESLint and Prettier in scratch repos;
   - `prettier-config` formats fabricated files through a scratch folder's
     `prettier.config.ts`;
   - `readme-badges` writes rows into fabricated repos in a temp folder;
@@ -439,7 +439,10 @@ verified:
   issue numbers, and its `index.md` line.
   - Run both, in that order: the fix writes a wrapped `description` on one line,
     which `pnpm format:check` fails until Prettier wraps it again.
-  - It changes no wording and no stamp, so a sign-off holds.
+  - The fix changes no wording and no stamp, so a sign-off holds.
+  - The pre-commit hook runs both on the staged records, and adds an `index.md`
+    they made out of date to the commit, as
+    [Why git hooks ship as a package](../decisions/git-hooks-package.md) says.
 - **Each bundle's `index.md` declares `okf_version`, `title` and `description`**
   in its frontmatter; write the description by hand, quoted, since no `okf`
   check fails when it's missing.

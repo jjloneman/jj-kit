@@ -3,8 +3,20 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 
 import { describeError } from "./errors.ts";
-import { reportProblems, runEslint } from "./eslint.ts";
+import {
+  type EslintMessage,
+  reportFailure,
+  reportProblems,
+  runEslint,
+} from "./eslint.ts";
 import { fixStagedCopy } from "./fix-staged-copy.ts";
+import {
+  fixRecords,
+  hasUnstagedNeighbor,
+  INDEX_NAME,
+  readBundles,
+  type RecordFixes,
+} from "./okf.ts";
 import {
   chunkPaths,
   findRoot,
@@ -19,6 +31,8 @@ import {
   isRegularFile,
   listChanged,
   listStagedFiles,
+  listTrackedFiles,
+  type SortedFiles,
   type StagedFile,
 } from "./staged.ts";
 import { resolveToolBin, type ToolName } from "./tools.ts";
@@ -42,7 +56,14 @@ const INDEX_FLAGS: readonly IndexFlag[] = [
 ];
 
 /** How to call the command, printed when its arguments don't parse. */
-const USAGE = "usage: jj-kit-pre-commit [--no-eslint]";
+const USAGE = "usage: jj-kit-pre-commit [--no-eslint] [--no-okf]";
+
+/** What a commit with no records for okf to fix gets. */
+const NO_RECORD_FIXES: RecordFixes = {
+  addedIndexes: [],
+  isClean: true,
+  texts: new Map(),
+};
 
 /** A partially staged file whose staged copy the tools changed. */
 type FixedFile = {
@@ -57,22 +78,27 @@ type FixedFile = {
 type IndexEntry = Pick<StagedFile, "mode" | "path" | "sha">;
 
 /**
- * Runs ESLint `--fix` and Prettier `--write` over what's staged, and puts
- * their fixes into the commit without sweeping in unstaged work.
+ * Runs `okf check --fix`, ESLint `--fix` and Prettier `--write` over what's
+ * staged, and puts their fixes into the commit without sweeping in unstaged
+ * work.
  *
  * @returns the exit code: `0` to commit, `1` when a check failed and `2`
  *   for bad arguments.
  */
 export function runPreCommit({ argv, cwd, env }: PreCommitOptions): number {
+  let shouldFixRecords: boolean;
   let shouldLint: boolean;
 
   try {
     ({
-      values: { eslint: shouldLint },
+      values: { eslint: shouldLint, okf: shouldFixRecords },
     } = parseArgs({
       allowNegative: true,
       args: [...argv],
-      options: { eslint: { default: true, type: "boolean" } },
+      options: {
+        eslint: { default: true, type: "boolean" },
+        okf: { default: true, type: "boolean" },
+      },
     }));
   } catch (error) {
     log({ command: PRE_COMMIT_COMMAND, message: describeError(error) });
@@ -82,12 +108,69 @@ export function runPreCommit({ argv, cwd, env }: PreCommitOptions): number {
   }
 
   try {
-    return preCommit({ env, root: findRoot({ cwd, env }), shouldLint });
+    return preCommit({
+      env,
+      root: findRoot({ cwd, env }),
+      shouldFixRecords,
+      shouldLint,
+    });
   } catch (error) {
     log({ command: PRE_COMMIT_COMMAND, message: describeError(error) });
 
     return 1;
   }
+}
+
+/**
+ * Adds the indexes okf changed to the staged files, and fixes an index
+ * through its staged copy alone while a Markdown file beside or below it has
+ * unstaged changes, since the index on disk may already describe those.
+ *
+ * @returns the files by how each is checked, and the indexes kept off the
+ *   disk for that reason.
+ */
+function addIndexes({
+  env,
+  records,
+  root,
+  staged,
+}: {
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** What okf made of the commit's records. */
+  records: RecordFixes;
+
+  /** The repo root. */
+  root: string;
+
+  /** The staged files. */
+  staged: SortedFiles;
+}): { heldBack: ReadonlySet<string> } & SortedFiles {
+  const added = listTrackedFiles({ env, paths: records.addedIndexes, root });
+  const heldBack = new Set(
+    [...records.texts.keys()].filter(
+      (filePath) =>
+        path.posix.basename(filePath) === INDEX_NAME &&
+        hasUnstagedNeighbor({ env, indexPath: filePath, root })
+    )
+  );
+  const isHeldBack = ({ path: filePath }: StagedFile): boolean =>
+    heldBack.has(filePath);
+  const full = [...staged.full, ...added.full];
+  const partial = [...staged.partial, ...added.partial];
+
+  return {
+    full: full.filter((file) => !isHeldBack(file)),
+    heldBack,
+    offDisk: [...staged.offDisk, ...added.offDisk],
+    partial: [
+      ...partial.map((file) =>
+        isHeldBack(file) ? { ...file, isDiskInSync: false } : file
+      ),
+      ...full.filter(isHeldBack),
+    ],
+  };
 }
 
 /**
@@ -97,7 +180,8 @@ export function runPreCommit({ argv, cwd, env }: PreCommitOptions): number {
  *
  * - ESLint reports its errors at positions in the text it fixed, so after a
  *   failure it runs again without `--fix` over the restored files it had
- *   problems with, and only that run's problems are shown.
+ *   problems with, and that run's problems are shown, unless only the fixed
+ *   text has an error.
  *
  * - Every path follows `--`, so a name such as `-dash.js` or `[id].js` is
  *   read literally.
@@ -138,15 +222,25 @@ function fixOnDisk({
     if (!isPassing) {
       restoreFiles({ env, root, snapshot });
 
-      for (const chunk of chunkPaths({ paths: flagged })) {
-        for (const { filePath, messages } of runEslint({
-          args: ["--", ...chunk],
-          env,
-          eslint,
-          root,
-        }).results) {
-          reportProblems({ filePath: path.relative(root, filePath), messages });
-        }
+      const unfixed = new Map(
+        chunkPaths({ paths: [...flagged.keys()] })
+          .flatMap(
+            (chunk) =>
+              runEslint({ args: ["--", ...chunk], env, eslint, root }).results
+          )
+          .map(({ filePath, messages }) => [
+            path.relative(root, filePath),
+            messages,
+          ])
+      );
+
+      // A file ESLint can't lint has no result, after its own error.
+      for (const [filePath, fixed] of flagged) {
+        reportFailure({
+          filePath,
+          fixed,
+          unfixed: unfixed.get(filePath) ?? [],
+        });
       }
 
       return false;
@@ -199,6 +293,7 @@ function fixPartial({
   env,
   eslint,
   files,
+  okfTexts,
   prettier,
   root,
 }: {
@@ -210,6 +305,9 @@ function fixPartial({
 
   /** The partially staged files. */
   files: readonly StagedFile[];
+
+  /** Each file's text after okf's fixes, by path, for those it changed. */
+  okfTexts: ReadonlyMap<string, Buffer>;
 
   /** Prettier's command. */
   prettier: string;
@@ -225,6 +323,7 @@ function fixPartial({
       env,
       eslint,
       file,
+      okfText: okfTexts.get(file.path),
       prettier,
       root,
     });
@@ -253,12 +352,55 @@ function fixPartial({
 }
 
 /**
+ * Fixes the staged records, in a repo that keeps some and installs okf-tools.
+ *
+ * - Neither one missing is an error, since a repo can use the hook without
+ *   keeping records.
+ *
+ * @returns okf's fixes, or none when there's nothing for it to do.
+ */
+function fixStagedRecords({
+  env,
+  root,
+  staged,
+}: {
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** The repo root. */
+  root: string;
+
+  /** The staged files. */
+  staged: SortedFiles;
+}): RecordFixes {
+  const paths = [...staged.full, ...staged.offDisk, ...staged.partial]
+    .map(({ path: filePath }) => filePath)
+    .filter((filePath) => filePath.endsWith(".md"));
+
+  if (paths.length === 0) {
+    return NO_RECORD_FIXES;
+  }
+
+  const bundles = readBundles({ env, root });
+
+  if (bundles.length === 0) {
+    return NO_RECORD_FIXES;
+  }
+
+  const okf = resolveToolBin({ name: "@jjloneman/okf-tools", root });
+
+  return okf === undefined
+    ? NO_RECORD_FIXES
+    : fixRecords({ bundles, env, okf, paths, root });
+}
+
+/**
  * Runs `eslint --fix` over each chunk, reading its results to learn which
  * files had problems and to show a passing run's warnings.
  *
  * @returns whether every chunk passed, and the files to show again after a
- *   failure: those with errors or warnings, and every file of a chunk ESLint
- *   couldn't lint.
+ *   failure, each with the problems its fixed text has: those with errors or
+ *   warnings, and every file of a chunk ESLint couldn't lint, with none.
  */
 function lintOnDisk({
   chunks,
@@ -277,8 +419,11 @@ function lintOnDisk({
 
   /** The repo root. */
   root: string;
-}): { flagged: string[]; isPassing: boolean } {
-  const flagged: string[] = [];
+}): {
+  flagged: ReadonlyMap<string, readonly EslintMessage[]>;
+  isPassing: boolean;
+} {
+  const flagged = new Map<string, readonly EslintMessage[]>();
   let isPassing = true;
 
   // Every chunk runs, so a failure in one doesn't hide another's.
@@ -294,7 +439,9 @@ function lintOnDisk({
 
     // ESLint exits 2, with no results, when it can't lint at all.
     if (status > 1) {
-      flagged.push(...chunk);
+      for (const filePath of chunk) {
+        flagged.set(filePath, []);
+      }
     }
 
     for (const { errorCount, filePath, messages, warningCount } of results) {
@@ -305,7 +452,7 @@ function lintOnDisk({
       if (status === 0) {
         reportProblems({ filePath: relativePath, messages });
       } else if (errorCount + warningCount > 0) {
-        flagged.push(relativePath);
+        flagged.set(relativePath, messages);
       }
     }
   }
@@ -321,6 +468,7 @@ function lintOnDisk({
 function preCommit({
   env,
   root,
+  shouldFixRecords,
   shouldLint,
 }: {
   /** The hook's environment. */
@@ -329,13 +477,13 @@ function preCommit({
   /** The repo root. */
   root: string;
 
+  /** Whether okf runs, in a repo that keeps OKF records. */
+  shouldFixRecords: boolean;
+
   /** Whether ESLint runs, as well as Prettier. */
   shouldLint: boolean;
 }): number {
-  const { full, offDisk, partial, unreadable } = listStagedFiles({
-    env,
-    root,
-  });
+  const { unreadable, ...staged } = listStagedFiles({ env, root });
 
   for (const { path: filePath } of unreadable) {
     log({
@@ -344,12 +492,24 @@ function preCommit({
     });
   }
 
-  if (full.length + partial.length + offDisk.length === 0) {
+  if (Object.values(staged).every(({ length }) => length === 0)) {
     return 0;
   }
 
   const eslint = shouldLint ? requireTool({ name: "eslint", root }) : undefined;
   const prettier = requireTool({ name: "prettier", root });
+
+  // okf runs first, since it writes a wrapped `description` on one line,
+  // which Prettier then wraps again.
+  const records = shouldFixRecords
+    ? fixStagedRecords({ env, root, staged })
+    : NO_RECORD_FIXES;
+  const { full, heldBack, offDisk, partial } = addIndexes({
+    env,
+    records,
+    root,
+    staged,
+  });
 
   // The partial checks write nothing the user sees, so they run first, and
   // both run, so a failure in one doesn't hide the other's.
@@ -357,6 +517,7 @@ function preCommit({
     env,
     eslint,
     files: partial,
+    okfTexts: records.texts,
     prettier,
     root,
   });
@@ -376,11 +537,16 @@ function preCommit({
     env,
     eslint: undefined,
     files: offDisk,
+    okfTexts: records.texts,
     prettier,
     root,
   });
 
-  if (fixedInIndex === undefined || fixedOffDisk === undefined) {
+  if (
+    !records.isClean ||
+    fixedInIndex === undefined ||
+    fixedOffDisk === undefined
+  ) {
     return 1;
   }
 
@@ -410,6 +576,14 @@ function preCommit({
    *   unstaged change.
    */
   try {
+    for (const filePath of fullPaths) {
+      const text = records.texts.get(filePath);
+
+      if (text !== undefined) {
+        writeFileSync(path.join(root, filePath), text);
+      }
+    }
+
     if (
       full.length > 0 &&
       !fixOnDisk({ env, eslint, paths: fullPaths, prettier, root, snapshot })
@@ -430,8 +604,24 @@ function preCommit({
   )) {
     log({
       command: PRE_COMMIT_COMMAND,
-      message: `fixed the staged copy of ${filePath}; its unstaged changes are left as they were, unfixed`,
+      message: heldBack.has(filePath)
+        ? `fixed the staged copy of ${filePath} alone, since a Markdown file beside or below it has unstaged changes`
+        : `fixed the staged copy of ${filePath}; its unstaged changes are left as they were, unfixed`,
     });
+  }
+
+  const fixedPaths = new Set([
+    ...fixedFiles.map(({ path: filePath }) => filePath),
+    ...rewritten,
+  ]);
+
+  for (const filePath of records.addedIndexes) {
+    if (fixedPaths.has(filePath)) {
+      log({
+        command: PRE_COMMIT_COMMAND,
+        message: `added ${filePath} to the commit, since it was out of date`,
+      });
+    }
   }
 
   /*
@@ -442,7 +632,7 @@ function preCommit({
    *   what it compared with.
    */
   if (
-    (rewritten.length > 0 || fixedFiles.length > 0) &&
+    fixedPaths.size > 0 &&
     runCommand({
       args: ["diff", "--cached", "--quiet"],
       command: "git",

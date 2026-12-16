@@ -1020,7 +1020,7 @@ describe("runPreCommit", () => {
     expect({ logged: logged(), status }).toEqual({
       logged: [
         "jj-kit-pre-commit: Unknown option '--nope'",
-        "jj-kit-pre-commit: usage: jj-kit-pre-commit [--no-eslint]",
+        "jj-kit-pre-commit: usage: jj-kit-pre-commit [--no-eslint] [--no-okf]",
       ],
       status: 2,
     });

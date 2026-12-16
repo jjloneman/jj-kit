@@ -5,6 +5,9 @@ export type Finished = {
   /** Its exit code. */
   status: number;
 
+  /** What it wrote to stderr, or nothing unless stderr was piped. */
+  stderr: Buffer;
+
   /** What it wrote to stdout, or nothing when stdout was inherited. */
   stdout: Buffer;
 };
@@ -118,7 +121,7 @@ export function git({
     command: "git",
     cwd,
     env,
-    isStderrIgnored,
+    stderr: isStderrIgnored ? "ignore" : "inherit",
     ...(input === undefined ? {} : { input }),
   });
 
@@ -148,12 +151,13 @@ export function log({
 
 /**
  * Runs a command to completion from an argument array, never through a
- * shell; stderr goes to the hook's own unless ignored.
+ * shell; stderr goes to the hook's own unless ignored or piped.
  *
  * - Output has no size cap, since the 1 MiB default truncates a large
  *   file's contents.
  *
- * @returns its exit code and, unless inherited, its stdout.
+ * @returns its exit code, its stderr if piped and, unless inherited, its
+ *   stdout.
  * @throws when it can't start or a signal stops it, so a crash never reads
  *   as a clean run.
  */
@@ -163,8 +167,8 @@ export function runCommand({
   cwd,
   env,
   input,
-  isStderrIgnored = false,
   isStdoutInherited = false,
+  stderr = "inherit",
 }: {
   /** The command's arguments. */
   args: readonly string[];
@@ -181,22 +185,18 @@ export function runCommand({
   /** What to write to its stdin; it gets an empty stdin otherwise. */
   input?: Buffer | string;
 
-  /** Whether its stderr is dropped rather than shown. */
-  isStderrIgnored?: boolean;
-
   /** Whether its stdout goes straight to the hook's own. */
   isStdoutInherited?: boolean;
+
+  /** Whether its stderr is dropped, shown or returned. */
+  stderr?: "ignore" | "inherit" | "pipe";
 }): Finished {
   const result = spawnSync(command, args, {
     cwd,
     env,
     input: input ?? "",
     maxBuffer: Infinity,
-    stdio: [
-      "pipe",
-      isStdoutInherited ? "inherit" : "pipe",
-      isStderrIgnored ? "ignore" : "inherit",
-    ],
+    stdio: ["pipe", isStdoutInherited ? "inherit" : "pipe", stderr],
   });
 
   if (result.error !== undefined) {
@@ -209,6 +209,7 @@ export function runCommand({
 
   return {
     status: result.status,
+    stderr: stderr === "pipe" ? result.stderr : Buffer.alloc(0),
     stdout: isStdoutInherited ? Buffer.alloc(0) : result.stdout,
   };
 }

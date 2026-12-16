@@ -60,24 +60,60 @@ export const ESLINT_FLAGS: readonly string[] = [
   "--no-warn-ignored",
 ];
 
+/**
+ * Prints a failed file's problems, from a second run over its unfixed text,
+ * whose lines are the ones the user has.
+ *
+ * - An error only the fixed text has, such as on a line okf's fix wrote, isn't
+ *   in that run, so when it finds no error, the fixed text's problems are
+ *   printed instead, without positions, so the commit never stops unexplained.
+ */
+export function reportFailure({
+  filePath,
+  fixed,
+  unfixed,
+}: {
+  /** The file's path from the repo root. */
+  filePath: string;
+
+  /** ESLint's problems for the fixed text. */
+  fixed: readonly EslintMessage[];
+
+  /** ESLint's problems for the file as the user staged it. */
+  unfixed: readonly EslintMessage[];
+}): void {
+  const isOnlyInFixed = hasError(fixed) && !hasError(unfixed);
+
+  reportProblems({
+    filePath,
+    hasPositions: !isOnlyInFixed,
+    messages: isOnlyInFixed ? fixed : unfixed,
+  });
+}
+
 /** Prints each problem ESLint found, one per line, as `path:line:col`. */
 export function reportProblems({
   filePath,
+  hasPositions = true,
   messages,
 }: {
   /** The file's path from the repo root. */
   filePath: string;
+
+  /** Whether the positions are ones the user can look up. */
+  hasPositions?: boolean;
 
   /** ESLint's problems for it. */
   messages: readonly EslintMessage[];
 }): void {
   for (const { column, line, message, ruleId, severity } of messages) {
     const level = severity === 2 ? "error" : "warning";
+    const position = hasPositions ? `:${String(line)}:${String(column)}` : "";
     const rule = ruleId === null ? "" : ` (${ruleId})`;
 
     log({
       command: PRE_COMMIT_COMMAND,
-      message: `${filePath}:${String(line)}:${String(column)} ${level} ${message}${rule}`,
+      message: `${filePath}${position} ${level} ${message}${rule}`,
     });
   }
 }
@@ -139,4 +175,14 @@ export function runEslint({
   } finally {
     rmSync(folder, { force: true, recursive: true });
   }
+}
+
+/**
+ * Tells whether any problem is an error, not a warning.
+ *
+ * @param messages - ESLint's problems for a file.
+ * @returns whether one is.
+ */
+function hasError(messages: readonly EslintMessage[]): boolean {
+  return messages.some(({ severity }) => severity === 2);
 }

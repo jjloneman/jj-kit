@@ -169,7 +169,8 @@ description:
 - [Why git hooks ship as a package](git-hooks-package.md) - Hook logic ships in
   `jj-kit-git-hooks` as the `jj-kit-pre-commit` and `jj-kit-pre-push` commands,
   written in tested TypeScript, so each repo's hook file is one line that runs
-  them; a partially staged file is fixed from its staged copy alone, and jj-kit
+  them; a partially staged file is fixed from its staged copy alone, staged OKF
+  records get `okf check --fix` in a temp copy of the commit's files, and jj-kit
   runs the commands from source.
 - [Why the AGENTS.md size check ships as a package](agents-size-package.md) -
   The AGENTS.md byte-budget check ships as `jj-kit-agents-size`, a tested

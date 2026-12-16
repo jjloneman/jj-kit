@@ -78,8 +78,8 @@ export type WrittenFile = {
   text: string;
 };
 
-/** This package's own install, which holds ESLint and Prettier. */
-const NODE_MODULES: string = path.resolve(
+/** This package's own install, which holds okf-tools, ESLint and Prettier. */
+export const NODE_MODULES: string = path.resolve(
   import.meta.dirname,
   "../node_modules"
 );

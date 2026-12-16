@@ -5,13 +5,15 @@ description:
   "Hook logic ships in `jj-kit-git-hooks` as the `jj-kit-pre-commit` and
   `jj-kit-pre-push` commands, written in tested TypeScript, so each repo's hook
   file is one line that runs them; a partially staged file is fixed from its
-  staged copy alone, and jj-kit runs the commands from source."
+  staged copy alone, staged OKF records get `okf check --fix` in a temp copy of
+  the commit's files, and jj-kit runs the commands from source."
 tags:
   - dogfooding
   - eslint
   - git
   - git-hooks
   - jj-kit-git-hooks
+  - okf-tools
   - pre-commit
   - pre-push
   - prettier
@@ -19,8 +21,10 @@ tags:
   - testing
   - type-stripping
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T21:47:28Z" }
-verified: { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:35:14Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
 ---
 
 # Why git hooks ship as a package
@@ -78,6 +82,14 @@ verified: { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
     line numbers match the restored files.
   - A partially staged file's errors likewise come from a run on its staged copy
     that fixes nothing.
+    - When that second run, on either kind of file, finds no error, the fixed
+      text's are shown without line numbers, since an error can be on a line
+      okf's fix wrote, and the commit would otherwise stop with no message; the
+      owner's pick on 2026-12-15 ([#201]).
+    - **Rejected: always showing the fixed text's errors,** whose line numbers
+      aren't the user's.
+    - **Rejected: one line saying ESLint fails after the fix,** which doesn't
+      name the rule.
     - **Rejected: staging the fixes the tools could make when a check fails,**
       since `git commit -a`, `-i` and `--` roll back the hook's index changes on
       a failure, which leaves the disk fixed and the index not.
@@ -98,9 +110,66 @@ verified: { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
 - **A staged file with no regular file on disk is checked from the index by
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk.
-- **ESLint is an optional peer and Prettier a required one**, found in the
-  repo's own install and run with Node, as `pnpm exec` would find them without
-  another pnpm start per call; repos that don't use pnpm are out of scope.
+- **Staged OKF records get `okf check --fix` first** ([#201]), when the staged
+  `package.json` names a bundle in `okf.bundles`, okf-tools is installed and a
+  Markdown file is staged; `--no-okf` skips it.
+  - okf alone decides which files are records, since it reads `okf.bundles` and
+    `okf.exclude` its own way, and what it fixes is what `okf.rules` turns on,
+    so a repo that sets none gets no fixes.
+  - **It runs before ESLint and Prettier**, not after Prettier as [#201] first
+    asked: its fix writes a wrapped `description` on one line. In a run over
+    jj-kit's own records under three Prettier configs on 2026-12-15, okf then
+    Prettier passed both tools' checks, and Prettier then okf left up to 9 files
+    Prettier would change.
+  - **It runs in a temp copy of the commit's files**, checked out from a copy of
+    the index, since okf-tools 0.7.0 takes no file names and reads the disk;
+    only the staged files' fixes are read back, so unstaged work and other
+    records are never touched.
+    - It costs about 0.06 seconds for jj-kit's 343 files and 1.66 seconds for
+      20,000, beside about 0.7 seconds for okf itself.
+    - Two files the copy can hold get no guard, since none is needed as of
+      2026-12-15, with okf-tools 0.7.0: okf left the target of a symlinked
+      record, index or folder as it was, and a `git add -N` record, which the
+      commit lacks, got no line in the added `index.md`.
+    - **Rejected: running okf in the repo itself,** which rewrites unstaged work
+      and every other record.
+    - **Rejected: a temp copy of the bundles alone,** since okf checks a
+      record's links to files outside them.
+    - **Rejected: waiting for okf-tools to take file names,** which would be
+      faster, but needs a change in another repo, and the temp copy needs none.
+  - **An error from okf's spec or house rules left in a staged file stops the
+    commit**, as an ESLint error does, and so does a staged file okf can't read;
+    the owner's pick on 2026-12-15. Warnings are printed, and so are errors from
+    the sign-off and source rules, whose codes start with `T`.
+    - **Rejected: printing everything and stopping nothing,** since a commit CI
+      will fail then goes through with a message that's easy to miss.
+    - **Rejected: stopping on every error,** since under `okf.drafts: "block"`
+      every draft is an error (`T001`), so no draft could be committed before
+      its sign-off.
+  - **An `index.md` a staged record made out of date is fixed and added to the
+    commit**, with a message, even when it isn't staged; the owner's pick on
+    2026-12-15, over the recommendation to leave it alone.
+    - It's added only when okf changed it and a staged Markdown file sits beside
+      or below it, so a commit elsewhere never picks up an old stale line.
+    - It's fixed in the index alone while it, or a Markdown file beside or below
+      it, has unstaged or untracked changes, since the copy on disk may already
+      describe those.
+    - An error okf leaves in an added index stops the commit, as one in a staged
+      file does, even when it's older than the commit; the owner's pick on
+      2026-12-15.
+      - **Rejected: printing it and going on,** a message that's easy to miss
+        before CI fails.
+      - **Rejected: not adding an index that has errors,** which commits the
+        stale line, so CI fails on that too.
+    - **Rejected: leaving it alone and stopping the commit,** which asks for one
+      more command and a `git add`.
+    - **Rejected: leaving it alone and saying nothing,** which fails CI later.
+- **ESLint and okf-tools are optional peers and Prettier a required one**, found
+  in the repo's own install and run with Node, as `pnpm exec` would find them
+  without another pnpm start per call; repos that don't use pnpm are out of
+  scope.
+  - A repo with `okf.bundles` and no okf-tools skips the okf step without a
+    message, while one without ESLint must pass `--no-eslint`.
   - **Rejected: `pnpm exec eslint` per call,** one more pnpm start each time.
 - **A tool is found only at `<root>/node_modules/<name>`**, read through its
   links, so a copy in a parent folder, `NODE_PATH` or Node's global folders
@@ -151,7 +220,12 @@ verified: { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
 - Each partially staged file costs its own ESLint start, about a second with
   typed lint.
 - `git commit -- <path>` commits the fix, but leaves the real index with the
-  unfixed copy, since git builds that commit from a temporary index.
+  unfixed copy, since git builds that commit from a temporary index; an
+  `index.md` the hook added then shows as staged with its old text.
+- A deleted record's line stays in `index.md`, unless another staged record
+  makes okf rewrite that index.
+- Stopping the hook with Ctrl-C while okf runs leaves the temp copy behind,
+  since a signal that ends Node skips its cleanup.
 - A push still passes on uncommitted fixes, with the warning, since pre-push
   checks the working tree.
 - A staged file over 2 GiB stops the commit, since Prettier can't read one even
@@ -177,9 +251,11 @@ verified: { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
 - [#11], which builds `jj-kit-git-hooks`.
 - [#3], which records this decision.
 - [#51], which keeps the tool lookup inside the repo.
+- [#201], which adds the okf step.
 
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
 [#11]: https://github.com/jjloneman/jj-kit/issues/11
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#51]: https://github.com/jjloneman/jj-kit/issues/51
+[#201]: https://github.com/jjloneman/jj-kit/issues/201

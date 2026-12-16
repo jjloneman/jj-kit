@@ -26,6 +26,7 @@ tags:
   - jj-kit-tsconfig
   - moratorium
   - node
+  - okf-tools
   - packages
   - pinning
   - pull-requests
@@ -37,8 +38,10 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T19:50:29Z" }
-verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:26:18Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+  - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
 ---
 
 # Consuming the kit
@@ -301,6 +304,15 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
     in a repo that also tested before each push; `"$@"` passes on git's
     arguments, without which it can't skip a push that only deletes.
   - Each file keeps its `#!/bin/sh` line.
+- **A repo that keeps OKF records** needs okf-tools 0.7 or later, and
+  `okf.bundles` and `okf.rules` in its `package.json`: the pre-commit hook then
+  runs `okf check --fix` on its staged records.
+  - The fix covers only the rules `okf.rules` turns on; `"recommended"` turns on
+    every one okf calls safe to fix unwatched, and with none set it fixes
+    nothing.
+  - An error the fix leaves in one stops the commit, so run
+    `pnpm exec okf check --fix`, then the formatter, over every record first;
+    `--no-okf` in `.githooks/pre-commit` leaves the step out.
 - **Keep a hook local** when it holds the repo's own logic, such as one that
   lints zsh scripts.
 - Its [README](../../packages/git-hooks/README.md) has how each kind of staged

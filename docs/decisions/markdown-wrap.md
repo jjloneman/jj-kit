@@ -21,8 +21,8 @@ sources:
   - id: prettier-prose-wrap
     resource: https://prettier.io/docs/options#prose-wrap
     title: Prettier options, prose wrap
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T16:29:34Z" }
 verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 

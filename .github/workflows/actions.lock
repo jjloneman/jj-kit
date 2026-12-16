@@ -8,6 +8,9 @@ workflows:
         - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
         - 'github/gh-actions-lock@verify/v0.5.1'
         - 'pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115'
+    '.github/workflows/okf-check-caller.yml': []
+    '.github/workflows/okf-dashboard-caller.yml': []
+    '.github/workflows/okf-sign-off-caller.yml': []
     '.github/workflows/owner-approval.yml':
         - 'actions/setup-node@v7.1.0'
     '.github/workflows/release.yml':

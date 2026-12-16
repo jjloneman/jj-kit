@@ -81,6 +81,14 @@
       "text-quoted": "error",
       "trust-quoted": "error"
     },
+    "signers": {
+      "jjloneman": "human:jjloneman"
+    },
+    "skip": [
+      "agent-block",
+      "merge-driver",
+      "skills"
+    ],
     "verifiedBy": "human:jjloneman"
   },
   "packageManager": "pnpm@12.22.0",
@@ -95,13 +103,15 @@
     "badges:check": "node packages/readme-badges/src/bin.ts --check README.md packages/*/README.md",
     "build": "pnpm -r --if-present build",
     "changeset": "changeset",
-    "check": "pnpm lint:fix && pnpm format && pnpm badges && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && pnpm lint:package && pnpm okf:check",
+    "check": "pnpm lint:fix && pnpm format && pnpm badges && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && bash .github/scripts/check-record-drafts.test.sh && pnpm lint:package && pnpm okf:callers && pnpm okf:check && pnpm okf:drafts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --cache --cache-strategy content",
     "lint:fix": "eslint . --fix",
     "lint:package": "pnpm -r --if-present lint:package",
+    "okf:callers": "okf init --check",
     "okf:check": "okf check --strict",
+    "okf:drafts": "okf status --format json | bash .github/scripts/check-record-drafts.sh",
     "okf:verify": "okf-verify",
     "prepare": "git config core.hooksPath .githooks || true",
     "test": "vitest run",

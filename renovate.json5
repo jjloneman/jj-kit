@@ -56,6 +56,29 @@
     },
 
     /*
+     * okf-tools in a PR of its own, since its bump fails `pnpm okf:callers`
+     * until `pnpm exec okf init` runs on the branch, which would hold up
+     * every other npm update.
+     *
+     * - It comes after the group's rule, since a later rule wins.
+     */
+    {
+      groupName: null,
+      matchManagers: ["npm"],
+      matchPackageNames: ["@jjloneman/okf-tools"],
+    },
+
+    /*
+     * The OKF callers' pins move only through `okf init`, which fails
+     * `pnpm okf:callers` for one moved alone.
+     */
+    {
+      enabled: false,
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["jjloneman/okf-tools", "jjloneman/okf-tools/**"],
+    },
+
+    /*
      * Runtime dependencies that take another package's own range, so a
      * consumer installs one copy; only the lockfile moves within it.
      *

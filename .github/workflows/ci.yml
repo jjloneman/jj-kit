@@ -54,9 +54,13 @@ jobs:
 
       # The owner's central Renovate runner opens jj-kit's Renovate PRs as
       # this App, not the action's default `renovate[bot]`.
+      #
+      # - The skipped branch is the OKF dashboard's, which okf-tools rebuilds
+      #   whole, so a changeset added to it would be lost.
       - uses: $/actions/require-changeset
         with:
           renovate-authors: jjloneman-renovate[bot]
+          skip-branches: okf-sign-off/dashboard
 
   lint:
     name: 🧹 Lint & format
@@ -90,6 +94,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: .github/scripts/check-action-pins.sh
 
+      # The OKF workflow callers must be the ones the installed okf-tools
+      # writes, and a record with no current sign-off a draft, or
+      # `⏳ OKF drafts` passes it unseen; see docs/decisions/okf-bundles.md.
+      #
+      # - `okf status` warns that this is a shallow clone, which is fine: only
+      #   its `renew` state needs the history, and the draft check passes that.
+      - run: pnpm okf:callers
+      - run: pnpm okf:drafts
+
   # `.github/workflows/actions.lock` must cover every action the workflows
   # use, transitive ones included, and each locked pin must still verify
   # upstream; see docs/decisions/action-pins.md.
@@ -108,26 +121,6 @@ jobs:
           persist-credentials: false
 
       - uses: github/gh-actions-lock@verify/v0.5.1
-
-  # okf-tools' `okf check --strict` over both OKF bundles, with the house
-  # rules `okf.rules` turns on; see docs/decisions/okf-bundles.md.
-  okf:
-    name: 📚 OKF records
-    permissions:
-      contents: read
-    runs-on: ubuntu-latest
-    steps:
-      # The full history, so `origin/main` exists: `okf check` diffs each
-      # record against it to fail a signed-off body reworded with no new
-      # `generated.at`, and a shallow checkout would fall back to `HEAD` and
-      # see no change.
-      - uses: actions/checkout@v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - uses: $/actions/setup
-      - run: pnpm okf:check
 
   package:
     name: 📦 Package
@@ -209,9 +202,10 @@ jobs:
       - uses: $/actions/setup
       - run: pnpm test:coverage
 
-      # `🔖 Versions`' script, over fabricated repos; Vitest's projects are
-      # the packages and actions alone.
+      # The scripts `🔖 Versions` and `pnpm okf:drafts` run, over fabricated
+      # input; Vitest's projects are the packages and actions alone.
       - run: bash .github/scripts/check-versions.test.sh
+      - run: bash .github/scripts/check-record-drafts.test.sh
 
   typecheck:
     name: 🔷 Typecheck

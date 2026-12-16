@@ -1,0 +1,34 @@
+# Written by `okf init` from @jjloneman/okf-tools. Run it again to refresh it.
+# It keeps the workflow's and the job's names, the triggers and the job's
+# `with:` inputs, and rewrites the rest, comments included.
+name: 📚 OKF records
+on:
+  pull_request: {}
+  push:
+    branches:
+      - main
+
+# A newer push to a pull request supersedes its earlier run; a push to a
+# branch is never cancelled.
+concurrency:
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'pull_request' && 'pr' || github.sha }}
+
+# Nothing by default; the job grants what the called workflow's jobs ask
+# for, or GitHub fails the whole run before it starts.
+permissions: {}
+
+jobs:
+  okf:
+    name: 📚 OKF records
+    permissions:
+      contents: read
+      pull-requests: write
+      statuses: write
+    uses: jjloneman/okf-tools/.github/workflows/okf-check.yml@32dd248fdb8e9d682eba540f3942f6e2f2373502 # v0.7.1
+    with:
+      changed: false
+      node-version: "26"
+      review-comments: true
+      sign-off-checkbox: true
+      strict: true

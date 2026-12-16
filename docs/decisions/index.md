@@ -357,6 +357,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `tsdown`: tsdown, which builds each package.
 - `type-stripping`: Node running TypeScript by stripping its types.
 - `typescript`: TypeScript and its versions.
+- `unicode`: The Unicode forms a name can take, and which one git holds.
 - `verification`: Who signs a record off, and what that means.
 - `version-pr`: The rolling `chore(release): 🚀 version packages` PR.
 - `workflow-lockfile`: GitHub's workflow dependency lockfile,

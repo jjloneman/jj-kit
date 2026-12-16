@@ -224,6 +224,7 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
     its folder is the bundle whose `index.md` the badge reads, and must be one
     of the root's `okf.bundles` when that's set.
     - The bundle's own `index.md` works too, to link to every record.
+    - Write it with `/`; a backslash is an error on every system.
   - `okfLabel`: that badge's whole label, emoji included, `📚 OKF` unless given,
     such as for a README that already has a badge by that name; the badge sorts
     by it.

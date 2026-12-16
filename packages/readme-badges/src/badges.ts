@@ -7,7 +7,7 @@ import { isObject } from "./checks.ts";
 import { BadgeError } from "./errors.ts";
 import { type Manifest, readText, type Repository } from "./manifest.ts";
 import { describePeer } from "./peers.ts";
-import { type RootFacts, toLf } from "./repo.ts";
+import { composePath, type RootFacts, toLf } from "./repo.ts";
 import {
   type Badge,
   encodeParentheses,
@@ -958,35 +958,47 @@ function npmRouteBadge({
  *
  * @param context - What the badge reads.
  * @returns The badge, or none when `jj-kit.badges.okf` is unset.
- * @throws {@link BadgeError} When the record, its bundle's `index.md` or its
- *   `okf_version` is missing, or the folder isn't in `okf.bundles`.
+ * @throws {@link BadgeError} When the path holds a backslash, the record, its
+ *   bundle's `index.md` or its `okf_version` is missing, or the folder isn't
+ *   in `okf.bundles`.
  */
 function okfBadge(context: BadgeContext): Badge[] {
-  const { okf: record, okfLabel: label = OKF_LABEL } = context.config;
+  const { okf: file, okfLabel: label = OKF_LABEL } = context.config;
 
-  if (record === undefined) {
+  if (file === undefined) {
     return [];
   }
 
-  const recordPath = path.join(context.root.dir, record);
+  if (file.includes("\\")) {
+    throw new BadgeError(
+      `"jj-kit.badges.okf": ${file} holds a backslash, which GitHub doesn't ` +
+        `read as a folder separator; write the path with /`
+    );
+  }
+
+  const { dir } = context.root;
+
+  if (
+    path.posix.isAbsolute(file) ||
+    file.split("/").includes("..") ||
+    !existsSync(path.join(dir, file))
+  ) {
+    throw new BadgeError(
+      `"jj-kit.badges.okf": ${file} isn't a record inside the repo`
+    );
+  }
+
+  const record = composePath({ dir, file });
   const bundle = path.posix.dirname(record);
   const index = `${bundle}/index.md`;
   const { bundles } = context.root.manifest.okf ?? {};
 
   if (
-    path.posix.isAbsolute(record) ||
-    record.split("/").includes("..") ||
-    !existsSync(recordPath)
-  ) {
-    throw new BadgeError(
-      `"jj-kit.badges.okf": ${record} isn't a record inside the repo`
-    );
-  }
-
-  if (
     Array.isArray(bundles) &&
     !bundles.some(
-      (entry) => normalizeFolder(String(entry)) === normalizeFolder(bundle)
+      (entry) =>
+        composePath({ dir, file: normalizeFolder(String(entry)) }) ===
+        normalizeFolder(bundle)
     )
   ) {
     throw new BadgeError(
@@ -994,9 +1006,7 @@ function okfBadge(context: BadgeContext): Badge[] {
     );
   }
 
-  const text = toLf(
-    readText({ file: index, path: path.join(context.root.dir, index) })
-  );
+  const text = toLf(readText({ file: index, path: path.join(dir, index) }));
   const version = new RegExp(OKF_SEARCH, "u").exec(text)?.[1];
 
   if (version === undefined) {

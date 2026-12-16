@@ -1,6 +1,7 @@
 import {
   chmodSync,
   lstatSync,
+  readdirSync,
   readFileSync,
   statSync,
   symlinkSync,
@@ -11,6 +12,9 @@ import { format, resolveConfig } from "prettier";
 import { afterEach, describe, expect, test } from "vitest";
 
 import {
+  aliasComposed,
+  COMPOSED,
+  DECOMPOSED,
   json,
   makeRepo,
   PACKAGE_MANIFEST,
@@ -170,6 +174,65 @@ describe("runReadmeBadges", () => {
     // Then - it's the repo row, with a LICENSE link up to the root
     expect(readme({ file: "packages/widget/README.md", root })).toContain(
       "[![License: MIT](https://img.shields.io/github/license/acme/widget_kit?logo=opensourceinitiative&logoColor=white)](../../LICENSE)"
+    );
+  });
+
+  test("names a decomposed folder in every URL as git on macOS commits it", () => {
+    // Given - a README, its record and okf.bundles in a folder whose name is
+    // decomposed, found by either form
+    const manifest = {
+      ...PACKAGE_MANIFEST,
+      "jj-kit": { badges: { okf: `${DECOMPOSED}/docs/widget.md` } },
+    };
+    const root = makeRepo({
+      [`${DECOMPOSED}/docs/index.md`]: 'okf_version: "0.2"\n',
+      [`${DECOMPOSED}/docs/widget.md`]: "# Widget\n",
+      [`${DECOMPOSED}/package.json`]: json(manifest),
+      [`${DECOMPOSED}/README.md`]: "# @acme/widget\n",
+      "package.json": json({
+        ...ROOT_MANIFEST,
+        okf: { bundles: [`${DECOMPOSED}/docs`] },
+      }),
+    });
+
+    aliasComposed({ root });
+
+    // When - its row is written
+    const outcome = run({ argv: [`${DECOMPOSED}/README.md`], cwd: root });
+    const row = readme({ file: `${DECOMPOSED}/README.md`, root });
+
+    // Then - the folder, the record and its index are named composed
+    expect(outcome.stderr).toBe("");
+    expect(row).toContain("/widget_kit/tree/main/caf%C3%A9)");
+    expect(row).toContain("/widget_kit/blob/main/caf%C3%A9/docs/widget.md)");
+    expect(row).toContain("main%2Fcaf%25C3%25A9%2Fdocs%2Findex.md&");
+  });
+
+  test("tells a bundle from a folder whose name differs only in form", () => {
+    // Given - a record in the decomposed folder, and okf.bundles naming the
+    // composed one, which are one folder where the filesystem reads both alike
+    const manifest = {
+      ...PACKAGE_MANIFEST,
+      "jj-kit": { badges: { okf: `${DECOMPOSED}/widget.md` } },
+    };
+    const root = makeRepo({
+      [`${DECOMPOSED}/index.md`]: 'okf_version: "0.2"\n',
+      [`${DECOMPOSED}/widget.md`]: "# Widget\n",
+      // eslint-disable-next-line perfectionist/sort-objects -- in this order
+      [`${COMPOSED}/index.md`]: 'okf_version: "0.2"\n',
+      "package.json": json({ ...ROOT_MANIFEST, okf: { bundles: [COMPOSED] } }),
+      "packages/widget/package.json": json(manifest),
+    });
+    const isOneFolder =
+      readdirSync(root).filter((name) => name.normalize("NFC") === COMPOSED)
+        .length === 1;
+
+    // When - its row is written
+    const outcome = run({ argv: ["packages/widget/README.md"], cwd: root });
+
+    // Then - the record is in the bundle only when they're one
+    expect(outcome.stderr.includes("isn't one of okf.bundles")).toBe(
+      !isOneFolder
     );
   });
 

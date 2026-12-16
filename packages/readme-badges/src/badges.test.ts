@@ -798,6 +798,13 @@ describe("buildRow", () => {
         '"jj-kit.badges.okf": docs/decisions/missing.md isn\'t a record inside the repo',
     },
     {
+      config: { okf: "cafe\u0301\u0000.md" },
+      description: "a record path no file can have",
+      files: {},
+      message:
+        '"jj-kit.badges.okf": cafe\u0301\u0000.md isn\'t a record inside the repo',
+    },
+    {
       config: { okf: "../outside.md" },
       description: "a record outside the repo",
       files: {},
@@ -810,6 +817,13 @@ describe("buildRow", () => {
       files: {},
       message:
         '"jj-kit.badges.okf": /etc/record.md isn\'t a record inside the repo',
+    },
+    {
+      config: { okf: "docs\\decisions\\widget.md" },
+      description: "a record path written with backslashes",
+      files: {},
+      message:
+        '"jj-kit.badges.okf": docs\\decisions\\widget.md holds a backslash, which GitHub doesn\'t read as a folder separator; write the path with /',
     },
     {
       config: { okf: "notes/widget.md" },

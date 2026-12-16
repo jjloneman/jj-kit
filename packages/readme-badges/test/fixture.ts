@@ -6,7 +6,14 @@
  *   name, `@acme/widget`, and the `_` exercises shields.io's escaping.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -68,8 +75,37 @@ export const DEFAULT_FILES: Files = {
     "overrides:\n  typescript: 5.0.0\n",
 };
 
+/** A folder's name in decomposed Unicode, as macOS may keep it. */
+export const DECOMPOSED = "cafe\u0301";
+
+/** The same name composed, as git on macOS commits it. */
+export const COMPOSED = "caf\u00E9";
+
 /** Every scratch folder made, removed by {@link removeRepos}. */
 const MADE: string[] = [];
+
+/**
+ * Makes a root's decomposed folder answer to its composed name too, so a test
+ * sees on Linux what macOS does by itself.
+ */
+export function aliasComposed({
+  composed = COMPOSED,
+  decomposed = DECOMPOSED,
+  root,
+}: {
+  /** The composed name, {@link COMPOSED} unless given. */
+  composed?: string;
+
+  /** The folder's name, {@link DECOMPOSED} unless given. */
+  decomposed?: string;
+
+  /** The repo's root, which holds the folder. */
+  root: string;
+}): void {
+  if (!existsSync(path.join(root, composed))) {
+    symlinkSync(decomposed, path.join(root, composed));
+  }
+}
 
 /**
  * Builds a badge context over a scratch repo.

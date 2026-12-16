@@ -1,4 +1,4 @@
-import { existsSync } from "node:fs";
+import { existsSync, statSync } from "node:fs";
 import path from "node:path";
 
 import { BadgeError } from "./errors.ts";
@@ -30,6 +30,46 @@ const LOCKFILE = "pnpm-lock.yaml";
 
 /** pnpm's workspace file, which holds the catalog. */
 const WORKSPACE_FILE = "pnpm-workspace.yaml";
+
+/**
+ * Writes a repo-relative path as git holds it, since GitHub finds a file only
+ * by those bytes.
+ *
+ * - macOS can keep a name in decomposed Unicode (NFD) that git commits
+ *   composed, and finds it by either form.
+ *
+ * - Elsewhere the two forms are two names, so the path stays as written, the
+ *   form git holds there.
+ *
+ * @returns The composed path when it leads to the same entry, or the path as
+ *   written.
+ */
+export function composePath({
+  dir,
+  file,
+}: {
+  /** The root's absolute path. */
+  dir: string;
+
+  /** The path from the root, with `/` between segments. */
+  file: string;
+}): string {
+  const composed = composeText(file);
+
+  if (composed === file) {
+    return file;
+  }
+
+  const [target, written] = [composed, file].map((name) =>
+    statSync(path.join(dir, name), { throwIfNoEntry: false })
+  );
+
+  return target !== undefined &&
+    target.dev === written?.dev &&
+    target.ino === written.ino
+    ? composed
+    : file;
+}
 
 /**
  * Finds the repo's root: the nearest folder, from `dir` up, holding `.git`
@@ -105,4 +145,36 @@ export function loadRoot(dir: string): RootFacts {
  */
 export function toLf(text: string): string {
   return text.replaceAll("\r\n", "\n");
+}
+
+/**
+ * Composes decomposed characters, leaving every other one as written.
+ *
+ * - Git on macOS joins a mark only to the character right before it, where
+ *   `normalize("NFC")` alone would also reorder marks, and swap a character
+ *   such as the ohm sign for its look-alike.
+ *
+ * @param text - The text.
+ * @returns The text, with each pair that makes one character composed.
+ */
+function composeText(text: string): string {
+  let composed = "";
+  let last = "";
+
+  for (const character of text) {
+    const joined = (last + character).normalize("NFC");
+    const isPair =
+      joined !== last + character &&
+      last.normalize("NFC") === last &&
+      joined.normalize("NFD") === last.normalize("NFD") + character;
+
+    if (isPair) {
+      last = joined;
+    } else {
+      composed += last;
+      last = character;
+    }
+  }
+
+  return composed + last;
 }

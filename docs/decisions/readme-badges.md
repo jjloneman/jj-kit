@@ -52,6 +52,9 @@ sources:
   - id: npm-provenance
     resource: https://docs.npmjs.com/generating-provenance-statements
     title: npm Docs, generating provenance statements
+  - id: npm-readme
+    resource: https://docs.npmjs.com/about-package-readme-files
+    title: npm Docs, about package README files
   - id: npm-types-badge
     resource: https://shields.io/badges/npm-types
     title: shields.io, npm types badge
@@ -65,7 +68,7 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:14:51Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T01:02:58Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T00:23:02Z" }
@@ -239,10 +242,49 @@ verified:
       enough that Prettier could join two on one line.
   - **Text or a URL that could break the row fails the command**, naming the
     entry and its field: brackets, a backslash, a backtick, `<`, `^`, `{` or
-    `$$` in `alt`, and anything a URL must percent-encode, `;` and brackets
-    included.
+    `$$` in `alt`, anything a URL must percent-encode, `;` and brackets
+    included, and `%00` in `image`.
     - **Rejected: escaping the text**, which reads worse in the README than a
       message asking for another character.
+    - `%00` anywhere in an image's URL makes GitHub's renderer drop the image,
+      leaving its alt text ([#236]); a link holding one renders intact.
+      - **Rejected: refusing it in `link` too**, or every control byte in
+        `image`, which would refuse URLs that render intact.
+  - **npmjs.com shows a custom badge as GitHub does**, so the checks need only
+    one renderer ([#236]).
+    - **As of 2026-12-16**, npm renders a README through GitHub's
+      API[^npm-readme], and the HTML two package pages held was
+      `POST /markdown`'s output, in its default mode, for the README in the
+      published tarball:
+      - `@jjloneman/jj-kit-readme-badges@0.2.1`: 32,460 bytes, SHA-256
+        `5d239c4b34d8ef7b606c3d04b25a1d134fadfdf7e1ee8d81b9f6c34a2ab69c19`;
+      - `webpack@5.113.0`: 193,955 bytes, SHA-256
+        `5208c677e493de7ca98a9336e8bcf773bc11b40d2eac72005ee2d3b2ba58ab18`, once
+        each repo-relative link is rewritten to
+        `https://github.com/webpack/webpack/blob/HEAD/`, as npm does; a custom
+        badge's URLs are always absolute.
+    - The page's script holds that HTML in
+      `window.__context__.context.readme.data`. What the first page then showed
+      differed in small ways, such as each heading's anchor icon, but held its
+      12 badges unchanged.
+    - GitHub's README view gives the same 12 badges for the first README as the
+      API does.
+    - Every printable ASCII character, pair of ASCII punctuation,
+      percent-encoded byte and Unicode character the checks allow went through
+      `POST /markdown` in badges side by side, and the punctuation and encoded
+      bytes in whole rows too. Each badge came out as one link around one image,
+      with both URLs intact but for a `%00` image's, whose `src` was empty.
+    - **Inferred, not seen on npmjs.com:** how it shows most of those
+      characters, since the two pages' badges hold only a few, such as `%`, `@`
+      and `~`.
+    - Paired emphasis such as `**a**`, an entity such as `&amp;` and a Unicode
+      noncharacter in `alt` change only the alt text a reader gets.
+      - **Rejected: refusing them**, since the badge stays whole.
+    - **Rejected: publishing a package to look at**, or waiting for a kit README
+      that holds a custom badge, each of which shows one badge, not every
+      character.
+    - **Rejected: a test that calls GitHub's API**, which would need a token in
+      CI and fail whenever GitHub does.
   - **Rejected: only `custom`, with no new badges built in**, since the command
     can't check that a custom badge resolves, and one copied into several repos
     drifts.
@@ -497,6 +539,7 @@ verified:
 - [#160], which generates the rows with `jj-kit-readme-badges`.
 - [#224], which adds what a package's row can ask for.
 - [#225], which adds the badges either row can ask for, and custom ones.
+- [#236], which checks how npmjs.com shows a custom badge, and refuses `%00`.
 - [#237], which encodes the folder in the URLs shields.io fetches.
 - [#240], which writes a folder's and a record's path as git holds it.
 - [#241], which encodes the branch in every URL.
@@ -508,6 +551,10 @@ verified:
 [^npm-provenance]:
     npm shows a version's provenance, the build that made it and its
     transparency log entry, on the package page.
+
+[^npm-readme]:
+    npm renders a package's `README.md` as GitHub Flavored Markdown through
+    GitHub's API, and updates it only when a new version is published.
 
 [^npm-types-badge]:
     Checked on 2026-12-10, shields.io's npm types badge read `TypeScript` for
@@ -535,6 +582,7 @@ verified:
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#224]: https://github.com/jjloneman/jj-kit/issues/224
 [#225]: https://github.com/jjloneman/jj-kit/issues/225
+[#236]: https://github.com/jjloneman/jj-kit/issues/236
 [#237]: https://github.com/jjloneman/jj-kit/issues/237
 [#240]: https://github.com/jjloneman/jj-kit/issues/240
 [#241]: https://github.com/jjloneman/jj-kit/issues/241

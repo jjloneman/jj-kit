@@ -20,8 +20,8 @@ tags:
   - shell
   - testing
   - type-stripping
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:35:14Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -146,6 +146,12 @@ verified:
     - **Rejected: stopping on every error,** since under `okf.drafts: "block"`
       every draft is an error (`T001`), so no draft could be committed before
       its sign-off.
+    - **`unsigned-not-draft` stops the commit too**, from okf-tools 0.8.0 on:
+      it's a house rule (`H018`), though it's about a sign-off, and
+      `okf touch --draft`, or `status: draft` by hand, clears it at once; the
+      owner's pick of 2026-12-17 ([#254]).
+      - **Rejected: printing it and going on,** as for the `T` codes, which
+        needs a release of the package, and then CI fails the commit.
   - **An `index.md` a staged record made out of date is fixed and added to the
     commit**, with a message, even when it isn't staged; the owner's pick on
     2026-12-15, over the recommendation to leave it alone.
@@ -252,6 +258,7 @@ verified:
 - [#3], which records this decision.
 - [#51], which keeps the tool lookup inside the repo.
 - [#201], which adds the okf step.
+- [#254], which settles what `unsigned-not-draft` does to a commit.
 
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -259,3 +266,4 @@ verified:
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#51]: https://github.com/jjloneman/jj-kit/issues/51
 [#201]: https://github.com/jjloneman/jj-kit/issues/201
+[#254]: https://github.com/jjloneman/jj-kit/issues/254

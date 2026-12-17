@@ -33,8 +33,8 @@ tags:
   - version-pr
   - workflow-lockfile
   - workspace
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:59:31Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:59:30Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -119,12 +119,7 @@ verified:
     publishes or tags on merge, run by `ci.yml`'s `🔖 Versions`;
   - `scripts/check-versions.test.sh` runs it over fabricated git repos, run by
     `🧪 Tests` after Vitest and by `pnpm check` after `test:coverage`; both need
-    git, `jq` and mikefarah's `yq` v4, and run under macOS's bash 3.2;
-  - `scripts/check-record-drafts.sh`, which `pnpm okf:drafts` pipes `okf status`
-    into, fails a record that needs a sign-off and isn't a draft, run by
-    `🧹 Lint & format` and `pnpm check`;
-  - `scripts/check-record-drafts.test.sh` runs it over fabricated reports, in
-    the same two places as `check-versions.test.sh`; both need `jq`.
+    git, `jq` and mikefarah's `yq` v4, and run under macOS's bash 3.2.
 - **`renovate/`:** `actions.json` is the Renovate preset that updates consumers'
   action pins, extended as `github>jjloneman/jj-kit//renovate/actions`, and
   `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`;
@@ -316,7 +311,8 @@ verified:
   - on okf-tools' own PR, `pnpm install`, then `pnpm exec okf init`, which moves
     the three OKF callers to the new version, then `gh actions-lock --no-narrow`
     for any change it makes; `pnpm okf:callers` fails until then, and Renovate
-    never touches those pins;
+    never touches those pins; then `pnpm okf:check`, which a rule the new
+    version adds to `recommended` can fail;
   - `🔒 Actions lockfile`'s `github/gh-actions-lock@verify/v<x>`, which Renovate
     never updates, when the runner's `gh-actions-lock` version moves;
   - `gh actions-lock --no-narrow`, if a pin bump in an `actions/*/action.yml`
@@ -457,9 +453,9 @@ verified:
   `okf.bundles` and `okf.verifiedBy` in `package.json`, or on GitHub, as
   [Signing off on GitHub](#signing-off-on-github) says.
 - **`pnpm okf:check` runs `okf check --strict`** over both bundles, with the
-  house rules `okf.rules` turns on, such as `issue-links`, and fails on a
-  warning too, so every footnote needs a `sources` entry with its id, and a
-  `generated.at` ahead of the clock fails.
+  house rules `okf.rules` turns on, okf-tools' `recommended` preset and three
+  more, and fails on a warning too, so every footnote needs a `sources` entry
+  with its id, and a `generated.at` ahead of the clock fails.
 - **`pnpm exec okf check --fix`, then `pnpm format`, fixes a record's layout**:
   its quotes, key order, sorted `tags`, `sources` and link definitions, bare
   issue numbers, and its `index.md` line.
@@ -477,13 +473,13 @@ verified:
   `pnpm exec okf touch --draft --by claude-code/<model-id> <path>`, until the
   owner signs it off again.
   - Any changed word counts, in the body, `title`, `description` or `sources`.
-  - `okf check` catches a missing re-stamp only for the body of a signed-off
-    record, not for its frontmatter.
-  - `pnpm okf:drafts` fails a re-stamped record that isn't a draft, since the
-    sign-off comment and `⏳ OKF drafts` see drafts alone.
+  - `okf check` fails a signed-off record edited with no re-stamp (`T006`), in
+    its body or its frontmatter.
+  - It also fails a re-stamped or never-signed record that isn't a draft
+    (`unsigned-not-draft`), since the sign-off comment and `⏳ OKF drafts` see
+    drafts alone.
   - On a `deprecated` record, `--draft` re-stamps `generated` and leaves the
-    status alone; on one with no `status`, it adds none, so write
-    `status: draft` by hand.
+    status alone; on one with no `status`, it adds `status: draft`.
 - **These keep `generated`, and the sign-off with it:** formatting, whitespace,
   a repaired link or `sources` path, a reorder of `sources` or of the
   frontmatter's keys, and an edit to `tags` alone.

@@ -43,9 +43,7 @@
       "docs/references"
     ],
     "rules": {
-      "index-entry-missing": "error",
-      "index-entry-order": "error",
-      "index-entry-stale": "error",
+      "extends": "recommended",
       "issue-links": [
         "error",
         {
@@ -68,18 +66,8 @@
           ]
         }
       ],
-      "link-definitions-sorted": "error",
-      "sources-sorted": "error",
-      "tags-layout": [
-        "error",
-        {
-          "layout": "block"
-        }
-      ],
-      "tags-required": "error",
-      "tags-sorted": "error",
-      "text-quoted": "error",
-      "trust-quoted": "error"
+      "tags-kebab-case": "error",
+      "tags-required": "error"
     },
     "signers": {
       "jjloneman": "human:jjloneman"
@@ -103,7 +91,7 @@
     "badges:check": "node packages/readme-badges/src/bin.ts --check README.md packages/*/README.md",
     "build": "pnpm -r --if-present build",
     "changeset": "changeset",
-    "check": "pnpm lint:fix && pnpm format && pnpm badges && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && bash .github/scripts/check-record-drafts.test.sh && pnpm lint:package && pnpm okf:callers && pnpm okf:check && pnpm okf:drafts",
+    "check": "pnpm lint:fix && pnpm format && pnpm badges && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && pnpm lint:package && pnpm okf:callers && pnpm okf:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --cache --cache-strategy content",
@@ -111,7 +99,6 @@
     "lint:package": "pnpm -r --if-present lint:package",
     "okf:callers": "okf init --check",
     "okf:check": "okf check --strict",
-    "okf:drafts": "okf status --format json | bash .github/scripts/check-record-drafts.sh",
     "okf:verify": "okf-verify",
     "prepare": "git config core.hooksPath .githooks || true",
     "test": "vitest run",

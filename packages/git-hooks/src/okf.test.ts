@@ -166,7 +166,7 @@ type: Decision
 title: "${title}"
 description: "About it."
 tags:
-${tags.map((tag) => `  - ${tag}\n`).join("")}status: stable
+${tags.map((tag) => `  - ${tag}\n`).join("")}status: draft
 generated: { by: "x/y", at: "2026-01-01T00:00:00Z" }
 ---
 
@@ -429,7 +429,7 @@ describe("the okf step", () => {
 
     repo.write({
       filePath: "docs/a.md",
-      text: record({ title: "A" }).replace("status: stable", "status: draft"),
+      text: `${record({ title: "A" })}- X.\n`,
     });
 
     repo.git("add", ".");
@@ -445,6 +445,33 @@ describe("the okf step", () => {
         /^docs\/a\.md\S* error .* \(T001 .*\); this doesn't stop the commit$/u
       )
     );
+  });
+
+  test("stops on an unsigned record that isn't a draft", () => {
+    // Given - a record no one signed off, staged as stable
+    const unsigned = record({ title: "A" }).replace(
+      "status: draft",
+      "status: stable"
+    );
+
+    repo.write({ filePath: "docs/a.md", text: unsigned });
+    repo.git("add", ".");
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - it fails, since this one is a house rule, though it's about the
+    // sign-off, and the record stays as staged
+    expect({ staged: repo.staged("docs/a.md"), status }).toEqual({
+      staged: unsigned,
+      status: 1,
+    });
+
+    expect(logged()).toEqual([
+      expect.stringMatching(
+        /^docs\/a\.md:\d+ error .* \(H018 unsigned-not-draft\)$/u
+      ),
+    ]);
   });
 
   test("stops on a staged record okf can't read", () => {

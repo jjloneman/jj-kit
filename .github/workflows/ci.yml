@@ -95,13 +95,8 @@ jobs:
         run: .github/scripts/check-action-pins.sh
 
       # The OKF workflow callers must be the ones the installed okf-tools
-      # writes, and a record with no current sign-off a draft, or
-      # `⏳ OKF drafts` passes it unseen; see docs/decisions/okf-bundles.md.
-      #
-      # - `okf status` warns that this is a shallow clone, which is fine: only
-      #   its `renew` state needs the history, and the draft check passes that.
+      # writes; see docs/decisions/okf-bundles.md.
       - run: pnpm okf:callers
-      - run: pnpm okf:drafts
 
   # `.github/workflows/actions.lock` must cover every action the workflows
   # use, transitive ones included, and each locked pin must still verify
@@ -202,10 +197,9 @@ jobs:
       - uses: $/actions/setup
       - run: pnpm test:coverage
 
-      # The scripts `🔖 Versions` and `pnpm okf:drafts` run, over fabricated
-      # input; Vitest's projects are the packages and actions alone.
+      # The script `🔖 Versions` runs, over fabricated input; Vitest's projects
+      # are the packages and actions alone.
       - run: bash .github/scripts/check-versions.test.sh
-      - run: bash .github/scripts/check-record-drafts.test.sh
 
   typecheck:
     name: 🔷 Typecheck

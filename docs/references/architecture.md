@@ -38,10 +38,11 @@ tags:
   - workflow-lockfile
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:59:31Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
+  - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
 ---
 
 # Architecture
@@ -162,12 +163,10 @@ graph LR
 ## CI
 
 - `ci.yml` runs on every PR and every push to `main`, on Node 26:
-  - `🧹 Lint & format`, which also checks that the OKF callers are current and
-    that each record needing a sign-off is a draft;
+  - `🧹 Lint & format`, which also checks that the OKF callers are current;
   - `🔷 Typecheck`;
   - `🧪 Tests`, with a 100% coverage gate over `actions/*/src` and
-    `packages/*/src`, then `check-versions.test.sh` and
-    `check-record-drafts.test.sh` over fabricated input;
+    `packages/*/src`, then `check-versions.test.sh` over fabricated input;
   - `📦 Package`, which builds each package and checks it with publint and attw;
   - `🚀 Release install`, which installs only the root's `dependencies`, as the
     release job does, and runs `changeset version` on a fabricated changeset;

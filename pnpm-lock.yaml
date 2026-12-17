@@ -177,8 +177,8 @@ catalogs:
       specifier: 0.18.5
       version: 0.18.5
     '@jjloneman/okf-tools':
-      specifier: 0.7.1
-      version: 0.7.1
+      specifier: 0.8.0
+      version: 0.8.0
     '@stylistic/eslint-plugin':
       specifier: 6.0.1
       version: 6.0.1
@@ -244,7 +244,7 @@ importers:
         version: link:packages/tsconfig
       '@jjloneman/okf-tools':
         specifier: 'catalog:'
-        version: 0.7.1
+        version: 0.8.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -549,7 +549,7 @@ importers:
         version: link:../tsconfig
       '@jjloneman/okf-tools':
         specifier: 'catalog:'
-        version: 0.7.1
+        version: 0.8.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.6
@@ -846,8 +846,8 @@ packages:
   '@isaacs/nonrecursive-glob-match@1.1.0':
     resolution: {integrity: sha512-GPm/Dbvk5RLmhRnxXIa7nTpK0xtl4E0wj0MslsuNiJ1FIROU+2+9lgUC/dgF7Ey4QCWhfEsgxilMRMCdHPfDfw==}
 
-  '@jjloneman/okf-tools@0.7.1':
-    resolution: {integrity: sha512-yMkSrvDXC6BkVwea4gS4mQj0ypchquqiIkMKv0vnT48E1p7qjAJQYcNlWl11/fwF5try6s5Yxdb0AMO0L/yX7Q==}
+  '@jjloneman/okf-tools@0.8.0':
+    resolution: {integrity: sha512-ise6XRqVWkW++BXNm2kaQABmxqkZA41/IgMoyddD4MgoiMzomQ3wI7BeWgz9EUW4kb14gOWHJMowOQfFd6Oiig==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -2643,7 +2643,7 @@ snapshots:
 
   '@isaacs/nonrecursive-glob-match@1.1.0': {}
 
-  '@jjloneman/okf-tools@0.7.1':
+  '@jjloneman/okf-tools@0.8.0':
     dependencies:
       '@clack/prompts': 1.8.1
       '@octokit/core': 7.0.8

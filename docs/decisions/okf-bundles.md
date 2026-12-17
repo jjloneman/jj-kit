@@ -30,7 +30,6 @@ tags:
   - renovate
   - reusable-workflows
   - rulesets
-  - shell
   - status
   - tags
   - verification
@@ -39,15 +38,16 @@ sources:
     resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md
     title: Open Knowledge Format specification, v0.3
   - id: okf-tools-check
-    resource: https://github.com/jjloneman/okf-tools/blob/v0.7.1/README.md
-    title: okf-tools 0.7.1 README
+    resource: https://github.com/jjloneman/okf-tools/blob/v0.8.0/README.md
+    title: okf-tools 0.8.0 README
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:59:30Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:40:56Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
+  - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
 ---
 
 # Why decisions and references are two OKF bundles
@@ -69,16 +69,17 @@ verified:
   `pnpm okf:verify`.
 - **`okf check --strict` checks both bundles**, as `pnpm okf:check` in
   `pnpm check`, and in CI through okf-tools' reusable `okf-check.yml`, as of
-  2026-12-16 on okf-tools 0.7.1.
+  2026-12-17 on okf-tools 0.8.0.
   - It fails on a warning too, so every footnote needs a `sources` entry with
     its id, and a `generated.at` ahead of the clock fails.
   - A notice passes, such as `T007`, for a repo file a record's `sources` cites
     that changed since its sign-off: the record needs a new sign-off, not a new
     `generated`. No record cites one as of 2026-12-15.
   - The called workflow checks out the full history, since `okf check` diffs
-    each record against `origin/main` to fail a signed-off body changed, beyond
-    formatting, whitespace and link repair, with no new `generated.at`; a
-    shallow checkout falls back to `HEAD` and sees no change.
+    each record against `origin/main` to fail a signed-off one whose body or
+    frontmatter changed, beyond formatting, whitespace, link repair and `tags`,
+    with no new `generated.at`; a shallow checkout falls back to `HEAD` and sees
+    no change.
   - **`changed: false` checks every record**, not only the branch's changes, so
     a push to `main` checks them all too.
     - **Rejected:** `changed: true`, as okf-tools has, under which a push to
@@ -151,43 +152,58 @@ verified:
     reaches `main` unverified would need a terminal again.
   - **Rejected: skipping that branch in the `🦋 Changeset` job's `if:`**, since
     `skip-branches` is the kit's own input for it.
-- **`okf.rules` turns on, at `error`, the house rules that enforce what this
-  record and AGENTS.md already ask**:
-  - `issue-links`, which fails a record that cites an issue as a bare `#N`;
-  - `tags-required`, `tags-sorted` and `tags-layout` with `layout: block`, for a
-    sorted block list of tags;
+- **`okf.rules` extends okf-tools' `recommended` preset**, the owner's pick of
+  2026-12-17 ([#254]), which turns on 11 house rules at
+  `error`[^okf-tools-check]:
+  - `tags-sorted` and `tags-layout` with `layout: block`, for a sorted block
+    list of tags;
   - `index-entry-missing`, `index-entry-stale` and `index-entry-order`, for an
     `index.md` that lists every record, by its current title and description,
-    sorted by title.
-- **It also turns on, at `error`, five layout rules `okf check --fix` fixes by
-  itself**, the owner's pick of 2026-12-15 on [#245], so every record is laid
-  out one way; its fix reformatted all 34 and kept every sign-off:
-  - `text-quoted` and `trust-quoted`, for quotes around `title`, `description`
-    and each `by` and `at`, since YAML can read a bare value as a number, a
-    boolean or nothing;
+    sorted by title;
+  - five layout rules `okf check --fix` fixes by itself, the owner's pick of
+    2026-12-15 on [#245], so every record is laid out one way; its fix
+    reformatted all 34 and kept every sign-off:
+    - `text-quoted` and `trust-quoted`, for quotes around `title`, `description`
+      and each `by` and `at`, since YAML can read a bare value as a number, a
+      boolean or nothing;
+    - `key-order`, with jj-kit's own `order`, as below;
+    - `sources-sorted`, for `sources` sorted by `id`;
+    - `link-definitions-sorted`, for the link definitions ending a record sorted
+      by label;
+  - `unsigned-not-draft`, for a record that needs a sign-off and isn't a draft,
+    as below.
+  - **Rejected: naming each rule instead**, as `okf.rules` did until then, so
+    that a rule a later okf-tools adds to the preset is a choice to make, not a
+    failed check on its bump. A bump already waits in a PR of its own for
+    `okf init`, where a new rule gets read, while a list by hand misses it
+    without a word.
+  - **A bump's own PR never names a rule the new version adds**: the sign-off
+    workflow runs the okf-tools `main` has on a PR's records, and it refuses a
+    config that names a rule it doesn't know, as 0.7.1 did with
+    `unsigned-not-draft` on 2026-12-17.
+- **It adds three rules and sets its own `key-order`**, all at `error`:
+  - `issue-links`, which fails a record that cites an issue as a bare `#N`, and
+    needs jj-kit's issues URL;
+  - `tags-required`, for a record with no tags;
+  - `tags-kebab-case`, the owner's pick of 2026-12-17, since
+    [How a record's tags are laid out](tags-layout.md) asks for lowercase
+    kebab-case tags;
   - `key-order`, with its `order` as `type`, `title`, `description`, `tags`,
     `sources`, `status`, `superseded_by`, `generated`, `verified`, the layout
-    each record already had;
+    each record already had.
     - `superseded_by` sits where `okf deprecate` writes it, after `status`.
     - **Rejected:** leaving `sources` out of `order`, which moves it below
       `verified` in 25 records, since the rule puts the keys `order` doesn't
       list last.
-    - **Rejected:** the `recommended` preset's `order`, which stops at `tags`,
-      so nothing would hold the keys after it in place.
-  - `sources-sorted`, for `sources` sorted by `id`;
-  - `link-definitions-sorted`, for the link definitions ending a record sorted
-    by label.
-- **The other house rules stay off**, as of 2026-12-15:
+    - **Rejected:** the preset's `order`, which stops at `tags`, so nothing
+      would hold the keys after it in place.
+- **The other house rules stay off**, as of 2026-12-17:
   - `tags-count` and `source-uncited`, which nothing here asks for and
     `okf check --fix` can't fix: they report 19 and 4 of the 34
     records[^okf-tools-check], each an edit by hand;
   - `tags-vocabulary`: the vocabulary lives in each `index.md`, and a second
     copy in `package.json` would drift;
-  - `tags-kebab-case` and `wikilink`: nothing here asks for them.
-- **Rejected: the `recommended` preset**, which turns on the five layout rules,
-  `tags-sorted`, `tags-layout` and the index rules: `okf.rules` names each of
-  them instead, so a rule a later okf-tools adds to the preset is a choice to
-  make, not a failed check on its bump.
+  - `wikilink`: nothing here asks for it.
 - **Markdown outside the bundles gets no check:** `issue-links` reads only
   records, and as of 2026-12-10 no README or other Markdown cites a bare issue
   number outside code, so AGENTS.md's rule and review guard it.
@@ -210,12 +226,16 @@ verified:
     until then: the sign-off comment and `⏳ OKF drafts` read drafts alone, so
     an edited record would merge unseen and couldn't be verified on GitHub, as
     run on 2026-12-16 on 0.7.1.
-  - **`pnpm okf:drafts` fails a record that needs a sign-off and isn't a
-    draft**, in `pnpm check` and `🧹 Lint & format`, through
-    `.github/scripts/check-record-drafts.sh`, which reads
-    `okf status --format json`, since no okf rule does as of 0.7.1.
+  - **`okf check`'s `unsigned-not-draft` rule fails a record that needs a
+    sign-off and isn't a draft**, since [#254].
     - It catches a new record written as `stable` too.
-    - A `deprecated` record passes, since a draft would lose its retirement.
+    - A `deprecated` record passes, since a draft would lose its retirement, and
+      so does one whose cited file alone changed.
+    - An edit with no re-stamp is `T006`'s to fail, since this rule reads only
+      the stamps.
+    - **Rejected: jj-kit's own script over `okf status --format json`**, which
+      did this from [#112] until then, when no okf rule did: both gave the same
+      verdict on 17 fabricated records, as run on 2026-12-17 on 0.8.0.
 
 ## Why
 
@@ -240,6 +260,8 @@ verified:
 - **A bump of okf-tools runs `pnpm exec okf init` in the same PR**, or
   `pnpm okf:callers` fails it, so Renovate gives it a PR of its own (see
   [How jj-kit's own Renovate config is shaped](renovate-config.md)).
+  - A rule the new version adds to `recommended` can fail `pnpm okf:check` there
+    too: fix the records, or set the rule to `off` beside `extends`, with why.
 - **A sign-off from GitHub is a commit on the PR's branch**, so whoever works on
   it fetches before pushing; one that's lost fails `⏳ OKF drafts` again rather
   than passing.
@@ -259,6 +281,7 @@ verified:
   rules.
 - [#112], which bumped okf-tools to 0.7.1 and adopted its check, sign-off and
   dashboard workflows.
+- [#254], which bumped okf-tools to 0.8.0 and extended its `recommended` preset.
 
 [^okf-spec]:
     OKF v0.3 defines a bundle as a folder of Markdown records with YAML
@@ -268,9 +291,9 @@ verified:
 [^okf-tools-check]:
     The README's "Rules" and "House rules" tables list each code, its severity
     and what turns it on, and its reusable workflow sections say what each
-    caller needs and what a fork's pull request can't do. Run on 2026-12-15:
-    okf-tools 0.7.0's `okf check --strict` over both bundles, with each house
-    rule turned on alone, gave the counts above.
+    caller needs and what a fork's pull request can't do. Run on 2026-12-17:
+    okf-tools 0.8.0's `okf check` over both bundles, with each of the rules left
+    off turned on in turn, gave the counts above.
 
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
 [#4]: https://github.com/jjloneman/jj-kit/issues/4
@@ -282,3 +305,4 @@ verified:
 [#177]: https://github.com/jjloneman/jj-kit/issues/177
 [#243]: https://github.com/jjloneman/jj-kit/issues/243
 [#245]: https://github.com/jjloneman/jj-kit/issues/245
+[#254]: https://github.com/jjloneman/jj-kit/issues/254

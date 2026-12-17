@@ -38,10 +38,11 @@ tags:
   - version-pr
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T00:26:18Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:59:30Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
+  - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
 ---
 
 # Consuming the kit
@@ -313,6 +314,14 @@ verified:
   - An error the fix leaves in one stops the commit, so run
     `pnpm exec okf check --fix`, then the formatter, over every record first;
     `--no-okf` in `.githooks/pre-commit` leaves the step out.
+  - From okf-tools 0.8, `"recommended"` also turns on `unsigned-not-draft`,
+    which the fix can't clear: a record that needs a sign-off and isn't a draft
+    stops the commit until `pnpm exec okf touch --draft --by <producer> <path>`
+    re-stamps an edited one, or `status: draft` is written by hand on one no one
+    edited.
+    - It finds nothing while `okf.verifiedBy` and `okf.signers` name no one.
+    - `"unsigned-not-draft": "off"` beside `"extends": "recommended"` turns it
+      off; an okf-tools older than 0.8 refuses a config that names it.
 - **Keep a hook local** when it holds the repo's own logic, such as one that
   lints zsh scripts.
 - Its [README](../../packages/git-hooks/README.md) has how each kind of staged

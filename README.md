@@ -507,9 +507,9 @@ pnpm check
   and `🧹 Lint & format`'s `check-action-pins.sh`:**
   - it fixes lint and formatting;
   - then checks `AGENTS.md`'s size with `pnpm agents:size`;
-  - then runs the typecheck, the tests with coverage, the CI scripts' own tests,
-    the package checks, and the OKF checks, `pnpm okf:callers`, `pnpm okf:check`
-    and `pnpm okf:drafts`.
+  - then runs the typecheck, the tests with coverage, `check-versions.test.sh`,
+    the package checks, and the OKF checks, `pnpm okf:callers` and
+    `pnpm okf:check`.
 - **Every PR adds or edits a changeset**, and CI's `🦋 Changeset` job fails a PR
   without one:
   - `pnpm changeset` for a change a package ships;

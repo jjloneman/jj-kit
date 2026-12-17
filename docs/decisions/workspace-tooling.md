@@ -25,10 +25,11 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:59:31Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
+  - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
 ---
 
 # How the monorepo is built
@@ -79,8 +80,7 @@ verified:
   `🦋 Changeset`, `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`,
   `⏳ OKF drafts` and `🧹 Lint & format`'s `check-action-pins.sh` are left to
   CI.
-  - As of 2026-12-16 it also runs `check-record-drafts.test.sh`,
-    `pnpm okf:callers` and `pnpm okf:drafts`, since [#112].
+  - As of 2026-12-16 it also runs `pnpm okf:callers`, since [#112].
   - As of 2026-12-11 it also runs `pnpm agents:size` right after the format,
     which fails once `AGENTS.md` reaches its 24 KiB budget, since [#140].
 

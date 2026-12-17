@@ -33,7 +33,7 @@ tags:
   - version-pr
   - workflow-lockfile
   - workspace
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:59:30Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
@@ -41,6 +41,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-15T21:40:56Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
+  - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
 ---
 
 # Maintaining jj-kit

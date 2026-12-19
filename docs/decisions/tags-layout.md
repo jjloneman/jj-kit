@@ -22,9 +22,11 @@ sources:
   - id: prettier-print-width
     resource: https://prettier.io/docs/options#print-width
     title: Prettier options, print width
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-19T23:22:22Z" }
-verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
+  - { by: "human:jjloneman", at: "2026-12-19T23:42:21Z" }
 ---
 
 # How a record's tags are laid out

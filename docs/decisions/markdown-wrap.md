@@ -6,7 +6,6 @@ description:
   `proseWrap` override for Markdown files only that leaves changesets unwrapped,
   so each summary reaches `CHANGELOG.md` as written."
 tags:
-  - agents
   - changelog
   - changesets
   - formatting

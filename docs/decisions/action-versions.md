@@ -10,7 +10,6 @@ tags:
   - actions
   - changelog
   - changesets
-  - consumers
   - git-tags
   - pinning
   - releases
@@ -18,7 +17,6 @@ tags:
   - reusable-workflows
   - semver
   - setup-action
-  - workspace
 sources:
   - id: changesets-config
     resource: https://github.com/changesets/changesets/blob/main/docs/config-file-options.md

@@ -46,7 +46,7 @@
       "human:jjloneman": null
     },
     "rules": {
-      "extends": "recommended",
+      "extends": "recommended-tags",
       "issue-links": [
         "error",
         {
@@ -68,9 +68,7 @@
             "verified"
           ]
         }
-      ],
-      "tags-kebab-case": "error",
-      "tags-required": "error"
+      ]
     },
     "signers": {
       "jjloneman": "human:jjloneman"

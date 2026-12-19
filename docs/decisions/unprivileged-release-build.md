@@ -13,17 +13,12 @@ tags:
   - build
   - changesets
   - ci
-  - formatting
   - github-actions
   - github-token
   - npm
   - permissions
-  - pnpm
-  - prettier
   - releases
-  - setup-action
   - supply-chain
-  - workspace
 sources:
   - id: changesets-action-pack
     resource: https://github.com/changesets/action/blob/v2.1.2/pack/README.md

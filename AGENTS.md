@@ -395,7 +395,7 @@
   [docs/references/](docs/references/index.md), reference material; each lists
   its records in its `index.md`.
 - **A record's `tags` are a YAML block list**, one `- tag` per line, sorted
-  alphabetically, naming every specific subject it covers, each from its
+  alphabetically, naming the 5 to 10 subjects that matter most, each from its
   bundle's tag vocabulary in `index.md`.
 - **`pnpm okf:check`** checks both bundles, failing on a warning too;
   `pnpm exec okf check --fix`, then `pnpm format`, fixes a record's layout (see

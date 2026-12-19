@@ -15,22 +15,14 @@ description:
   `publishConfig` swaps for `dist/`."
 tags:
   - comments
-  - consumers
-  - dogfooding
   - eslint
   - imports
   - javascript
   - jj-kit-eslint-config
-  - jj-kit-eslint-plugin
-  - modules
   - package-json
   - peer-dependencies
-  - pinning
-  - pnpm
   - regex
-  - testing
   - typescript
-  - workspace
   - yaml
 sources:
   - id: github-reuse-workflows

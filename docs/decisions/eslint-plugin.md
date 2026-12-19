@@ -27,19 +27,13 @@ description:
   judgment."
 tags:
   - comments
-  - deno
-  - dogfooding
   - eslint
   - github-actions
   - imports
-  - jj-kit-eslint-config
   - jj-kit-eslint-plugin
-  - jsx
-  - naming
   - peer-dependencies
   - pinning
   - regex
-  - renovate
   - typescript
   - yaml
 sources:

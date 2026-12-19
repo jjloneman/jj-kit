@@ -9,29 +9,15 @@ description:
   the owner signs off with okf-tools' `okf-verify` or on GitHub, through
   okf-tools' own reusable workflows."
 tags:
-  - agent-docs
   - agents
-  - approvals
   - bundles
-  - changesets
   - ci
-  - decisions
-  - drift
-  - formatting
   - frontmatter
-  - github-actions
   - github-app
-  - markdown
   - okf
   - okf-tools
-  - permissions
-  - pull-requests
-  - references
-  - renovate
   - reusable-workflows
-  - rulesets
   - status
-  - tags
   - verification
 sources:
   - id: okf-spec
@@ -40,8 +26,8 @@ sources:
   - id: okf-tools-check
     resource: https://github.com/jjloneman/okf-tools/blob/v0.9.0/README.md
     title: okf-tools 0.9.0 README
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-19T23:05:57Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-19T23:22:22Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -160,9 +146,13 @@ verified:
     reaches `main` unverified would need a terminal again.
   - **Rejected: skipping that branch in the `🦋 Changeset` job's `if:`**, since
     `skip-branches` is the kit's own input for it.
-- **`okf.rules` extends okf-tools' `recommended` preset**, the owner's pick of
-  2026-12-17 ([#254]), which turns on 11 house rules at
-  `error`[^okf-tools-check]:
+- **`okf.rules` extends okf-tools' `recommended-tags` preset**, the owner's pick
+  of 2026-12-19 ([#257]), which turns on 14 house rules at
+  `error`[^okf-tools-check]: the 11 of `recommended`, which it extended from
+  [#254] until then, and three for tags:
+  - `tags-required`, `tags-kebab-case` and `tags-count`, for 5 to 10 kebab-case
+    tags on each record, as [How a record's tags are laid out](tags-layout.md)
+    says;
   - `tags-sorted` and `tags-layout` with `layout: block`, for a sorted block
     list of tags;
   - `index-entry-missing`, `index-entry-stale` and `index-entry-order`, for an
@@ -180,7 +170,9 @@ verified:
       by label;
   - `unsigned-not-draft`, for a record that needs a sign-off and isn't a draft,
     as below.
-  - **Rejected: naming each rule instead**, as `okf.rules` did until then, so
+  - **Rejected: staying on `recommended`**, which leaves the number of tags to
+    review: 19 of the 34 records were outside 5 to 10.
+  - **Rejected: naming each rule instead**, as `okf.rules` did until [#254], so
     that a rule a later okf-tools adds to the preset is a choice to make, not a
     failed check on its bump. A bump already waits in a PR of its own for
     `okf init`, where a new rule gets read, while a list by hand misses it
@@ -189,13 +181,9 @@ verified:
     workflow runs the okf-tools `main` has on a PR's records, and it refuses a
     config that names a rule it doesn't know, as 0.7.1 did with
     `unsigned-not-draft` on 2026-12-17.
-- **It adds three rules and sets its own `key-order`**, all at `error`:
+- **It adds one rule and sets its own `key-order`**, both at `error`:
   - `issue-links`, which fails a record that cites an issue as a bare `#N`, and
     needs jj-kit's issues URL;
-  - `tags-required`, for a record with no tags;
-  - `tags-kebab-case`, the owner's pick of 2026-12-17, since
-    [How a record's tags are laid out](tags-layout.md) asks for lowercase
-    kebab-case tags;
   - `key-order`, with its `order` as `type`, `title`, `description`, `tags`,
     `sources`, `status`, `superseded_by`, `generated`, `verified`, the layout
     each record already had.
@@ -206,9 +194,8 @@ verified:
     - **Rejected:** the preset's `order`, which stops at `tags`, so nothing
       would hold the keys after it in place.
 - **The other house rules stay off**, as of 2026-12-19:
-  - `tags-count` and `source-uncited`, which nothing here asks for and
-    `okf check --fix` can't fix: they report 19 and 4 of the 34
-    records[^okf-tools-check], each an edit by hand;
+  - `source-uncited`, which nothing here asks for and `okf check --fix` can't
+    fix: it reports 4 of the 34 records[^okf-tools-check], each an edit by hand;
   - `tags-vocabulary`: the vocabulary lives in each `index.md`, and a second
     copy in `package.json` would drift;
   - `wikilink`: nothing here asks for it.
@@ -268,8 +255,9 @@ verified:
 - **A bump of okf-tools runs `pnpm exec okf init` in the same PR**, or
   `pnpm okf:callers` fails it, so Renovate gives it a PR of its own (see
   [How jj-kit's own Renovate config is shaped](renovate-config.md)).
-  - A rule the new version adds to `recommended` can fail `pnpm okf:check` there
-    too: fix the records, or set the rule to `off` beside `extends`, with why.
+  - A rule the new version adds to `recommended-tags` can fail `pnpm okf:check`
+    there too: fix the records, or set the rule to `off` beside `extends`, with
+    why.
 - **A sign-off from GitHub is a commit on the PR's branch**, so whoever works on
   it fetches before pushing; one that's lost fails `⏳ OKF drafts` again rather
   than passing.
@@ -290,7 +278,8 @@ verified:
 - [#112], which bumped okf-tools to 0.7.1 and adopted its check, sign-off and
   dashboard workflows.
 - [#254], which bumped okf-tools to 0.8.0 and extended its `recommended` preset.
-- [#257], which bumped okf-tools to 0.9.0.
+- [#257], which bumped okf-tools to 0.9.0 and extended its `recommended-tags`
+  preset.
 
 [^okf-spec]:
     OKF v0.3 defines a bundle as a folder of Markdown records with YAML

@@ -9,23 +9,15 @@ description:
   move under every consumer at once."
 tags:
   - actions
-  - changesets
   - ci
-  - consumers
   - container-images
-  - dogfooding
   - eslint
   - github-actions
   - pinning
   - renovate
   - reusable-workflows
-  - rulesets
-  - scorecard
-  - setup-action
   - supply-chain
-  - testing
   - workflow-lockfile
-  - yaml
 sources:
   - id: gh-actions-lock
     resource: https://github.com/github/gh-actions-lock

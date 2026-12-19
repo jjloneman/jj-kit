@@ -40,7 +40,7 @@ sources:
   - id: okf-tools-check
     resource: https://github.com/jjloneman/okf-tools/blob/v0.9.0/README.md
     title: okf-tools 0.9.0 README
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-19T23:05:57Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
@@ -48,6 +48,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-15T21:40:56Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
+  - { by: "human:jjloneman", at: "2026-12-19T23:17:24Z" }
 ---
 
 # Why decisions and references are two OKF bundles

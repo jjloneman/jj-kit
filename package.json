@@ -42,6 +42,9 @@
       "docs/decisions",
       "docs/references"
     ],
+    "displayNames": {
+      "human:jjloneman": null
+    },
     "rules": {
       "extends": "recommended",
       "issue-links": [

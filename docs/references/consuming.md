@@ -8,34 +8,14 @@ description:
   lockfile, and excludes the kit from its own dependency moratorium."
 tags:
   - actions
-  - agent-docs
-  - approvals
-  - badges
-  - changelog
   - changesets
-  - ci
   - consumers
-  - jj-kit-agents-size
-  - jj-kit-changesets-changelog
-  - jj-kit-doctor
-  - jj-kit-eslint-config
-  - jj-kit-eslint-plugin
-  - jj-kit-git-hooks
-  - jj-kit-prettier-config
-  - jj-kit-readme-badges
-  - jj-kit-tsconfig
   - moratorium
-  - node
-  - okf-tools
   - packages
   - pinning
-  - pull-requests
-  - releases
   - renovate
   - reusable-workflows
-  - scorecard
   - setup-action
-  - version-pr
   - workflow-lockfile
 status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:59:30Z" }

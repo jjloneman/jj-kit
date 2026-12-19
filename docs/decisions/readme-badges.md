@@ -11,40 +11,16 @@ description:
   every row from one table of badge definitions and each `package.json`, and its
   `--check` fails CI when a row drifts."
 tags:
-  - actions
   - badges
-  - catalog
   - ci
-  - code-scanning
   - consumers
   - dogfooding
   - drift
-  - engines
-  - jj-kit-agents-size
-  - jj-kit-changesets-changelog
-  - jj-kit-eslint-config
-  - jj-kit-eslint-plugin
-  - jj-kit-git-hooks
-  - jj-kit-prettier-config
   - jj-kit-readme-badges
-  - jj-kit-tsconfig
   - markdown
-  - node
   - npm
-  - okf
   - package-json
-  - packages
-  - peer-dependencies
-  - pnpm
-  - prettier
-  - regex
-  - releases
   - scorecard
-  - supply-chain
-  - testing
-  - type-stripping
-  - typescript
-  - unicode
 sources:
   - id: github-section-links
     resource: https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#section-links

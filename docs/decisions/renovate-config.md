@@ -18,12 +18,8 @@ tags:
   - okf-tools
   - peer-dependencies
   - pinning
-  - pnpm
   - regex
   - renovate
-  - reusable-workflows
-  - rulesets
-  - scorecard
   - typescript
 sources:
   - id: renovate-allowed-versions

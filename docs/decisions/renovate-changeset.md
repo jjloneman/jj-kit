@@ -11,15 +11,12 @@ tags:
   - actions
   - changesets
   - ci
-  - node
   - pnpm
   - pull-requests
-  - regex
   - renovate
   - reusable-workflows
   - semver
   - supply-chain
-  - type-stripping
   - yaml
 sources:
   - id: renovate-allowed-commands

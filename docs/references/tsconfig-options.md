@@ -5,6 +5,7 @@ description:
   "Every option `jj-kit-tsconfig`'s four bases set, in the order each file sets
   it, with why it's there, and what each base leaves out on purpose."
 tags:
+  - compiler-options
   - consumers
   - jj-kit-tsconfig
   - node

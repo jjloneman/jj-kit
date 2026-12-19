@@ -10,25 +10,16 @@ description:
   maintainer can't or needn't fix are accepted, not traded for a score; a root
   `SECURITY.md` sends reporters to GitHub's private vulnerability reporting."
 tags:
-  - actions
   - badges
   - ci
   - code-scanning
-  - container-images
-  - github-actions
-  - npm
-  - packages
   - permissions
   - pinning
-  - releases
-  - renovate
   - reusable-workflows
   - rulesets
   - scorecard
   - security-policy
   - supply-chain
-  - version-pr
-  - workflow-lockfile
 sources:
   - id: codeql-default-setup
     resource: https://docs.github.com/en/code-security/code-scanning/enabling-code-scanning/configuring-default-setup-for-code-scanning

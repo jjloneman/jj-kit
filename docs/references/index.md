@@ -42,27 +42,10 @@ description:
 
 - `actions`: The kit's composite GitHub Actions.
 - `agent-docs`: `AGENTS.md` and its byte budget.
-- `approvals`: The owner's review the version PR waits for, and the action that
-  checks it.
-- `badges`: The shields.io badges in the root README and atop each package's
-  README.
-- `changelog`: Each package's `CHANGELOG.md`.
 - `changesets`: Changeset files, their config, and the `changeset` commands.
 - `ci`: CI jobs and required checks.
-- `code-scanning`: GitHub code scanning, CodeQL and the SARIF it shows in the
-  Security tab.
+- `compiler-options`: TypeScript compiler options.
 - `consumers`: Repos that install the kit's packages or use its actions.
-- `dogfooding`: jj-kit using its own packages and actions.
-- `git-tags`: The git tags a release makes.
-- `jj-kit-agents-size`: The `@jjloneman/jj-kit-agents-size` package.
-- `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
-  package.
-- `jj-kit-doctor`: The `@jjloneman/jj-kit-doctor` package.
-- `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.
-- `jj-kit-eslint-plugin`: The `@jjloneman/jj-kit-eslint-plugin` package.
-- `jj-kit-git-hooks`: The `@jjloneman/jj-kit-git-hooks` package.
-- `jj-kit-prettier-config`: The `@jjloneman/jj-kit-prettier-config` package.
-- `jj-kit-readme-badges`: The `@jjloneman/jj-kit-readme-badges` package.
 - `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
 - `layout`: Where things live in the repo.
 - `moratorium`: A repo's minimum release age for new dependency versions.
@@ -72,15 +55,12 @@ description:
 - `packages`: The kit's npm packages as a set.
 - `pinning`: How a package or action version is pinned, by a consumer or by the
   kit itself.
-- `pull-requests`: What every pull request must carry.
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
 - `reusable-workflows`: Reusable workflows the kit offers or jj-kit calls, at
   job level.
 - `rulesets`: The ruleset that protects `main` and its required checks.
-- `scorecard`: OpenSSF Scorecard, its checks and its published score.
 - `setup-action`: The action that installs pnpm, Node and dependencies.
-- `testing`: Tests and the coverage gate.
 - `type-stripping`: Node running TypeScript by stripping its types.
 - `version-pr`: The rolling `chore(release): 🚀 version packages` PR.
 - `workflow-lockfile`: GitHub's workflow dependency lockfile,

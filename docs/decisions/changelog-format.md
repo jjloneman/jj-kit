@@ -10,18 +10,13 @@ tags:
   - changelog
   - changesets
   - commits
-  - consumers
   - dogfooding
   - git
   - gitmoji
   - jj-kit-changesets-changelog
-  - node
   - peer-dependencies
-  - pull-requests
   - releases
-  - testing
   - type-stripping
-  - version-pr
 sources:
   - id: changesets-changelog
     resource: https://github.com/changesets/changesets/blob/main/docs/modifying-changelog-format.md

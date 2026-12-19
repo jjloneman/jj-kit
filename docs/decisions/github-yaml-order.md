@@ -7,6 +7,7 @@ description:
   conditions on whether a thing runs first, and its long block last, so nothing
   hides beneath it."
 tags:
+  - actions
   - eslint
   - github-actions
   - jj-kit-eslint-config

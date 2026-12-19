@@ -8,33 +8,16 @@ description:
 tags:
   - actions
   - agent-docs
-  - badges
-  - changesets
-  - ci
-  - code-scanning
-  - dogfooding
-  - git-tags
-  - jj-kit-agents-size
-  - jj-kit-doctor
-  - jj-kit-readme-badges
   - layout
   - moratorium
-  - npm
   - okf-tools
   - packages
   - pinning
   - releases
-  - renovate
-  - reusable-workflows
   - rulesets
-  - scorecard
-  - testing
-  - type-stripping
   - version-pr
-  - workflow-lockfile
-  - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:59:30Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-19T23:22:22Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -42,6 +25,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
+  - { by: "human:jjloneman", at: "2026-12-19T23:42:21Z" }
 ---
 
 # Maintaining jj-kit
@@ -313,7 +297,7 @@ verified:
     the three OKF callers to the new version, then `gh actions-lock --no-narrow`
     for any change it makes; `pnpm okf:callers` fails until then, and Renovate
     never touches those pins; then `pnpm okf:check`, which a rule the new
-    version adds to `recommended` can fail;
+    version adds to `recommended-tags` can fail;
   - `🔒 Actions lockfile`'s `github/gh-actions-lock@verify/v<x>`, which Renovate
     never updates, when the runner's `gh-actions-lock` version moves;
   - `gh actions-lock --no-narrow`, if a pin bump in an `actions/*/action.yml`
@@ -448,15 +432,15 @@ verified:
 
 ## Records
 
-- **A record's `tags`** each come from its bundle's tag vocabulary in
+- **A record has 5 to 10 `tags`**, each from its bundle's tag vocabulary in
   `index.md`; add a new tag there first.
 - **Records are signed off with okf-tools' `okf-verify`**, configured by
   `okf.bundles` and `okf.verifiedBy` in `package.json`, or on GitHub, as
   [Signing off on GitHub](#signing-off-on-github) says.
 - **`pnpm okf:check` runs `okf check --strict`** over both bundles, with the
-  house rules `okf.rules` turns on, okf-tools' `recommended` preset and three
-  more, and fails on a warning too, so every footnote needs a `sources` entry
-  with its id, and a `generated.at` ahead of the clock fails.
+  house rules `okf.rules` turns on, okf-tools' `recommended-tags` preset and
+  `issue-links`, and fails on a warning too, so every footnote needs a `sources`
+  entry with its id, and a `generated.at` ahead of the clock fails.
 - **`pnpm exec okf check --fix`, then `pnpm format`, fixes a record's layout**:
   its quotes, key order, sorted `tags`, `sources` and link definitions, bare
   issue numbers, and its `index.md` line.

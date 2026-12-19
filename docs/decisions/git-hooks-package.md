@@ -8,7 +8,6 @@ description:
   staged copy alone, staged OKF records get `okf check --fix` in a temp copy of
   the commit's files, and jj-kit runs the commands from source."
 tags:
-  - dogfooding
   - eslint
   - git
   - git-hooks
@@ -18,7 +17,6 @@ tags:
   - pre-push
   - prettier
   - shell
-  - testing
   - type-stripping
 status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }

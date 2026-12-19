@@ -7,35 +7,14 @@ description:
   a git tag."
 tags:
   - actions
-  - approvals
   - changesets
   - ci
-  - code-scanning
-  - dogfooding
-  - git-tags
-  - jj-kit-agents-size
-  - jj-kit-changesets-changelog
-  - jj-kit-doctor
-  - jj-kit-eslint-config
-  - jj-kit-eslint-plugin
-  - jj-kit-git-hooks
-  - jj-kit-prettier-config
-  - jj-kit-readme-badges
-  - jj-kit-tsconfig
   - layout
   - npm
-  - okf-tools
   - packages
-  - pinning
   - releases
-  - renovate
   - reusable-workflows
-  - scorecard
-  - setup-action
-  - testing
-  - type-stripping
   - version-pr
-  - workflow-lockfile
   - workspace
 status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }

@@ -10,9 +10,9 @@ description:
 # Decisions
 
 - [How a record's tags are laid out](tags-layout.md) - A record's `tags` are a
-  YAML block list, one `- tag` per line, sorted alphabetically, naming every
-  specific subject the record covers, each from the bundle's tag vocabulary; not
-  a one-line flow list.
+  YAML block list, one `- tag` per line, sorted alphabetically, naming the 5 to
+  10 specific subjects that matter most, each from the bundle's tag vocabulary;
+  not a one-line flow list.
 - [How a shipping Renovate PR gets its changeset](renovate-changeset.md) - A
   Renovate post-upgrade task in jj-kit's `renovate.json5` runs
   `require-changeset`'s own analysis on the branch's uncommitted updates and
@@ -215,7 +215,9 @@ type: Decision
 title: "Why each package is versioned on its own"
 description: "Each package has its own SemVer version and changelog."
 tags:
+  - changelog
   - changesets
+  - packages
   - releases
   - semver
 sources:
@@ -232,7 +234,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
   are quoted**; `pnpm exec okf check --fix`, then `pnpm format`, fixes both.
 - **`type`**: always `Decision`.
 - **`description`**: one sentence, the same text as the record's line above.
-- **`tags`**: every specific subject the record covers, usually 5 to 10, from
+- **`tags`**: the 5 to 10 specific subjects that matter most in the record, from
   the vocabulary below (see [How a record's tags are laid out](tags-layout.md)).
   - A YAML block list right after `description`, one `- tag` per line.
   - Lowercase kebab-case, sorted alphabetically.
@@ -289,8 +291,6 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `compiler-options`: TypeScript compiler options.
 - `consumers`: Repos that install the kit's packages or use its actions.
 - `container-images`: `docker://` images a step names, and how they're pinned.
-- `decisions`: The decisions bundle itself.
-- `deno`: Deno, and how it reads comments in source.
 - `devengines`: The root's `devEngines` runtime guard.
 - `dogfooding`: jj-kit using its own packages and actions.
 - `drift`: Copies of shared config that diverge across repos.
@@ -318,7 +318,6 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `jj-kit-prettier-config`: The `@jjloneman/jj-kit-prettier-config` package.
 - `jj-kit-readme-badges`: The `@jjloneman/jj-kit-readme-badges` package.
 - `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
-- `jsx`: JSX pragmas, such as `@jsxImportSource`, and how tools read them.
 - `libraries`: Published library code and its settings.
 - `markdown`: Markdown files and how they're laid out.
 - `modules`: Module formats and how imports resolve.
@@ -341,7 +340,6 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `prettier`: Prettier and its settings.
 - `publint`: publint, which checks a package's `package.json` and files.
 - `pull-requests`: What every pull request must carry.
-- `references`: The references bundle.
 - `regex`: Regular expressions and how they're written.
 - `releases`: Versioning and publishing.
 - `renovate`: Renovate's dependency updates.
@@ -361,7 +359,6 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `tsdown`: tsdown, which builds each package.
 - `type-stripping`: Node running TypeScript by stripping its types.
 - `typescript`: TypeScript and its versions.
-- `unicode`: The Unicode forms a name can take, and which one git holds.
 - `verification`: Who signs a record off, and what that means.
 - `version-pr`: The rolling `chore(release): 🚀 version packages` PR.
 - `workflow-lockfile`: GitHub's workflow dependency lockfile,

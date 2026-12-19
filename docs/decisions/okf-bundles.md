@@ -38,10 +38,10 @@ sources:
     resource: https://github.com/open-knowledge-format/open-knowledge-format/blob/527e81aff55992be21507e97004286789126f88c/SPEC.md
     title: Open Knowledge Format specification, v0.3
   - id: okf-tools-check
-    resource: https://github.com/jjloneman/okf-tools/blob/v0.8.0/README.md
-    title: okf-tools 0.8.0 README
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:59:30Z" }
+    resource: https://github.com/jjloneman/okf-tools/blob/v0.9.0/README.md
+    title: okf-tools 0.9.0 README
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-19T23:05:57Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -67,9 +67,16 @@ verified:
 - **Records are signed off with okf-tools' `okf-verify`**, configured by
   `okf.bundles` and `okf.verifiedBy: human:jjloneman`, and run as
   `pnpm okf:verify`.
+  - **A sign-off shows the username alone**, the owner's pick of 2026-12-19
+    ([#257]): `okf.displayNames` maps `human:jjloneman` to `null`.
+    - **Rejected: a display name**, since the one signer's username already says
+      who signed, and the name makes each new sign-off three lines, not one.
+    - **Rejected: leaving it unset**, since the first `pnpm okf:verify` run by
+      hand then asks for a name and commits the answer to
+      `package.json`[^okf-tools-check].
 - **`okf check --strict` checks both bundles**, as `pnpm okf:check` in
   `pnpm check`, and in CI through okf-tools' reusable `okf-check.yml`, as of
-  2026-12-17 on okf-tools 0.8.0.
+  2026-12-19 on okf-tools 0.9.0.
   - It fails on a warning too, so every footnote needs a `sources` entry with
     its id, and a `generated.at` ahead of the clock fails.
   - A notice passes, such as `T007`, for a repo file a record's `sources` cites
@@ -197,7 +204,7 @@ verified:
       list last.
     - **Rejected:** the preset's `order`, which stops at `tags`, so nothing
       would hold the keys after it in place.
-- **The other house rules stay off**, as of 2026-12-17:
+- **The other house rules stay off**, as of 2026-12-19:
   - `tags-count` and `source-uncited`, which nothing here asks for and
     `okf check --fix` can't fix: they report 19 and 4 of the 34
     records[^okf-tools-check], each an edit by hand;
@@ -282,6 +289,7 @@ verified:
 - [#112], which bumped okf-tools to 0.7.1 and adopted its check, sign-off and
   dashboard workflows.
 - [#254], which bumped okf-tools to 0.8.0 and extended its `recommended` preset.
+- [#257], which bumped okf-tools to 0.9.0.
 
 [^okf-spec]:
     OKF v0.3 defines a bundle as a folder of Markdown records with YAML
@@ -291,8 +299,9 @@ verified:
 [^okf-tools-check]:
     The README's "Rules" and "House rules" tables list each code, its severity
     and what turns it on, and its reusable workflow sections say what each
-    caller needs and what a fork's pull request can't do. Run on 2026-12-17:
-    okf-tools 0.8.0's `okf check` over both bundles, with each of the rules left
+    caller needs and what a fork's pull request can't do. Its "Interactive"
+    section says when `okf verify` asks for a display name. Run on 2026-12-19:
+    okf-tools 0.9.0's `okf check` over both bundles, with each of the rules left
     off turned on in turn, gave the counts above.
 
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -306,3 +315,4 @@ verified:
 [#243]: https://github.com/jjloneman/jj-kit/issues/243
 [#245]: https://github.com/jjloneman/jj-kit/issues/245
 [#254]: https://github.com/jjloneman/jj-kit/issues/254
+[#257]: https://github.com/jjloneman/jj-kit/issues/257

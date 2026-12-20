@@ -43,12 +43,13 @@ sources:
   - id: simple-icons-contributing
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T00:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:17Z" }
+  - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
 ---
 
 # Which badges the READMEs show

@@ -1,0 +1,43 @@
+{
+  "$schema": "https://cdn.jsdelivr.net/npm/@jjloneman/okf-tools@0.9/schema.json",
+  "bundles": ["docs/decisions", "docs/references"],
+
+  // `null` shows the username alone on a sign-off, and stops `okf verify`
+  // from asking for a name.
+  "displayNames": { "human:jjloneman": null },
+  "rules": {
+    "extends": "recommended-tags",
+
+    // Off in the preset, since it needs the repo's own issues URL.
+    "issue-links": [
+      "error",
+      { "url": "https://github.com/jjloneman/jj-kit/issues/" }
+    ],
+
+    // The preset's order stops at `tags`, so nothing would hold the keys
+    // after it in place.
+    "key-order": [
+      "error",
+      {
+        "order": [
+          "type",
+          "title",
+          "description",
+          "tags",
+          "sources",
+          "status",
+          "superseded_by",
+          "generated",
+          "verified"
+        ]
+      }
+    ]
+  },
+
+  // Only these GitHub logins can sign records off on GitHub.
+  "signers": { "jjloneman": "human:jjloneman" },
+
+  // `agent-block` doesn't fit AGENTS.md's size limit.
+  "skip": ["agent-block", "merge-driver", "skills"],
+  "verifiedBy": "human:jjloneman"
+}

@@ -316,8 +316,8 @@ const GITHUB_YAML: Linter.Config = {
   over `it`, `vi.mock(import("./x.ts"), …)` over a string path, and
   `expect(value, message)`.
 - **JSON**: keys alphabetized at every level, with comments allowed in
-  `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json` and
-  `jsoncFiles`, each ending within 80 columns, through
+  `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json`, the root's
+  `okf.config.json` and `jsoncFiles`, each ending within 80 columns, through
   `jj-kit/max-comment-length`, as in JSON5.
 - **JSON5** (`*.json5`): keys alphabetized at every level, with
   eslint-plugin-jsonc's JSON5 preset, which allows what JSON5 does, such as

@@ -9,10 +9,12 @@
  *   okf left the target of a symlinked record, index or folder as it was, and
  *   gave a `git add -N` record, which the commit lacks, no line in the index.
  *
- * - okf alone decides which files are records, since it reads `okf.bundles`
- *   and `okf.exclude` its own way; the hook only asks whether a bundle is set.
+ * - okf alone decides which files are records, since it reads its config's
+ *   `bundles` and `exclude` its own way; the hook only asks whether a bundle
+ *   is set.
  */
 
+import { parse, type ParseError } from "jsonc-parser";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -80,6 +82,9 @@ type OkfReport = {
   }[];
 };
 
+/** okf-tools' own config file, at the repo root, as JSON with comments. */
+const CONFIG_FILE = "okf.config.json";
+
 /** The name of a bundle's index, which okf keeps in step with its records. */
 export const INDEX_NAME = "index.md";
 
@@ -105,7 +110,7 @@ export function fixRecords({
   paths,
   root,
 }: {
-  /** The folders `okf.bundles` names, as the commit has them. */
+  /** The folders okf's config names, or none when it can't be read. */
   bundles: readonly string[];
 
   /** The hook's environment. */
@@ -204,10 +209,15 @@ export function hasUnstagedNeighbor({
 }
 
 /**
- * Reads `okf.bundles` from the commit's `package.json`, not the disk's, so
+ * Reads the bundles' folders from the commit's okf config, not the disk's, so
  * the records are fixed by the rules they're committed with.
  *
- * @returns the folders, or none when the repo keeps no OKF records.
+ * - The config is `okf.config.json` when the commit has one, else the `okf`
+ *   key of `package.json`, as okf-tools reads it.
+ *
+ * @returns the folders, none when `okf.config.json` is broken or names none,
+ *   which is okf's to report, or `undefined` when the repo keeps no OKF
+ *   records.
  */
 export function readBundles({
   env,
@@ -218,40 +228,74 @@ export function readBundles({
 
   /** The repo root. */
   root: string;
-}): string[] {
-  const { status, stdout } = runCommand({
-    args: ["cat-file", "blob", ":package.json"],
-    command: "git",
-    cwd: root,
-    env,
-    stderr: "ignore",
-  });
+}): string[] | undefined {
+  const configText = readCommitted({ env, file: CONFIG_FILE, root });
 
-  if (status !== 0) {
-    return [];
+  if (configText !== undefined) {
+    const errors: ParseError[] = [];
+
+    // okf-tools allows a byte order mark, which the parser refuses.
+    const config: unknown = parse(configText.replace(/^\uFEFF/u, ""), errors, {
+      allowTrailingComma: true,
+    });
+
+    // okf refuses a config it can't read or that names no bundle, so it runs
+    // even then, or the records would be skipped without a word.
+    return errors.length > 0 ? [] : (listBundles(config) ?? []);
+  }
+
+  const manifestText = readCommitted({ env, file: "package.json", root });
+
+  if (manifestText === undefined) {
+    return undefined;
   }
 
   let manifest: unknown;
 
   // A broken `package.json` is Prettier's to report.
   try {
-    manifest = JSON.parse(stdout.toString("utf8"));
+    manifest = JSON.parse(manifestText);
   } catch {
-    return [];
+    return undefined;
   }
 
   const { okf } = (manifest ?? {}) as {
     /** okf-tools' config. */
-    okf?: {
-      /** The bundles' folders. */
-      bundles?: unknown;
-    } | null;
+    okf?: unknown;
   };
-  const bundles: unknown = okf?.bundles;
 
-  return Array.isArray(bundles)
-    ? bundles.filter((bundle) => typeof bundle === "string")
-    : [];
+  return listBundles(okf);
+}
+
+/**
+ * Tells whether a file is only marked with `git add -N`, so the index lists it
+ * and the commit lacks it.
+ *
+ * @returns whether it is.
+ */
+function isIntentToAdd({
+  env,
+  file,
+  root,
+}: {
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** The file's name. */
+  file: string;
+
+  /** The repo root. */
+  root: string;
+}): boolean {
+  // Git compares the disk with the index here, and calls a file added only
+  // when the index holds no content for it yet.
+  const output = git({
+    args: ["diff-files", "--name-only", "--diff-filter=A", "--", file],
+    cwd: root,
+    env,
+  });
+
+  return output.length > 0;
 }
 
 /**
@@ -269,6 +313,24 @@ function isReport(value: unknown): value is OkfReport {
     "skipped" in value &&
     Array.isArray(value.skipped)
   );
+}
+
+/**
+ * Lists the folders an okf config names.
+ *
+ * @param config - the parsed config.
+ * @returns the folders, or `undefined` when it names none.
+ */
+function listBundles(config: unknown): string[] | undefined {
+  const { bundles } = (config ?? {}) as {
+    /** The bundles' folders. */
+    bundles?: unknown;
+  };
+  const folders = Array.isArray(bundles)
+    ? bundles.filter((bundle) => typeof bundle === "string")
+    : [];
+
+  return folders.length === 0 ? undefined : folders;
 }
 
 /**
@@ -311,7 +373,7 @@ function makeBundleFolders({
   bundles,
   treeRoot,
 }: {
-  /** The folders `okf.bundles` names. */
+  /** The folders okf's config names. */
   bundles: readonly string[];
 
   /** The staged tree's root. */
@@ -325,6 +387,43 @@ function makeBundleFolders({
       mkdirSync(folder, { recursive: true });
     }
   }
+}
+
+/**
+ * Reads a file at the repo root as the commit has it.
+ *
+ * @returns its text, or `undefined` when the commit has no such file.
+ */
+function readCommitted({
+  env,
+  file,
+  root,
+}: {
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** The file's name. */
+  file: string;
+
+  /** The repo root. */
+  root: string;
+}): string | undefined {
+  const { status, stdout } = runCommand({
+    args: ["cat-file", "blob", `:${file}`],
+    command: "git",
+    cwd: root,
+    env,
+    stderr: "ignore",
+  });
+
+  if (status !== 0) {
+    return undefined;
+  }
+
+  // Git reads a `git add -N` file as empty, so only an empty one is checked.
+  return stdout.length === 0 && isIntentToAdd({ env, file, root })
+    ? undefined
+    : stdout.toString("utf8");
 }
 
 /**

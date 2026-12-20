@@ -383,7 +383,7 @@ function fixStagedRecords({
 
   const bundles = readBundles({ env, root });
 
-  if (bundles.length === 0) {
+  if (bundles === undefined) {
     return NO_RECORD_FIXES;
   }
 

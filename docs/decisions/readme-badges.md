@@ -44,11 +44,12 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T01:02:58Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T00:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:17Z" }
+  - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
 ---
 
 # Which badges the READMEs show
@@ -373,7 +374,12 @@ verified:
 - **It reads only local files, never the network**, so it runs the same in CI
   and offline: the README's own `package.json`, with `publishConfig`'s entry
   points laid over it in a pnpm repo as `pnpm pack` does, and the repo root's
-  `package.json` and `pnpm-workspace.yaml`.
+  `package.json`, `pnpm-workspace.yaml` and `okf.config.json`.
+  - **The `📚 OKF` badge's bundle must be one okf-tools' settings name**, in
+    `okf.config.json` when the repo has one, else in `package.json`'s `okf` key
+    ([#257]).
+    - `jsonc-parser`, the package's one runtime dependency, reads that file's
+      comments, as [Why git hooks ship as a package](git-hooks-package.md) says.
 - **A folder's or record's path goes into a URL as git holds it** ([#240]),
   since GitHub finds a path only by its exact bytes, as of 2026-12-15.
   - macOS can keep a name in decomposed Unicode that git commits composed, so a
@@ -442,7 +448,7 @@ verified:
   check without it would disagree.
 - **Rejected: a remark or markdown-magic plugin**, another third-party tool
   under the dependency moratorium, with its own config, for a job a small
-  zero-dependency command does.
+  command does.
 - **Rejected: calling shields.io or npm from the command** to check a badge
   resolves, which would make CI flaky and slow, and fail a new package's
   `downloads` for days.
@@ -520,6 +526,7 @@ verified:
 - [#237], which encodes the folder in the URLs shields.io fetches.
 - [#240], which writes a folder's and a record's path as git holds it.
 - [#241], which encodes the branch in every URL.
+- [#257], which reads okf-tools' settings from `okf.config.json` too.
 
 [^github-section-links]:
     GitHub lowercases a heading's text, drops punctuation other than hyphens,
@@ -563,3 +570,4 @@ verified:
 [#237]: https://github.com/jjloneman/jj-kit/issues/237
 [#240]: https://github.com/jjloneman/jj-kit/issues/240
 [#241]: https://github.com/jjloneman/jj-kit/issues/241
+[#257]: https://github.com/jjloneman/jj-kit/issues/257

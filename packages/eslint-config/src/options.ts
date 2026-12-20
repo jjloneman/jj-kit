@@ -46,8 +46,8 @@ export type KitEslintOptions = {
 
   /**
    * Extra `.json` files whose tools read comments, linted as JSONC beside
-   * `tsconfig.json`, `tsconfig.*.json`, `*.jsonc` and `.vscode/*.json`, as
-   * globs relative to the config file's folder.
+   * `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json` and
+   * `okf.config.json`, as globs relative to the config file's folder.
    *
    * @example `["packages/tsconfig/*.json"]`
    */

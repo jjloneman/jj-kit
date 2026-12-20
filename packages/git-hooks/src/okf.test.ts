@@ -865,6 +865,95 @@ console.log('{"findings":[],"skipped":[]}');`
     }).toEqual({ logged: [], staged: messy, status: 0 });
   });
 
+  test("fixes a record in a repo that keeps its settings in okf.config.json", () => {
+    // Given - the settings moved there, with a comment, and a record with
+    // unsorted tags
+    repo.git("rm", "--quiet", "package.json");
+
+    repo.write({
+      filePath: "okf.config.json",
+      text: `{
+  // The one bundle.
+  "bundles": ["docs"],
+  "rules": "recommended",
+  "verifiedBy": "human:o"
+}
+`,
+    });
+
+    repo.git("add", "okf.config.json");
+    commitAll("move the settings");
+
+    repo.write({
+      filePath: "docs/a.md",
+      text: record({ tags: ["b", "a"], title: "A" }),
+    });
+
+    repo.git("add", "docs/a.md");
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - the tags are sorted
+    expect({ staged: repo.staged("docs/a.md"), status }).toEqual({
+      staged: record({ title: "A" }),
+      status: 0,
+    });
+  });
+
+  test.each([
+    {
+      description: "a broken okf.config.json",
+      hasPackageConfig: false,
+      text: '{ "bundles": ["docs"',
+    },
+    {
+      description: "an okf.config.json whose bundles aren't a list",
+      hasPackageConfig: false,
+      text: '{ "bundles": "docs" }\n',
+    },
+    {
+      description: "settings in both files",
+      hasPackageConfig: true,
+      text: '{ "bundles": ["docs"] }\n',
+    },
+  ])("stops with okf's own error on $description", (row) => {
+    // Given - a config okf refuses, committed, and a staged record
+    if (!row.hasPackageConfig) {
+      repo.git("rm", "--quiet", "package.json");
+    }
+
+    repo.write({ filePath: "okf.config.json", text: row.text });
+    commitAll("config");
+    repo.write({ filePath: "docs/a.md", text: record({ title: "New" }) });
+    repo.git("add", "docs/a.md");
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - okf names the file, and the commit stops
+    const output = logged().join("\n");
+
+    expect(status).toBe(1);
+    expect(output).toContain("okf.config.json");
+    expect(output).toContain("okf check couldn't check the staged records");
+  });
+
+  test("passes a commit that lacks an okf.config.json marked to add", () => {
+    // Given - a repo with no okf settings committed, and a staged file
+    repo.git("rm", "--quiet", "package.json");
+    repo.write({ filePath: "okf.config.json", text: '{"bundles":["docs"]}' });
+    repo.git("add", "--intent-to-add", "okf.config.json");
+    repo.write({ filePath: "docs/a.md", text: record({ title: "New" }) });
+    repo.git("add", "docs/a.md");
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - it passes, with nothing from okf
+    expect({ logged: logged(), status }).toEqual({ logged: [], status: 0 });
+  });
+
   test("removes its temp folder", () => {
     // Given - a temp folder of the test's own
     const temp = path.join(repo.root, "node_modules.tmp");
@@ -889,14 +978,14 @@ console.log('{"findings":[],"skipped":[]}');`
 
 describe("readBundles", () => {
   test.each([
-    { description: "no package.json", expected: [], text: undefined },
-    { description: "broken JSON", expected: [], text: "{" },
-    { description: "a null manifest", expected: [], text: "null" },
-    { description: "no okf config", expected: [], text: "{}" },
-    { description: "a null config", expected: [], text: '{"okf":null}' },
+    { description: "no package.json", expected: undefined, text: undefined },
+    { description: "broken JSON", expected: undefined, text: "{" },
+    { description: "a null manifest", expected: undefined, text: "null" },
+    { description: "no okf config", expected: undefined, text: "{}" },
+    { description: "a null config", expected: undefined, text: '{"okf":null}' },
     {
       description: "bundles that aren't a list",
-      expected: [],
+      expected: undefined,
       text: '{"okf":{"bundles":"docs"}}',
     },
     {
@@ -923,5 +1012,59 @@ describe("readBundles", () => {
 
     // Then - they come from the index
     expect(bundles).toEqual(expected);
+  });
+
+  test.each([
+    {
+      description: "comments and trailing commas",
+      expected: ["notes"],
+      text: '{\n  // why\n  "bundles": ["notes" /* one */,],\n}\n',
+    },
+    {
+      description: "a byte order mark",
+      expected: ["notes"],
+      text: '\uFEFF{"bundles":["notes"]}',
+    },
+    { description: "no bundles", expected: [], text: "{}" },
+    { description: "a null config", expected: [], text: "null" },
+    {
+      description: "bundles that aren't a list",
+      expected: [],
+      text: '{"bundles":"notes"}',
+    },
+    { description: "broken JSON", expected: [], text: '{"bundles":["notes"' },
+    { description: "an empty file", expected: [], text: "" },
+  ])("reads okf.config.json with $description", ({ expected, text }) => {
+    // Given - a staged okf.config.json beside package.json's okf key, and
+    // another on disk
+    repo.write({ filePath: "okf.config.json", text });
+    repo.git("add", "okf.config.json");
+
+    repo.write({
+      filePath: "okf.config.json",
+      text: '{"bundles":["disk"]}',
+    });
+
+    // When - its bundles are read
+    const bundles = readBundles({ env: repo.env, root: repo.root });
+
+    // Then - they come from its staged copy alone
+    expect(bundles).toEqual(expected);
+  });
+
+  test("reads package.json when okf.config.json is only marked to add", () => {
+    // Given - a config the commit lacks, beside package.json's okf key
+    repo.write({
+      filePath: "okf.config.json",
+      text: '{"bundles":["notes"]}',
+    });
+
+    repo.git("add", "--intent-to-add", "okf.config.json");
+
+    // When - its bundles are read
+    const bundles = readBundles({ env: repo.env, root: repo.root });
+
+    // Then - they come from package.json
+    expect(bundles).toEqual(["docs"]);
   });
 });

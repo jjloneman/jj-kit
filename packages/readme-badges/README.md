@@ -224,7 +224,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-readme-badges
       name.
   - `okf`: the repo-relative path of the OKF record behind the package's design;
     its folder is the bundle whose `index.md` the badge reads, and must be one
-    of the root's `okf.bundles` when that's set.
+    of the `bundles` in the root's `okf.config.json`, or else in its
+    `package.json`'s `okf` key, when that's set.
     - The bundle's own `index.md` works too, to link to every record.
     - Write it with `/`; a backslash is an error on every system.
   - `okfLabel`: that badge's whole label, emoji included, `📚 OKF` unless given,

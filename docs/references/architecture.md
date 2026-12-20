@@ -17,11 +17,12 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
+  - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
 ---
 
 # Architecture
@@ -82,6 +83,7 @@ verified:
     extends `jj-kit-tsconfig`'s `lib.json` and `node.json`;
   - Vitest, which runs every package's tests as one workspace and has no kit
     package;
+  - okf-tools, whose `okf.config.json` names the two bundles and their rules;
   - Renovate, whose `renovate.json5` holds what jj-kit needs beyond the owner's
     central Renovate runner's shared defaults.
 

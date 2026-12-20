@@ -10,6 +10,7 @@ const JSONC_FILES: readonly string[] = [
   "**/tsconfig.json",
   "**/tsconfig.*.json",
   ".vscode/*.json",
+  "okf.config.json",
 ];
 
 /**
@@ -36,9 +37,9 @@ export function jsonConfigs({
      * JSON keys stay alphabetized at every level, like object keys in
      * TypeScript.
      *
-     * - `tsconfig.json`, VS Code's `.vscode/*.json` and any `jsoncFiles` are
-     *   JSONC — their tools read comments in them — so they get the JSONC
-     *   preset, which allows them.
+     * - `tsconfig.json`, VS Code's `.vscode/*.json`, okf-tools'
+     *   `okf.config.json` and any `jsoncFiles` are JSONC — their tools read
+     *   comments in them — so they get the JSONC preset, which allows them.
      *
      * - A `.json5` file gets the JSON5 preset, which allows unquoted keys,
      *   single quotes and hex numbers, even under a `jsoncFiles` glob, since

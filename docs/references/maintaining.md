@@ -17,7 +17,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-19T23:22:22Z" }
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -26,6 +26,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
   - { by: "human:jjloneman", at: "2026-12-19T23:42:21Z" }
+  - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
 ---
 
 # Maintaining jj-kit
@@ -122,6 +123,9 @@ verified:
     Markdown wrap;
   - `tsconfig.json` covers the root's own files only;
   - `vitest.config.ts` has one Vitest project per package and action;
+  - `okf.config.json` holds okf-tools' settings, with comments saying why, and a
+    `$schema` that an okf-tools bump to a new minor version edits (see
+    [Records](#records));
   - `pnpm-workspace.yaml` holds the workspace, the shared `catalog` of
     dependency versions, dev and runtime alike (referenced as `catalog:`), and
     the moratorium;
@@ -296,8 +300,9 @@ verified:
   - on okf-tools' own PR, `pnpm install`, then `pnpm exec okf init`, which moves
     the three OKF callers to the new version, then `gh actions-lock --no-narrow`
     for any change it makes; `pnpm okf:callers` fails until then, and Renovate
-    never touches those pins; then `pnpm okf:check`, which a rule the new
-    version adds to `recommended-tags` can fail;
+    never touches those pins; then the version in `okf.config.json`'s `$schema`,
+    when the minor moved, which nothing checks; then `pnpm okf:check`, which a
+    rule the new version adds to `recommended-tags` can fail;
   - `🔒 Actions lockfile`'s `github/gh-actions-lock@verify/v<x>`, which Renovate
     never updates, when the runner's `gh-actions-lock` version moves;
   - `gh actions-lock --no-narrow`, if a pin bump in an `actions/*/action.yml`
@@ -435,12 +440,12 @@ verified:
 - **A record has 5 to 10 `tags`**, each from its bundle's tag vocabulary in
   `index.md`; add a new tag there first.
 - **Records are signed off with okf-tools' `okf-verify`**, configured by
-  `okf.bundles` and `okf.verifiedBy` in `package.json`, or on GitHub, as
+  `bundles` and `verifiedBy` in `okf.config.json`, or on GitHub, as
   [Signing off on GitHub](#signing-off-on-github) says.
 - **`pnpm okf:check` runs `okf check --strict`** over both bundles, with the
-  house rules `okf.rules` turns on, okf-tools' `recommended-tags` preset and
-  `issue-links`, and fails on a warning too, so every footnote needs a `sources`
-  entry with its id, and a `generated.at` ahead of the clock fails.
+  house rules `okf.config.json`'s `rules` turn on, okf-tools' `recommended-tags`
+  preset and `issue-links`, and fails on a warning too, so every footnote needs
+  a `sources` entry with its id, and a `generated.at` ahead of the clock fails.
 - **`pnpm exec okf check --fix`, then `pnpm format`, fixes a record's layout**:
   its quotes, key order, sorted `tags`, `sources` and link definitions, bare
   issue numbers, and its `index.md` line.
@@ -486,7 +491,7 @@ verified:
 
 - **On a PR that changes records**, okf-tools keeps one comment listing each
   draft, and `⏳ OKF drafts` fails while one waits. The owner, the one login in
-  `okf.signers`, settles them one of these ways:
+  `okf.config.json`'s `signers`, settles them one of these ways:
   - ticking the comment's box, which verifies every record it lists as waiting;
   - commenting `/okf verify all`, or `/okf verify <path>, <path>`;
   - running `✍️ OKF sign-off` from the Actions tab;

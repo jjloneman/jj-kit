@@ -3,6 +3,7 @@ import path from "node:path";
 
 import type { BadgesConfig, BadgeSet } from "./config.ts";
 
+import { readBundles } from "./bundles.ts";
 import { isObject } from "./checks.ts";
 import { BadgeError } from "./errors.ts";
 import { type Manifest, readText, type Repository } from "./manifest.ts";
@@ -991,8 +992,8 @@ function npmRouteBadge({
  * @param context - What the badge reads.
  * @returns The badge, or none when `jj-kit.badges.okf` is unset.
  * @throws {@link BadgeError} When the path holds a backslash, the record, its
- *   bundle's `index.md` or its `okf_version` is missing, or the folder isn't
- *   in `okf.bundles`.
+ *   bundle's `index.md` or its `okf_version` is missing, the folder isn't one
+ *   of okf-tools' bundles, or `okf.config.json` can't be read.
  */
 function okfBadge(context: BadgeContext): Badge[] {
   const { okf: file, okfLabel: label = OKF_LABEL } = context.config;
@@ -1023,18 +1024,18 @@ function okfBadge(context: BadgeContext): Badge[] {
   const record = composePath({ dir, file });
   const bundle = path.posix.dirname(record);
   const index = `${bundle}/index.md`;
-  const { bundles } = context.root.manifest.okf ?? {};
+  const { folders, setting } = readBundles(context.root);
 
   if (
-    Array.isArray(bundles) &&
-    !bundles.some(
+    Array.isArray(folders) &&
+    !folders.some(
       (entry) =>
         composePath({ dir, file: normalizeFolder(String(entry)) }) ===
         normalizeFolder(bundle)
     )
   ) {
     throw new BadgeError(
-      `"jj-kit.badges.okf": ${bundle} isn't one of okf.bundles`
+      `"jj-kit.badges.okf": ${bundle} isn't one of ${setting}`
     );
   }
 

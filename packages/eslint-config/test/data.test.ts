@@ -193,6 +193,12 @@ describe("createConfig's JSON", { timeout: TIMEOUT }, () => {
       jsoncFiles: undefined,
     },
     {
+      description: "allows comments in okf.config.json",
+      expected: [],
+      file: "okf.config.json",
+      jsoncFiles: undefined,
+    },
+    {
       description: "reports comments in plain JSON",
       expected: ["base.json:1"],
       file: "base.json",

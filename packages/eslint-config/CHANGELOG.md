@@ -1,5 +1,11 @@
 # @jjloneman/jj-kit-eslint-config
 
+## 0.5.0
+
+### Minor Changes
+
+- ✨ **repo:** Lint the root's `okf.config.json` as JSON with comments, since okf-tools reads comments in it, so a repo no longer names it in `jsoncFiles`. (fb4c934)
+
 ## 0.4.1
 
 ### Patch Changes

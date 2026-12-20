@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:59:30Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -286,8 +286,15 @@ verified:
     arguments, without which it can't skip a push that only deletes.
   - Each file keeps its `#!/bin/sh` line.
 - **A repo that keeps OKF records** needs okf-tools 0.7 or later, and
-  `okf.bundles` and `okf.rules` in its `package.json`: the pre-commit hook then
-  runs `okf check --fix` on its staged records.
+  `okf.bundles` and `okf.rules` in its `package.json`, or `bundles` and `rules`
+  in an `okf.config.json`: the pre-commit hook then runs `okf check --fix` on
+  its staged records.
+  - `okf.config.json` needs okf-tools 0.9, `jj-kit-git-hooks` 0.3 and, for an
+    `📚 OKF` badge, `jj-kit-readme-badges` 0.3: an older hook finds no bundles
+    there and skips the records without a message, and an older badge command
+    checks no bundle.
+  - `jj-kit-eslint-config` 0.5 allows comments in it; with an older one, name it
+    in `jsoncFiles`.
   - The fix covers only the rules `okf.rules` turns on; `"recommended"` turns on
     every one okf calls safe to fix unwatched, and with none set it fixes
     nothing.

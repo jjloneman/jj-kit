@@ -26,8 +26,8 @@ sources:
   - id: okf-tools-check
     resource: https://github.com/jjloneman/okf-tools/blob/v0.9.0/README.md
     title: okf-tools 0.9.0 README
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-19T23:22:22Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -45,7 +45,21 @@ verified:
 
 ## Decision
 
-- **As of 2026-11-25,** from `package.json`'s `okf` block.
+- **As of 2026-12-19,** from `okf.config.json`.
+- **okf-tools' settings live in `okf.config.json` at the repo root**, the
+  owner's pick of 2026-12-19 ([#257]), not in `package.json`'s `okf` key, where
+  they were until then: it takes comments, so each setting that needs a reason
+  has it beside it, and its `$schema` has an editor complete and check the
+  settings.
+  - This record names each setting as okf-tools' README does, so `okf.bundles`
+    is that file's `bundles`[^okf-tools-check].
+  - Its `$schema` names okf-tools by major and minor version, so a bump to a new
+    minor edits it by hand: `okf init` writes it only in a file it creates.
+  - **Rejected: staying in `package.json`**, which takes no comments, and whose
+    editor schema knows nothing of `okf`.
+  - **Rejected: both files**, which okf-tools refuses.
+  - It moved in a PR after the bump to 0.9.0, the first release that reads it,
+    since the sign-off workflow runs the okf-tools `main` has.
 - **Two Open Knowledge Format v0.3 bundles**[^okf-spec]:
   - `docs/decisions/`, one `type: Decision` record per choice, saying why;
   - `docs/references/`, `type: Reference` pages saying how the kit is built and
@@ -60,8 +74,8 @@ verified:
     - **Rejected: a display name**, since the one signer's username already says
       who signed, and the name makes each new sign-off three lines, not one.
     - **Rejected: leaving it unset**, since the first `pnpm okf:verify` run by
-      hand then asks for a name and commits the answer to
-      `package.json`[^okf-tools-check].
+      hand then asks for a name and commits the answer to the
+      settings[^okf-tools-check].
 - **`okf check --strict` checks both bundles**, as `pnpm okf:check` in
   `pnpm check`, and in CI through okf-tools' reusable `okf-check.yml`, as of
   2026-12-19 on okf-tools 0.9.0.
@@ -198,7 +212,7 @@ verified:
   - `source-uncited`, which nothing here asks for and `okf check --fix` can't
     fix: it reports 4 of the 34 records[^okf-tools-check], each an edit by hand;
   - `tags-vocabulary`: the vocabulary lives in each `index.md`, and a second
-    copy in `package.json` would drift;
+    copy in `okf.config.json` would drift;
   - `wikilink`: nothing here asks for it.
 - **Markdown outside the bundles gets no check:** `issue-links` reads only
   records, and as of 2026-12-10 no README or other Markdown cites a bare issue
@@ -279,8 +293,8 @@ verified:
 - [#112], which bumped okf-tools to 0.7.1 and adopted its check, sign-off and
   dashboard workflows.
 - [#254], which bumped okf-tools to 0.8.0 and extended its `recommended` preset.
-- [#257], which bumped okf-tools to 0.9.0 and extended its `recommended-tags`
-  preset.
+- [#257], which bumped okf-tools to 0.9.0, extended its `recommended-tags`
+  preset and moved the settings to `okf.config.json`.
 
 [^okf-spec]:
     OKF v0.3 defines a bundle as a folder of Markdown records with YAML

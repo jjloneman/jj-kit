@@ -18,8 +18,8 @@ tags:
   - prettier
   - shell
   - type-stripping
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:40:44Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -109,9 +109,28 @@ verified:
 - **A staged file with no regular file on disk is checked from the index by
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk.
-- **Staged OKF records get `okf check --fix` first** ([#201]), when the staged
-  `package.json` names a bundle in `okf.bundles`, okf-tools is installed and a
-  Markdown file is staged; `--no-okf` skips it.
+- **Staged OKF records get `okf check --fix` first** ([#201]), when okf-tools'
+  settings, as the commit has them, name a bundle in `okf.bundles`, okf-tools is
+  installed and a Markdown file is staged; `--no-okf` skips it.
+  - **The settings are `okf.config.json`'s when the commit has that file, else
+    `package.json`'s `okf` key** ([#257]), as okf-tools reads them.
+    - An `okf.config.json` that's broken or names no bundle still runs okf,
+      whose own error stops the commit, since skipping the records would pass
+      without a word.
+    - One only marked with `git add -N` counts as absent, since the commit lacks
+      it.
+      - okf still reads it as an empty file in its temp copy, so the commit
+        stops when `package.json` has an `okf` key too, as it does once the
+        marked file is deleted from disk.
+      - **Rejected: leaving such files out of the temp copy**, the owner's pick
+        of 2026-12-19, since it changes how that copy is built for every commit
+        with records.
+    - **`jsonc-parser` parses it**, the owner's pick of 2026-12-19 and the
+      package's one runtime dependency: over 25 fabricated files that day, it
+      agreed with okf-tools 0.9.0 on all but a byte order mark, which the hook
+      strips first.
+      - **Rejected: the kit's own comment stripper**, which disagreed on 2 of
+        the 25, for no dependency.
   - okf alone decides which files are records, since it reads `okf.bundles` and
     `okf.exclude` its own way, and what it fixes is what `okf.rules` turns on,
     so a repo that sets none gets no fixes.
@@ -258,6 +277,7 @@ verified:
 - [#51], which keeps the tool lookup inside the repo.
 - [#201], which adds the okf step.
 - [#254], which settles what `unsigned-not-draft` does to a commit.
+- [#257], which reads okf-tools' settings from `okf.config.json` too.
 
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -266,3 +286,4 @@ verified:
 [#51]: https://github.com/jjloneman/jj-kit/issues/51
 [#201]: https://github.com/jjloneman/jj-kit/issues/201
 [#254]: https://github.com/jjloneman/jj-kit/issues/254
+[#257]: https://github.com/jjloneman/jj-kit/issues/257

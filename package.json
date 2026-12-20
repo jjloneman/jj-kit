@@ -37,49 +37,6 @@
   },
   "homepage": "https://github.com/jjloneman/jj-kit#readme",
   "license": "MIT",
-  "okf": {
-    "bundles": [
-      "docs/decisions",
-      "docs/references"
-    ],
-    "displayNames": {
-      "human:jjloneman": null
-    },
-    "rules": {
-      "extends": "recommended-tags",
-      "issue-links": [
-        "error",
-        {
-          "url": "https://github.com/jjloneman/jj-kit/issues/"
-        }
-      ],
-      "key-order": [
-        "error",
-        {
-          "order": [
-            "type",
-            "title",
-            "description",
-            "tags",
-            "sources",
-            "status",
-            "superseded_by",
-            "generated",
-            "verified"
-          ]
-        }
-      ]
-    },
-    "signers": {
-      "jjloneman": "human:jjloneman"
-    },
-    "skip": [
-      "agent-block",
-      "merge-driver",
-      "skills"
-    ],
-    "verifiedBy": "human:jjloneman"
-  },
   "packageManager": "pnpm@12.22.0",
   "private": true,
   "repository": {

@@ -105,15 +105,17 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
 - **A staged file with no regular file on disk is checked from the index by
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk; the command names each one.
-- **Staged OKF records get `okf check --fix` first**, when the staged
-  `package.json` names a bundle in `okf.bundles` and okf-tools is installed;
-  `--no-okf` skips it.
+- **Staged OKF records get `okf check --fix` first**, when the commit has an
+  `okf.config.json`, or else its `package.json` names a bundle in `okf.bundles`,
+  and okf-tools is installed; `--no-okf` skips it.
   - It runs before ESLint and Prettier, since it writes a wrapped `description`
     on one line, which Prettier then wraps again.
   - okf reads a temp copy of the commit's files, so it never sees or changes
     unstaged work; only the staged files' fixes are brought back.
-  - It fixes only what the repo's `okf.rules` turn on, such as with
+  - It fixes only what that config's `rules` turn on, such as with
     `"recommended"`, and nothing when they're unset.
+  - An `okf.config.json` that's broken or names no bundle stops a commit of any
+    Markdown file with okf's own error.
   - An error left in a staged file stops the commit, and so does a staged record
     okf can't read. Warnings are printed, as are errors from okf's sign-off and
     source rules, whose codes start with `T`, since a later commit settles them.

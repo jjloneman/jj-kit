@@ -833,6 +833,20 @@ describe("buildRow", () => {
     },
     {
       config: { okf: "docs/decisions/widget.md" },
+      description: "a record outside okf.config.json's bundles",
+      files: { "okf.config.json": '{ "bundles": ["notes"] }\n' },
+      message:
+        "\"jj-kit.badges.okf\": docs/decisions isn't one of okf.config.json's bundles",
+    },
+    {
+      config: { okf: "docs/decisions/widget.md" },
+      description: "a broken okf.config.json",
+      files: { "okf.config.json": '{ "bundles" ["notes"] }\n' },
+      message:
+        "okf.config.json: isn't valid JSON (ColonExpected at character 13)",
+    },
+    {
+      config: { okf: "docs/decisions/widget.md" },
       description: "a bundle index with no okf_version",
       files: { "docs/decisions/index.md": "# Decisions\n" },
       message:
@@ -893,6 +907,31 @@ describe("buildRow", () => {
     const context = contextFor({
       config: { okf: "docs/decisions/widget.md" },
       files: { "package.json": json(manifest) },
+    });
+
+    // When - its row is built
+    const labels = labelsOf({ context });
+
+    // Then - the OKF badge is there
+    expect(labels).toContain("📚 OKF");
+  });
+
+  test.each([
+    {
+      description: "comments, trailing commas and a byte order mark",
+      text: '\uFEFF{\n  // why\n  "bundles": ["notes" /* one */,],\n}\n',
+    },
+    { description: "no bundles", text: "{}\n" },
+    { description: "a null config", text: "null\n" },
+  ])("reads a record by an okf.config.json with $description", ({ text }) => {
+    // Given - the config, beside a package.json that names another bundle
+    const context = contextFor({
+      config: { okf: "notes/widget.md" },
+      files: {
+        "notes/index.md": 'okf_version: "0.3"\n',
+        "notes/widget.md": "# Widget\n",
+        "okf.config.json": text,
+      },
     });
 
     // When - its row is built

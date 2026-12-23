@@ -52,7 +52,7 @@ jobs:
       # The action needs only Node 26, no checkout or install, since it reads
       # the PR and its reviews from the API.
       - name: 🟢 Install Node
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: "26"
           package-manager-cache: false

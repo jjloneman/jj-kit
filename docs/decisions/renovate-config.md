@@ -43,8 +43,8 @@ sources:
   - id: scorecard-dependency-update-tool
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T17:30:07Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -67,9 +67,9 @@ verified:
 ## Decision
 
 - **As of 2026-12-11,** from `renovate.json5` and `.github/workflows/ci.yml`,
-  and two lookup dry runs with Renovate 44.251.0, the runner's version, using
-  the runner's shared defaults as the global config (`--platform=local`, run on
-  2026-12-10).
+  and two lookup dry runs with Renovate 44.251.0, the runner's version then,
+  using the runner's shared defaults as the global config (`--platform=local`,
+  run on 2026-12-10); a later run gives its own date.
 - **`ci.yml` passes `renovate-authors: jjloneman-renovate[bot]` to
   `require-changeset`**, so the runner's PRs take its Renovate path; with the
   input's default, `renovate[bot]`, they took the normal path and failed without
@@ -97,14 +97,24 @@ verified:
 - **One group, `📦 npm patch and minor`, for every npm patch and minor update**,
   wherever it's declared: the root `package.json`, the catalog in
   `pnpm-workspace.yaml` and `packages/*/package.json`.
-  - With the defaults alone, the catalog's and the packages' updates already
-    fell in the runner's root group, since `matchFileNames` matches a
-    dependency's lock file too[^renovate-match-file-names]; what split them off
-    was `config:recommended`'s monorepo groups, which gave ESLint, `@stylistic`,
-    typescript-eslint and Vitest a branch each, five npm PRs in one week.
+  - The runner's root group covers only the root `package.json`, so with the
+    defaults alone each catalog and package update gets a PR of its own, or its
+    `config:recommended` monorepo group's ([#268]).
+  - Run on 2026-12-24 at edc0de0, in lookup dry runs with Renovate 45.38.0, the
+    runner's version: the 16 pending npm patch and minor updates take one branch
+    with jj-kit's group and 12 without it: the root group's, one each for
+    ESLint, `@stylistic`, typescript-eslint and Vitest, and seven for single
+    packages.
   - A later matching rule overrides an earlier one's
-    options[^renovate-package-rules], and the dry run shows the repo's rule
-    lands after both, putting all 16 npm updates on one branch.
+    options[^renovate-package-rules], and a repo's own rules come after the
+    runner's, so jj-kit's group wins over both.
+  - Before 2026-12-23 the reason was another: the root group also named
+    `pnpm-lock.yaml`, and so covered every npm update, since `matchFileNames`
+    matches a dependency's lock file too[^renovate-match-file-names], but
+    `config:recommended`'s monorepo groups won over it, for five npm PRs in one
+    week.
+    - From that day the runner's own rules won, and the group added only its
+      name and branch until the root group was narrowed.
   - Majors stay out of it, so a major gets its own PR; a monorepo's major still
     travels together, such as `typescript-eslint` with
     `@typescript-eslint/utils`, and a 0.x minor, which SemVer lets break, still
@@ -112,10 +122,14 @@ verified:
   - Its commit scope is `deps`, as the runner's root group sets, since it mixes
     runtime and dev dependencies.
   - **Rejected: a group matching `pnpm-workspace.yaml` and
-    `packages/*/package.json` by file name**, as [#153] first had it: those
-    updates already sat in the root group, so it would have split one PR into
-    two and left the monorepo groups apart.
-  - **Rejected: no group of jj-kit's own**, which meant five npm PRs a week.
+    `packages/*/package.json` by file name**, as [#153] first had it: the root's
+    updates would stay in the runner's root group, so it makes two npm PRs a
+    week, and it's a second file list to keep.
+  - **Rejected: no group of jj-kit's own**, which leaves one rule less to keep
+    and lets a failing update block only its own PR, but turned the dry run's
+    one PR into 12.
+  - **Rejected: widening the runner's root group to every npm update**, which
+    changes every repo the runner covers.
   - **Rejected: one group for updates that ship and one for those that don't**:
     catalog entries have the depType
     `pnpm.catalog.default`[^renovate-npm-dep-types], so the first group needs a
@@ -196,6 +210,7 @@ verified:
 - [#159], which writes a shipping Renovate PR's changeset.
 - [#199], which lets Renovate update the `yaml` CLI's version.
 - [#112], which gives okf-tools a PR of its own.
+- [#268], which corrects why the npm group exists.
 
 [^renovate-allowed-versions]:
     "`allowedVersions` and `matchUpdateTypes` cannot be used in the same package
@@ -228,3 +243,4 @@ verified:
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
 [#199]: https://github.com/jjloneman/jj-kit/issues/199
+[#268]: https://github.com/jjloneman/jj-kit/issues/268

@@ -98,6 +98,31 @@ export const OVERRIDES: readonly Override[] = Object.freeze(
         files: JSONC_FILES,
         options: { trailingComma: "none" },
       },
+
+      /*
+       * Wrap Markdown at `printWidth`, so files read well side by side in
+       * GitHub and VS Code.
+       *
+       * - Scoped to Markdown files because `proseWrap` also rewraps YAML's
+       *   folded scalars: at the top level it split jj-kit's own workflows, a
+       *   `concurrency.group` and a `run: >-` command, mid-expression.
+       *
+       * - Frontmatter is YAML inside the Markdown, so a long `description`
+       *   there wraps too.
+       *
+       * - Changesets and changelogs are left alone, since a wrapped summary
+       *   would reach `CHANGELOG.md` as several lines, and Changesets runs
+       *   Prettier on each changelog it writes; `.changeset/README.md` still
+       *   wraps.
+       *
+       * - `files` has a slash so `excludeFiles` matches the whole path; with a
+       *   bare `*.md`, Prettier matches the exclusion by basename too.
+       */
+      {
+        excludeFiles: ["**/.changeset/!(README).md", "**/CHANGELOG.md"],
+        files: "**/*.md",
+        options: { proseWrap: "always" },
+      },
     ] satisfies Override[]
   ).map((override) => freezeOverride(override))
 );
@@ -232,13 +257,14 @@ function createShellPlugin(): Plugin {
 }
 
 /**
- * Freezes an override, its `files` and its `options`, the objects a consumer
- * could reach through a spread copy of {@link OVERRIDES}.
+ * Freezes an override, its `excludeFiles`, its `files` and its `options`, the
+ * objects a consumer could reach through a spread copy of {@link OVERRIDES}.
  *
  * @param override - the override to freeze.
  * @returns the same override, frozen.
  */
 function freezeOverride(override: Override): Override {
+  Object.freeze(override.excludeFiles);
   Object.freeze(override.files);
   Object.freeze(override.options);
 

@@ -30,9 +30,11 @@ sources:
   - id: prettier-plugins
     resource: https://prettier.io/docs/plugins#using-plugins
     title: Prettier docs, Using Plugins
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:18:45Z" }
-verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
 ---
 
 # What the shared Prettier config holds

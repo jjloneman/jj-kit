@@ -37,7 +37,7 @@
   `node_modules`, and ESLint 10 unless the hook passes `--no-eslint`.
 - In a repo that keeps OKF records,
   [okf-tools](https://github.com/jjloneman/okf-tools) 0.7 or later there too, so
-  the hook fixes them.
+  the hook fixes them, unless the hook passes `--okf <file>` or `--no-okf`.
 - `jj-kit-pre-push` runs the repo's own `typecheck` script, and its `test`
   script with `--test`, so the repo defines them.
 - macOS or Linux; Windows isn't supported, since the commands start `pnpm` and
@@ -106,8 +106,18 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk; the command names each one.
 - **Staged OKF records get `okf check --fix` first**, when the commit has an
-  `okf.config.json`, or else its `package.json` names a bundle in `okf.bundles`,
-  and okf-tools is installed; `--no-okf` skips it.
+  `okf.config.json`, or else its `package.json` names a bundle in `okf.bundles`;
+  `--no-okf` skips it.
+  - Without okf-tools installed, a commit of any Markdown file stops, unless the
+    hook passes `--no-okf` or names okf's command itself.
+  - `--okf <file>` names that command, for a repo that can't install okf-tools,
+    such as okf-tools itself with `--okf src/okf-bin.ts`.
+    - The path starts from the repo root, and wins over an installed okf-tools.
+    - Node runs it, so it's a JavaScript or TypeScript file, with no arguments,
+      and needs neither a build nor its executable bit.
+    - The copy on disk runs, unstaged changes included, not the commit's.
+    - A path that isn't a file stops the commit, and so does a file that prints
+      no okf report.
   - It runs before ESLint and Prettier, since it writes a wrapped `description`
     on one line, which Prettier then wraps again.
   - okf reads a temp copy of the commit's files, so it never sees or changes

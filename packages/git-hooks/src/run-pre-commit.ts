@@ -1,4 +1,4 @@
-import { writeFileSync } from "node:fs";
+import { statSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -56,7 +56,16 @@ const INDEX_FLAGS: readonly IndexFlag[] = [
 ];
 
 /** How to call the command, printed when its arguments don't parse. */
-const USAGE = "usage: jj-kit-pre-commit [--no-eslint] [--no-okf]";
+const USAGE =
+  "usage: jj-kit-pre-commit [--no-eslint] [--no-okf | --okf <file>]";
+
+/** What to do about each tool when it isn't installed, after the error. */
+const MISSING_HINTS: Readonly<Record<ToolName, string>> = {
+  "@jjloneman/okf-tools":
+    "; install it, name okf's file with --okf <file>, or pass --no-okf",
+  eslint: "; install it, or pass --no-eslint",
+  prettier: "",
+};
 
 /** What a commit with no records for okf to fix gets. */
 const NO_RECORD_FIXES: RecordFixes = {
@@ -86,20 +95,27 @@ type IndexEntry = Pick<StagedFile, "mode" | "path" | "sha">;
  *   for bad arguments.
  */
 export function runPreCommit({ argv, cwd, env }: PreCommitOptions): number {
-  let shouldFixRecords: boolean;
-  let shouldLint: boolean;
+  let isEslintOff: boolean;
+  let isOkfOff: boolean;
+  let okfFile: string | undefined;
 
   try {
+    // Each `--no-` flag is declared by its own name, since `allowNegative`
+    // negates only boolean options, and `--okf` takes a string.
     ({
-      values: { eslint: shouldLint, okf: shouldFixRecords },
+      values: { "no-eslint": isEslintOff, "no-okf": isOkfOff, okf: okfFile },
     } = parseArgs({
-      allowNegative: true,
       args: [...argv],
       options: {
-        eslint: { default: true, type: "boolean" },
-        okf: { default: true, type: "boolean" },
+        "no-eslint": { default: false, type: "boolean" },
+        "no-okf": { default: false, type: "boolean" },
+        okf: { type: "string" },
       },
     }));
+
+    if (isOkfOff && okfFile !== undefined) {
+      throw new Error("--okf and --no-okf can't go together");
+    }
   } catch (error) {
     log({ command: PRE_COMMIT_COMMAND, message: describeError(error) });
     log({ command: PRE_COMMIT_COMMAND, message: USAGE });
@@ -110,9 +126,10 @@ export function runPreCommit({ argv, cwd, env }: PreCommitOptions): number {
   try {
     return preCommit({
       env,
+      okfFile,
       root: findRoot({ cwd, env }),
-      shouldFixRecords,
-      shouldLint,
+      shouldFixRecords: !isOkfOff,
+      shouldLint: !isEslintOff,
     });
   } catch (error) {
     log({ command: PRE_COMMIT_COMMAND, message: describeError(error) });
@@ -352,20 +369,25 @@ function fixPartial({
 }
 
 /**
- * Fixes the staged records, in a repo that keeps some and installs okf-tools.
+ * Fixes the staged records, in a repo that keeps some.
  *
- * - Neither one missing is an error, since a repo can use the hook without
- *   keeping records.
+ * - A repo that keeps none isn't an error, but one that does and has no okf
+ *   is, or its records would be committed unchecked without a word.
  *
  * @returns okf's fixes, or none when there's nothing for it to do.
+ * @throws when there are records to check and no okf to check them with.
  */
 function fixStagedRecords({
   env,
+  okfFile,
   root,
   staged,
 }: {
   /** The hook's environment. */
   env: NodeJS.ProcessEnv;
+
+  /** The file `--okf` names, if any. */
+  okfFile: string | undefined;
 
   /** The repo root. */
   root: string;
@@ -387,11 +409,12 @@ function fixStagedRecords({
     return NO_RECORD_FIXES;
   }
 
-  const okf = resolveToolBin({ name: "@jjloneman/okf-tools", root });
+  const okf =
+    okfFile === undefined
+      ? requireTool({ name: "@jjloneman/okf-tools", root })
+      : resolveOkfFile({ okfFile, root });
 
-  return okf === undefined
-    ? NO_RECORD_FIXES
-    : fixRecords({ bundles, env, okf, paths, root });
+  return fixRecords({ bundles, env, okf, paths, root });
 }
 
 /**
@@ -467,12 +490,16 @@ function lintOnDisk({
  */
 function preCommit({
   env,
+  okfFile,
   root,
   shouldFixRecords,
   shouldLint,
 }: {
   /** The hook's environment. */
   env: NodeJS.ProcessEnv;
+
+  /** The file `--okf` names, if any. */
+  okfFile: string | undefined;
 
   /** The repo root. */
   root: string;
@@ -502,7 +529,7 @@ function preCommit({
   // okf runs first, since it writes a wrapped `description` on one line,
   // which Prettier then wraps again.
   const records = shouldFixRecords
-    ? fixStagedRecords({ env, root, staged })
+    ? fixStagedRecords({ env, okfFile, root, staged })
     : NO_RECORD_FIXES;
   const { full, heldBack, offDisk, partial } = addIndexes({
     env,
@@ -669,14 +696,41 @@ function requireTool({
   const bin = resolveToolBin({ name, root });
 
   if (bin === undefined) {
-    const hint = name === "eslint" ? "; install it, or pass --no-eslint" : "";
-
     throw new Error(
-      `${name} isn't installed in ${path.join(root, "node_modules")}${hint}`
+      `${name} isn't installed in ${path.join(root, "node_modules")}${MISSING_HINTS[name]}`
     );
   }
 
   return bin;
+}
+
+/**
+ * Finds the file `--okf` names, for a repo that can't install okf-tools, such
+ * as okf-tools itself.
+ *
+ * - It's the copy on disk, as the tools' own configs are, not the commit's,
+ *   since the temp copy of the commit has no `node_modules` or built files.
+ *
+ * @returns its absolute path.
+ * @throws when it isn't a file.
+ */
+function resolveOkfFile({
+  okfFile,
+  root,
+}: {
+  /** The path `--okf` names. */
+  okfFile: string;
+
+  /** The repo root, which a relative path starts from. */
+  root: string;
+}): string {
+  const okf = path.resolve(root, okfFile);
+
+  if (statSync(okf, { throwIfNoEntry: false })?.isFile() !== true) {
+    throw new Error(`--okf names "${okfFile}", but ${okf} isn't a file`);
+  }
+
+  return okf;
 }
 
 /**

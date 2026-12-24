@@ -75,6 +75,13 @@ export default [
 /** okf-tools' package folder under a `node_modules`. */
 const OKF_PACKAGE = "@jjloneman/okf-tools";
 
+/** The real okf command's absolute path. */
+const REAL_OKF: string = path.join(
+  NODE_MODULES,
+  OKF_PACKAGE,
+  "dist/okf-bin.js"
+);
+
 let repo: Repo;
 let stderr: MockInstance<typeof process.stderr.write>;
 
@@ -202,11 +209,11 @@ function writeConfig({
 
 /** Writes `docs/index.md` from the records on disk, as `okf index` does. */
 function writeIndex(): void {
-  execFileSync(
-    process.execPath,
-    [path.join(NODE_MODULES, OKF_PACKAGE, "dist/okf-bin.js"), "index"],
-    { cwd: repo.root, env: repo.env, stdio: "ignore" }
-  );
+  execFileSync(process.execPath, [REAL_OKF, "index"], {
+    cwd: repo.root,
+    env: repo.env,
+    stdio: "ignore",
+  });
 }
 
 beforeEach(() => {
@@ -773,12 +780,231 @@ describe("the okf step", () => {
     const status = preCommit();
 
     // Then - okf's error comes first, then how to skip it
+    const okf = path.join(
+      repo.root,
+      "node_modules",
+      OKF_PACKAGE,
+      "dist/okf-bin.js"
+    );
+
     expect(status).toBe(1);
 
     expect(logged()).toEqual([
       expect.stringContaining("is outside the repo"),
-      "okf check couldn't check the staged records; fix what it says, or pass --no-okf",
+      `couldn't check the staged records: ${okf} exited with 1 and printed nothing; fix that, or pass --no-okf`,
     ]);
+  });
+
+  test.each([
+    { description: "from the repo root", folder: "." },
+    { description: "from a subfolder", folder: "docs" },
+  ])("runs the .ts file --okf names, committed $description", ({ folder }) => {
+    // Given - a repo that installs no okf-tools and keeps okf's command as a
+    // TypeScript file, not executable, and a record with unsorted tags
+    installWithoutOkf();
+
+    repo.write({
+      filePath: "src/okf.ts",
+      text: `const command: string = ${JSON.stringify(REAL_OKF)};
+
+await import(command);
+`,
+    });
+
+    repo.write({
+      filePath: "docs/a.md",
+      text: record({ tags: ["c", "a"], title: "New" }),
+    });
+
+    repo.git("add", "docs/a.md");
+
+    // When - the hook runs there, with the file's path from the repo root
+    const status = runPreCommit({
+      argv: ["--okf", "src/okf.ts"],
+      cwd: path.join(repo.root, folder),
+      env: repo.env,
+    });
+
+    // Then - the record and its line in the index are both fixed
+    expect({
+      isIndexed: repo.staged(INDEX).includes("[New](a.md)"),
+      staged: repo.staged("docs/a.md"),
+      status,
+    }).toEqual({
+      isIndexed: true,
+      staged: record({ tags: ["a", "c"], title: "New" }),
+      status: 0,
+    });
+  });
+
+  test("fixes only the staged copy of a record with the file --okf names", () => {
+    // Given - unsorted tags staged, with an unstaged line after them
+    const messy = record({ tags: ["c", "a"], title: "A" });
+
+    installWithoutOkf();
+    repo.write({ filePath: "docs/a.md", text: messy });
+    repo.git("add", "docs/a.md");
+    repo.write({ filePath: "docs/a.md", text: `${messy}- Unstaged.\n` });
+
+    // When - the hook runs with okf's real command, named by its full path
+    const status = preCommit("--okf", REAL_OKF);
+
+    // Then - the index holds the fix, and the disk keeps the unstaged work
+    expect({
+      disk: repo.read("docs/a.md"),
+      staged: repo.staged("docs/a.md"),
+      status,
+    }).toEqual({
+      disk: `${messy}- Unstaged.\n`,
+      staged: record({ tags: ["a", "c"], title: "A" }),
+      status: 0,
+    });
+  });
+
+  test("runs the file --okf names, here a link, over an installed okf-tools", () => {
+    // Given - an installed okf-tools that fails, and a link to a file that
+    // reports nothing wrong, though it exits 1 as okf does for any finding
+    installFakeOkf("process.exit(1);");
+
+    repo.write({
+      filePath: "real.cjs",
+      text: `console.log('{"findings":[],"skipped":[]}');
+process.exitCode = 1;
+`,
+    });
+
+    symlinkSync("real.cjs", path.join(repo.root, "okf.cjs"));
+    repo.write({ filePath: "docs/a.md", text: record({ title: "New" }) });
+    repo.git("add", "docs/a.md");
+
+    // When - the hook runs with the link
+    const status = preCommit("--okf", "okf.cjs");
+
+    // Then - the commit goes through
+    expect({ logged: logged(), status }).toEqual({ logged: [], status: 0 });
+  });
+
+  test("runs the copy on disk of the file --okf names, not the staged one", () => {
+    // Given - a staged file that fails, fixed on disk since
+    repo.write({ filePath: "okf.cjs", text: "process.exit(1);\n" });
+    repo.write({ filePath: "docs/a.md", text: record({ title: "New" }) });
+    repo.git("add", "docs/a.md", "okf.cjs");
+
+    repo.write({
+      filePath: "okf.cjs",
+      text: `console.log('{"findings":[],"skipped":[]}');\n`,
+    });
+
+    // When - the hook runs with it
+    const status = preCommit("--okf", "okf.cjs");
+
+    // Then - the commit goes through
+    expect(status).toBe(0);
+  });
+
+  test.each([
+    { description: "that isn't there", okfFile: "src/none.ts" },
+    { description: "below a file", okfFile: "package.json/okf.ts" },
+    { description: "that's a folder", okfFile: "docs" },
+    { description: "that's empty", okfFile: "" },
+    { description: "outside the repo", okfFile: "/nonexistent/okf.ts" },
+  ])("stops when --okf names a path $description", ({ okfFile }) => {
+    // Given - a staged record with unsorted tags
+    repo.write({
+      filePath: "docs/a.md",
+      text: record({ tags: ["b", "a"], title: "New" }),
+    });
+
+    repo.git("add", "docs/a.md");
+
+    // When - the hook runs with the path
+    const status = preCommit(`--okf=${okfFile}`);
+
+    // Then - the commit stops, naming it and the full path checked
+    const okf = path.resolve(repo.root, okfFile);
+
+    expect({ logged: logged(), status }).toEqual({
+      logged: [`--okf names "${okfFile}", but ${okf} isn't a file`],
+      status: 1,
+    });
+  });
+
+  test.each([
+    {
+      description: "prints nothing",
+      printed: "exited with 0 and printed nothing;",
+      script: "",
+    },
+    {
+      description: "crashes",
+      printed: "exited with 1 and printed nothing;",
+      script: 'throw new Error("Broken.");',
+    },
+    {
+      description: "isn't JavaScript",
+      printed: "exited with 1 and printed nothing;",
+      script: "exec pnpm okf",
+    },
+    {
+      description: "prints something before its report",
+      printed: 'exited with 0 and printed "Hello." and no report;',
+      script: `console.log('Hello.\\n{"findings":[],"skipped":[]}');`,
+    },
+    {
+      description: "prints one long line",
+      printed: `exited with 0 and printed "${"x".repeat(100)}" and no report;`,
+      script: 'console.log("x".repeat(5000));',
+    },
+  ])("stops when the file --okf names $description", ({ printed, script }) => {
+    // Given - such a file, and a staged record
+    repo.write({ filePath: "okf.cjs", text: script });
+    repo.write({ filePath: "docs/a.md", text: record({ title: "New" }) });
+    repo.git("add", "docs/a.md");
+
+    // When - the hook runs with it
+    const status = preCommit("--okf", "okf.cjs");
+
+    // Then - the commit stops, naming the file and what it did
+    expect(status).toBe(1);
+
+    expect(logged().at(-1)).toBe(
+      `couldn't check the staged records: ${path.join(repo.root, "okf.cjs")} ${printed} fix that, or pass --no-okf`
+    );
+  });
+
+  test("stops when the repo keeps records and has no okf", () => {
+    // Given - no okf-tools, and a staged record
+    const nodeModules = installWithoutOkf();
+
+    repo.write({ filePath: "docs/a.md", text: record({ title: "New" }) });
+    repo.git("add", "docs/a.md");
+
+    // When - the hook runs without naming a file
+    const status = preCommit();
+
+    // Then - the commit stops, with each way out
+    expect({ logged: logged(), status }).toEqual({
+      logged: [
+        `@jjloneman/okf-tools isn't installed in ${nodeModules}; install it, name okf's file with --okf <file>, or pass --no-okf`,
+      ],
+      status: 1,
+    });
+  });
+
+  test("needs no okf for a commit with no Markdown", () => {
+    // Given - no okf-tools, and a staged file that isn't Markdown
+    installWithoutOkf();
+    repo.write({ filePath: "a.json", text: "{}\n" });
+    repo.git("add", "a.json");
+
+    // When - the hook runs, even with a path that isn't there
+    const statuses = [preCommit(), preCommit("--okf", "none.ts")];
+
+    // Then - both pass
+    expect({ logged: logged(), statuses }).toEqual({
+      logged: [],
+      statuses: [0, 0],
+    });
   });
 
   test.each([
@@ -827,30 +1053,15 @@ console.log('{"findings":[],"skipped":[]}');`
   });
 
   test.each([
-    {
-      argv: ["--no-okf"],
-      bundles: ["docs"],
-      description: "--no-okf",
-      isInstalled: true,
-    },
-    {
-      argv: [],
-      bundles: ["docs"],
-      description: "no okf-tools",
-      isInstalled: false,
-    },
-    { argv: [], bundles: [], description: "no bundles", isInstalled: true },
-  ])("does nothing with $description", ({ argv, bundles, isInstalled }) => {
-    // Given - a record with unsorted tags, staged
+    { argv: ["--no-okf"], bundles: ["docs"], description: "--no-okf" },
+    { argv: [], bundles: [], description: "no bundles" },
+  ])("does nothing with $description", ({ argv, bundles }) => {
+    // Given - no okf-tools, and a record with unsorted tags, staged
     const messy = record({ tags: ["b", "a"], title: "A" });
 
     writeConfig({ bundles });
     repo.git("add", "package.json");
-
-    if (!isInstalled) {
-      installWithoutOkf();
-    }
-
+    installWithoutOkf();
     repo.write({ filePath: "docs/a.md", text: messy });
     repo.git("add", "docs/a.md");
 
@@ -936,7 +1147,7 @@ console.log('{"findings":[],"skipped":[]}');`
 
     expect(status).toBe(1);
     expect(output).toContain("okf.config.json");
-    expect(output).toContain("okf check couldn't check the staged records");
+    expect(output).toContain("couldn't check the staged records");
   });
 
   test("passes a commit that lacks an okf.config.json marked to add", () => {

@@ -1,28 +1,28 @@
 # Versions every package shares, referenced as `catalog:` so one bump moves
 # them all together.
 catalog:
-  "@arethetypeswrong/cli": 0.18.5
+  "@arethetypeswrong/cli": 0.18.6
   "@jjloneman/okf-tools": 0.9.0
-  "@stylistic/eslint-plugin": 6.0.1
-  "@types/node": 26.6.6
-  "@typescript-eslint/utils": 8.73.0
-  "@vitest/coverage-v8": 5.1.0
-  eslint: 10.15.0
+  "@stylistic/eslint-plugin": 6.1.0
+  "@types/node": 26.6.12
+  "@typescript-eslint/utils": 8.76.0
+  "@vitest/coverage-v8": 5.1.2
+  eslint: 10.17.0
   eslint-plugin-jsonc: 3.4.2
   eslint-plugin-perfectionist: 5.14.0
-  eslint-plugin-yml: 3.10.0
+  eslint-plugin-yml: 3.10.1
   jsonc-parser: 3.3.1
-  prettier: 3.10.1
+  prettier: 3.10.3
   publint: 0.3.25
-  tsdown: 0.23.7
+  tsdown: 0.23.10
 
   # typescript-eslint peers on `typescript <6.1.0`, so this stays on 6.0.x.
   typescript: 6.0.3
 
   # Moves with `@typescript-eslint/utils` above, which the override below
   # takes from this catalog; bump the two together.
-  typescript-eslint: 8.73.0
-  vitest: 5.1.0
+  typescript-eslint: 8.76.0
+  vitest: 5.1.2
 
 # Supply-chain floor: refuse to install any version younger than 7 days, giving
 # the registry time to yank a compromised release before it reaches our

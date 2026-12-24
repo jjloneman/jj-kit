@@ -9,10 +9,10 @@
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
   "dependencies": {
-    "@changesets/cli": "3.0.3"
+    "@changesets/cli": "3.2.0"
   },
   "devDependencies": {
-    "@changesets/config": "4.0.1",
+    "@changesets/config": "4.1.0",
     "@jjloneman/jj-kit-eslint-config": "workspace:*",
     "@jjloneman/jj-kit-eslint-plugin": "workspace:*",
     "@jjloneman/jj-kit-tsconfig": "workspace:*",
@@ -37,7 +37,7 @@
   },
   "homepage": "https://github.com/jjloneman/jj-kit#readme",
   "license": "MIT",
-  "packageManager": "pnpm@12.22.0",
+  "packageManager": "pnpm@12.30.1",
   "private": true,
   "repository": {
     "type": "git",

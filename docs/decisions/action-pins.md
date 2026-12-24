@@ -77,10 +77,11 @@ sources:
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:53:07Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
 ---
 
 # How the actions' own dependencies are pinned
@@ -545,8 +546,9 @@ verified:
     an action, installing the extension itself unless `binarySource=global`; the
     feature is marked experimental[^renovate-github-actions].
   - The central Renovate runner, a personal project, uses Renovate's default
-    binary source, so it needs no change; its first run on jj-kit is the first
-    real test (unchecked until then).
+    binary source, so it needs no change: on 2026-12-23 its first actions PR,
+    [#265], bumped three actions and updated `actions.lock` in the same commit,
+    and `🔒 Actions lockfile` passed.
   - **The kit's preset for consumers' kit pins updates through `custom.regex`**,
     which doesn't regenerate a consumer's lockfile: Renovate's regeneration
     keeps only upgrades whose manager is `github-actions` (`getLockedUpgrades`
@@ -616,15 +618,16 @@ verified:
       `renovate/changesets-action-2.x`, so no `packageRules` group is needed to
       keep them together.
     - A lookup dry run stops before writing a branch, so the rewrite of the SHA
-      and its comment wasn't run; it rests on Renovate's docs.
-  - As of 2026-12-11, [#153] has readied jj-kit for the owner's central Renovate
-    runner, which adds it next; until its first run, the pins are bumped by
-    hand, and each bump reruns `gh actions-lock`.
+      and its comment was first seen on 2026-12-23, in [#265].
+  - Since 2026-12-23 the owner's central Renovate runner, which [#153] readied
+    jj-kit for, bumps the pins and updates `actions.lock`; a bump made by hand
+    still reruns `gh actions-lock`.
     - Renovate never updates `🔒 Actions lockfile`'s
       `github/gh-actions-lock@verify/v<x>` pin, so it's bumped by hand whenever
       the runner's `gh-actions-lock` version moves, kept at the same release.
-    - A bump in an `actions/*/action.yml` still needs a changeset written by
-      hand, since it ships that action.
+    - A bump in an `actions/*/action.yml` ships that action, so it needs a
+      changeset, which a post-upgrade task writes on a Renovate PR (see
+      [How a shipping Renovate PR gets its changeset](renovate-changeset.md)).
 
 ## Why
 
@@ -785,3 +788,4 @@ verified:
 [#171]: https://github.com/jjloneman/jj-kit/issues/171
 [#179]: https://github.com/jjloneman/jj-kit/issues/179
 [#212]: https://github.com/jjloneman/jj-kit/issues/212
+[#265]: https://github.com/jjloneman/jj-kit/pull/265

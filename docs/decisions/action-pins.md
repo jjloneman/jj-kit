@@ -76,11 +76,12 @@ sources:
   - id: tj-actions-advisory
     resource: https://github.com/advisories/GHSA-mrrh-fwg8-r2c3
     title: GitHub Advisory GHSA-mrrh-fwg8-r2c3, tj-actions/changed-files
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:53:07Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
 ---
 
 # How the actions' own dependencies are pinned

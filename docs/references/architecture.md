@@ -17,12 +17,13 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:18:45Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
 ---
 
 # Architecture
@@ -77,8 +78,7 @@ verified:
 - Root configs:
   - ESLint, a `createConfig` call on `jj-kit-eslint-config`, which loads it and
     `jj-kit-eslint-plugin` from source through their workspace `exports`;
-  - Prettier, which spreads `jj-kit-prettier-config`'s source and adds jj-kit's
-    own Markdown wrap;
+  - Prettier, which re-exports `jj-kit-prettier-config`'s source;
   - TypeScript, whose root `tsconfig.json`, like every package's and action's,
     extends `jj-kit-tsconfig`'s `lib.json` and `node.json`;
   - Vitest, which runs every package's tests as one workspace and has no kit

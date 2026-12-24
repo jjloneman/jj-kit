@@ -39,6 +39,15 @@ const DROPPED_LANGUAGES: string[] = [
   "vCard",
 ];
 
+/** Two lines of prose, each within 80 columns but too long to share a line. */
+const WRAPPED_LINES: string[] = [
+  "This summary is one long line of prose, written the way an agent writes every",
+  "bullet, so a formatter has to choose where to break it.",
+];
+
+/** {@link WRAPPED_LINES} as one line, past 80 columns. */
+const LONG_LINE: string = WRAPPED_LINES.join(" ");
+
 /** A scratch consumer whose config is the base, re-exported. */
 let scratch: Scratch;
 
@@ -176,6 +185,99 @@ describe("the base config", () => {
     expect(output).toBe('{\n  "a": 1,\n  "b": 2,\n}\n');
   });
 
+  test.each([
+    {
+      description: "wraps Markdown at 80 columns",
+      expected: `- ${WRAPPED_LINES.join("\n  ")}\n`,
+      filePath: "docs/guide.md",
+      text: `- ${LONG_LINE}\n`,
+    },
+    {
+      description: "wraps the frontmatter in Markdown too",
+      expected: `---\nrun: >-\n  ${WRAPPED_LINES.join("\n  ")}\n---\n`,
+      filePath: "docs/record.md",
+      text: `---\nrun: >-\n  ${LONG_LINE}\n---\n`,
+    },
+    {
+      description: "wraps `.changeset/README.md`, an ordinary doc",
+      expected: `- ${WRAPPED_LINES.join("\n  ")}\n`,
+      filePath: ".changeset/README.md",
+      text: `- ${LONG_LINE}\n`,
+    },
+    {
+      description: "keeps a changeset's summary on one line",
+      expected: `---\n"a": minor\n---\n\n${LONG_LINE}\n`,
+      filePath: ".changeset/brave-cats-sing.md",
+      text: `---\n"a": minor\n---\n\n${LONG_LINE}\n`,
+    },
+    {
+      description: "keeps a changeset in a subfolder on one line",
+      expected: `---\n"a": minor\n---\n\n${LONG_LINE}\n`,
+      filePath: "apps/web/.changeset/brave-cats-sing.md",
+      text: `---\n"a": minor\n---\n\n${LONG_LINE}\n`,
+    },
+    {
+      description: "keeps a changelog's entries on one line",
+      expected: `# a\n\n## 1.0.0\n\n### Minor Changes\n\n- ${LONG_LINE}\n`,
+      filePath: "packages/a/CHANGELOG.md",
+      text: `# a\n\n## 1.0.0\n\n### Minor Changes\n\n- ${LONG_LINE}\n`,
+    },
+    {
+      description: "keeps a YAML file's folded scalar on one line",
+      expected: `run: >-\n  ${LONG_LINE}\n`,
+      filePath: ".github/workflows/ci.yml",
+      text: `run: >-\n  ${LONG_LINE}\n`,
+    },
+  ])("$description", async ({ expected, filePath, text }) => {
+    // Given - a line past 80 columns in a consumer that re-exports the base
+
+    // When - Prettier formats it through the consumer's config
+    const output = await scratch.format({ filePath, text });
+
+    // Then - only Markdown that isn't a changeset or changelog is wrapped
+    expect(output).toBe(expected);
+  });
+
+  test("a consumer can leave a folder's Markdown unwrapped", async () => {
+    // Given - a consumer whose later override turns the wrap off for `skills/`
+    const consumer = createScratch(
+      [
+        'import BASE, { OVERRIDES } from "{{src}}/index.ts";',
+        "",
+        "export default {",
+        "  ...BASE,",
+        "  overrides: [",
+        "    ...OVERRIDES,",
+        '    { files: "skills/**/*.md", options: { proseWrap: "preserve" } },',
+        "  ],",
+        "};",
+        "",
+      ].join("\n")
+    );
+
+    // When - Prettier formats a file inside the folder, and one outside it
+    let inside: string;
+    let outside: string;
+
+    try {
+      inside = await consumer.format({
+        filePath: "skills/greet/SKILL.md",
+        text: `${LONG_LINE}\n`,
+      });
+
+      outside = await consumer.format({
+        filePath: "README.md",
+        text: `${LONG_LINE}\n`,
+      });
+    } finally {
+      consumer.remove();
+    }
+
+    // Then - the later override wins in its folder only
+    expect(inside).toBe(`${LONG_LINE}\n`);
+    expect(outside).toBe(`${WRAPPED_LINES.join("\n")}\n`);
+  });
+
   test("its overrides are frozen down to their options", () => {
     // Given - the base's exported overrides
 
@@ -183,6 +285,7 @@ describe("the base config", () => {
     const isEveryPartFrozen = OVERRIDES.every(
       (override) =>
         Object.isFrozen(override) &&
+        Object.isFrozen(override.excludeFiles) &&
         Object.isFrozen(override.files) &&
         Object.isFrozen(override.options)
     );

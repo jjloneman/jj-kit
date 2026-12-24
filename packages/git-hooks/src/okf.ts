@@ -88,6 +88,9 @@ const CONFIG_FILE = "okf.config.json";
 /** The name of a bundle's index, which okf keeps in step with its records. */
 export const INDEX_NAME = "index.md";
 
+/** The most characters of a tool's output an error quotes, about a line. */
+const MAX_QUOTED = 100;
+
 /**
  * What okf's trust and source rules' codes start with.
  *
@@ -497,7 +500,8 @@ function reportFindings({
  *   with no report counts as failed, and only then is its stderr shown.
  *
  * @returns its report.
- * @throws when it printed no report, after its own error.
+ * @throws when it printed no report, after its own error, naming its file and
+ *   what it printed instead.
  */
 function runOkf({
   okf,
@@ -509,7 +513,7 @@ function runOkf({
   /** The staged tree. */
   tree: StagedTree;
 }): OkfReport {
-  const { stderr, stdout } = runCommand({
+  const { status, stderr, stdout } = runCommand({
     args: [okf, "check", "--fix", "--format", "json"],
     command: process.execPath,
     cwd: tree.root,
@@ -517,8 +521,10 @@ function runOkf({
     stderr: "pipe",
   });
 
+  const output = stdout.toString("utf8");
+
   try {
-    const report: unknown = JSON.parse(stdout.toString("utf8"));
+    const report: unknown = JSON.parse(output);
 
     if (isReport(report)) {
       return report;
@@ -529,7 +535,13 @@ function runOkf({
 
   process.stderr.write(stderr.toString("utf8"));
 
+  const [firstLine = ""] = output.trim().split("\n");
+  const printed =
+    firstLine === ""
+      ? "nothing"
+      : `"${firstLine.slice(0, MAX_QUOTED)}" and no report`;
+
   throw new Error(
-    "okf check couldn't check the staged records; fix what it says, or pass --no-okf"
+    `couldn't check the staged records: ${okf} exited with ${String(status)} and printed ${printed}; fix that, or pass --no-okf`
   );
 }

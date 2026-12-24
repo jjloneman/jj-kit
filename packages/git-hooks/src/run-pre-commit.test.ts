@@ -1011,16 +1011,32 @@ describe("runPreCommit", () => {
     });
   });
 
-  test("exits 2 on an unknown flag", () => {
-    // Given - a flag the command doesn't take
-    // When - the hook runs with it
-    const status = preCommit("--nope");
+  test.each([
+    {
+      argv: ["--nope"],
+      description: "an unknown flag",
+      error: "Unknown option '--nope'",
+    },
+    {
+      argv: ["--okf"],
+      description: "--okf with no file",
+      error: "Option '--okf <value>' argument missing",
+    },
+    {
+      argv: ["--okf", "okf.ts", "--no-okf"],
+      description: "--okf with --no-okf",
+      error: "--okf and --no-okf can't go together",
+    },
+  ])("exits 2 on $description", ({ argv, error }) => {
+    // Given - arguments the command doesn't take
+    // When - the hook runs with them
+    const status = preCommit(...argv);
 
     // Then - it prints the usage and exits 2
     expect({ logged: logged(), status }).toEqual({
       logged: [
-        "jj-kit-pre-commit: Unknown option '--nope'",
-        "jj-kit-pre-commit: usage: jj-kit-pre-commit [--no-eslint] [--no-okf]",
+        `jj-kit-pre-commit: ${error}`,
+        "jj-kit-pre-commit: usage: jj-kit-pre-commit [--no-eslint] [--no-okf | --okf <file>]",
       ],
       status: 2,
     });

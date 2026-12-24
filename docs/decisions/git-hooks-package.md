@@ -19,12 +19,13 @@ tags:
   - shell
   - type-stripping
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:40:44Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:54:08Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T19:21:15Z" }
 ---
 
 # Why git hooks ship as a package
@@ -111,8 +112,8 @@ verified:
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk.
 - **Staged OKF records get `okf check --fix` first** ([#201]), when okf-tools'
-  settings, as the commit has them, name a bundle in `okf.bundles`, okf-tools is
-  installed and a Markdown file is staged; `--no-okf` skips it.
+  settings, as the commit has them, name a bundle in `okf.bundles` and a
+  Markdown file is staged; `--no-okf` skips it.
   - **The settings are `okf.config.json`'s when the commit has that file, else
     `package.json`'s `okf` key** ([#257]), as okf-tools reads them.
     - An `okf.config.json` that's broken or names no bundle still runs okf,
@@ -189,16 +190,55 @@ verified:
     - **Rejected: leaving it alone and stopping the commit,** which asks for one
       more command and a `git add`.
     - **Rejected: leaving it alone and saying nothing,** which fails CI later.
+  - **`--okf <file>` names the command to run in place of an installed
+    okf-tools** ([#262]), for a repo that can't install it, such as okf-tools'
+    own, whose hook had skipped its records without a message.
+    - **It's a flag in the hook file**, as `--no-eslint` and `--no-okf` are, so
+      one line shows all the hook does.
+      - **Rejected: a key in `package.json`,** a second place to look, with a
+        schema of its own to validate.
+      - **Rejected: an environment variable,** set outside the repo, or in the
+        same hook line, where a flag is clearer.
+    - **Node runs the file, from a path that starts at the repo root**, so a
+      `.ts` file needs neither a build nor its executable bit. A path outside
+      the repo is allowed, since the repo's own hook names it on purpose.
+      - **Rejected: a command on `PATH`, or one with arguments,** which needs a
+        shell or word splitting, and another pnpm start per commit.
+      - **Rejected: falling back to the repo's own `bin`,** since okf-tools'
+        points at `dist/`, which a fresh checkout hasn't built.
+      - **Rejected: okf-tools installing its own published version,** whose
+        rules are the last release's, not the commit's.
+    - **The copy on disk runs, not the commit's**, as ESLint's and Prettier's
+      configs do, so a commit that changes the command's source and a record is
+      fixed by the source on disk, unstaged changes included.
+      - **Rejected: running the commit's copy in the temp copy,** which matches
+        a partly staged source exactly, but needs the repo's `node_modules`
+        linked in, as a run over okf-tools' source on 2026-12-24 showed, and
+        can't run a built file git ignores.
+    - **A path that isn't a file stops the commit, and so does a file that
+      prints no report**, with its exit code and the first line it printed. The
+      exit code alone stops nothing, since okf exits 1 for a finding in any
+      record, staged or not, so a file that crashes after its report passes.
+      - It's checked only when the step would run, so a branch without the file
+        can still commit code.
+  - **A repo that keeps records and has no okf stops a commit of any Markdown
+    file**, naming the three ways out: install okf-tools, `--okf <file>` or
+    `--no-okf`; the owner's pick on 2026-12-24 ([#262]).
+    - **Rejected: printing a message and going on,** which is easy to miss, most
+      of all when an agent makes the commit.
+    - **Rejected: skipping the step without a message,** as before, which hid
+      the gap in okf-tools' own repo.
 - **ESLint and okf-tools are optional peers and Prettier a required one**, found
   in the repo's own install and run with Node, as `pnpm exec` would find them
   without another pnpm start per call; repos that don't use pnpm are out of
   scope.
-  - A repo with `okf.bundles` and no okf-tools skips the okf step without a
-    message, while one without ESLint must pass `--no-eslint`.
+  - A repo without ESLint must pass `--no-eslint`, and one that keeps records
+    without okf-tools must pass `--okf <file>` or `--no-okf`.
   - **Rejected: `pnpm exec eslint` per call,** one more pnpm start each time.
 - **A tool is found only at `<root>/node_modules/<name>`**, read through its
   links, so a copy in a parent folder, `NODE_PATH` or Node's global folders
-  never runs in place of the "isn't installed" hint ([#51]).
+  never runs in place of the "isn't installed" hint ([#51]); the file `--okf`
+  names is the one exception.
   - A manifest that isn't there (`ENOENT`, `ENOTDIR`, `EISDIR` or `ELOOP`) means
     not installed; any other read error, or a manifest that isn't valid JSON, is
     thrown.
@@ -279,6 +319,7 @@ verified:
 - [#201], which adds the okf step.
 - [#254], which settles what `unsigned-not-draft` does to a commit.
 - [#257], which reads okf-tools' settings from `okf.config.json` too.
+- [#262], which adds `--okf` and stops a commit of records with no okf.
 
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -288,3 +329,4 @@ verified:
 [#201]: https://github.com/jjloneman/jj-kit/issues/201
 [#254]: https://github.com/jjloneman/jj-kit/issues/254
 [#257]: https://github.com/jjloneman/jj-kit/issues/257
+[#262]: https://github.com/jjloneman/jj-kit/issues/262

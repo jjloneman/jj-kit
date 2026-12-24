@@ -22,6 +22,9 @@ sources:
   - id: renovate-allowed-commands
     resource: https://docs.renovatebot.com/self-hosted-configuration/#allowedcommands
     title: Renovate, the allowedCommands option
+  - id: renovate-branch-45
+    resource: https://github.com/renovatebot/renovate/blob/45.38.0/lib/workers/repository/update/branch/index.ts
+    title: Renovate 45.38.0, how a branch is updated and an artifact error shown
   - id: renovate-containerbase
     resource: https://github.com/renovatebot/renovate/blob/44.251.0/lib/util/exec/containerbase.ts
     title: Renovate 44.251.0, the tools Containerbase installs
@@ -34,6 +37,9 @@ sources:
   - id: renovate-post-upgrade
     resource: https://github.com/renovatebot/renovate/blob/44.251.0/lib/workers/repository/update/branch/execute-post-upgrade-commands.ts
     title: Renovate 44.251.0, the post-upgrade task executor
+  - id: renovate-post-upgrade-45
+    resource: https://github.com/renovatebot/renovate/blob/45.38.0/lib/workers/repository/update/branch/execute-post-upgrade-commands.ts
+    title: Renovate 45.38.0, the post-upgrade task executor
   - id: renovate-post-upgrade-tasks
     resource: https://docs.renovatebot.com/configuration-options/#postupgradetasks
     title: Renovate, the postUpgradeTasks option
@@ -43,8 +49,8 @@ sources:
   - id: yaml-cli
     resource: https://github.com/eemeli/yaml/blob/v2.9.1/src/cli.ts
     title: The yaml package's command-line tool, at 2.9.1
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T18:16:05Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:49:13Z" }
 verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
 ---
 
@@ -64,7 +70,8 @@ verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
 
 - **As of 2026-12-13,** from `renovate.json5`,
   `actions/require-changeset/src/writer.ts` and Renovate 44.251.0's source, the
-  version the owner's central Renovate runner runs.
+  version the owner's central Renovate runner ran then; it ran 45.38.0 as of
+  2026-12-24, and a claim checked on that version says so.
 - **A `postUpgradeTasks` command in jj-kit's own `renovate.json5` writes it**,
   with `executionMode: "branch"`, so it runs once per branch:
   `node actions/require-changeset/src/write-changeset.ts {{{branchName}}} {{{depName}}}`.
@@ -75,8 +82,9 @@ verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
   - So the changeset is in Renovate's own commit: CI runs once and sees it,
     Renovate keeps the branch as its own, and each rebase reruns the task on a
     fresh checkout of the base, writing it again.
-  - In branch mode, `{{{depName}}}` is every update's name joined by spaces;
-    with no shell, Renovate splits the command with `shlex`[^renovate-exec].
+  - In branch mode, `{{{depName}}}` is every update's name joined by spaces,
+    each once and none empty in 45.38.0[^renovate-post-upgrade-45]; with no
+    shell, Renovate splits the command with `shlex`[^renovate-exec].
   - **Rejected: a workflow on `renovate/**` branches that commits the
     changeset**: a push with `GITHUB_TOKEN` starts no workflow, so the check
     never reruns without a new App or token secret; it runs a write token on a
@@ -201,10 +209,17 @@ verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
     every dependency of the bumped lockfile to read one file.
 - **The runner's `allowedCommands` must allow the command**, matched after the
   templates fill in[^renovate-allowed-commands], such as
-  `^node actions/require-changeset/src/write-changeset\.ts renovate/\S+( \S*)*$`;
-  that list lives in the runner, outside jj-kit.
-  - `( \S*)*` takes the empty name an update with no `depName`, such as lock
-    file maintenance, leaves in the joined list as a doubled or trailing space.
+  `^node actions/require-changeset/src/write-changeset\.ts renovate/[a-zA-Z0-9][a-zA-Z0-9._-]*(?: [a-zA-Z0-9@][a-zA-Z0-9@._/-]*)* ?$`;
+  that list lives in the runner, outside jj-kit, and has allowed the command
+  since 2026-12-23.
+  - It takes only plain names, so nothing that reads as an option or as shell
+    syntax matches; a name with another character, such as `+` or `~`, is
+    refused until the pattern takes it.
+  - The last ` ?` takes the space a branch with no `depName` at all, such as
+    lock file maintenance, leaves after its name in
+    45.38.0[^renovate-post-upgrade-45].
+  - **Rejected: `renovate/\S+( \S*)*$` for the names**, this record's example
+    until 2026-12-24, which also matches `a;b`, `$(id)` and `--flag`.
 
 ## Why
 
@@ -215,8 +230,14 @@ verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
 
 ## Consequences
 
-- **Until the runner allows the command**, each shipping Renovate PR shows an
-  artifact error and fails `🦋 Changeset` as before.
+- **A shipping Renovate PR whose command the runner doesn't allow** gets an "⚠️
+  Artifact update problem" comment and fails `🦋 Changeset`, so the command here
+  and the runner's pattern change together.
+  - The runner's first two PRs, [#264] and [#265], failed that way on 2026-12-23
+    until the runner allowed the command and rebuilt them, and then passed.
+  - After the pattern is corrected, the PR's rebase/retry box must be ticked: on
+    its own, Renovate 45.38.0 retries only when a package file needs updating or
+    the branch conflicts[^renovate-branch-45].
 - **`postUpgradeTasks` replaces, never merges**: a `packageRules` entry that
   sets one, in the runner's defaults or a preset, replaces this one for the
   updates it matches; the runner's defaults set none as of 2026-12-13.
@@ -236,10 +257,14 @@ verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
 - [#159], which adds the task.
 - [#153], which set the runner's login on `require-changeset`.
 - [#199], which lets Renovate update the `yaml` CLI's version.
+- [#271], which records that the runner allows the command.
 
 [^renovate-allowed-commands]:
     `allowedCommands` is a list of regular expressions a post-upgrade command
     must match, set only in the self-hosted config.
+
+[^renovate-branch-45]:
+    Its comment for an artifact error lists when Renovate retries the branch.
 
 [^renovate-containerbase]:
     Its tool list has `node`, `pnpm`, `gh` and `mise`, but no `yq`.
@@ -252,6 +277,10 @@ verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
 [^renovate-post-upgrade]:
     It collects the new, modified and renamed files git reports, keeping those
     `fileFilters` match.
+
+[^renovate-post-upgrade-45]:
+    It joins the updates' unique, non-empty names, and leaves the name undefined
+    when there are none.
 
 [^renovate-regex-manager]:
     A regex manager needs `managerFilePatterns`, `matchStrings` capturing
@@ -266,3 +295,6 @@ verified: { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
 [#199]: https://github.com/jjloneman/jj-kit/issues/199
 [#212]: https://github.com/jjloneman/jj-kit/issues/212
+[#264]: https://github.com/jjloneman/jj-kit/pull/264
+[#265]: https://github.com/jjloneman/jj-kit/pull/265
+[#271]: https://github.com/jjloneman/jj-kit/issues/271

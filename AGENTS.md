@@ -280,8 +280,8 @@
     needs a changeset only when it ships a change**, bumping each package that
     ships; any other file in a versioned package needs one, an empty one
     included; a dev dependency or root bump passes without.
-  - Renovate's post-upgrade task writes it once the owner's central Renovate
-    runner's `allowedCommands` allows the command; until then such a PR fails
+  - Renovate's post-upgrade task writes it, as the owner's central Renovate
+    runner allows its command; if the two stop matching, such a PR fails
     `🦋 Changeset` (see [Renovate](docs/references/maintaining.md#renovate)).
   - [Why every PR adds a changeset](docs/decisions/changeset-every-pr.md) lists
     what ships, and

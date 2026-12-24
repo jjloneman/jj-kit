@@ -16,8 +16,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T17:35:31Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:49:13Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -286,8 +286,16 @@ verified:
   [How a shipping Renovate PR gets its changeset](../decisions/renovate-changeset.md)).
   - The npm group usually ships something, since `jj-kit-eslint-config`'s
     runtime dependencies come from the catalog.
-  - The runner's `allowedCommands` must match the command; until it does, each
-    such PR shows an artifact error and fails `🦋 Changeset`.
+  - The runner's `allowedCommands` has allowed the command since 2026-12-23, and
+    must keep matching it as the templates fill it in.
+  - A PR whose command doesn't match gets an "⚠️ Artifact update problem"
+    comment and fails `🦋 Changeset`. Changing the command in `renovate.json5`
+    alone causes it on every such PR; a dependency name with a character the
+    pattern leaves out, such as `+` or `~`, causes it on that PR alone.
+    - The owner corrects the runner's pattern, ticks the PR's rebase/retry box
+      and starts the runner, or waits for its Sunday run: until the box is
+      ticked, Renovate retries only when a package file needs updating or the
+      branch conflicts.
   - To change the bump, such as on a major's PR, edit the changeset last and
     merge before the next Sunday run: once the branch has a commit Renovate
     didn't make, Renovate stops updating it, and ticking its rebase box on the
@@ -318,9 +326,11 @@ verified:
     `pnpm-workspace.yaml`.
 - **The Dependency Dashboard** is an issue the runner opens and keeps current,
   listing pending and held updates, with a box to retry or rebase each.
-- **The ruleset may hold a Renovate PR for an approval**, through
-  `require_extra_approval_for_unattributed_changes`; the first runner PR shows
-  whether it does.
+- **A Renovate PR needs no approval to merge**, only its checks: `main`'s
+  ruleset requires none, and its
+  `require_extra_approval_for_unattributed_changes` covers only PRs Copilot
+  opens on its own (see
+  [How jj-kit's own Renovate config is shaped](../decisions/renovate-config.md)).
 
 ## Releasing
 

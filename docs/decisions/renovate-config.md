@@ -22,6 +22,9 @@ tags:
   - renovate
   - typescript
 sources:
+  - id: github-unattributed-approval
+    resource: https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/available-rules-for-rulesets#additional-approval-for-unattributed-copilot-pull-requests
+    title: GitHub, additional approval for unattributed Copilot pull requests
   - id: renovate-allowed-versions
     resource: https://docs.renovatebot.com/configuration-options/#packagerulesallowedversions
     title: Renovate, the allowedVersions option
@@ -43,8 +46,8 @@ sources:
   - id: scorecard-dependency-update-tool
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T17:30:07Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:49:13Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -199,9 +202,14 @@ verified:
   last and the PR merges before the next run.
 - **Lifting the `typescript` cap** means changing `renovate.json5` too, beside
   the catalog and the peer ranges.
-- **A lookup dry run stops before writing a branch**, so labels, commits and the
-  approval the ruleset's `require_extra_approval_for_unattributed_changes` may
-  ask for are first seen on the runner's first real PR.
+- **A lookup dry run stops before writing a branch**, so labels and commits show
+  only on a real PR.
+- **The ruleset never holds a Renovate PR for an approval.** Its
+  `require_extra_approval_for_unattributed_changes` covers only PRs Copilot
+  opens with no person behind them, and does nothing while the ruleset requires
+  zero approvals[^github-unattributed-approval], as of 2026-12-24.
+  - That day GitHub reported the runner's first two PRs, [#264] and [#265],
+    ready to merge with no review.
 - **Scorecard's Dependency-Update-Tool check passes on the file
   alone**[^scorecard-dependency-update-tool].
 
@@ -212,6 +220,11 @@ verified:
 - [#199], which lets Renovate update the `yaml` CLI's version.
 - [#112], which gives okf-tools a PR of its own.
 - [#268], which corrects why the npm group exists.
+- [#271], which settles whether the ruleset holds a Renovate PR.
+
+[^github-unattributed-approval]:
+    The setting "has no effect if the ruleset requires zero approvals"; GitHub
+    marks it a public preview, subject to change.
 
 [^renovate-allowed-versions]:
     "`allowedVersions` and `matchUpdateTypes` cannot be used in the same package
@@ -244,4 +257,7 @@ verified:
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
 [#199]: https://github.com/jjloneman/jj-kit/issues/199
+[#264]: https://github.com/jjloneman/jj-kit/pull/264
+[#265]: https://github.com/jjloneman/jj-kit/pull/265
 [#268]: https://github.com/jjloneman/jj-kit/issues/268
+[#271]: https://github.com/jjloneman/jj-kit/issues/271

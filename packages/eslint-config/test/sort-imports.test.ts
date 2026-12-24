@@ -420,7 +420,11 @@ describe("createConfig's sortImportsOverrides", { timeout: TIMEOUT }, () => {
     // When - the script's config is worked out
     const config = (await eslint.calculateConfigForFile(
       path.join(root, "scripts/a.ts")
-    )) as Linter.Config;
+    )) as Pick<Linter.Config, "rules"> | undefined;
+
+    if (config === undefined) {
+      throw new Error("ESLint found no config for scripts/a.ts");
+    }
 
     // Then - it takes the later entry's options whole, without the groups
     const options = {

@@ -18,12 +18,13 @@ tags:
   - setup-action
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:33:31Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
 ---
 
 # Consuming the kit
@@ -333,8 +334,25 @@ verified:
   `OVERRIDES` and `PLUGINS` exports, since setting `overrides` or `plugins`
   replaces the base's; its [README](../../packages/prettier-config/README.md)
   has the example.
-  - Typical keepers: a `proseWrap` override for the repo's Markdown, and
-    language plugins such as `prettier-plugin-toml`, listed by name.
+  - Typical keepers: language plugins such as `prettier-plugin-toml`, listed by
+    name.
+- **Expect Markdown to be wrapped at 80 columns when upgrading from 0.1**, all
+  but changesets and each `CHANGELOG.md`.
+  - **Run `pnpm format` in the update's own commit**: a repo that didn't wrap
+    its Markdown fails `pnpm format:check` until then, or, with no such check,
+    has each file rewrapped as it's next committed.
+  - **Then run `pnpm agents:size`**, where the repo has it: each wrapped line's
+    indent adds bytes, so an AGENTS.md just under its budget can go over it;
+    trim it in the same commit.
+  - **Delete the repo's own `proseWrap: "always"` for all Markdown**, whether a
+    copied override or a top-level setting: it wins over the base's exclusions,
+    so changelogs would still wrap, and a top-level one rewraps changesets and
+    YAML too.
+  - **To keep wrapping only one folder**, keep its override, after one that sets
+    `proseWrap: "preserve"` for `*.md`.
+  - **To keep a folder unwrapped, add a later override** that sets
+    `proseWrap: "preserve"` for it, or for `*.md` to turn the wrap off; an
+    `excludeFiles` on the repo's own wrap no longer does it.
 - **Drop `prettier-plugin-packagejson`** if the repo sorts `package.json` with
   the kit's ESLint config, or the two fight over key order.
 - **Expect a one-time diff** in a repo that used other `trailingComma` settings.

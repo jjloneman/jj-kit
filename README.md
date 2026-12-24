@@ -140,8 +140,9 @@ repo inherits
 
 [![jj-kit-prettier-config on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-prettier-config?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-prettier-config)
 
-- A shared Prettier config, which jj-kit's own `prettier.config.ts` spreads:
+- A shared Prettier config, which jj-kit's own `prettier.config.ts` re-exports:
   - git hooks formatted as shell, and JSONC free of trailing commas;
+  - Markdown wrapped at 80 columns, except changesets and changelogs;
   - `createZshConfig({ files })`, from `./zsh`, for repos with zsh scripts.
 - Re-export it, or spread it and add to its `OVERRIDES` and `PLUGINS` for local
   settings:

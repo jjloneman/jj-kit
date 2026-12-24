@@ -17,7 +17,7 @@ tags:
   - rulesets
   - version-pr
 status: draft
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:36:52Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T22:40:45Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -29,6 +29,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
   - { by: "human:jjloneman", at: "2026-12-24T18:05:02Z" }
   - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
 ---
 
 # Maintaining jj-kit
@@ -120,9 +121,8 @@ verified:
   - `eslint.config.ts` is a `createConfig` call on `jj-kit-eslint-config`, which
     also stamps a hash of `jj-kit-eslint-plugin`'s `src/` on its version, so a
     rule edit invalidates `.eslintcache`;
-  - `prettier.config.ts` spreads `jj-kit-prettier-config`'s base from its `src/`
-    by relative path, so formatting needs no build, and adds jj-kit's own
-    Markdown wrap;
+  - `prettier.config.ts` re-exports `jj-kit-prettier-config`'s base from its
+    `src/` by relative path, so formatting needs no build;
   - `tsconfig.json` covers the root's own files only;
   - `vitest.config.ts` has one Vitest project per package and action;
   - `okf.config.json` holds okf-tools' settings, with comments saying why, and a

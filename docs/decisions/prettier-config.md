@@ -5,8 +5,8 @@ description:
   "`jj-kit-prettier-config` ships the settings every copy shared, with its
   plugins as imported modules so pnpm consumers can load them,
   `prettier-plugin-sh` kept to shell files, named `OVERRIDES` and `PLUGINS`
-  exports to add to, and a `createZshConfig` variant; it leaves `package.json`
-  order to ESLint and Markdown wrap to each repo."
+  exports to add to, a Markdown wrap at 80 columns that a repo can turn off, and
+  a `createZshConfig` variant; it leaves `package.json` order to ESLint."
 tags:
   - consumers
   - dogfooding
@@ -31,8 +31,10 @@ sources:
     resource: https://prettier.io/docs/plugins#using-plugins
     title: Prettier docs, Using Plugins
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T20:35:36Z" }
-verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:18:45Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
 ---
 
 # What the shared Prettier config holds
@@ -44,7 +46,8 @@ verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
 
 ## Decision
 
-- **As of 2026-11-28, the base holds only what every copy shared:**
+- **As of 2026-11-28, the base holds what every copy shared**, and since
+  2026-12-24 the Markdown wrap too (see below):
   - `trailingComma: "es5"`;
   - `prettier-plugin-sh`, kept to shell files (see below);
   - `parser: "sh"` for extensionless files in `.githooks/`;
@@ -164,9 +167,25 @@ verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
   - **Rejected: the plugin in the base.** It reorders jj-kit's manifests into
     sort-package-json's grouped order, which the owner disagrees with and which
     ESLint's sort would fight.
-- **Markdown `proseWrap` stays in each repo.** The copies wrapped all Markdown,
-  one folder, everything, or nothing, so jj-kit keeps its own override (see
-  [How Markdown is wrapped](markdown-wrap.md)).
+- **The base wraps Markdown at `printWidth`, for every repo**, which the owner
+  chose on 2026-12-24 ([#263]); [How Markdown is wrapped](markdown-wrap.md) has
+  the override and what it leaves out.
+  - A repo turns it off, leaves a folder out or wraps only one with a later
+    `proseWrap` override; a top-level `proseWrap` doesn't, since an override
+    wins over it. Each was checked by run from the packed package, with Prettier
+    3.10.1, 3.10.3 and 3.6.0, the peer range's floor.
+  - **Rejected: `proseWrap` left to each repo**, the choice from 2026-11-28 to
+    2026-12-24, when the copies wrapped all Markdown, one folder, everything, or
+    nothing. A repo that re-exported the base got no wrap and no warning, and
+    one did while its docs said its Markdown was wrapped.
+  - **Rejected: an export each repo turns on**, since forgetting it leaves the
+    same silent gap; a reminder from `jj-kit-doctor` speaks up only when someone
+    runs it.
+  - **Rejected: a `createConfig({ markdown: false })` option**, more API than an
+    override that does the same.
+  - It shipped as a minor with no breaking mark, as `jj-kit-eslint-config` 0.3.0
+    did when it began reporting long comments: either can fail a repo's checks
+    until one command is run.
 - **jj-kit loads the package's `src/index.ts` by relative path**, as it loads
   the changelog formatter, so formatting and the pre-commit hook need no build.
   - **Rejected: a `workspace:*` dependency by name**, whose `exports` point at
@@ -177,6 +196,8 @@ verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
 - A base that holds only the shared settings can be adopted without a diff in
   repos that agree, and a repo's own taste stays a few visible lines in its own
   config.
+- The Markdown wrap is the exception: a missing wrap goes unnoticed, while an
+  unwanted one shows in the first diff and takes one override to turn off.
 - Imported plugins are the one form that works under every package manager.
 - A formatter that rewrites a file it doesn't understand is worse than one that
   skips it, and skipping is what Prettier already does for every other file type
@@ -188,6 +209,15 @@ verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
 - A consumer whose Prettier formatted its ignore files, `.env` files or
   Dockerfiles through the plugin stops formatting them; one that wants
   Dockerfiles back adds the override.
+- A consumer that didn't wrap its Markdown sees it rewrapped on its next
+  `pnpm format`, or turns the wrap off.
+  - Checked on 2026-12-24, 4 of the 8 consumers with a local checkout would see
+    a change: three that wrapped none, and one that leaves a folder out.
+  - With no format check in CI, nothing fails: the pre-commit hook rewraps each
+    file as it's next staged, so the update's own commit should reformat.
+- A consumer's copied override that leaves a folder out stops doing so, since
+  the base wraps that folder first; a `preserve` override for the folder
+  replaces it.
 - A tool that names files to Prettier, such as lint-staged, needs
   `--ignore-unknown`, or it fails on a staged `.gitignore`.
 - A repo that wants `prettier-plugin-packagejson` installs it and lists it by
@@ -202,6 +232,7 @@ verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
 - [#10], which carries the `package.json` order into the kit's ESLint config.
 - [#45], which renames the package to `@jjloneman/jj-kit-prettier-config`.
 - [#46], which keeps `prettier-plugin-sh` to shell files.
+- [#263], which moves the Markdown wrap into the base.
 
 [^prettier-cli]:
     The docs say `--ignore-unknown` ignores files that match no parser.
@@ -222,3 +253,4 @@ verified: { by: "human:jjloneman", at: "2026-11-30T20:43:58Z" }
 [#10]: https://github.com/jjloneman/jj-kit/issues/10
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#46]: https://github.com/jjloneman/jj-kit/issues/46
+[#263]: https://github.com/jjloneman/jj-kit/issues/263

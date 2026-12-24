@@ -48,9 +48,9 @@ description:
   shipping PR's changeset; `ci.yml` passes the runner's App login to
   `require-changeset`.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
-  columns, frontmatter included, through a `proseWrap` override for Markdown
-  files only that leaves changesets unwrapped, so each summary reaches
-  `CHANGELOG.md` as written.
+  columns, frontmatter included, through a `proseWrap` override in
+  `jj-kit-prettier-config`, for Markdown files only, that leaves changesets and
+  changelogs unwrapped, so each summary stays one line.
 - [How the actions are versioned](action-versions.md) - Each action is a private
   workspace package under `actions/`, which Changesets versions, changelogs and
   tags as `<name>@<version>` with nothing published; consumers pin it by SHA
@@ -119,8 +119,8 @@ description:
   `jj-kit-prettier-config` ships the settings every copy shared, with its
   plugins as imported modules so pnpm consumers can load them,
   `prettier-plugin-sh` kept to shell files, named `OVERRIDES` and `PLUGINS`
-  exports to add to, and a `createZshConfig` variant; it leaves `package.json`
-  order to ESLint and Markdown wrap to each repo.
+  exports to add to, a Markdown wrap at 80 columns that a repo can turn off, and
+  a `createZshConfig` variant; it leaves `package.json` order to ESLint.
 - [Which badges the READMEs show](readme-badges.md) - Each published package's
   README opens with one row of shields.io badges, sorted by label ignoring case
   and a leading emoji, nearly all read live from npm or GitHub, with Simple

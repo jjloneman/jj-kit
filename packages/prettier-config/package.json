@@ -1,7 +1,7 @@
 {
   "name": "@jjloneman/jj-kit-prettier-config",
   "version": "0.1.2",
-  "description": "🎨 A shared Prettier config that formats git hooks and keeps JSONC free of trailing commas, plus a variant that parses named files as zsh.",
+  "description": "🎨 A shared Prettier config that formats git hooks, wraps Markdown and keeps JSONC free of trailing commas, plus a variant that parses named files as zsh.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"

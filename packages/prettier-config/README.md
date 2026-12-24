@@ -28,6 +28,7 @@
 - [🧩 What it sets](#-what-it-sets)
 - [🚀 Use it](#-use-it)
   - [Add your own overrides and plugins](#add-your-own-overrides-and-plugins)
+  - [Markdown wrap](#markdown-wrap)
   - [Zsh scripts](#zsh-scripts)
   - [Dockerfiles and other non-shell files](#dockerfiles-and-other-non-shell-files)
 - [🚫 Not included](#-not-included)
@@ -50,6 +51,7 @@ pnpm add --save-dev --save-exact prettier @jjloneman/jj-kit-prettier-config
 | All                                                                           | `trailingComma: "es5"`  | Trailing commas where ES5 allows them                  |
 | `.githooks/!(*.*)`                                                            | `parser: "sh"`          | Git hooks have no extension for Prettier to infer from |
 | Every file Prettier parses as JSONC, such as `*.jsonc` and `*.code-workspace` | `trailingComma: "none"` | Hand-edited JSONC, kept free of trailing commas        |
+| `**/*.md`, except changesets and each `CHANGELOG.md`                          | `proseWrap: "always"`   | Markdown that reads well side by side, like the code   |
 
 - **`prettier-plugin-sh` formats shell scripts**, such as `*.sh`, `.zshrc`,
   husky hooks with no dot in their name, an extensionless script with a shell
@@ -94,7 +96,7 @@ pnpm add --save-dev --save-exact prettier @jjloneman/jj-kit-prettier-config
     ...BASE,
     overrides: [
       ...OVERRIDES,
-      { files: "docs/**/*.md", options: { proseWrap: "always" } },
+      { files: "legacy/**/*.js", options: { trailingComma: "none" } },
     ],
     plugins: [...PLUGINS, "prettier-plugin-toml"],
   };
@@ -110,6 +112,43 @@ pnpm add --save-dev --save-exact prettier @jjloneman/jj-kit-prettier-config
   `...OVERRIDES`.
 - `OVERRIDES` and `PLUGINS` are frozen, each override down to its `options`; the
   default export holds its own copies of both lists.
+
+### Markdown wrap
+
+- **Markdown wraps at `printWidth`**, 80 by default, its frontmatter and `yaml`
+  fences included.
+  - **Changesets and every `CHANGELOG.md` keep their lines**, so a one-line
+    summary stays one changelog entry; `.changeset/README.md` still wraps.
+  - The names are case-sensitive: a `changelog.md` wraps.
+- **YAML files aren't wrapped**, since `proseWrap` also rewraps YAML's folded
+  scalars, and it split a workflow's `concurrency.group` and `run: >-` command
+  mid-expression; so set it in an override for Markdown, not at the top level.
+- **To leave a folder's Markdown as it is, add a later override:**
+
+  ```ts
+  import type { Config } from "prettier";
+
+  import BASE, { OVERRIDES } from "@jjloneman/jj-kit-prettier-config";
+
+  const CONFIG: Config = {
+    ...BASE,
+    overrides: [
+      ...OVERRIDES,
+      { files: "skills/**/*.md", options: { proseWrap: "preserve" } },
+    ],
+  };
+
+  export default CONFIG;
+  ```
+
+  - `files: "*.md"` turns the wrap off for the whole repo; after it, an override
+    with `proseWrap: "always"` wraps one folder only.
+  - A top-level `proseWrap` doesn't turn it off, since an override wins over it.
+
+- **A config that sets `overrides` without `...OVERRIDES` gets no wrap.**
+- **With `max_line_length = off` for Markdown in `.editorconfig`**, Prettier has
+  no width to wrap at, so it joins each paragraph onto one line; remove that
+  line, or turn the wrap off.
 
 ### Zsh scripts
 
@@ -165,5 +204,3 @@ pnpm add --save-dev --save-exact prettier @jjloneman/jj-kit-prettier-config
 
 - **`package.json` key order:** ESLint sorts it in the kit's repos, so this
   config leaves out `prettier-plugin-packagejson`, which would reorder it.
-- **Markdown wrap:** repos wrap different folders, or none, so `proseWrap` stays
-  in each repo's own overrides.

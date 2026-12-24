@@ -17,7 +17,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T17:35:31Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -27,6 +27,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
   - { by: "human:jjloneman", at: "2026-12-19T23:42:21Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
+  - { by: "human:jjloneman", at: "2026-12-24T18:05:02Z" }
 ---
 
 # Maintaining jj-kit
@@ -256,10 +257,13 @@ verified:
 ### Renovate
 
 - **The owner's central Renovate runner updates jj-kit**, a personal project
-  that runs as the `jjloneman-renovate` App, on Sundays from 6:00 to 8:59
-  Eastern, holding each release for 7 days; its PRs come from
-  `jjloneman-renovate[bot]`, which `ci.yml` passes to `require-changeset` (see
+  that runs as the `jjloneman-renovate` App, holding each release but okf-tools'
+  for 7 days; its PRs come from `jjloneman-renovate[bot]`, which `ci.yml` passes
+  to `require-changeset` (see
   [How jj-kit's own Renovate config is shaped](../decisions/renovate-config.md)).
+  - It opens new PRs on Sundays, at any time of day, New York time; an update
+    ticked on the Dependency Dashboard skips that wait, but only once the runner
+    next runs, which on another day the owner starts by hand.
 - **What a week brings:**
   - one `📦 npm patch and minor` PR for every npm patch and minor update, root,
     catalog and packages alike, but okf-tools, which gets a PR of its own;

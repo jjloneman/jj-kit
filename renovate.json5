@@ -40,9 +40,9 @@
      * the root `package.json`, the catalog in `pnpm-workspace.yaml` or a
      * package's own `package.json`.
      *
-     * - `config:recommended`'s monorepo groups would otherwise split the
-     *   catalog's ESLint, typescript-eslint and Vitest updates off into PRs
-     *   of their own.
+     * - The defaults' root group covers only the root `package.json`, so
+     *   each catalog and package update would otherwise get a PR of its own,
+     *   or its monorepo group's.
      *
      * - Majors stay out of it, so a major gets its own review; a 0.x minor,
      *   which SemVer lets break, still lands here.

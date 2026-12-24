@@ -6,10 +6,11 @@ description:
   central Renovate runner's shared defaults, namely the `📦 dependencies` label,
   one group for every npm patch and minor update but okf-tools', in-range-only
   updates for two runtime dependencies that follow another package's range,
-  okf-tools' workflow pins left to `okf init`, `typescript` held under 6.1, a
-  custom manager for the `yaml` CLI version the changeset writer runs, and the
-  post-upgrade task that writes a shipping PR's changeset; `ci.yml` passes the
-  runner's App login to `require-changeset`."
+  okf-tools' workflow pins left to `okf init`, which Renovate runs on okf-tools'
+  own PR, `typescript` held under 6.1, a custom manager for the `yaml` CLI
+  version the changeset writer runs, and the post-upgrade task that writes a
+  shipping PR's changeset; `ci.yml` passes the runner's App login to
+  `require-changeset`."
 tags:
   - approvals
   - catalog
@@ -28,6 +29,9 @@ sources:
   - id: renovate-allowed-versions
     resource: https://docs.renovatebot.com/configuration-options/#packagerulesallowedversions
     title: Renovate, the allowedVersions option
+  - id: renovate-branch-45
+    resource: https://github.com/renovatebot/renovate/blob/45.38.0/lib/workers/repository/update/branch/index.ts
+    title: Renovate 45.38.0, how a branch is updated and an artifact error shown
   - id: renovate-labels
     resource: https://docs.renovatebot.com/configuration-options/#labels
     title: Renovate, the labels option
@@ -46,8 +50,8 @@ sources:
   - id: scorecard-dependency-update-tool
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:49:13Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:36:52Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -141,10 +145,10 @@ verified:
     hand-kept list of the catalog names `jj-kit-eslint-config` ships, which
     drifts, and it saves no work, since that PR still needs a changeset most
     weeks.
-- **okf-tools gets a PR of its own, and Renovate leaves its workflow pins
-  alone** ([#112]): its bump fails `pnpm okf:callers` until `pnpm exec okf init`
-  runs on the branch and moves the OKF callers with it, which in the weekly
-  group would hold up every other npm update.
+- **okf-tools gets a PR of its own, and Renovate's managers leave its workflow
+  pins alone** ([#112]): its bump fails `pnpm okf:callers` unless `okf init`
+  moves the OKF callers with it, so a failure there, or a record a new rule
+  fails, would hold up every other npm update in the weekly group.
   - `groupName: null`, in a rule after the group's own, since a later rule wins;
     a rule with `enabled: false` covers `jjloneman/okf-tools` for the
     `github-actions` manager, since a pin moved alone fails the same check.
@@ -153,8 +157,56 @@ verified:
     `renovate/jjloneman-okf-tools-0.x`, and its three workflow pins were read
     but not looked up; its own `applyPackageRules`, run over `renovate.json5`,
     marked those pins `enabled: false` and left `actions/checkout`'s alone.
-  - **Rejected, for now: Renovate running `okf init` itself**, as a post-upgrade
-    task, which needs the runner's admin to allow the command.
+- **Renovate runs `okf init` on that PR itself**, the owner's pick of 2026-12-24
+  ([#252]), so it arrives with its three callers moved and needs no commit of
+  the owner's, which would stop Renovate updating the branch.
+  - The rule's own `postUpgradeTasks` runs three commands: the changeset
+    writer's, repeated since a rule's task replaces the root's;
+    `pnpm install --frozen-lockfile --ignore-scripts`; and
+    `node_modules/.bin/okf init --no-git-config`.
+  - `renovate-tasks.test.ts`, in `actions/require-changeset/src/`, pins both
+    tasks whole, so an edit to one fails until the test says the same.
+  - Its `fileFilters` commit the changeset, the callers and `okf.config.json`,
+    the files okf-tools 0.9.0's `okf init` can write in jj-kit as of 2026-12-24;
+    another file a later version writes stays out of the commit.
+  - **The runner's `allowedCommands` must allow the last two**, each as its
+    exact text between `^` and `$`, since neither has a template; that fixes the
+    command, not what the installed okf-tools does.
+  - **It runs an okf-tools release before anyone reviews it**, with the access
+    the changeset writer has, Renovate's write access to jj-kit included, and
+    okf-tools skips the 7-day wait.
+    - The owner accepts that for their own package; run by hand, the same
+      release ran on the owner's machine.
+    - Its dependencies keep the wait, through pnpm's own floor, and
+      `--ignore-scripts` keeps every package's install scripts from running.
+  - Run on 2026-12-24 with Renovate 45.38.0's own `applyPackageRules` and
+    post-upgrade executor, over a scratch clone rolled back to okf-tools 0.8.0:
+    the bump to 0.9.0 came out with the callers `main` has and no error, and
+    another package's update ran the changeset writer alone.
+    - With a command refused or the install failing, each command that didn't
+      run became an artifact error, and the callers didn't move.
+    - A whole run on the runner is unchecked until the first okf-tools PR.
+  - **`gh actions-lock` needn't run with it**: the lockfile holds an empty entry
+    for each caller, and on 2026-12-24 its v0.5.1 left `actions.lock` unchanged
+    after the callers moved.
+  - **Rejected: Renovate moving the pins itself**, through its `github-actions`
+    manager and a custom one for the `okf-version` inputs: it runs no okf-tools
+    code, and would have covered the bumps to 0.8.0 and 0.9.0, but any other
+    change to a caller needs `okf init` by hand again.
+    - It's the one to go back to if running okf-tools there is too much access.
+  - **Rejected: leaving `okf init` to the owner**, a checkout, an install and a
+    push for each release.
+  - **Rejected: `pnpm exec okf init`**, with or without the install before it:
+    pnpm first installs whatever is missing, with install scripts on, as run on
+    2026-12-24 with pnpm 12.22.0, so a failed install would be retried that way.
+  - **Rejected: `pnpm dlx`**, which resolves okf-tools' dependencies outside the
+    lockfile and puts a version in the command.
+  - **Rejected: a script in jj-kit that wraps the commands**, which jj-kit could
+    then change with no change to what the runner allows.
+  - **Rejected: the commands in the root task**, which would run okf-tools on
+    every Renovate PR.
+  - **Rejected: a GitHub workflow that commits the callers to the branch**,
+    since Renovate stops updating a branch with a commit it didn't make.
 - **`sh-syntax` and `@eslint-community/regexpp`, as runtime dependencies, take
   `rangeStrategy: "in-range-only"`**[^renovate-range-strategy], so only the
   lockfile moves within their range.
@@ -201,6 +253,12 @@ verified:
 - **A commit the owner adds to a Renovate branch stops Renovate updating it**
   until it merges, so an edit to that changeset, such as a major's bump, goes on
   last and the PR merges before the next run.
+- **When okf-tools' task fails**, the PR opens with the bump, an "⚠️ Artifact
+  update problem" comment, and callers that fail `pnpm okf:callers`.
+  - **With the release under two hours old and no branch yet**, Renovate 45.38.0
+    opens no PR and stops jj-kit's whole run there, so the updates after it wait
+    for the next run[^renovate-branch-45].
+  - So the runner allows a changed command before jj-kit's config names it.
 - **Lifting the `typescript` cap** means changing `renovate.json5` too, beside
   the catalog and the peer ranges.
 - **A lookup dry run stops before writing a branch**, so labels and commits show
@@ -222,6 +280,7 @@ verified:
 - [#112], which gives okf-tools a PR of its own.
 - [#268], which corrects why the npm group exists.
 - [#271], which settles whether the ruleset holds a Renovate PR.
+- [#252], which has Renovate run `okf init`.
 
 [^github-unattributed-approval]:
     The setting "has no effect if the ruleset requires zero approvals"; GitHub
@@ -230,6 +289,10 @@ verified:
 [^renovate-allowed-versions]:
     "`allowedVersions` and `matchUpdateTypes` cannot be used in the same package
     rule."
+
+[^renovate-branch-45]:
+    With artifact errors, a release under two hours old and no branch, it throws
+    `lockfile-error` instead of raising a PR.
 
 [^renovate-labels]:
     `labels` is non-mergeable, so the last value wins; `addLabels` is the
@@ -258,6 +321,7 @@ verified:
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
 [#199]: https://github.com/jjloneman/jj-kit/issues/199
+[#252]: https://github.com/jjloneman/jj-kit/issues/252
 [#264]: https://github.com/jjloneman/jj-kit/pull/264
 [#265]: https://github.com/jjloneman/jj-kit/pull/265
 [#268]: https://github.com/jjloneman/jj-kit/issues/268

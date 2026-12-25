@@ -16,7 +16,7 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: draft
+status: stable
 generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:21:14Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
@@ -31,6 +31,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
   - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
   - { by: "human:jjloneman", at: "2026-12-25T04:25:22Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
 ---
 
 # Maintaining jj-kit

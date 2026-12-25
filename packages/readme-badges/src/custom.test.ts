@@ -96,7 +96,9 @@ describe("checkCustom", () => {
       })
         .slice(-custom.length)
         .map((built) => renderBadge(built));
+
       const text = `# a\n\n${lines.join("\n")}\n`;
+
       const formatted = await format(text, {
         parser: "markdown",
         proseWrap: "always",

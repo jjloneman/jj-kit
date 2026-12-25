@@ -77,6 +77,7 @@ async function check(env: Environment): Promise<string | undefined> {
   }
 
   const input = env.VERSION_BRANCH ?? "";
+
   const versionBranch =
     input.trim() || `changeset-release/${event.defaultBranch}`;
 
@@ -101,10 +102,12 @@ async function check(env: Environment): Promise<string | undefined> {
     id: Number(approverId),
     name: (env.APPROVER_LOGIN ?? "").trim() || `user ${approverId}`,
   };
+
   const client = createGitHubClient({
     apiUrl: (env.GITHUB_API_URL ?? "").trim() || "https://api.github.com",
     token,
   });
+
   const path = `/repos/${repository}/pulls/${String(event.number)}`;
   const pr = await client.getJson(path);
 

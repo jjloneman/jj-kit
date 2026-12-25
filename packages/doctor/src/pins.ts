@@ -79,9 +79,11 @@ export function findPins({
     .filter(({ value }) => value.toLowerCase().startsWith(start))
     .map(({ comment, file, isRenovatable, line, value }) => {
       const ref = value.slice(start.length);
+
       const named = [PIN_COMMENT.exec(comment), TAG_REF.exec(ref)].find(
         (match) => match?.groups?.name === piece.name
       )?.groups?.version;
+
       const version =
         named ??
         sortVersions(versions?.keys() ?? [])

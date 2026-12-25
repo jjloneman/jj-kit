@@ -234,7 +234,9 @@ export function listStagedFiles({
     ({ groups }) =>
       ({ ...groups }) as Omit<StagedFile, "flags" | "isDiskInSync">
   ).filter(({ mode }) => REGULAR_MODES.has(mode));
+
   const unreadable: StagedFile[] = [];
+
   const entries = matched.flatMap((entry) => {
     const filePath = decodePath(entry.path);
 
@@ -370,9 +372,11 @@ function sortByDisk({
   const paths = entries.map(({ path: filePath }) => filePath);
   const changed = listChanged({ env, paths, root });
   const flags = listIndexFlags({ env, paths, root });
+
   const onDisk = new Set(
     paths.filter((filePath) => isRegularFile(path.join(root, filePath)))
   );
+
   const inSync = listInSync({
     env,
     files: entries.filter(

@@ -47,6 +47,7 @@ function run({
 } = {}): Run {
   const stderr: string[] = [];
   const stdout: string[] = [];
+
   const code = runAgentsSize({
     argv,
     cwd: folder,

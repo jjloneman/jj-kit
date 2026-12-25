@@ -271,6 +271,7 @@ describe("the okf step", () => {
     // Given - a record with unsorted tags and a description over 80 columns,
     // which okf's fix writes on one line
     const long = `${"word ".repeat(30)}end.`;
+
     const text = record({ tags: ["b", "a"], title: "A" }).replace(
       "About it.",
       long

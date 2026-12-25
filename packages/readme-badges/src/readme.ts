@@ -58,15 +58,19 @@ export function computeReadme({
   const dir = path.dirname(readmePath);
   const rootDir = findRoot(dir);
   const root = roots.get(rootDir) ?? loadRoot(rootDir);
+
   const directory = composePath({
     dir: rootDir,
     file: path.relative(rootDir, dir).split(path.sep).join("/"),
   });
+
   const manifestFile = path.posix.join(directory, "package.json");
+
   const manifest = readManifest({
     file: manifestFile,
     path: path.join(dir, "package.json"),
   });
+
   const config = parseConfig({ file: manifestFile, manifest });
 
   roots.set(rootDir, root);
@@ -83,6 +87,7 @@ export function computeReadme({
     },
     set: config.set ?? (manifest.private === true ? "repo" : "package"),
   });
+
   const row = badges.map((badge) => renderBadge(badge));
   const before = readText({ path: readmePath });
   const placement = placeRow(before);

@@ -62,6 +62,7 @@ export function sortImports(): SortImports {
     /** The plugin's rules, keyed by name. */
     rules: Record<"sort-imports", SortImports>;
   };
+
   return rules["sort-imports"];
 }
 
@@ -83,6 +84,7 @@ function globalSpacing({
   settings: Rule.RuleContext["settings"];
 }): unknown {
   const spacing = resolveOption({ key: "newlinesInside", options, settings });
+
   return spacing === "newlinesBetween" &&
     resolveOption({ key: "newlinesBetween", options, settings }) === "ignore"
     ? "ignore"
@@ -111,6 +113,7 @@ function innerOptions({
   settings: Rule.RuleContext["settings"];
 }): SortImportsOptions {
   const { customGroups, groups } = options;
+
   return {
     ...options,
     ...(Array.isArray(customGroups)
@@ -190,9 +193,11 @@ function reportBlankRuns({
   right: Rule.Node;
 }): void {
   const { sourceCode } = context;
+
   const comments = sourceCode
     .getCommentsBefore(right)
     .map((comment) => sourceCode.getLoc(comment));
+
   const rightStart = sourceCode.getLoc(right).start.line;
 
   // The lines a comment starts on, above `right`'s own: a block comment
@@ -212,6 +217,7 @@ function reportBlankRuns({
       .getTokensBefore(right, { count: 1 })
       .map(({ loc }) => loc.end.line)
   );
+
   let runStart: null | number = null;
 
   /*
@@ -231,6 +237,7 @@ function reportBlankRuns({
     if (runStart !== null && !commentStarts.has(line)) {
       const start = { column: 0, line: runStart };
       const end = { column: 0, line };
+
       const range: [number, number] = [
         sourceCode.getIndexFromLoc(start),
         sourceCode.getIndexFromLoc(end),
@@ -268,6 +275,7 @@ function resolveOption({
   settings: Rule.RuleContext["settings"];
 }): unknown {
   const shared: unknown = settings.perfectionist;
+
   return (
     options[key] ??
     (typeof shared === "object" && shared !== null
@@ -313,6 +321,7 @@ export const NO_BLANK_LINE_IN_IMPORT_GROUP: KitRule = {
    */
   create(context: Rule.RuleContext): Rule.RuleListener {
     const options = (context.options[0] ?? {}) as SortImportsOptions;
+
     if (isPartitionedByNewLine({ options, settings: context.settings })) {
       return {};
     }
@@ -333,6 +342,7 @@ export const NO_BLANK_LINE_IN_IMPORT_GROUP: KitRule = {
         },
       },
     }) as Rule.RuleContext;
+
     return sortImports().create(inner);
   },
   meta: {

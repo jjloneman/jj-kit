@@ -117,6 +117,7 @@ export async function lintProject({
     options,
     rootDir,
   });
+
   return reports;
 }
 
@@ -192,6 +193,7 @@ async function runProject({
       "tsconfig.json": TSCONFIG,
       ...files,
     };
+
     for (const [file, text] of Object.entries(written)) {
       mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
       writeFileSync(path.join(root, file), text);
@@ -209,13 +211,16 @@ async function runProject({
       ],
       overrideConfigFile: true,
     });
+
     const results = await eslint.lintFiles(["."]);
+
     const outputs = Object.fromEntries(
       results.map((result) => [
         path.relative(root, result.filePath),
         result.output ?? written[path.relative(root, result.filePath)] ?? "",
       ])
     );
+
     const reports = results
       .flatMap((result) =>
         result.messages.map((message): Report => ({
@@ -227,6 +232,7 @@ async function runProject({
       .sort(
         (a, b) => a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0)
       );
+
     return { outputs, reports };
   } finally {
     rmSync(root, { force: true, recursive: true });

@@ -53,6 +53,7 @@ describe("the yaml CLI pin", () => {
     const files = (JSON.parse(String(filePatterns)) as string[])
       .filter((written) => /^\/.*\/$/u.test(written))
       .map((written) => new RegExp(written.slice(1, -1), "u"));
+
     const pattern = new RegExp(
       String(matchString).replaceAll("\\\\", "\\"),
       "gu"

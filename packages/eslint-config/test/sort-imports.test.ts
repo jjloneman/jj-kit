@@ -198,6 +198,7 @@ describe(
         "",
         "export { a, fs };"
       );
+
       const files = { "scripts/apart.ts": text, "src/apart.ts": text };
 
       // When - it's fixed with the scripts' own groups in a later object
@@ -242,6 +243,7 @@ describe("createConfig's sortImports", { timeout: TIMEOUT }, () => {
       files,
       ruleId: "jj-kit/no-blank-line-in-import-group",
     });
+
     const repo = await fixProject({
       files,
       options: { sortImports: BUILTIN_APART },
@@ -319,6 +321,7 @@ describe("createConfig's sortImports", { timeout: TIMEOUT }, () => {
         "export { a, b, fs };"
       ),
     };
+
     const fixed = source(
       'import fs from "node:fs";',
       "",
@@ -405,6 +408,7 @@ describe("createConfig's sortImportsOverrides", { timeout: TIMEOUT }, () => {
   test("gives a file two entries reach the later one's options", async () => {
     // Given - two entries over one script, the later with its own order
     const root = path.join(tmpdir(), "kit-eslint-overrides");
+
     const eslint = new ESLint({
       cwd: root,
       overrideConfig: createConfig({
@@ -485,6 +489,7 @@ describe(
         "",
         "export { a, b, fs };"
       );
+
       const files = {
         "scripts/a.ts": text,
         "scripts/b.mjs": text,
@@ -518,6 +523,7 @@ describe(
         "",
         "export { a, b, fs };"
       );
+
       const joined = source(
         'import fs from "node:fs";',
         'import { b } from "beta";',

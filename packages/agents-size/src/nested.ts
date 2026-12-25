@@ -162,6 +162,7 @@ export function checkNested({
 }: NestedOptions): NestedResult {
   const folder = path.dirname(file);
   const gitEnv = gitEnvironment({ cwd, env });
+
   const prefix = runGit({
     args: ["rev-parse", "--show-prefix"],
     cwd: folder,
@@ -195,6 +196,7 @@ export function checkNested({
 
   const failures: NestedFailure[] = [];
   const sizes = new Map([[TOP, topSize]]);
+
   const nested = [...new Set(listing.output.split("\0"))]
     .filter((relative) => relative !== "" && relative !== AGENTS_FILE)
     .sort();

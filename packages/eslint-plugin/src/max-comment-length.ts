@@ -178,11 +178,15 @@ function isUnwrappable({
   const rest = text.replace(isFirst ? OPENER : CONTINUATION, "");
   const opening = widthOf(text) - widthOf(text.replace(BLOCK_OPENING, ""));
   const extraStars = Math.max(0, opening - "/*".length);
+
   const indent =
     before.trim() === "" ? before : line.slice(0, line.search(NOT_SPACE));
+
   const restStart = widthOf(line.slice(0, end)) - widthOf(rest);
+
   const textStart =
     widthOf(indent) + widthOf(text) - widthOf(rest) - extraStars;
+
   const overflow = wordsOf(rest).find((match) => {
     const wordStart = restStart + widthOf(rest.slice(0, match.index));
 

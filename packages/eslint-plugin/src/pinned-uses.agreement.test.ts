@@ -1598,6 +1598,7 @@ describe("pinned-uses and check-action-pins.sh", () => {
 
       // When - each check reads it
       const ruleVerdict = lint({ file, locked, yaml });
+
       const { calls, checked, stderr, verdict } = await check({
         file,
         locked,
@@ -1632,6 +1633,7 @@ describe("the kit's Renovate preset and pinned-uses", () => {
   test("each kit pin the rule passes matches exactly one manager", async () => {
     // Given - the preset's managers and the kit fixtures the rule passes
     const managers = readManagers(await readFile(PRESET, "utf8"));
+
     const passed = kitFixtures.filter(
       ({ file = WORKFLOW_FILE, locked = false, rejects, yaml }) =>
         Array.isArray(rejects) &&
@@ -1658,6 +1660,7 @@ describe("the kit's Renovate preset and pinned-uses", () => {
   test("a kit pin the rule refuses matches no manager, but the known gaps", async () => {
     // Given - the preset's managers and the kit fixtures the rule refuses
     const managers = readManagers(await readFile(PRESET, "utf8"));
+
     const refused = kitFixtures.filter(
       ({ file = WORKFLOW_FILE, locked = false, yaml }) =>
         lint({ file, locked, yaml }) !== "unparsed" &&
@@ -1692,6 +1695,7 @@ describe("the kit's Renovate preset and pinned-uses", () => {
   test("a path that only looks like a kit workflow matches no manager", async () => {
     // Given - the preset's managers and a path whose dots are other letters
     const managers = readManagers(await readFile(PRESET, "utf8"));
+
     const yaml = callerJob(
       `uses: jjloneman/jj-kit/xgithub/workflows/scorecard-yml@${SHA} # scorecard@1.2.3`
     );
@@ -1708,6 +1712,7 @@ describe("the kit's Renovate preset and pinned-uses", () => {
   test("each manager's tag filter keeps its own name's tags alone", async () => {
     // Given - the preset's managers, each filter filled with one name
     const managers = readManagers(await readFile(PRESET, "utf8"));
+
     const filters = managers.map(
       ({ extractVersionTemplate }) =>
         new RegExp(

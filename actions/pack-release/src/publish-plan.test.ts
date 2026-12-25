@@ -15,6 +15,7 @@ describe("splitPublishPlan", () => {
       tag: "latest",
       version: "1.0.0",
     };
+
     const text = JSON.stringify({
       plan: [
         [publish],
@@ -82,6 +83,7 @@ describe("splitPublishPlan", () => {
           ["@acme/d", ["react"]],
         ])
     );
+
     const text = JSON.stringify({
       plan: [
         [
@@ -116,6 +118,7 @@ describe("splitPublishPlan", () => {
   test("never reads the workspace when nothing is at 0.0.0", () => {
     // Given - a plan of one released package.
     const dependenciesOf = vi.fn(NO_DEPENDENCIES);
+
     const text = JSON.stringify({
       plan: [[{ kind: "publish", name: "@acme/a", version: "1.0.0" }]],
       version: 1,

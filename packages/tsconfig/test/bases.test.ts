@@ -141,6 +141,7 @@ function runTsc(args: string[]): SpawnSyncReturns<string> {
     "bin",
     "tsc"
   );
+
   const result = spawnSync(
     process.execPath,
     [tsc, "--project", root, ...args],
@@ -184,6 +185,7 @@ function typecheck({
 }): string[] {
   writeProject({ bases, compilerOptions, files });
   const result = runTsc(["--pretty", "false"]);
+
   const codes = [...result.stdout.matchAll(/error (?<code>TS\d+):/gu)].map(
     (match) => match.groups?.code ?? ""
   );
@@ -214,6 +216,7 @@ function writeProject({
     extends: bases.map((base) => `@jjloneman/jj-kit-tsconfig/${base}`),
     include: ["src"],
   };
+
   writeFileSync(path.join(root, "tsconfig.json"), JSON.stringify(tsconfig));
 
   for (const [file, text] of Object.entries(files)) {
@@ -444,6 +447,7 @@ describe("bundler.json", { timeout: TEST_TIMEOUT }, () => {
   test("types the DOM once lib adds it", () => {
     // Given - a web app that adds the DOM to lib
     const compilerOptions = { lib: ["es2025", "dom"] };
+
     const files = {
       "index.ts": source(
         DOM_GLOBAL.trimEnd(),
@@ -490,6 +494,7 @@ describe("lib.json", { timeout: TEST_TIMEOUT }, () => {
   test("emits declarations", () => {
     // Given - a library whose exports are fully typed
     const compilerOptions = { outDir: "dist", rootDir: "src" };
+
     const files = {
       "helper.ts": HELPER,
       "index.ts": source('export * from "./helper.js";'),
@@ -513,6 +518,7 @@ describe("a CommonJS project", { timeout: TEST_TIMEOUT }, () => {
     ({ base }) => {
       // Given - a package.json with no "type": "module"
       writeFileSync(path.join(root, "package.json"), "{}");
+
       const files = {
         "index.ts": source(
           'import { readFileSync } from "node:fs";',

@@ -65,6 +65,7 @@ export function createStagedTree({
         .toString("utf8")
         .replace(/\n$/u, "")
     );
+
   const gitDir = readPath("--absolute-git-dir");
   const indexPath = readPath("--git-path", "index");
 
@@ -73,9 +74,11 @@ export function createStagedTree({
   const folder = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-tree-")));
   const treeRoot = path.join(folder, "tree");
   const indexCopy = path.join(folder, "index");
+
   const remove = (): void => {
     rmSync(folder, { force: true, recursive: true });
   };
+
   const treeEnv: NodeJS.ProcessEnv = {
     ...withGitConfig(env),
     GIT_DIR: gitDir,

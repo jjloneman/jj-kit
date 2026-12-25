@@ -147,6 +147,7 @@ describe("findPins and jj-kit/pinned-uses", () => {
           string
         >,
       });
+
       const problems = LINTER.verify(text, CONFIG, file);
 
       // Then - they say the same, unless the case says why not

@@ -285,6 +285,7 @@ describe("buildRow", () => {
 
     // When - its row is built
     const row = buildRow({ context, set: "package" });
+
     const linkOf = (label: string): string | undefined =>
       row.find((badge) => badge.label === label)?.link;
 
@@ -517,6 +518,7 @@ describe("buildRow", () => {
 
     // When - both rows are built
     const packageLabels = labelsOf({ context: contextFor({ files }) });
+
     const repoLabels = labelsOf({
       context: contextFor({ directory: "", files, manifest: ROOT_MANIFEST }),
       set: "repo",
@@ -543,6 +545,7 @@ describe("buildRow", () => {
   test("builds a bare repo row from a root with none of the sources", () => {
     // Given - a root manifest with nothing the repo row reads
     const manifest = { private: true, repository: REPOSITORY };
+
     const files = {
       ".github/workflows/ci.yml": null,
       ".github/workflows/scorecard.yml": null,
@@ -563,6 +566,7 @@ describe("buildRow", () => {
   test("links a single-package repo's GitHub badge to the repo, and a nested repo row's LICENSE by a relative path", () => {
     // Given - a published root, and a repo row in a nested folder
     const root = contextFor({ directory: "" });
+
     const nested = contextFor({
       directory: "docs/guide",
       manifest: ROOT_MANIFEST,
@@ -572,6 +576,7 @@ describe("buildRow", () => {
     const github = buildRow({ context: root, set: "package" }).find(
       (badge) => badge.label === "GitHub"
     );
+
     const license = buildRow({ context: nested, set: "repo" }).find(
       (badge) => badge.label === "license"
     );
@@ -608,6 +613,7 @@ describe("buildRow", () => {
       ...ROOT_MANIFEST,
       devDependencies: { typescript: "6.0.3" },
     };
+
     const context = contextFor({
       directory: "",
       files: {
@@ -700,6 +706,7 @@ describe("buildRow", () => {
   test("leaves out the repo pnpm badge when the root pins another package manager", () => {
     // Given - a root pinned to yarn
     const manifest = { ...ROOT_MANIFEST, packageManager: "yarn@4.0.0" };
+
     const context = contextFor({
       directory: "",
       files: { "package.json": json(manifest) },
@@ -904,6 +911,7 @@ describe("buildRow", () => {
   test("reads a record in a repo with no okf.bundles", () => {
     // Given - a root with no okf settings
     const { okf: _okf, ...manifest } = ROOT_MANIFEST;
+
     const context = contextFor({
       config: { okf: "docs/decisions/widget.md" },
       files: { "package.json": json(manifest) },
@@ -991,6 +999,7 @@ describe("buildRow", () => {
 
     // When - its row is built
     const row = buildRow({ context, set: "package" });
+
     const find = (label: string): BadgeUrls => {
       const badge = row.find((entry) => entry.label === label);
 

@@ -107,6 +107,7 @@ export function runDoctor(options: RunOptions): number {
 
     const tags = values.check ? NO_LOOKUP : readTags({ env });
     const report = inspect({ isPrivate: values.private, repo, tags });
+
     const latest =
       "released" in tags
         ? sortVersions(
@@ -132,6 +133,7 @@ export function runDoctor(options: RunOptions): number {
         compareVersions({ left: VERSION, right: latest }) < 0
           ? ` (${latest} is out, and may know more pieces)`
           : "";
+
       const text = formatReport({
         isCheck: values.check,
         report,

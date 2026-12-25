@@ -215,6 +215,7 @@ export const NO_DOTTED_JSDOC_PARAM: KitRule = {
               );
 
               const reportedLine = commentStart.line + index;
+
               const column =
                 index === 0
                   ? commentStart.column + BLOCK_DELIMITER_WIDTH + match.index

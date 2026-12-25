@@ -279,7 +279,9 @@ describe("max-comment-length beside long-comment-block", () => {
       lineTo({ column: 80, prefix: "// " }),
       lineTo({ column: 80, prefix: "// " }),
     ];
+
     const linter = new Linter();
+
     const config = {
       plugins: {
         kit: {

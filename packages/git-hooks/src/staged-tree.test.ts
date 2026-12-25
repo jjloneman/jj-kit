@@ -76,6 +76,7 @@ describe("createStagedTree", () => {
 
     // When - git reads both settings in the tree
     const tree = createStagedTree({ env, root: repo.root });
+
     const values = execFileSync(
       "git",
       ["config", "--get-all", "core.fsmonitor"],

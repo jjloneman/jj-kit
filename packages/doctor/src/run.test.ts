@@ -50,6 +50,7 @@ function run({
 }): { code: number; stderr: string; stdout: string } {
   let stderr = "";
   let stdout = "";
+
   const code = runDoctor({
     argv,
     cwd,
@@ -207,6 +208,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
 
     // When - the command runs with and without tags
     const known = run({ argv: ["--json"], cwd: root });
+
     const unknown = run({
       argv: ["--json"],
       cwd: root,
@@ -257,6 +259,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
         "jj-kit": { skip: { setup: "no CI yet" } },
       }),
     });
+
     const lookups: string[] = [];
     let stderr = "";
     let stdout = "";
@@ -317,6 +320,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
   test("passes the check once every missing piece is skipped, and the plain command never fails", () => {
     // Given - a private repo that's missing two pieces, and one that skips them
     const bare = makeRepo({ "package.json": "{}" });
+
     const skipping = makeRepo({
       "package.json": JSON.stringify({
         "jj-kit": {

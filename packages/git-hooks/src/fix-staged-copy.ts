@@ -73,6 +73,7 @@ export function fixStagedCopy({
     cwd: root,
     env,
   });
+
   const input = okfText ?? original;
   let text = input;
 
@@ -90,6 +91,7 @@ export function fixStagedCopy({
         input: isFixing ? input : original,
         root,
       });
+
     const { results, status } = lint(true);
 
     if (status > 1) {

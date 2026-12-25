@@ -83,6 +83,7 @@ describe("composePath", () => {
       // eslint-disable-next-line perfectionist/sort-objects -- in this order
       [`${COMPOSED}/a.md`]: "",
     });
+
     const isOneFolder =
       readdirSync(dir).filter((name) => name.normalize("NFC") === COMPOSED)
         .length === 1;

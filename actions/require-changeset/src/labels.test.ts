@@ -320,6 +320,7 @@ describe("isKitFormatter", () => {
     // Given - this repo's real Changesets config, which names the formatter
     // by the path to its source.
     const root = path.resolve(import.meta.dirname, "../../..");
+
     const formatter = readChangelogModule(
       readFileSync(path.join(root, ".changeset/config.json"), "utf8")
     );

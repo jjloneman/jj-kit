@@ -144,6 +144,7 @@ export function parsePackList({
   const rest = output.slice(start);
   const end = start === -1 ? -1 : objectEnd(rest);
   const parsed = end === -1 ? undefined : parseJson(rest.slice(0, end + 1));
+
   const files =
     typeof parsed === "object" && parsed !== null && "files" in parsed
       ? parsed.files
@@ -195,11 +196,13 @@ export function readRevisions({
     after: listTree(after),
     before: listTree(before),
   };
+
   const preloaded = new Set(
     [...listings.after, ...listings.before].flatMap((entry) =>
       entry.blob !== undefined && isAnalyzedFile(entry.path) ? [entry.blob] : []
     )
   );
+
   const texts = parseCatFileBatch(
     execFileSync("git", ["cat-file", "--batch"], {
       input: [...preloaded].map((blob) => `${blob}\n`).join(""),
@@ -316,6 +319,7 @@ function treeOf({
 }): Tree {
   const listed = entries.map((entry) => entry.path);
   const listedSet = new Set(listed);
+
   const read = new Map(
     entries.flatMap((entry) => {
       const text = entry.blob === undefined ? undefined : texts.get(entry.blob);

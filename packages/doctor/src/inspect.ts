@@ -91,9 +91,11 @@ const PEER_VERSION = /(?<!^)@.*$/u;
 export function inspect({ isPrivate, repo, tags }: InspectOptions): Report {
   const released = "released" in tags ? tags.released : undefined;
   const skips = readSkips(repo.manifests);
+
   const pieces = PIECES.map((piece) =>
     inspectPiece({ isPrivate, piece, released, repo, skips: skips.reasons })
   );
+
   const { minimumReleaseAge, minimumReleaseAgeExclude } = repo.workspace;
   const notes: string[] = [];
 
@@ -310,19 +312,23 @@ function inspectPiece({
   const skipped = skips.get(name);
   const latest = sortVersions(released?.get(name)?.keys() ?? []).at(-1);
   const renamed = findRenamed({ piece, repo });
+
   const places =
     kind === "package"
       ? [...(repo.dependencies.get(name) ?? []), ...renamed].map((dependency) =>
           toPlace(dependency)
         )
       : findPins({ piece, released, uses: repo.uses });
+
   const isBrought =
     places.length === 0 && via !== undefined && repo.dependencies.has(via);
+
   const unfit =
     isPublicOnly && isPrivate
       ? "works in public repos only"
       : ((kind === "package" ? needsManifest(repo) : undefined) ??
         piece.findReason(repo));
+
   let reason: string | undefined;
   let state: State;
 

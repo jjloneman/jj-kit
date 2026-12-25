@@ -193,6 +193,7 @@ function nameChangeset({
     .toLowerCase()
     .replaceAll(/[^a-z0-9]+/gu, "-")
     .replaceAll(/^-|-$/gu, "");
+
   const stem = ["renovate", slug, base.slice(0, SHA_LENGTH)]
     .filter((part) => part !== "")
     .join("-");
@@ -260,6 +261,7 @@ function removeStaleChangesets(): void {
  */
 function snapshotWorkingTree(): string {
   const folder = mkdtempSync(path.join(tmpdir(), "write-changeset-"));
+
   const options = {
     encoding: "utf8",
     env: { ...process.env, GIT_INDEX_FILE: path.join(folder, "index") },
@@ -297,6 +299,7 @@ function write(args: readonly string[]): string | undefined {
 
   const base = git(["rev-parse", "HEAD"]).trim();
   const tree = snapshotWorkingTree();
+
   const change = analyzeRenovateChange({
     ...readRevisions({ after: tree, before: base }),
     changedFiles: splitNul(

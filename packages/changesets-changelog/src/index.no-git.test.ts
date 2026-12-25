@@ -73,6 +73,7 @@ describe("readCommitSubject when git misbehaves", () => {
     ({ cwd, expected, queued }) => {
       // Given - git behaving that way, in a directory no other test reads
       outcomes.push(...queued);
+
       const warn = vi
         .spyOn(console, "warn")
         .mockImplementation(() => undefined);

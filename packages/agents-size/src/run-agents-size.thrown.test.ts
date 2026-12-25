@@ -31,6 +31,7 @@ type Run = {
  */
 function run(): Run {
   const stderr: string[] = [];
+
   const code = runAgentsSize({
     argv: [],
     cwd: "/repo",

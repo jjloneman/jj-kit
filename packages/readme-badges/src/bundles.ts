@@ -41,6 +41,7 @@ export function readBundles(root: RootFacts): Bundles {
   const config: unknown = parse(text.replace(/^\uFEFF/u, ""), errors, {
     allowTrailingComma: true,
   });
+
   const [error] = errors;
 
   if (error !== undefined) {

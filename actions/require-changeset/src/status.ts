@@ -33,6 +33,7 @@ export function judgeReleasePlan({
         .filter((release) => release.type !== "none")
         .map((release) => release.name)
     );
+
     const missing = shippedPackages.filter((name) => !released.has(name));
 
     return missing.length > 0 ? renovateError(missing) : undefined;

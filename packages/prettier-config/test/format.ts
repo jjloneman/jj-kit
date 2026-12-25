@@ -65,6 +65,7 @@ export function createScratch(configSource: string): Scratch {
   const root = realpathSync(
     mkdtempSync(path.join(tmpdir(), "jj-kit-prettier-config-"))
   );
+
   const sourceUrl = pathToFileURL(SOURCE_DIR).href;
 
   writeFileSync(
@@ -88,6 +89,7 @@ export function createScratch(configSource: string): Scratch {
         root,
         text,
       });
+
       const { inferredParser } = await getFileInfo(absolutePath, {
         plugins: options?.plugins ?? [],
       });

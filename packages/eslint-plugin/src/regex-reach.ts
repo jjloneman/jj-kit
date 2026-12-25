@@ -261,6 +261,7 @@ export function reachOf({
 
   const statement = statementOf({ node: mover, sourceCode });
   const indent = indentOf({ node: statement, sourceCode });
+
   const start =
     edge.kind === "statement"
       ? statementStart({ node: statement, sourceCode })
@@ -270,6 +271,7 @@ export function reachOf({
             sourceCode.getRange(mover)[0],
           sourceCode,
         });
+
   const glue = glueOf({
     end: sourceCode.getRange(piece)[1],
     sourceCode,
@@ -284,6 +286,7 @@ export function reachOf({
     sourceCode.getLocFromIndex(glue.start).line ===
     sourceCode.getLocFromIndex(statementStart({ node: statement, sourceCode }))
       .line;
+
   const lineIndent = isOnStatementLine
     ? indent
     : Math.min(
@@ -297,10 +300,12 @@ export function reachOf({
               top: statement,
             })
       );
+
   const isBroken =
     edge.kind === "break" &&
     glue.start === start &&
     !opensLine({ index: glue.start, sourceCode });
+
   const reach = lineIndent + (isBroken ? INDENT : 0) + glue.width;
 
   return { reach: glue.isJoined ? reach : Math.min(width, reach), width };
@@ -955,6 +960,7 @@ function keepsBesideKey({
     count: 1,
     filter: (token) => token.value === ":",
   }) as [AST.Token];
+
   const keyText = sourceCode.text
     .slice(sourceCode.getRange(property)[0], sourceCode.getRange(colon)[0])
     .trimEnd();
@@ -1040,6 +1046,7 @@ function levelsOnPath({
   const topLine = sourceCode.getLocFromIndex(
     statementStart({ node: top, sourceCode })
   ).line;
+
   const path = new Set<Rule.Node>();
   const starts = new Set<number>();
 

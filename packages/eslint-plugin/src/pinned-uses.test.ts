@@ -815,6 +815,7 @@ describe("pinned-uses", () => {
   test("stops with a config error when turned on for JavaScript", () => {
     // Given - the rule turned on for a JavaScript file
     const linter = new Linter();
+
     const config = [
       {
         plugins: { local: { rules: { "pinned-uses": PINNED_USES } } },

@@ -42,6 +42,7 @@ export function createConfig(options: KitEslintOptions): Linter.Config[] {
 
   const extensions = tsx ? ["ts", "mts", "tsx"] : ["ts", "mts"];
   const gitignore = path.join(tsconfigRootDir, ".gitignore");
+
   const configs: ConfigWithExtends[] = [
     // Tracked, but rewritten by pnpm on every install.
     globalIgnores(

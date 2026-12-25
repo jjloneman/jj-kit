@@ -302,6 +302,7 @@ function buildBlock({
   sourceCode: SourceCode;
 }): string {
   const [start] = sourceCode.getRange(run.first);
+
   const indent = sourceCode.text.slice(
     start - sourceCode.getLoc(run.first).start.column,
     start

@@ -39,6 +39,7 @@ describe("PIECES", () => {
         const { name } = JSON.parse(
           readFileSync(path.join(ROOT, file), "utf8")
         ) as { name: string };
+
         const [folder] = file.split(path.sep);
 
         return `${KINDS[folder as keyof typeof KINDS]} ${name}`;
@@ -71,6 +72,7 @@ describe("PIECES", () => {
   test("links each row, and each note, to a real section of the setup guide", () => {
     // Given - the guide's headings, as GitHub's anchors
     const file = DOCS_URL.split("/blob/main/").at(-1) ?? "";
+
     const anchors = [
       ...readFileSync(path.join(ROOT, file), "utf8").matchAll(
         /^#+ (?<heading>.+)$/gmu

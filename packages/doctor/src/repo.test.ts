@@ -122,6 +122,7 @@ describe("loadRepo", () => {
   test("finds uses in workflows and actions, but not in a dot folder", () => {
     // Given - a step in each place, and a worktree's copy
     const action = "runs:\n  steps:\n    - uses: a/b@v1\n";
+
     const root = makeRepo({
       ".claude/worktrees/x/action.yml": action,
       ".github/actions/setup/action.yaml": action,

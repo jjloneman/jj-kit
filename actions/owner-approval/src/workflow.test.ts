@@ -77,6 +77,7 @@ describe("owner-approval.yml", () => {
       expression: "github.event.pull_request.head.ref",
       text: ownerApproval,
     });
+
     const skipped = comparedBranches({
       expression: "github.head_ref",
       text: ci,

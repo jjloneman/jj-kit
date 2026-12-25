@@ -211,7 +211,9 @@ describe("lines-around-comment against Prettier", () => {
       import.meta.dirname,
       position.isTsx === true ? "corpus.tsx" : "corpus.ts"
     );
+
     const options = await prettier.resolveConfig(filePath);
+
     const formatted = await prettier.format(position.code, {
       ...options,
       filepath: filePath,
@@ -219,6 +221,7 @@ describe("lines-around-comment against Prettier", () => {
 
     // When - the kit's rule and stylistic's lint Prettier's output
     const kitMessages = LINTER.verify(formatted, KIT_CONFIG, filePath);
+
     const stylisticMessages = LINTER.verify(
       formatted,
       STYLISTIC_CONFIG,

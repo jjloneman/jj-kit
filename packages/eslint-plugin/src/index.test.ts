@@ -104,6 +104,7 @@ describe("jj-kit-eslint-plugin", () => {
   test("turns every recommended rule on in recommended", () => {
     // Given - the rules whose meta recommends them
     const kitRules: KitRules = KIT_PLUGIN.rules;
+
     const ruleIds = Object.entries(kitRules)
       .filter(([_name, rule]) => rule.meta.docs.recommended)
       .map(([name]) => `jj-kit/${name}`);

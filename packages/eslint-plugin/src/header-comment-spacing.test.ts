@@ -1127,6 +1127,7 @@ describe("header-comment-spacing beside perfectionist's sorters", () => {
         rules: { "jj-kit/header-comment-spacing": "error" },
         shouldFix: false,
       }).messages;
+
       const sorted = lint({
         code,
         rules: { [`perfectionist/${sorter}`]: SORTERS[sorter] },

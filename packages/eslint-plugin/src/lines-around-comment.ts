@@ -97,6 +97,7 @@ export function linesAroundComment(): LinesAroundComment {
     /** The plugin's rules, keyed by name. */
     rules: Record<"lines-around-comment", LinesAroundComment>;
   };
+
   return rules["lines-around-comment"];
 }
 
@@ -122,6 +123,7 @@ function endsNode({
 }): boolean {
   // A token lies inside the program, so some node always holds it.
   const node = sourceCode.getNodeByRangeIndex(token.range[0]) as TreeNode;
+
   return node.range[1] === token.range[1];
 }
 
@@ -197,6 +199,7 @@ function opensValue({
   const enclosing = sourceCode.getNodeByRangeIndex(
     comment.range[0]
   ) as TreeNode;
+
   return sourceCode
     .getTokensBefore(comment, { count: 1 })
     .some((token) => leavesOpen({ comment, enclosing, sourceCode, token }));
@@ -241,12 +244,14 @@ export const LINES_AROUND_COMMENT: KitRule = {
               comment: descriptor.node as unknown as AST.Token,
               sourceCode,
             });
+
           if (!isDropped) {
             context.report(descriptor);
           }
         },
       },
     }) as Rule.RuleContext;
+
     return linesAroundComment().create(inner);
   },
   meta: {

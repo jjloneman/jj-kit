@@ -50,10 +50,11 @@ sources:
     resource: https://github.com/eemeli/yaml/blob/v2.9.1/src/cli.ts
     title: The yaml package's command-line tool, at 2.9.1
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:49:13Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:36:52Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T18:33:55Z" }
   - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T04:25:22Z" }
 ---
 
 # How a shipping Renovate PR gets its changeset
@@ -243,6 +244,10 @@ verified:
 - **`postUpgradeTasks` replaces, never merges**: a `packageRules` entry that
   sets one, in the runner's defaults or a preset, replaces this one for the
   updates it matches; the runner's defaults set none as of 2026-12-13.
+  - jj-kit's own okf-tools rule sets one, which runs `okf init` too, so it
+    repeats this command and its file filter ([#252]; see
+    [How jj-kit's own Renovate config is shaped](renovate-config.md)).
+  - `renovate-tasks.test.ts` pins both tasks, so changing one alone fails.
 - **The command runs with the runner's `customEnvVariables`**, and `pnpm dlx`
   fetches a registry package pinned by version, not by integrity.
 - **At task time the tree holds Renovate's changed files**, not a file it adds
@@ -260,6 +265,7 @@ verified:
 - [#153], which set the runner's login on `require-changeset`.
 - [#199], which lets Renovate update the `yaml` CLI's version.
 - [#271], which records that the runner allows the command.
+- [#252], which gives okf-tools' PR a task that repeats the command.
 
 [^renovate-allowed-commands]:
     `allowedCommands` is a list of regular expressions a post-upgrade command
@@ -297,6 +303,7 @@ verified:
 [#159]: https://github.com/jjloneman/jj-kit/issues/159
 [#199]: https://github.com/jjloneman/jj-kit/issues/199
 [#212]: https://github.com/jjloneman/jj-kit/issues/212
+[#252]: https://github.com/jjloneman/jj-kit/issues/252
 [#264]: https://github.com/jjloneman/jj-kit/pull/264
 [#265]: https://github.com/jjloneman/jj-kit/pull/265
 [#271]: https://github.com/jjloneman/jj-kit/issues/271

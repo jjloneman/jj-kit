@@ -17,7 +17,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:18:45Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T22:40:45Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -30,6 +30,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-24T18:05:02Z" }
   - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
   - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T04:25:22Z" }
 ---
 
 # Maintaining jj-kit
@@ -301,6 +302,24 @@ verified:
     merge before the next Sunday run: once the branch has a commit Renovate
     didn't make, Renovate stops updating it, and ticking its rebase box on the
     Dependency Dashboard drops the commit.
+- **okf-tools' PR arrives with its three OKF callers moved**: its rule in
+  `renovate.json5` has a post-upgrade task of its own, which also runs
+  `pnpm install` and `okf init` (see
+  [How jj-kit's own Renovate config is shaped](../decisions/renovate-config.md)).
+  - Read the callers' diff before merging, since a release can change their
+    permissions.
+  - The runner's `allowedCommands` names those two commands exactly, so change
+    them there before `renovate.json5`, and `renovate-tasks.test.ts` with it.
+  - **When the task fails**, the PR gets the same "⚠️ Artifact update problem"
+    comment and fails `pnpm okf:callers`: fix the cause, tick the PR's
+    rebase/retry box and start the runner, or run `pnpm install` and
+    `pnpm exec okf init` on the branch.
+  - **With no okf-tools PR and the runner's log saying "Lock file error -
+    aborting"**, the task failed on a release under two hours old, and the
+    updates after it wait too: fix the cause and start the runner again.
+  - When its minor moves, change the version in `okf.config.json`'s `$schema` in
+    a PR of its own, since a commit on Renovate's branch stops its updates;
+    nothing checks it.
 - **`typescript` is held under 6.1** in `renovate.json5`, beside the catalog's
   comment and the peer ranges, so lifting the cap changes all three.
 - **`sh-syntax` and `@eslint-community/regexpp` update only within their
@@ -310,12 +329,8 @@ verified:
     raise jj-kit's to match in the same PR.
 - **By hand on a Renovate PR:**
   - each doc that states the pin or version it bumps, as `AGENTS.md` asks;
-  - on okf-tools' own PR, `pnpm install`, then `pnpm exec okf init`, which moves
-    the three OKF callers to the new version, then `gh actions-lock --no-narrow`
-    for any change it makes; `pnpm okf:callers` fails until then, and Renovate
-    never touches those pins; then the version in `okf.config.json`'s `$schema`,
-    when the minor moved, which nothing checks; then `pnpm okf:check`, which a
-    rule the new version adds to `recommended-tags` can fail;
+  - on okf-tools' own PR, a record that a rule the new version adds to
+    `recommended-tags` fails, in `📚 OKF records / 🩺 OKF check`;
   - `🔒 Actions lockfile`'s `github/gh-actions-lock@verify/v<x>`, which Renovate
     never updates, when the runner's `gh-actions-lock` version moves;
   - `gh actions-lock --no-narrow`, if a pin bump in an `actions/*/action.yml`

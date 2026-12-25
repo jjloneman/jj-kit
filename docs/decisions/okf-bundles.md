@@ -27,7 +27,7 @@ sources:
     resource: https://github.com/jjloneman/okf-tools/blob/v0.9.0/README.md
     title: okf-tools 0.9.0 README
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:36:52Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-11T20:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -37,6 +37,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-19T23:17:24Z" }
   - { by: "human:jjloneman", at: "2026-12-19T23:42:21Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T04:25:22Z" }
 ---
 
 # Why decisions and references are two OKF bundles
@@ -190,9 +191,8 @@ verified:
     review: 19 of the 34 records were outside 5 to 10.
   - **Rejected: naming each rule instead**, as `okf.rules` did until [#254], so
     that a rule a later okf-tools adds to the preset is a choice to make, not a
-    failed check on its bump. A bump already waits in a PR of its own for
-    `okf init`, where a new rule gets read, while a list by hand misses it
-    without a word.
+    failed check on its bump. A bump already gets a PR of its own, where a new
+    rule gets read, while a list by hand misses it without a word.
   - **A bump's own PR never names a rule the new version adds**: the sign-off
     workflow runs the okf-tools `main` has on a PR's records, and it refuses a
     config that names a rule it doesn't know, as 0.7.1 did with
@@ -268,8 +268,9 @@ verified:
   `consuming.md` in the same PR as its change.
 - **A PR that edits a signed-off record waits for the owner**, to verify it or
   leave it as a draft, before it can merge.
-- **A bump of okf-tools runs `pnpm exec okf init` in the same PR**, or
-  `pnpm okf:callers` fails it, so Renovate gives it a PR of its own (see
+- **A bump of okf-tools runs `okf init` in the same PR**, or `pnpm okf:callers`
+  fails it: Renovate gives it a PR of its own and runs `okf init` there itself,
+  and a bump by hand runs `pnpm exec okf init` ([#252]; see
   [How jj-kit's own Renovate config is shaped](renovate-config.md)).
   - A rule the new version adds to `recommended-tags` can fail `pnpm okf:check`
     there too: fix the records, or set the rule to `off` beside `extends`, with
@@ -296,6 +297,7 @@ verified:
 - [#254], which bumped okf-tools to 0.8.0 and extended its `recommended` preset.
 - [#257], which bumped okf-tools to 0.9.0, extended its `recommended-tags`
   preset and moved the settings to `okf.config.json`.
+- [#252], which has Renovate run `okf init` when it bumps okf-tools.
 
 [^okf-spec]:
     OKF v0.3 defines a bundle as a folder of Markdown records with YAML
@@ -320,5 +322,6 @@ verified:
 [#177]: https://github.com/jjloneman/jj-kit/issues/177
 [#243]: https://github.com/jjloneman/jj-kit/issues/243
 [#245]: https://github.com/jjloneman/jj-kit/issues/245
+[#252]: https://github.com/jjloneman/jj-kit/issues/252
 [#254]: https://github.com/jjloneman/jj-kit/issues/254
 [#257]: https://github.com/jjloneman/jj-kit/issues/257

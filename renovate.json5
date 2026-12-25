@@ -56,16 +56,39 @@
     },
 
     /*
-     * okf-tools in a PR of its own, since its bump fails `pnpm okf:callers`
-     * until `pnpm exec okf init` runs on the branch, which would hold up
-     * every other npm update.
+     * okf-tools in a PR of its own, whose post-upgrade task runs `okf init`, so
+     * the OKF callers move with it, as `pnpm okf:callers` requires; see
+     * docs/decisions/renovate-config.md.
      *
      * - It comes after the group's rule, since a later rule wins.
+     *
+     * - Its `postUpgradeTasks` replaces the one below, so it repeats that
+     *   one's changeset command.
+     *
+     * - The runner's `allowedCommands` names the other two commands exactly, so
+     *   change them there first.
+     *
+     * - `okf` is called by its path, since `pnpm exec` would first install
+     *   anything missing, with install scripts on.
      */
     {
       groupName: null,
       matchManagers: ["npm"],
       matchPackageNames: ["@jjloneman/okf-tools"],
+      postUpgradeTasks: {
+        commands: [
+          "node actions/require-changeset/src/write-changeset.ts {{{branchName}}} {{{depName}}}",
+          "pnpm install --frozen-lockfile --ignore-scripts",
+          "node_modules/.bin/okf init --no-git-config",
+        ],
+        executionMode: "branch",
+        fileFilters: [
+          ".changeset/renovate-*.md",
+          ".github/workflows/okf-*-caller.yml",
+          "okf.config.json",
+        ],
+        installTools: { node: {}, pnpm: {} },
+      },
     },
 
     /*
@@ -110,6 +133,8 @@
    *
    * - `installTools` gets Node and pnpm rather than rely on what Renovate's
    *   image has; the script checks for Node 26 and pnpm 10.26 or later.
+   *
+   * - The okf-tools rule above repeats this command, so change both together.
    */
   postUpgradeTasks: {
     commands: [

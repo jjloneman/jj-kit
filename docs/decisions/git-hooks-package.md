@@ -18,8 +18,8 @@ tags:
   - prettier
   - shell
   - type-stripping
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T12:29:58Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T08:50:00Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -299,7 +299,8 @@ verified:
     lists, so a test suite's git calls can't reach the repo being pushed.
   - **Rejected: typechecking a temporary worktree of each pushed ref,** which
     needs its own `pnpm install` on every push.
-- **Repo-specific hooks stay local**, such as a hook that lints zsh scripts.
+- **Repo-specific hooks stay local**, such as one that runs `jj-kit-zsh-lint`
+  over an export of the index.
 
 ## Why
 

@@ -153,7 +153,6 @@ describe("inspect", () => {
   ])("offers the zsh linter to a repo with $description", ({ file }) => {
     // Given - a repo whose only zsh is that file
 
-
     // When - it's reported on
     const report = reportOn({ files: { [file]: "", "package.json": "{}" } });
 

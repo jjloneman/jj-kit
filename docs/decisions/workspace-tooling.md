@@ -21,8 +21,8 @@ sources:
   - id: pnpm-catalogs
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T07:04:30Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -64,7 +64,8 @@ verified:
 - **Versions are exact** (`saveExact: true`), so the lockfile is the only thing
   that moves a dependency.
 - **Each package that builds code builds with its own `tsdown.config.ts`**, into
-  `dist/`; a JSON-only package such as `jj-kit-tsconfig` has none.
+  `dist/`; a JSON-only package such as `jj-kit-tsconfig` has none, and neither
+  does `jj-kit-zsh-lint`, which ships its zsh as written ([#293]).
   - As of 2026-11-25, `jj-kit-changesets-changelog` ([#4]) is the first.
 - **Each package checks what it publishes** with a `lint:package` script,
   `pnpm build && publint && attw --pack --profile esm-only`, which CI's
@@ -117,3 +118,4 @@ verified:
 [#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#140]: https://github.com/jjloneman/jj-kit/issues/140
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
+[#293]: https://github.com/jjloneman/jj-kit/issues/293

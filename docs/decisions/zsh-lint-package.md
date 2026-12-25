@@ -1,0 +1,103 @@
+---
+type: Decision
+title: "Why the zsh linter ships as a zsh package"
+description:
+  "`jj-kit-zsh-lint` ships the owner's zsh linter as an npm package whose
+  command is the zsh script itself, configured by a zsh file and run on macOS
+  only, rather than from a repo of its own, as TypeScript, or through
+  ShellCheck."
+tags:
+  - ci
+  - consumers
+  - drift
+  - jj-kit-zsh-lint
+  - packages
+  - rulesets
+  - runners
+  - shell
+  - testing
+  - zsh
+sources:
+  - id: shellcheck-sc1071
+    resource: https://github.com/koalaman/shellcheck/wiki/SC1071
+    title: ShellCheck, SC1071
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T07:04:28Z" }
+---
+
+# Why the zsh linter ships as a zsh package
+
+- [pam-duo-macos-updater](https://github.com/jjloneman/pam-duo-macos-updater)
+  grew a zsh linter of its own, `scripts/lint.zsh`, since no mature one exists:
+  ShellCheck refuses a zsh script[^shellcheck-sc1071].
+- Other repos of the owner's hold zsh too, and each would have copied it, so
+  [#293] ships it to all of them.
+
+## Decision
+
+- **As of 2026-12-25.** Each claim about how zsh, pnpm or git behaves was probed
+  that day, on zsh 5.9 and pnpm 12.
+- **It ships as `@jjloneman/jj-kit-zsh-lint`**, a package in this repo, which
+  the owner picked on 2026-12-25.
+  - **Rejected: a repo of its own.** A clearer name in public, but one more
+    repo's rules, releases and scanning to keep up, for one package.
+- **Its command is the zsh script itself**, with no build and no Node, so a git
+  hook that has neither on its `PATH` can run it.
+  - pnpm's shim keeps the script's `-f`, its arguments and its own path.
+  - It's the kit's one package with no TypeScript, so the 100% coverage gate
+    doesn't see it; a fixture for every rule, checked against the rule list,
+    stands in.
+  - **Rejected: rewriting it in TypeScript.** It would fit the gate, but several
+    rules ask zsh itself how it splits words, which options exist and which
+    parameters are special.
+- **Its config is a zsh file, `zsh-lint.config.zsh`.**
+  - It runs in a subshell that hands back only its settings: an `exit 0` in a
+    sourced file ended the whole linter with status 0, a false pass.
+  - Anything it prints, an unknown setting or a value of the wrong kind exits 2,
+    since zsh carries on after a mistyped command with only a message.
+  - **Rejected: JSON.** It would bring a schema and completion in editors, but
+    zsh can't parse it, so every hook would need Node.
+- **Each file has a class, by glob**: `entry`, `script` or `sourced`, and a zsh
+  file in none is a finding, so a new script can't skip the shebang and header
+  rules unnoticed.
+- **Git says which files there are**, and whether the folder is in a repo at
+  all, after its own variables are cleared, since a hook can inherit a `GIT_DIR`
+  naming another repo.
+  - Outside a repo, such as a hook's export of the index, it walks the folder
+    instead; any other git failure exits 2.
+- **Every rule is on unless `DISABLED_RULES` names it**, so a rule a new version
+  adds applies at once.
+  - **Rejected: a list of the rules to run**, where a new rule would stay off in
+    every repo until someone noticed it.
+- **An exemption names its file, its rules and the issue that removes it**, and
+  one that no longer fits is a finding.
+  - **Rejected: a separate list of exempt files**, as pam-duo-macos-updater had,
+    which could exempt a file only from a fixed set of rules.
+- **It runs on macOS only**, and exits 2 elsewhere: its rules are written for
+  macOS's awk and grep, and others could give other findings.
+  - **Rejected: `"os": ["darwin"]` in its `package.json`**, since a repo that
+    installs it also installs in Linux CI jobs.
+- **`🐚 Zsh`, a required `ci.yml` job, tests it on `macos-26`**, named rather
+  than `macos-latest`, so a new image can't change a required check without a
+  PR.
+  - The ruleset has no bypass, so an outage of GitHub's macOS runners would
+    block every merge until it ends, as an outage of its Linux runners already
+    does.
+  - **Rejected: leaving the job out of the ruleset**, which would let a PR that
+    breaks the linter merge.
+
+## Why
+
+- A fix to a rule lands once and reaches every repo through Renovate, while
+  copies drift.
+- A linter's worst failure is a pass it didn't earn, so everything it can't
+  check exits 2, never 0.
+
+## Links
+
+- [#293]
+
+[^shellcheck-sc1071]:
+    [ShellCheck, SC1071](https://github.com/koalaman/shellcheck/wiki/SC1071)
+
+[#293]: https://github.com/jjloneman/jj-kit/issues/293

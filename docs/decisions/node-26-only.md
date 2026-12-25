@@ -2,9 +2,10 @@
 type: Decision
 title: "Why the kit supports Node 26 only"
 description:
-  "Every package declares `engines.node >=26`, and CI runs Node 26 alone with no
-  version matrix; a consumer whose own published code supports older Node keeps
-  that support, but runs its tooling, the kit included, on Node 26."
+  "Every package that runs on Node declares `engines.node >=26`, and CI runs
+  Node 26 alone with no version matrix; a consumer whose own published code
+  supports older Node keeps that support, but runs its tooling, the kit
+  included, on Node 26."
 tags:
   - ci
   - consumers
@@ -16,8 +17,8 @@ sources:
   - id: setup-node-version-file
     resource: https://github.com/actions/setup-node/blob/v7.1.0/docs/advanced-usage.md
     title: actions/setup-node, advanced usage
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T07:04:30Z" }
 verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
@@ -34,7 +35,8 @@ verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
   [#1]).
   - The root has `engines.node: ">=26"`, and `devEngines.runtime` refuses any
     older Node with `onFail: error`.
-  - Every kit package declares `engines.node: ">=26"` ([#4], [#7]–[#11]).
+  - Every kit package that runs on Node declares `engines.node: ">=26"` ([#4],
+    [#7]–[#11]); `jj-kit-zsh-lint` runs none, so it declares nothing ([#293]).
 - **CI runs Node 26 alone**, with no version matrix; the kit's `setup` action
   installs `node-version: "26"` unless told otherwise.
 - **Node 26 is set in three places, with no single source:** `engines.node`,
@@ -100,3 +102,4 @@ verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 [#7]: https://github.com/jjloneman/jj-kit/issues/7
 [#8]: https://github.com/jjloneman/jj-kit/issues/8
 [#11]: https://github.com/jjloneman/jj-kit/issues/11
+[#293]: https://github.com/jjloneman/jj-kit/issues/293

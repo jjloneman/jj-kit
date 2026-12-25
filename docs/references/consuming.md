@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:36:54Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T08:50:01Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -52,6 +52,7 @@ verified:
   workflow are built too.
 - **As of 2026-12-15,** `jj-kit-doctor` is built too.
 - **As of 2026-12-25,** `jj-kit-vitest-config` is built too.
+- **As of 2026-12-25,** `jj-kit-zsh-lint` is built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -61,6 +62,7 @@ verified:
 - **Node 26 and pnpm** for the repo's tooling, whatever Node its own published
   code supports (see
   [Why the kit supports Node 26 only](../decisions/node-26-only.md)).
+  - `jj-kit-zsh-lint` runs no Node, but only runs on macOS.
 - **For the actions, a Linux or macOS runner and `@changesets/cli` 3 or later**
   (see
   [What the actions require of a consumer](../decisions/action-requirements.md)).
@@ -388,7 +390,7 @@ verified:
     - `"unsigned-not-draft": "off"` beside `"extends": "recommended"` turns it
       off; an okf-tools older than 0.8 refuses a config that names it.
 - **Keep a hook local** when it holds the repo's own logic, such as one that
-  lints zsh scripts.
+  runs [jj-kit-zsh-lint](#jj-kit-zsh-lint) over an export of the index.
 - Its [README](../../packages/git-hooks/README.md) has how each kind of staged
   file is handled and the known limits.
 
@@ -543,6 +545,35 @@ verified:
   the reporters are all set.
 - Its [README](../../packages/vitest-config/README.md) has every option, what
   makes the config fail, and how to name a workspace's projects.
+
+### jj-kit-zsh-lint
+
+- **Install it** on macOS, then write `zsh-lint.config.zsh` at the repo's root,
+  naming the commands someone runs and the files they source:
+
+  ```zsh
+  # How this repo's zsh is checked.
+  ENTRY_FILES=(bin/* scripts/*.zsh)
+  SOURCED_FILES=(lib/*.zsh)
+  ```
+
+- **Name the command in a script**, and run it in the repo's combined check:
+
+  ```json
+  { "scripts": { "lint:zsh": "jj-kit-zsh-lint" } }
+  ```
+
+- **In CI, run it on a macOS runner**, since it exits 2 anywhere else; name the
+  image, such as `macos-26`, so a new macOS can't change its findings unasked.
+- **Exempt old code in the config** with
+  `exempt <file> --except <rules> --issue <url>`, and take each line out with
+  the issue it names.
+- **Format the config as zsh**, by naming it in the `files` of
+  `jj-kit-prettier-config`'s `createZshConfig`.
+- **Delete** the repo's own copy of the linter, keeping only rules about that
+  repo, which `LOCAL_RULE_FILES` loads.
+- Its [README](../../packages/zsh-lint/README.md) has every rule, setting and
+  exit code.
 
 ## Actions
 

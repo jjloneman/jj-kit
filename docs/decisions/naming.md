@@ -11,8 +11,8 @@ tags:
   - npm-scope
   - packages
   - renovate
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:47:33Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:42:49Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
@@ -39,10 +39,12 @@ verified:
   - `jj-kit-agents-size`, as of 2026-12-13 ([#170]);
   - `jj-kit-readme-badges`, as of 2026-12-13 ([#160]);
   - `jj-kit-doctor`, as of 2026-12-15 ([#233]);
-  - `jj-kit-vitest-config`, as of 2026-12-25 ([#280]).
+  - `jj-kit-vitest-config`, as of 2026-12-25 ([#280]);
+  - `jj-kit-zsh-lint`, as of 2026-12-25 ([#293]).
 - **`jj-kit-git-hooks`' commands take the prefix too:** `jj-kit-pre-commit` and
-  `jj-kit-pre-push`; so do `jj-kit-agents-size`'s, `jj-kit-readme-badges`' and
-  `jj-kit-doctor`'s commands, each named as its package is.
+  `jj-kit-pre-push`; so do `jj-kit-agents-size`'s, `jj-kit-readme-badges`',
+  `jj-kit-doctor`'s and `jj-kit-zsh-lint`'s commands, each named as its package
+  is.
 - **Rejected: `@jjloneman/kit-<name>`,** the prefix until [#45], since "kit"
   alone could mean anything, while `jj-kit-` names the repo a package comes
   from.
@@ -93,3 +95,4 @@ verified:
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
 [#280]: https://github.com/jjloneman/jj-kit/issues/280
+[#293]: https://github.com/jjloneman/jj-kit/issues/293

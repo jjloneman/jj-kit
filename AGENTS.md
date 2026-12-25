@@ -41,7 +41,7 @@
   `tsconfig.json` and, unless it ships JSON only, `tsdown.config.ts`:
   `agents-size/`, `changesets-changelog/`, `doctor/`, `eslint-config/`,
   `eslint-plugin/`, `git-hooks/`, `prettier-config/`, `readme-badges/`,
-  `tsconfig/` and `vitest-config/`.
+  `tsconfig/`, `vitest-config/` and `zsh-lint/` (zsh only).
   - **jj-kit dogfoods them from source:** the root's `.changeset/config.json`,
     `eslint.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `.githooks/`
     and `tsconfig.json`s load the packages' source, with no build.
@@ -228,7 +228,7 @@
 ## 🧪 Testing
 
 - **`pnpm test` runs every package's tests** as one Vitest workspace from the
-  root.
+  root, but `zsh-lint`'s: `pnpm test:zsh`.
   - It needs mikefarah's `yq` v4 and bash 4 or later on `PATH`, for the test
     that runs `check-action-pins.sh`.
   - **A project is named after its package's `name`; its folder matches none,**

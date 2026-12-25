@@ -18,7 +18,7 @@ const IMPORT_COMMENT_RULES: (null | string)[] = [
   null,
 ];
 
-/** The rules that want blank lines around comments and wrapped statements. */
+/** The rules that want blank lines around comments and padded statements. */
 const PADDING: ReadonlySet<string> = new Set([
   "@stylistic/padding-line-between-statements",
   "jj-kit/lines-around-comment",
@@ -209,7 +209,7 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     expect(reports).toStrictEqual([]);
   });
 
-  test("wants blank lines around comments and wrapped statements", async () => {
+  test("wants blank lines around comments and padded statements", async () => {
     // Given - a comment and a wrapped call, each right after a statement
     const files = {
       "src/padding.ts": source(
@@ -378,6 +378,7 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
   test("wants a comment to end within 80 columns", async () => {
     // Given - comments that end at column 80 and 81, one after code
     const words = "word ".repeat(15);
+
     const files = {
       "src/long.ts": source(`// ${words}abc`, "export {};"),
       "src/short.ts": source(`// ${words}ab`, "export {};"),
@@ -398,6 +399,7 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     // Given - a long doc comment with an example, one above a sorted import,
     // and a long line comment
     const words = `${"word ".repeat(15)}ab`;
+
     const files = {
       "src/long.ts": source(
         `/** ${words} more. */`,
@@ -705,6 +707,7 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
       "",
       "main();"
     );
+
     const files = {
       "src/a.ts": script.replaceAll("() {", "(): void {"),
       "src/b.mjs": script,

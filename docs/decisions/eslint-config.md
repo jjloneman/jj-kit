@@ -16,8 +16,8 @@ description:
 tags:
   - comments
   - eslint
+  - formatting
   - imports
-  - javascript
   - jj-kit-eslint-config
   - package-json
   - peer-dependencies
@@ -46,8 +46,8 @@ sources:
   - id: tseslint-type-side-effects
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T01:24:59Z" }
+status: draft
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:43:35Z" }
 verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
 ---
 
@@ -107,10 +107,78 @@ verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
     `types` outranks one without;
   - `no-unused-vars` with `^_` ignore patterns, on for every TypeScript file;
   - a blank line before a comment unless it's first in its block, and
-    `@stylistic/padding-line-between-statements` around a statement that wraps,
-    from `@stylistic/eslint-plugin` 6.0.1;
+    `@stylistic/padding-line-between-statements` around a loop, an `if`, a
+    `switch`, a `try` and a statement that wraps, and above a `return`, first
+    turned on with `@stylistic/eslint-plugin` 6.0.1, around a call that wraps;
     - **Rejected: core ESLint's `padding-line-between-statements`**, deprecated
       since ESLint 8.53 in favor of `@stylistic`'s.
+    - **As of 2026-12-25, the rule pads more than a call that wraps** ([#273]),
+      which was all it covered before, so a repo passed lint with no blank line
+      around an `if` or above a `return`.
+      - Above and below: `do`, `for`, `if`, `switch`, `try` and `while`, and a
+        call or an assignment (`multiline-expression`), a `const`, a `let` or a
+        `using` that wraps; above only: `return`.
+      - `do` is listed beside `while`, since the rule's `while` matches only a
+        statement whose first token is `while` (read in
+        `@stylistic/eslint-plugin` 6.1.0's source, and run on 2026-12-25).
+      - **A one-line declaration stays grouped with its neighbors**; one that
+        wraps is now spaced, which changes what this record held before.
+      - **An exported `const`, `let` or `using` that wraps, and an
+        `export default` of a value that wraps, are padded too**, through the
+        rule's selector form,
+        `ExportNamedDeclaration:has(> VariableDeclaration)` and
+        `ExportDefaultDeclaration:has(> :expression)`, each with
+        `lineMode: "multiline"` (the owner chose on 2026-12-25).
+        - Each opens with `export`, so the rule's `multiline-const` and its like
+          never match it, and a wrapped constant would be spaced only when it
+          isn't exported.
+        - A test pins that each selector reports, since a selector spelled
+          exactly `:statement` replaces the rule's own listener of that name and
+          turns the whole rule off (run on 6.1.0 on 2026-12-25).
+        - Known limit: a wrapped `declare const` is padded only when it's
+          exported, since the rule's `const` doesn't match a statement that
+          opens with `declare` (run on 2026-12-25).
+        - Known limit: an `export default` of JSX that wraps isn't padded, since
+          JSX isn't an expression to the selector's `:expression`, and neither
+          is a wrapped `export = { … }` (run on 2026-12-25; the owner chose to
+          name both here over widening the selectors).
+        - **Rejected: the keyword list alone**, which a personal project already
+          ran, but which passes a wrapped `export const` right against another
+          statement.
+        - **Rejected: every statement that wraps, except imports**, the closest
+          to the owner's wording: run on 2026-12-25, it asked for a blank line
+          between a function's overload signatures and its body, the fix left
+          `perfectionist/sort-modules` reporting, and ESLint warned of circular
+          fixes; it also splits a block of re-exports wherever one wraps.
+        - **Rejected: `multiline-export`**, which matches an exported function
+          after its overload signatures too, so it asked for a blank line
+          between them, the fix left `perfectionist/sort-modules` reporting, and
+          ESLint warned of circular fixes (run on 2026-12-25).
+      - **Functions, classes and types stay out**: the blank line above each
+        one's doc comment already spaces them, and `function`, `class`,
+        `multiline-type`, `interface` and `enum` each added no report in jj-kit
+        (run on 2026-12-25).
+      - **Rejected: `block-like`**, in place of the named keywords, which also
+        matches a function and an immediately invoked function, and added 5
+        reports in jj-kit, 274 against 269 (run on 2026-12-25).
+      - **Rejected: `with`**, which the typecheck already rejects (errors 1101
+        and 2410 on TypeScript 6.0.3, run on 2026-12-25), and `multiline-var`,
+        since `no-var` reports every `var`.
+      - **Rejected: `throw`**, which seldom wraps, added no report in jj-kit,
+        and would need the selector form.
+      - **Rejected: a rule of the kit's own**, since stylistic's does all of it,
+        the fix included.
+      - It stays in the TypeScript block, so a JavaScript file isn't padded.
+      - Its fix puts the blank line above a comment that sits between the two
+        statements, where `jj-kit/lines-around-comment` wants it; when both
+        rules report one gap, one `eslint --fix` leaves two blank lines, which
+        Prettier folds into one (run on 2026-12-25).
+      - Over jj-kit it reported 269 times in 84 files, and after `eslint --fix`
+        Prettier changed no file and no report was left (run on 2026-12-25, on
+        ESLint 10.17.0 and Prettier 3.10.3).
+      - **A statement Prettier wraps after ESLint ran isn't padded until the
+        next `eslint --fix`**, as was already true of a call; `pnpm check` and
+        the pre-commit hook run ESLint first, so CI's lint is what catches it.
     - **The blank line above a comment is `jj-kit-eslint-plugin`'s
       `jj-kit/lines-around-comment`**, on the options
       `@stylistic/lines-around-comment` had, in its place ([#123], the owner
@@ -499,8 +567,10 @@ verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
     that also registers the plugin two objects under `jj-kit`.
   - **Rejected: tsconfig `paths`**, which fixes types but not Node or jiti.
 - **Its tests lint fabricated files through ESLint's API** in a temp folder
-  whose `tsconfig.json` sets `types: []` and includes only `src/`, so they need
-  no `node_modules`.
+  whose `tsconfig.json` sets `types: []` and includes only `src/`, so the
+  fixtures need no `node_modules`.
+  - The padding test also formats each fixed file with Prettier, on the repo's
+    own Prettier config, so `prettier` is a dev dependency ([#273]).
 
 ## Why
 
@@ -537,6 +607,8 @@ verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
 - [#82], which registered the plugins for every file.
 - [#91], which set import options per glob.
 - [#123], which let a comment open a value or a list.
+- [#273], which padded loops, `if`, `switch` and `try` statements, wrapped
+  declarations and `return`.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -596,3 +668,4 @@ verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
 [#186]: https://github.com/jjloneman/jj-kit/issues/186
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
+[#273]: https://github.com/jjloneman/jj-kit/issues/273

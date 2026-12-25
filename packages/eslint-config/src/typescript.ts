@@ -49,6 +49,50 @@ export const MODULE_GROUPS: (string | string[])[] = [
   "function",
 ];
 
+/** A statement kind `@stylistic/padding-line-between-statements` matches. */
+export type PaddedStatement =
+  | {
+      /** Which of the selector's statements to keep: the ones that wrap. */
+      lineMode: "multiline";
+
+      /** An ESLint selector that matches the statement's own node. */
+      selector: string;
+    }
+  | string;
+
+/**
+ * The statements that take a blank line above and below: every loop, `if`,
+ * `switch` and `try`, and a call, an assignment or a value's declaration that
+ * wraps.
+ *
+ * - The selectors match an exported `const`, `let` or `using` and an
+ *   `export default` of a value, which open with `export`, so the rule's
+ *   `multiline-const` and its like never match them.
+ *
+ * - One-line declarations stay grouped, and so do functions, classes and
+ *   types, which the blank line above a doc comment already spaces.
+ */
+export const PADDED_STATEMENTS: readonly PaddedStatement[] = [
+  "do",
+  "for",
+  "if",
+  "multiline-const",
+  "multiline-expression",
+  "multiline-let",
+  "multiline-using",
+  "switch",
+  "try",
+  "while",
+  {
+    lineMode: "multiline",
+    selector: "ExportDefaultDeclaration:has(> :expression)",
+  },
+  {
+    lineMode: "multiline",
+    selector: "ExportNamedDeclaration:has(> VariableDeclaration)",
+  },
+];
+
 /** One options object of `perfectionist/sort-imports`, as a repo writes it. */
 export type SortImportsOption = SortImportsOptions[number];
 
@@ -132,6 +176,7 @@ export function sortImportsRules(
   overrides: SortImportsOption = {}
 ): SortImportsRules {
   const options = sortImportsOptions([overrides]);
+
   return {
     "jj-kit/no-blank-line-in-import-group": ["error", options],
     "perfectionist/sort-imports": ["error", options],
@@ -177,6 +222,7 @@ export function typescriptConfigs({
 }): ConfigWithExtends[] {
   // The builder a repo's later config object uses too, so the two can't drift.
   const importRules = sortImportsRules(sortImports);
+
   const configs: ConfigWithExtends[] = [
     /*
      * The TypeScript object's plugins, registered for every file, so a repo's
@@ -247,12 +293,16 @@ export function typescriptConfigs({
         tsdoc: tsdocPlugin,
       },
       rules: {
-        // A statement that wraps, such as an `expect(…)` or `vi.mock(…)`,
-        // gets a blank line above and below it; declarations stay grouped.
+        /*
+         * A loop, an `if`, a `switch` or a `try`, and a call, an assignment or
+         * a value's declaration that wraps, gets a blank line above and below
+         * it, and a `return` one above it; one-line declarations stay grouped.
+         */
         "@stylistic/padding-line-between-statements": [
           "error",
-          { blankLine: "always", next: "multiline-expression", prev: "*" },
-          { blankLine: "always", next: "*", prev: "multiline-expression" },
+          { blankLine: "always", next: [...PADDED_STATEMENTS], prev: "*" },
+          { blankLine: "always", next: "*", prev: [...PADDED_STATEMENTS] },
+          { blankLine: "always", next: "return", prev: "*" },
         ],
 
         // The stylistic preset defaults to `interface`; the kit prefers

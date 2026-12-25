@@ -16,8 +16,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:21:14Z" }
+status: draft
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:16:34Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -83,7 +83,8 @@ verified:
   - `doctor` reports on fabricated repos in a temp folder, with a fabricated tag
     list or a fake `git`, so no test uses the network;
   - `eslint-config` lints fabricated files in a temp folder with its own
-    `tsconfig.json`;
+    `tsconfig.json`, and formats the padding test's fixed files with the repo's
+    own Prettier config;
   - `git-hooks` runs real git, okf-tools, ESLint and Prettier in scratch repos;
   - `prettier-config` formats fabricated files through a scratch folder's
     `prettier.config.ts`;

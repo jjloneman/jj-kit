@@ -72,7 +72,8 @@ repo inherits
 
 - A typed, flat ESLint config, which jj-kit's own `eslint.config.ts` calls:
   - strict typed TypeScript, with booleans named as questions and blank lines
-    around comments and wrapped statements;
+    around comments, loops, `if`, `switch` and `try` statements, and statements
+    that wrap;
   - sorted JSON and YAML keys, a blank line around each multi-key YAML list
     item, and `package.json` opening with `name`, `version` and `description`;
   - GitHub's YAML alphabetized, with identity and conditions first, the long

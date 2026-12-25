@@ -48,11 +48,12 @@ sources:
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:18:28Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T10:46:56Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T17:48:12Z" }
 ---
 
 # What the shared ESLint config holds
@@ -182,8 +183,9 @@ verified:
         Prettier changed no file and no report was left (run on 2026-12-25, on
         ESLint 10.17.0 and Prettier 3.10.3).
       - **A statement Prettier wraps after ESLint ran isn't padded until the
-        next `eslint --fix`**, as was already true of a call; `pnpm check` and
-        the pre-commit hook run ESLint first, so CI's lint is what catches it.
+        next `eslint --fix`**, as was already true of a call, so `pnpm check`
+        and the pre-commit hook run ESLint's fix and Prettier twice, as
+        [Why git hooks ship as a package](git-hooks-package.md) says ([#300]).
     - **The blank line above a comment is `jj-kit-eslint-plugin`'s
       `jj-kit/lines-around-comment`**, on the options
       `@stylistic/lines-around-comment` had, in its place ([#123], the owner
@@ -623,6 +625,7 @@ verified:
 - [#273], which padded loops, `if`, `switch` and `try` statements, wrapped
   declarations and `return`.
 - [#274], which asked each test for phase comments.
+- [#300], which pads a statement Prettier wraps.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -685,3 +688,4 @@ verified:
 [#273]: https://github.com/jjloneman/jj-kit/issues/273
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
 [#295]: https://github.com/jjloneman/jj-kit/pull/295
+[#300]: https://github.com/jjloneman/jj-kit/issues/300

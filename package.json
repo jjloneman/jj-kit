@@ -49,7 +49,7 @@
     "badges:check": "node packages/readme-badges/src/bin.ts --check README.md packages/*/README.md",
     "build": "pnpm -r --if-present build",
     "changeset": "changeset",
-    "check": "pnpm lint:fix && pnpm format && pnpm badges && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && pnpm lint:package && pnpm okf:callers && pnpm okf:check",
+    "check": "rm -f .eslintcache && pnpm lint --fix && pnpm format && pnpm lint --fix && pnpm format && pnpm badges && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && pnpm lint:package && pnpm okf:callers && pnpm okf:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --cache --cache-strategy content",

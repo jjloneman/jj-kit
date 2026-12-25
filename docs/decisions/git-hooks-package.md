@@ -19,13 +19,14 @@ tags:
   - shell
   - type-stripping
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T18:54:08Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T12:29:58Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
   - { by: "human:jjloneman", at: "2026-12-24T19:21:15Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T17:48:12Z" }
 ---
 
 # Why git hooks ship as a package
@@ -69,6 +70,37 @@ verified:
   with argument arrays, never a shell string.
   - Staged files come from `git diff --cached --raw -z`, which never quotes a
     path, and every git call that takes paths runs with `--literal-pathspecs`.
+- **ESLint's fix and Prettier run a second time, over the files ESLint linted
+  and Prettier then changed** ([#300], the owner's pick on 2026-12-25), since
+  ESLint pads a statement only once Prettier has wrapped it, and Prettier folds
+  the doubled blank line that fix can leave.
+  - Every tracked `.ts` file in jj-kit, with its lines joined and its blank
+    lines stripped, went through each order on 2026-12-25, on ESLint 10.17.0 and
+    Prettier 3.10.3: one round left 248 reports, and two left none.
+  - A file already formatted gets one round, and a second costs another start of
+    each tool.
+  - An error only the second round finds, such as a regex Prettier's indent
+    pushes past column 80, stops the commit.
+    - It's shown without a line number, with a line saying it appears only once
+      ESLint's fix and Prettier have run on the file, since the restored file
+      has had neither.
+  - A warning is shown once both tools pass, from the last run that linted its
+    file.
+  - `pnpm check` runs both rounds over the whole repo, the second through
+    ESLint's cache, which the first writes afresh.
+  - **Rejected: Prettier, ESLint, Prettier,** which misses a statement ESLint's
+    own fix makes Prettier wrap, such as `const each = (text) => log(text)`,
+    which `no-confusing-void-expression` gives braces.
+  - **Rejected: Prettier, then ESLint,** which left 159 of those files for
+    Prettier's check to fail on.
+  - **Rejected: Prettier, ESLint, Prettier, then both again only when that last
+    Prettier changed something,** which saves an ESLint start when a file only
+    needs wrapping, but adds a Prettier run to every commit and a third stage.
+  - **Rejected: repeating until nothing changes,** since no input was found that
+    needs a third round, and two tools that disagree would never stop.
+  - **Rejected: a second round on every commit,** which adds an ESLint start for
+    files that are already formatted.
+  - **Rejected: leaving it to CI's lint,** which costs a failed run each time.
 - **A partially staged file is checked and fixed from its staged copy**, read
   from the index by SHA; the fix goes into the index alone, keeping the file's
   skip-worktree and assume-unchanged bits, and the unstaged changes stay on
@@ -78,12 +110,12 @@ verified:
   - A fully staged file is fixed on disk and re-staged, as before.
   - When a check fails, a tool crashes or a later git call fails, every fully
     staged file is put back byte for byte from a snapshot read before the run,
-    so the index and disk are as the user left them, line endings included, and
-    ESLint then runs again without `--fix` over the files with errors, so its
-    line numbers match the restored files.
-  - A partially staged file's errors likewise come from a run on its staged copy
-    that fixes nothing.
-    - When that second run, on either kind of file, finds no error, the fixed
+    so the index and disk are as the user left them, line endings included.
+  - After a first round that fails, ESLint runs again without `--fix` over the
+    files with errors, so its line numbers match the restored files.
+  - A partially staged file's first-round errors likewise come from a run on its
+    staged copy that fixes nothing.
+    - When that extra run, on either kind of file, finds no error, the fixed
       text's are shown without line numbers, since an error can be on a line
       okf's fix wrote, and the commit would otherwise stop with no message; the
       owner's pick on 2026-12-15 ([#201]).
@@ -283,7 +315,7 @@ verified:
 - A consumer needs the package installed before its hooks run, which
   `pnpm install` already guarantees.
 - Each partially staged file costs its own ESLint start, about a second with
-  typed lint.
+  typed lint, and another when Prettier changes it.
 - `git commit -- <path>` commits the fix, but leaves the real index with the
   unfixed copy, since git builds that commit from a temporary index; an
   `index.md` the hook added then shows as staged with its old text.
@@ -320,6 +352,7 @@ verified:
 - [#254], which settles what `unsigned-not-draft` does to a commit.
 - [#257], which reads okf-tools' settings from `okf.config.json` too.
 - [#262], which adds `--okf` and stops a commit of records with no okf.
+- [#300], which adds the second round.
 
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -330,3 +363,4 @@ verified:
 [#254]: https://github.com/jjloneman/jj-kit/issues/254
 [#257]: https://github.com/jjloneman/jj-kit/issues/257
 [#262]: https://github.com/jjloneman/jj-kit/issues/262
+[#300]: https://github.com/jjloneman/jj-kit/issues/300

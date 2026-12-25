@@ -20,6 +20,12 @@ const MESSY = "let  x = 1\nconsole.log(x)\n";
 /** {@link MESSY} after both tools. */
 const CLEAN = "const x = 1;\nconsole.log(x);\n";
 
+/** A `const` on one line past 80 columns, which Prettier wraps. */
+const LONG = `const b = ["${"b".repeat(40)}", "${"c".repeat(40)}"];\n`;
+
+/** {@link LONG} as Prettier wraps it. */
+const LONG_WRAPPED = `const b = [\n  "${"b".repeat(40)}",\n  "${"c".repeat(40)}",\n];\n`;
+
 /** The names git, ESLint and Prettier could each misread. */
 const ODD_NAMES: readonly string[] = [
   "\tab.js",
@@ -79,6 +85,43 @@ function stagePartially({
   repo.write({ filePath, text: staged });
   repo.git("add", "--", filePath);
   repo.write({ filePath, text: `${staged}// unstaged\n` });
+}
+
+/**
+ * Commits an ESLint config that pads a `const` spanning several lines and
+ * gives every arrow function braces, so ESLint has more to fix once Prettier
+ * has wrapped a line, and that logs each ESLint run to `runs.log`.
+ *
+ * @param secondRun - what the config does when it loads for a second run.
+ */
+function writePaddingConfig(secondRun = ""): void {
+  repo.write({
+    filePath: "eslint.config.mjs",
+    text: `import { appendFileSync, readFileSync } from "node:fs";
+appendFileSync("runs.log", "x");
+if (readFileSync("runs.log", "utf8") === "xx") { ${secondRun} }
+export default [
+  {
+    files: ["**/*.js"],
+    rules: {
+      "arrow-body-style": ["error", "always"],
+      "max-lines": ["error", { max: 12 }],
+      "no-alert": "warn",
+      "no-debugger": "error",
+      "padding-line-between-statements": [
+        "error",
+        { blankLine: "always", next: "*", prev: "multiline-const" },
+        { blankLine: "always", next: "multiline-const", prev: "*" },
+      ],
+    },
+  },
+  { ignores: ["ignored/**"] },
+];
+`,
+  });
+
+  repo.git("add", "eslint.config.mjs");
+  repo.git("commit", "--quiet", "--message=config");
 }
 
 /**
@@ -1058,4 +1101,288 @@ describe("runPreCommit", () => {
       status: 1,
     });
   });
+});
+
+describe("the second round", () => {
+  /** How a file is staged, for a test that covers both. */
+  const STAGINGS = [
+    { description: "a fully staged file", isPartial: false },
+    { description: "a partially staged file", isPartial: true },
+  ];
+
+  /** Stages `text` as `a.js`, whole or with an unstaged change after it. */
+  function stage({
+    isPartial,
+    text,
+  }: {
+    /** Whether an unstaged change follows it. */
+    isPartial: boolean;
+
+    /** The text to stage. */
+    text: string;
+  }): void {
+    if (isPartial) {
+      stagePartially({ filePath: "a.js", staged: text });
+    } else {
+      repo.write({ filePath: "a.js", text });
+      repo.git("add", "a.js");
+    }
+  }
+
+  test.each(STAGINGS)(
+    "pads a statement Prettier wraps, in $description",
+    ({ isPartial }) => {
+      // Given - a long one-line `const` between two others
+      writePaddingConfig();
+      stage({ isPartial, text: `const a = 1;\n${LONG}const c = 3;\n` });
+
+      // When - the hook runs
+      const status = preCommit();
+
+      // Then - it's wrapped and padded, after two ESLint runs
+      expect({
+        runs: repo.read("runs.log"),
+        staged: repo.staged("a.js"),
+        status,
+      }).toEqual({
+        runs: "xx",
+        staged: `const a = 1;\n\n${LONG_WRAPPED}\nconst c = 3;\n`,
+        status: 0,
+      });
+    }
+  );
+
+  test.each(STAGINGS)(
+    "pads a statement ESLint's own fix makes Prettier wrap, in $description",
+    ({ isPartial }) => {
+      // Given - a short arrow function, which ESLint gives braces
+      writePaddingConfig();
+
+      stage({
+        isPartial,
+        text: "const a = 1;\nconst f = () => a;\nconst c = 3;\n",
+      });
+
+      // When - the hook runs
+      const status = preCommit();
+
+      // Then - it's wrapped and padded
+      expect({ staged: repo.staged("a.js"), status }).toEqual({
+        staged:
+          "const a = 1;\n\nconst f = () => {\n  return a;\n};\n\nconst c = 3;\n",
+        status: 0,
+      });
+    }
+  );
+
+  test.each(STAGINGS)(
+    "runs ESLint once when Prettier changes nothing, in $description",
+    ({ isPartial }) => {
+      // Given - a file both tools would leave alone
+      writePaddingConfig();
+      stage({ isPartial, text: CLEAN });
+
+      // When - the hook runs
+      const status = preCommit();
+
+      // Then - there's no second run
+      expect({ runs: repo.read("runs.log"), status }).toEqual({
+        runs: "x",
+        status: 0,
+      });
+    }
+  );
+
+  test("fails when Prettier can't parse a staged copy ESLint skips", () => {
+    // Given - broken JSON, which the config doesn't match, partially staged
+    writePaddingConfig();
+    stagePartially({ filePath: "a.json", staged: '{"a":\n' });
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - the commit stops, with the staged copy as it was
+    expect({ staged: repo.staged("a.json"), status }).toEqual({
+      staged: '{"a":\n',
+      status: 1,
+    });
+  });
+
+  test("runs ESLint once when it lints nothing Prettier changes", () => {
+    // Given - a messy JSON file, which the config doesn't match, staged
+    // whole, and another partially staged
+    writePaddingConfig();
+    stagePartially({ filePath: "b.json", staged: '{"b":2}\n' });
+    repo.write({ filePath: "a.json", text: '{"a":1}' });
+    repo.git("add", "a.json");
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - each staging has its one run, and both files are formatted
+    expect({
+      runs: repo.read("runs.log"),
+      staged: [repo.staged("a.json"), repo.staged("b.json")],
+      status,
+    }).toEqual({
+      runs: "xx",
+      staged: ['{ "a": 1 }\n', '{ "b": 2 }\n'],
+      status: 0,
+    });
+  });
+
+  test("covers only the files Prettier changed", () => {
+    // Given - a file Prettier wraps beside a formatted one, and a config that
+    // logs the second run's arguments
+    writePaddingConfig(
+      'appendFileSync("args.log", process.argv.slice(2).join(" "));'
+    );
+
+    repo.write({ filePath: "a.js", text: LONG });
+    repo.write({ filePath: "b.js", text: CLEAN });
+    repo.git("add", "a.js", "b.js");
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - the second run gets the wrapped file alone
+    expect({
+      paths: repo.read("args.log").split(" -- ").at(-1),
+      status,
+    }).toEqual({ paths: "a.js", status: 0 });
+  });
+
+  test.each(STAGINGS)(
+    "shows a warning once, at its last position, in $description",
+    ({ isPartial }) => {
+      // Given - an `alert` below a line Prettier wraps
+      writePaddingConfig();
+      stage({ isPartial, text: `${LONG}alert(b);\n` });
+
+      // When - the hook runs
+      const status = preCommit();
+
+      // Then - it's shown once, below the wrapped lines and the blank one
+      expect({
+        status,
+        warnings: logged().filter((line) => line.includes("warning")),
+      }).toEqual({
+        status: 0,
+        warnings: [
+          "jj-kit-pre-commit: a.js:6:1 warning Unexpected alert. (no-alert)",
+        ],
+      });
+    }
+  );
+
+  test.each(STAGINGS)(
+    "stops on an error only the formatted text has, in $description",
+    ({ isPartial }) => {
+      // Given - three long lines and a fixable arrow function, past the
+      // config's 12 lines only once Prettier wraps them, and an `alert`
+      writePaddingConfig();
+
+      const text = `${LONG}${LONG.replace("b", "d")}${LONG.replace("b", "e")}const f = () => b;\nalert(f, d, e);\n`;
+
+      stage({ isPartial, text });
+
+      // When - the hook runs
+      const status = preCommit();
+
+      // Then - it names that error alone and why, and nothing changes
+      expect({
+        disk: repo.read("a.js"),
+        logged: logged(),
+        staged: repo.staged("a.js"),
+        status,
+      }).toEqual({
+        disk: isPartial ? `${text}// unstaged\n` : text,
+        logged: [
+          expect.stringContaining("a.js error File has too many lines"),
+          "jj-kit-pre-commit: ESLint reports this in a.js only once its own fix and Prettier have run, so run `eslint --fix`, then `prettier --write`, on the file, then fix it",
+        ],
+        staged: text,
+        status: 1,
+      });
+    }
+  );
+
+  test("leaves a file with only a warning out of a second-run failure", () => {
+    // Given - one file past the line limit once formatted, and one Prettier
+    // changes that only has a warning
+    writePaddingConfig();
+
+    repo.write({
+      filePath: "a.js",
+      text: `${LONG}${LONG.replace("b", "d")}${LONG.replace("b", "e")}`,
+    });
+
+    repo.write({ filePath: "b.js", text: "alert(1)\n" });
+    repo.git("add", "a.js", "b.js");
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - only the first is named
+    expect({
+      isWarned: logged().some((line) => line.includes("b.js")),
+      status,
+    }).toEqual({ isWarned: false, status: 1 });
+  });
+
+  test.each(STAGINGS)(
+    "puts the files back when ESLint can't run again, in $description",
+    ({ isPartial }) => {
+      // Given - a config that fails to load for the second run
+      writePaddingConfig('throw new Error("second run");');
+      stage({ isPartial, text: LONG });
+
+      // When - the hook runs
+      const status = preCommit();
+
+      // Then - the commit stops, with nothing changed
+      expect({
+        disk: repo.read("a.js"),
+        staged: repo.staged("a.js"),
+        status,
+      }).toEqual({
+        disk: isPartial ? `${LONG}// unstaged\n` : LONG,
+        staged: LONG,
+        status: 1,
+      });
+    }
+  );
+
+  test.each(STAGINGS)(
+    "puts the files back when Prettier fails the second time, in $description",
+    ({ isPartial }) => {
+      // Given - a Prettier config that breaks once ESLint has run twice
+      writePaddingConfig(
+        'appendFileSync("prettier.config.mjs", "throw new Error();");'
+      );
+
+      repo.write({
+        filePath: "prettier.config.mjs",
+        text: "export default {};\n",
+      });
+
+      stage({ isPartial, text: LONG });
+
+      // When - the hook runs
+      const status = preCommit();
+
+      // Then - the commit stops, with nothing changed
+      expect({
+        disk: repo.read("a.js"),
+        runs: repo.read("runs.log"),
+        staged: repo.staged("a.js"),
+        status,
+      }).toEqual({
+        disk: isPartial ? `${LONG}// unstaged\n` : LONG,
+        runs: "xx",
+        staged: LONG,
+        status: 1,
+      });
+    }
+  );
 });

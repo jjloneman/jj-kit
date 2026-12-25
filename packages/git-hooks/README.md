@@ -80,13 +80,23 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
   - A problem ESLint can't fix stops the commit, and so does a tool that fails
     to run.
   - `--no-eslint` runs Prettier alone, for a repo without ESLint.
+- **Runs both once more over the files ESLint linted and Prettier then
+  changed**, since a rule such as `@stylistic/padding-line-between-statements`
+  has something to fix only once Prettier has wrapped a line.
+  - It costs another start of each tool, and nothing for files that were already
+    formatted.
+  - An error only this second round finds, such as a comment Prettier's indent
+    pushes past column 80, stops the commit; it's shown without a line number,
+    with a line saying it appears only once ESLint's fix and Prettier have run
+    on the file, and to run both before fixing it.
 - **A fully staged file is fixed on disk and re-staged**; a file the tools left
   alone keeps whatever was staged.
   - When a check fails, a tool crashes or a later git call fails, every fully
     staged file is put back byte for byte on disk, line endings included, and as
     it was in the index.
-  - After a failed check, ESLint runs again without `--fix` over the files with
-    errors, so the errors it shows point at the lines in the restored files.
+  - After a first round that fails, ESLint runs again without `--fix` over the
+    files with errors, so the errors it shows point at the lines in the restored
+    files.
     - An error only the fixed text has, such as on a line okf's fix wrote, is
       shown without a line number, once the file has no error of its own.
   - A fixed file outside a sparse checkout's cone is re-staged with
@@ -101,7 +111,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
   - A fix goes into the index alone, keeping the file's skip-worktree and
     assume-unchanged bits, and the unstaged changes stay on disk, unfixed; the
     command names each such file.
-  - Each one costs its own ESLint start, about a second with typed lint.
+  - Each one costs its own ESLint start, about a second with typed lint, and
+    another when Prettier changes it.
 - **A staged file with no regular file on disk is checked from the index by
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk; the command names each one.
@@ -143,8 +154,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
 - **Known limits:**
   - a staged file over 2 GiB stops the commit, since Prettier can't read one
     even with `--ignore-unknown`;
-  - a warning's line number is from ESLint's fixed text, before Prettier may
-    reformat it;
+  - a warning's line number is from ESLint's fixed text, before the last
+    Prettier run may reformat it;
   - a file you save while the hook runs is put back too, if a check then fails,
     since the hook can't tell your write from a tool's;
   - `git commit -- <path>` commits the fix, but git builds that commit from a

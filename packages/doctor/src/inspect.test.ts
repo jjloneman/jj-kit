@@ -22,6 +22,7 @@ const CHANGESETS = JSON.stringify({ changelog: ["./changelog.mjs", {}] });
 const BARE = {
   ".changeset/config.json": CHANGESETS,
   "AGENTS.md": "",
+  "lib/mod.zsh": "",
   "package.json": MANIFEST,
   "README.md": "",
 };
@@ -100,6 +101,7 @@ describe("inspect", () => {
         ["@jjloneman/jj-kit-readme-badges", "works in public repos only"],
         ["@jjloneman/jj-kit-tsconfig", "no package.json"],
         ["@jjloneman/jj-kit-vitest-config", "no package.json"],
+        ["@jjloneman/jj-kit-zsh-lint", "no package.json"],
         ["owner-approval", "needs Changesets: no .changeset/config.json"],
         ["pack-release", "needs Changesets: no .changeset/config.json"],
         ["require-changeset", "needs Changesets: no .changeset/config.json"],
@@ -139,7 +141,26 @@ describe("inspect", () => {
       ["@jjloneman/jj-kit-readme-badges", "no README.md"],
       ["@jjloneman/jj-kit-tsconfig", "no TypeScript"],
       ["@jjloneman/jj-kit-vitest-config", "no Vitest"],
+      ["@jjloneman/jj-kit-zsh-lint", "no zsh files"],
     ]);
+  });
+
+  test.each([
+    { description: "a .zsh file", file: "lib/mod.zsh" },
+    { description: "a theme", file: "themes/mine.zsh-theme" },
+    { description: "a dotted startup file", file: ".zshrc" },
+    { description: "an undotted startup file", file: "home/zshenv" },
+  ])("offers the zsh linter to a repo with $description", ({ file }) => {
+    // Given - a repo whose only zsh is that file
+
+
+    // When - it's reported on
+    const report = reportOn({ files: { [file]: "", "package.json": "{}" } });
+
+    // Then - the linter is missing from it
+    expect(pick({ name: "@jjloneman/jj-kit-zsh-lint", report }).state).toBe(
+      "missing"
+    );
   });
 
   test("offers no package to a repo with no package.json", () => {
@@ -425,6 +446,7 @@ describe("inspect", () => {
         "eslint-rules/pinned-uses.ts": "",
         "eslint.config.ts": "",
         "scripts/check-agents-size.sh": "",
+        "scripts/lint.zsh": "",
         "tsconfig.json": '{ "extends": "@jjloneman/jj-kit-tsconfig/lib.json" }',
         "vitest.config.ts": "",
       },
@@ -447,6 +469,7 @@ describe("inspect", () => {
       "@jjloneman/jj-kit-git-hooks": [".githooks/pre-push"],
       "@jjloneman/jj-kit-prettier-config": [".prettierrc.json"],
       "@jjloneman/jj-kit-vitest-config": ["vitest.config.ts"],
+      "@jjloneman/jj-kit-zsh-lint": ["scripts/lint.zsh"],
       "pack-release": [`${CI}:6`, `${CI}:9`],
       scorecard: [`${CI}:7`],
       setup: [".github/actions/setup/action.yml"],

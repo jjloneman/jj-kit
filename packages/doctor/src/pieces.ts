@@ -177,6 +177,14 @@ export const PIECES: readonly Piece[] = [
     peers: ["@vitest/coverage-v8", "vitest"],
   },
   {
+    anchor: "jj-kit-zsh-lint",
+    findReason: (repo) => (usesZsh(repo) ? undefined : "no zsh files"),
+    findReplaceable: ({ dir }) =>
+      findFiles({ dir, patterns: ["scripts/lint.zsh"] }),
+    kind: "package",
+    name: "@jjloneman/jj-kit-zsh-lint",
+  },
+  {
     anchor: "owner-approval",
     findReason: needsChangesets,
     kind: "action",
@@ -355,4 +363,22 @@ function usesTypeScript(repo: Repo): boolean {
   return (
     repo.dependencies.has("typescript") || has({ file: "tsconfig.json", repo })
   );
+}
+
+/**
+ * Says whether the repo holds zsh, by its files' names.
+ *
+ * - The linter also finds a script by its first line, which this doesn't read,
+ *   so a repo whose only zsh has no extension reads as holding none.
+ *
+ * @param repo - The repo.
+ * @returns Whether it has a `.zsh` file, a theme or a startup file.
+ */
+function usesZsh({ dir }: Repo): boolean {
+  const patterns = [
+    "**/*.{zsh,zsh-theme}",
+    "**/{.,}z{login,logout,profile,shenv,shrc}",
+  ];
+
+  return findFiles({ dir, patterns }).length > 0;
 }

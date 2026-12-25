@@ -33,6 +33,7 @@ const RELEASED_NAMES = [
   "@jjloneman/jj-kit-readme-badges",
   "@jjloneman/jj-kit-tsconfig",
   "@jjloneman/jj-kit-vitest-config",
+  "@jjloneman/jj-kit-zsh-lint",
   "owner-approval",
   "pack-release",
   "require-changeset",

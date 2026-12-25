@@ -88,16 +88,22 @@ export function splitPublishPlan({
 
     return chunk.map((raw: unknown) => ({ entry: parseEntry(raw), raw }));
   });
+
   const all = chunks.flat();
+
   const heldNames = holdBack({
     dependenciesOf,
     entries: all.map(({ entry }) => entry),
   });
+
   const isHeld = (entry: PublishEntry): boolean => heldNames.has(entry.name);
+
   const entries = all
     .map(({ entry }) => entry)
     .filter((entry) => !isHeld(entry));
+
   const held = all.map(({ entry }) => entry).filter((entry) => isHeld(entry));
+
   const kept = chunks
     .map((chunk) =>
       chunk.filter(({ entry }) => !isHeld(entry)).map(({ raw }) => raw)

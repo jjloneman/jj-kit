@@ -165,6 +165,7 @@ function addIndexes({
   staged: SortedFiles;
 }): { heldBack: ReadonlySet<string> } & SortedFiles {
   const added = listTrackedFiles({ env, paths: records.addedIndexes, root });
+
   const heldBack = new Set(
     [...records.texts.keys()].filter(
       (filePath) =>
@@ -172,8 +173,10 @@ function addIndexes({
         hasUnstagedNeighbor({ env, indexPath: filePath, root })
     )
   );
+
   const isHeldBack = ({ path: filePath }: StagedFile): boolean =>
     heldBack.has(filePath);
+
   const full = [...staged.full, ...added.full];
   const partial = [...staged.partial, ...added.partial];
 
@@ -531,6 +534,7 @@ function preCommit({
   const records = shouldFixRecords
     ? fixStagedRecords({ env, okfFile, root, staged })
     : NO_RECORD_FIXES;
+
   const { full, heldBack, offDisk, partial } = addIndexes({
     env,
     records,
@@ -592,6 +596,7 @@ function preCommit({
     ],
     root,
   });
+
   let rewritten: string[];
 
   /*
@@ -805,6 +810,7 @@ function restoreFiles({
   const kept = [...snapshot].filter(([filePath]) =>
     isRegularFile(path.join(root, filePath))
   );
+
   const current = snapshotFiles({
     env,
     isWritten: false,

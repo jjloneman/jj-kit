@@ -97,6 +97,7 @@ const GITHUB_URL = new RegExp(`${GITHUB_ORIGIN}${GITHUB_PATH}`, "u");
  */
 export function overlayPublishConfig(manifest: Manifest): Manifest {
   const publishConfig = manifest.publishConfig ?? {};
+
   const overlay = Object.fromEntries(
     OVERLAID_FIELDS.filter((field) => field in publishConfig).map((field) => [
       field,

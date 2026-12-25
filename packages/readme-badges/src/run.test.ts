@@ -76,6 +76,7 @@ function run({
 }): Outcome {
   let stderr = "";
   let stdout = "";
+
   const code = runReadmeBadges({
     argv,
     cwd,
@@ -100,6 +101,7 @@ describe("runReadmeBadges", () => {
       argv: ["README.md", "packages/widget/README.md"],
       cwd: root,
     });
+
     const checked = run({
       argv: ["--check", "README.md", "packages/widget/README.md"],
       cwd: root,
@@ -135,9 +137,11 @@ describe("runReadmeBadges", () => {
 
     // When - Prettier formats them with the kit's config
     const options = await resolveConfig(path.join(import.meta.dirname, "x.md"));
+
     const files = ["README.md", "packages/widget/README.md"].map((file) =>
       readme({ file, root })
     );
+
     const formatted = await Promise.all(
       files.map((text) => format(text, { ...options, parser: "markdown" }))
     );
@@ -166,6 +170,7 @@ describe("runReadmeBadges", () => {
       ...PACKAGE_MANIFEST,
       "jj-kit": { badges: { set: "repo" } },
     };
+
     const root = makeRepo({ "packages/widget/package.json": json(manifest) });
 
     // When - its row is written
@@ -184,6 +189,7 @@ describe("runReadmeBadges", () => {
       ...PACKAGE_MANIFEST,
       "jj-kit": { badges: { okf: `${DECOMPOSED}/docs/widget.md` } },
     };
+
     const root = makeRepo({
       [`${DECOMPOSED}/docs/index.md`]: 'okf_version: "0.2"\n',
       [`${DECOMPOSED}/docs/widget.md`]: "# Widget\n",
@@ -215,6 +221,7 @@ describe("runReadmeBadges", () => {
       ...PACKAGE_MANIFEST,
       "jj-kit": { badges: { okf: `${DECOMPOSED}/widget.md` } },
     };
+
     const root = makeRepo({
       [`${DECOMPOSED}/index.md`]: 'okf_version: "0.2"\n',
       [`${DECOMPOSED}/widget.md`]: "# Widget\n",
@@ -223,6 +230,7 @@ describe("runReadmeBadges", () => {
       "package.json": json({ ...ROOT_MANIFEST, okf: { bundles: [COMPOSED] } }),
       "packages/widget/package.json": json(manifest),
     });
+
     const isOneFolder =
       readdirSync(root).filter((name) => name.normalize("NFC") === COMPOSED)
         .length === 1;
@@ -272,6 +280,7 @@ describe("runReadmeBadges", () => {
         },
       },
     };
+
     const root = makeRepo({ "packages/widget/package.json": json(manifest) });
     const file = "packages/widget/README.md";
 
@@ -280,6 +289,7 @@ describe("runReadmeBadges", () => {
       argv: ["--branch", "release/v1#2(b)", file],
       cwd: root,
     });
+
     const text = readme({ file, root });
 
     // Then - each link and fetched file names it encoded, and the row is one
@@ -355,6 +365,7 @@ describe("runReadmeBadges", () => {
         argv: ["--check", "packages/widget/README.md"],
         cwd: root,
       });
+
       const lines = outcome.stdout.split("\n");
 
       // Then - it prints both rows, changes nothing and exits 1
@@ -381,6 +392,7 @@ describe("runReadmeBadges", () => {
       private: true,
       repository: { type: "git", url: REPOSITORY_URL },
     };
+
     const root = makeRepo({
       ".github/workflows/ci.yml": null,
       ".github/workflows/scorecard.yml": null,
@@ -552,6 +564,7 @@ describe("runReadmeBadges", () => {
       "docs/widget.md": "# @acme/widget\n",
       "packages/widget/README.md": null,
     });
+
     const doc = path.join(root, "docs/widget.md");
     const link = path.join(root, "packages/widget/README.md");
 

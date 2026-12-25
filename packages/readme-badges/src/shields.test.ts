@@ -126,6 +126,7 @@ describe("query", () => {
     // Given - no parameters, and one left out
     // When - the queries are built
     const empty = query([]);
+
     const dropped = query([
       ["label", "CI"],
       ["color", undefined],

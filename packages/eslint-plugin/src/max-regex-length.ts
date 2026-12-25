@@ -178,6 +178,7 @@ function buildExpression({
 }): string {
   const isConcatenated = prefix !== "" || suffix !== "";
   const arrayIndent = isConcatenated ? `${indent}  ` : indent;
+
   const array = [
     "[",
     ...alternatives.map((text) => `${arrayIndent}  ${rawPiece(text)},`),
@@ -218,11 +219,13 @@ function buildReplacement({
   }
 
   const argumentIndent = `${indent}  `;
+
   const pattern = buildExpression({
     alternation: split,
     indent: argumentIndent,
     lineBreak,
   });
+
   const lines = [
     "new RegExp(",
     `${argumentIndent}${pattern}${flags === "" ? "" : ","}`,
@@ -935,6 +938,7 @@ export const MAX_REGEX_LENGTH: KitRule = {
             ? null
             : (fixer): Rule.Fix => {
                 const [start] = sourceCode.getRange(target);
+
                 const replacement = buildReplacement({
                   indent: lineBefore({ node: target, sourceCode }).replace(
                     /\S.*$/u,

@@ -620,6 +620,7 @@ describe("analyzeRenovateChange", () => {
     const packFiles = vi.fn<PackFiles>(() => {
       throw new Error("ERR_PNPM_NO_IMPORTER_MANIFEST_FOUND");
     });
+
     const files = {
       ...BASE_FILES,
       "packages/a/package.json": {
@@ -651,6 +652,7 @@ describe("analyzeRenovateChange", () => {
     // Given - a packer that records its calls.
     const packFiles = vi.fn(fakePack({ "packages/a": ["src/index.ts"] }));
     const base = makeTree(BASE_FILES);
+
     const after = makeTree({
       ...BASE_FILES,
       "packages/a/src/extra.ts": "",
@@ -772,6 +774,7 @@ describe("analyzeRenovateChange", () => {
       packFiles: fakePack({}),
       parseYaml: JSON.parse,
     });
+
     const withSource = analyzeRenovateChange({
       after: tree,
       before: tree,
@@ -995,6 +998,7 @@ describe("analyzeRenovateChange", () => {
   test("throws on a workspace manifest it lists but can't read", () => {
     // Given - a tree that lists `apps/web`'s manifest but reads none
     const tree = makeTree(CLAIM_FILES);
+
     const after: Tree = {
       ...tree,
       read: (file) =>

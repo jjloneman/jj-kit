@@ -139,6 +139,7 @@ describe("main", () => {
     async ({ apiUrl, login, versionBranch }) => {
       // Given - no version branch, API URL or login
       const stub = stubApi({ reviews: [] });
+
       const env = {
         ...ENV,
         APPROVER_LOGIN: login,

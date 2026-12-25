@@ -243,6 +243,7 @@ describe("getDependencyReleaseLine", () => {
       { commit: OTHER_HASH, summary: "b" },
       { commit: HASH, summary: "c" },
     ];
+
     const dependenciesUpdated = [
       { name: "@jjloneman/jj-kit-eslint-plugin", newVersion: "1.2.0" },
       { name: "@jjloneman/jj-kit-tsconfig", newVersion: "2.0.0" },
@@ -324,6 +325,7 @@ describe("getReleaseLine", () => {
       filePath: ".changeset/a.md",
       message: "feat(eslint-config): ✨ add a preset (#2)",
     });
+
     vi.spyOn(process, "cwd").mockReturnValue(root);
 
     // When - changesets asks for its line

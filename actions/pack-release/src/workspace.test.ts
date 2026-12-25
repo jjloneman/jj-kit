@@ -16,6 +16,7 @@ describe("readDependencies", () => {
       }),
       "/repo/b": JSON.stringify({ dependencies: null, name: "@acme/b" }),
     };
+
     const listing = JSON.stringify([
       { path: "/repo" },
       { path: "/repo/a" },

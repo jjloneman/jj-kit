@@ -97,6 +97,7 @@ function workflowPackageProblems(repo: Repo): string[] {
     const file = `${folder}.yml`;
     const problems: string[] = [];
     const kit = manifest["jj-kit"];
+
     const ships =
       typeof kit === "object" && kit !== null && "ships" in kit
         ? kit.ships
@@ -202,6 +203,7 @@ describe("workflowPackageProblems", () => {
         manifest: readRepoJson(`workflows/${folder}/package.json`),
       })
     );
+
     const otherNames = OTHER_FOLDERS.flatMap((parent) =>
       readRepoPackageFolders(parent).map((folder) =>
         String(readRepoJson(`${parent}/${folder}/package.json`).name)

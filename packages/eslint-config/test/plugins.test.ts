@@ -45,14 +45,17 @@ const SORTED: string = source(
  */
 async function pluginsFor(file: string): Promise<string[]> {
   const root = path.join(tmpdir(), "kit-eslint-plugins");
+
   const eslint = new ESLint({
     cwd: root,
     overrideConfig: createConfig({ tsconfigRootDir: root }),
     overrideConfigFile: true,
   });
+
   const config = (await eslint.calculateConfigForFile(
     path.join(root, file)
   )) as { plugins: Record<string, unknown> };
+
   return Object.keys(config.plugins).sort();
 }
 

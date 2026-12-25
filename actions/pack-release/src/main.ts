@@ -119,6 +119,7 @@ function readPublishPlan(env: Environment): ReadPlan {
           }),
         text,
       });
+
       const keptFile = path.join(folder, PLAN_FILE);
 
       rmSync(file, { force: true });

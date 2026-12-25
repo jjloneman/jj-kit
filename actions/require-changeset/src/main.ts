@@ -190,6 +190,7 @@ function findCheckoutError(baseRef: string): string | undefined {
  */
 function hasKitFormatter(): boolean {
   const root = process.cwd();
+
   const formatter = readChangelogModule(
     readFile(path.join(root, CHANGESET_CONFIG))
   );
@@ -244,6 +245,7 @@ function readFile(file: string): string | undefined {
  */
 function renovateChange(baseRef: string): RenovateChange {
   const mergeBase = git(["merge-base", baseRef, "HEAD"]).trim();
+
   const changedFiles = splitNul(
     git(["diff", "--name-only", "--no-renames", "-z", mergeBase, "HEAD"])
   );

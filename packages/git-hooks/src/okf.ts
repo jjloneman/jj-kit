@@ -134,9 +134,11 @@ export function fixRecords({
     makeBundleFolders({ bundles, treeRoot: tree.root });
 
     const staged = new Set(paths);
+
     const indexes = listIndexesAbove({ paths, treeRoot: tree.root }).filter(
       (indexPath) => !staged.has(indexPath)
     );
+
     const readAll = (): Map<string, Buffer> =>
       new Map(
         [...paths, ...indexes].map((filePath) => [
@@ -144,6 +146,7 @@ export function fixRecords({
           readFileSync(path.join(tree.root, filePath)),
         ])
       );
+
     const before = readAll();
     const report = runOkf({ okf, tree });
 
@@ -329,6 +332,7 @@ function listBundles(config: unknown): string[] | undefined {
     /** The bundles' folders. */
     bundles?: unknown;
   };
+
   const folders = Array.isArray(bundles)
     ? bundles.filter((bundle) => typeof bundle === "string")
     : [];
@@ -477,8 +481,10 @@ function reportFindings({
     }
 
     const isSignOff = code.startsWith(SIGN_OFF_CODE);
+
     const position =
       line === null || texts.has(filePath) ? "" : `:${String(line)}`;
+
     const note =
       severity === "error" && isSignOff ? "; this doesn't stop the commit" : "";
 
@@ -536,6 +542,7 @@ function runOkf({
   process.stderr.write(stderr.toString("utf8"));
 
   const [firstLine = ""] = output.trim().split("\n");
+
   const printed =
     firstLine === ""
       ? "nothing"

@@ -709,6 +709,7 @@ function joinStatement({
   walk(ast, "");
 
   const [start, end] = range;
+
   const joined = code
     .slice(start, end)
     .replaceAll(/\n\s*/gu, " ")
@@ -758,6 +759,7 @@ describe("max-regex-length against Prettier", { timeout: TIMEOUT }, () => {
       import.meta.dirname,
       context.isTsx === true ? "corpus.tsx" : "corpus.ts"
     );
+
     const options = await prettier.resolveConfig(filePath);
     const disagreements: string[] = [];
 
@@ -767,15 +769,18 @@ describe("max-regex-length against Prettier", { timeout: TIMEOUT }, () => {
       length += 1
     ) {
       const { code, needle } = fill({ context, length });
+
       const formatted = await prettier.format(code, {
         ...options,
         filepath: filePath,
       });
+
       const end = endIn({ code: formatted, needle });
 
       expect(end, `${context.description} at ${length}`).toBeDefined();
 
       const isPast = (end ?? 0) > MAX;
+
       const forms: Form[] = [
         { code: formatted, name: "formatted" },
         { code, name: "one line" },
@@ -790,6 +795,7 @@ describe("max-regex-length against Prettier", { timeout: TIMEOUT }, () => {
       // When - the rule lints each form
       for (const form of forms) {
         const isReported = reports({ code: form.code, filePath });
+
         const isWrong =
           form.name === "formatted"
             ? isReported !== isPast

@@ -148,6 +148,7 @@ function isOtherThanHead({
     .toString("utf8")
     .trim()
     .split("\n");
+
   const [head = "", ...commits] = peeled;
 
   return (
@@ -230,6 +231,7 @@ function prePush({
       .toString("utf8")
       .split("\n")
   );
+
   const childEnv = Object.fromEntries(
     Object.entries(env).filter(([name]) => !repoVariables.has(name))
   );

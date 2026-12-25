@@ -246,6 +246,7 @@ export const MULTI_KEY_ITEM_SPACING: KitRule = {
                       column: 0,
                       line: fixAfter + 1,
                     });
+
                     const isCrlf = text.slice(offset - 2, offset) === "\r\n";
 
                     return fixer.insertTextBeforeRange(

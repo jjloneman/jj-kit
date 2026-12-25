@@ -311,6 +311,7 @@ describe("max-comment-length's fix beside the kit's rules", () => {
 
       // When - the code is fixed to the end, then formatted
       const fixed = linter.verifyAndFix(code, config);
+
       const formatted = await prettier.format(fixed.output, {
         ...options,
         filepath: "example.ts",

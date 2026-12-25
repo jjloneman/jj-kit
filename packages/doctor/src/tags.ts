@@ -52,6 +52,7 @@ export function fetchTags({
   const inherited = Object.fromEntries(
     Object.entries(env).filter(([name]) => !name.startsWith("GIT_"))
   );
+
   const result = spawnSync("git", ["ls-remote", "--tags", KIT_URL], {
     cwd: path.parse(process.cwd()).root,
     encoding: "utf8",

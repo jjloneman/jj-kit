@@ -35,10 +35,12 @@ export function checkChangesetsCli(): void {
   const output = execFileSync("pnpm", ["exec", "changeset", "--version"], {
     encoding: "utf8",
   });
+
   const lastLine = output
     .trim()
     .replace(/^[\s\S]*\n/u, "")
     .trim();
+
   const major = /^v?(?<major>\d+)\.\d+\.\d+/u.exec(lastLine)?.groups?.major;
 
   if (major === undefined || Number(major) < MINIMUM_MAJOR) {

@@ -42,13 +42,16 @@ export function formatReport({
     heading,
     members: pieces.filter((piece) => piece.state === state),
   }));
+
   const summary = groups
     .map(
       ({ heading, members }) =>
         `${String(members.length)} ${heading.toLowerCase()}`
     )
     .join(", ");
+
   const width = Math.max(...pieces.map(({ name }) => name.length)) + GAP;
+
   const sections = groups
     .filter(({ members }) => members.length > 0)
     .map(({ heading, members }) =>
@@ -118,6 +121,7 @@ function formatPiece({
 }): string[] {
   const used = version ?? "version unknown";
   const newest = latest ?? "version unknown";
+
   const summary = {
     "in-use": places.length === 0 ? String(reason) : used,
     missing: newest,
@@ -125,8 +129,10 @@ function formatPiece({
     outdated: `${used} -> ${newest}`,
     skipped: String(reason),
   }[state];
+
   const isShown = state === "missing" || state === "outdated";
   const isReasonLeft = reason !== null && summary !== reason;
+
   const details = [
     ...places
       .filter((place) => state === "outdated" || isSuspect(place))

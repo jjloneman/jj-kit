@@ -41,6 +41,7 @@ describe("lines-around-comment on reports of another shape", () => {
   test("passes them through, as stylistic made them", () => {
     // Given - a comment right under an =, which a `before` on its node drops
     const linter = new Linter({ configType: "flat" });
+
     const config: Linter.Config[] = [
       {
         plugins: {

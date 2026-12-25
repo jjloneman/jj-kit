@@ -130,6 +130,7 @@ describe("the label check and the changelog formatter", () => {
 
     // When - the check reads it and the formatter builds its line.
     const label = findLabel(summary);
+
     const line = formatReleaseLine({
       changeset: { summary },
       lookup: { status: "found", subject },

@@ -85,10 +85,10 @@
 - **Named functions are `function` declarations**; arrows are for callbacks and
   closures.
 - **Braces always**, even around a one-line `if` body.
-- **A multi-line expression statement gets blank lines around it**, such as a
-  `vi.mock(…)` or an `expect(…)` that wraps, as
-  `padding-line-between-statements`' `multiline-expression` does; declarations
-  and imports stay grouped.
+- **A loop, an `if`, a `switch`, a `try` and a statement that wraps get blank
+  lines around them, and a `return` one above it**, such as a `const` or an
+  `expect(…)` that wraps (`@stylistic/padding-line-between-statements`);
+  one-line declarations and imports stay grouped.
 - **An unused name keeps a `_` prefix** rather than being dropped, such as
   `const [_file, args] = call`.
 - **Semantic names:** module constants are `SCREAMING_SNAKE_CASE`; boolean names

@@ -241,6 +241,7 @@ function attachedComments({
   statement: Statement;
 }): Comment[] {
   const [decorator] = (statement.declaration ?? statement).decorators ?? [];
+
   const anchor =
     decorator !== undefined && decorator.range[0] < statement.range[0]
       ? decorator
@@ -261,17 +262,22 @@ function attachedComments({
         sourceCode.getTokenBefore(comment)?.loc.end.line !==
           (comment.loc as AST.SourceLocation).start.line
     );
+
   const run: Comment[] = [];
   let anchorLine = anchor.loc.start.line;
+
   for (const comment of comments.toReversed()) {
     // ESLint gives every comment it parses a `loc`.
     const loc = comment.loc as AST.SourceLocation;
+
     if (isEslintToggle(comment.value) || loc.end.line !== anchorLine - 1) {
       break;
     }
+
     run.unshift(comment);
     anchorLine = loc.start.line;
   }
+
   return run;
 }
 
@@ -296,8 +302,10 @@ function firstStatement(body: readonly Statement[]): Statement | undefined {
  */
 function isEslintToggle(text: string): boolean {
   const justification = JUSTIFICATION.exec(text);
+
   const directive =
     justification === null ? text : text.slice(0, justification.index);
+
   return ESLINT_TOGGLE.test(directive.trim());
 }
 
@@ -313,6 +321,7 @@ function isHeaderCandidate(comment: Comment): boolean {
   if (comment.type === "Block") {
     return !isNextLineDirective(comment.value);
   }
+
   return (
     TRIPLE_SLASH_PRAGMA.test(comment.value) ||
     TS_LINE_PRAGMA.test(comment.value)
@@ -334,12 +343,14 @@ function isSortedImport(statement: Statement): boolean {
   ) {
     return true;
   }
+
   if (statement.type !== "VariableDeclaration") {
     return false;
   }
 
   // A variable declaration always has a declarator.
   const [{ init }] = statement.declarations as [{ init: Call | null }];
+
   return (
     init?.type === "CallExpression" &&
     init.callee.type === "Identifier" &&
@@ -369,6 +380,7 @@ function sortedStatement(statement: Statement): Sorted | undefined {
   if (isSortedImport(statement)) {
     return { kind: "import", sorter: "sort-imports" };
   }
+
   if (
     statement.type === "ExportAllDeclaration" ||
     (statement.type === "ExportNamedDeclaration" && statement.source !== null)
@@ -382,6 +394,7 @@ function sortedStatement(statement: Statement): Sorted | undefined {
     statement.type === "ExportDefaultDeclaration"
       ? (statement.declaration as null | Statement)
       : statement;
+
   return declaration !== null &&
     MODULE_DECLARATIONS.has(declaration.type) &&
     declaration.id !== null
@@ -414,6 +427,7 @@ export const HEADER_COMMENT_SPACING: KitRule = {
    */
   create(context: Rule.RuleContext): Rule.RuleListener {
     const { sourceCode } = context;
+
     return {
       /**
        * Reports the header above the program's first sorted statement, if
@@ -425,13 +439,17 @@ export const HEADER_COMMENT_SPACING: KitRule = {
         const statement = firstStatement(
           program.body as unknown as Statement[]
         );
+
         if (statement === undefined) {
           return;
         }
+
         const sorted = sortedStatement(statement);
+
         if (sorted === undefined) {
           return;
         }
+
         const run = attachedComments({ sourceCode, statement });
         const candidates = run.filter((comment) => isHeaderCandidate(comment));
         const lowest = candidates.at(-1);
@@ -452,7 +470,9 @@ export const HEADER_COMMENT_SPACING: KitRule = {
           lowest.value.startsWith("*") &&
           !FILE_TAG.test(lowest.value) &&
           !hasJsxPragma(lowest.value);
+
         const header = isStatementDoc ? candidates.at(-2) : lowest;
+
         if (header === undefined) {
           return;
         }
@@ -467,6 +487,7 @@ export const HEADER_COMMENT_SPACING: KitRule = {
         // line break always comes next.
         const rest = text.slice(end);
         const breakStart = rest.search(LINE_BREAK);
+
         const lineBreak = rest.startsWith("\r\n", breakStart)
           ? "\r\n"
           : rest.charAt(breakStart);

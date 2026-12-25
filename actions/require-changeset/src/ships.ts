@@ -273,7 +273,9 @@ export function analyzeRenovateChange({
     readLayout({ parseYaml, tree: after }),
     readLayout({ parseYaml, tree: before }),
   ] as const;
+
   const packed = new Map<string, ReadonlySet<string>>();
+
   const context: Context = {
     after,
     claims: [
@@ -305,6 +307,7 @@ export function analyzeRenovateChange({
       ? layouts[0].manifest("package.json")
       : undefined,
   };
+
   const shipped = new Set<string>();
   let hasOtherChanges = false;
 
@@ -624,7 +627,9 @@ function listPackageFolders({
     label: `${WORKSPACE_FILE}'s packages`,
     value: workspace.packages,
   }).map((glob) => normalizeGlob(glob));
+
   const includes = globs.filter((glob) => !glob.startsWith("!"));
+
   const excludes = globs
     .filter((glob) => glob.startsWith("!"))
     .map((glob) => glob.slice(1));
@@ -652,6 +657,7 @@ function listPackageFolders({
  */
 function normalizeGlob(glob: string): string {
   const isExclude = glob.startsWith("!");
+
   const body = (isExclude ? glob.slice(1) : glob)
     .replace(/^(?:\.?\/)+/u, "")
     .replace(/\/+$/u, "");
@@ -753,6 +759,7 @@ function readClaims({
 
     for (const written of claimedFiles({ file, layout })) {
       const claimed = normalizeGlob(written);
+
       const holder = layout.folders.find((other) =>
         claimed.startsWith(`${other}/`)
       );
@@ -801,10 +808,12 @@ function readLayout({
   tree: Tree;
 }): Layout {
   const workspaceText = tree.read(WORKSPACE_FILE);
+
   const workspace =
     workspaceText === undefined
       ? {}
       : asRecord({ label: WORKSPACE_FILE, value: parseYaml(workspaceText) });
+
   const folders = listPackageFolders({ tree, workspace });
   const manifests = new Map<string, Record<string, unknown> | undefined>();
 
@@ -855,6 +864,7 @@ function resolveSpec({
   }
 
   const catalogName = spec.slice("catalog:".length);
+
   const catalogs = asRecord({
     label: `${WORKSPACE_FILE}'s catalogs`,
     value: workspace.catalogs,
@@ -865,6 +875,7 @@ function resolveSpec({
       label: `${WORKSPACE_FILE}'s catalog`,
       value: workspace.catalog,
     });
+
     const namedDefault = asRecord({
       label: `${WORKSPACE_FILE}'s default catalog`,
       value: catalogs.default,
@@ -965,6 +976,7 @@ function snapshot({
     ...(layout.isRootPackage ? ["package.json"] : []),
     ...layout.folders.map((folder) => `${folder}/package.json`),
   ];
+
   const shipped = new Map<string, Shipped>();
 
   for (const file of files) {
@@ -1009,6 +1021,7 @@ function versionedName({
   manifest: Record<string, unknown>;
 }): string | undefined {
   const name = typeof manifest.name === "string" ? manifest.name : undefined;
+
   const isVersioned = isReleased({
     config,
     isPrivate: manifest.private === true,

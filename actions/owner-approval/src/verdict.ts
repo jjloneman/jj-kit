@@ -192,6 +192,7 @@ function readApproverReview({
     submitted_at: submittedAt,
     user,
   }: Record<string, unknown> = { ...item };
+
   const userId =
     typeof user === "object" && user !== null && "id" in user
       ? user.id

@@ -141,6 +141,7 @@ describe("the base config", () => {
   test("its JSONC override names every JSONC file Prettier knows", async () => {
     // Given - the languages this Prettier parses with `jsonc`
     const { languages } = await getSupportInfo();
+
     const expected = languages
       .filter((language) => language.parsers.includes("jsonc"))
       .flatMap((language) => [
@@ -330,6 +331,7 @@ describe("the base config", () => {
 
     // When - reading the languages Prettier gets from the base's plugins
     const { languages } = await getSupportInfo({ plugins: [...PLUGINS] });
+
     const keptLanguages = languages
       .filter((language) =>
         language.parsers.some((parser) => ["dockerfile", "sh"].includes(parser))
@@ -350,6 +352,7 @@ describe("the base config", () => {
 
     // When - reading what each language Prettier gets from them matches
     const { languages } = await getSupportInfo({ plugins: [...PLUGINS] });
+
     const matches = languages
       .filter((language) => KEPT_LANGUAGES.includes(language.name))
       .map(({ aliases, extensions, filenames, interpreters, name }) => ({
@@ -535,6 +538,7 @@ describe("the base config", () => {
   ])("its husky language takes $description: $expected", (row) => {
     // Given - the husky language the base's plugin passes on
     const [plugin] = PLUGINS;
+
     const husky =
       typeof plugin === "object" && !(plugin instanceof URL)
         ? plugin.languages?.find((language) => language.name === "husky")

@@ -590,6 +590,7 @@ function exportsHaveTypes(value: unknown): boolean {
  */
 function githubBadge(context: BadgeContext): Badge[] {
   const { name, owner } = context.repository;
+
   const folder =
     context.directory === ""
       ? githubUrl(context)

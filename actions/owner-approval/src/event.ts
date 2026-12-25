@@ -31,10 +31,12 @@ export function readPullRequestEvent(text: string): PullRequestEvent | string {
   const pullRequest = field({ key: "pull_request", value: payload });
   const head = field({ key: "head", value: pullRequest });
   const headRepo = field({ key: "repo", value: head });
+
   const baseRepo = field({
     key: "repo",
     value: field({ key: "base", value: pullRequest }),
   });
+
   const defaultBranch = field({ key: "default_branch", value: repository });
   const headRef = field({ key: "ref", value: head });
   const number = field({ key: "number", value: pullRequest });

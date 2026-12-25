@@ -9,6 +9,7 @@ vi.mock(import("node:module"), () => ({
     const missing = (id: string): never => {
       throw new Error(`Cannot find module '${id}'`);
     };
+
     return Object.assign(missing, {
       cache: {},
       extensions: {},

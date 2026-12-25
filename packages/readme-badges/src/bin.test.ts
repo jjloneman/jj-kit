@@ -31,6 +31,7 @@ describe("jj-kit-readme-badges", () => {
     const stdout = vi
       .spyOn(process.stdout, "write")
       .mockImplementation(() => true);
+
     const stderr = vi
       .spyOn(process.stderr, "write")
       .mockImplementation(() => true);

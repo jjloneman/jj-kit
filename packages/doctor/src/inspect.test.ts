@@ -217,6 +217,7 @@ describe("inspect", () => {
     // Given - one package at two versions
     // When - it's reported on
     const name = "@jjloneman/jj-kit-tsconfig";
+
     const report = reportOn({
       files: {
         "package.json": dependsOn({ name, spec: "0.2.0" }),
@@ -239,6 +240,7 @@ describe("inspect", () => {
     // Given - a workspace spec
     // When - it's reported on
     const name = "@jjloneman/jj-kit-tsconfig";
+
     const report = reportOn({
       files: { "package.json": dependsOn({ name, spec: "workspace:*" }) },
     });
@@ -481,6 +483,7 @@ describe("inspect", () => {
     // Given - an old package and an old pin, with no tags
     // When - it's reported on
     const name = "@jjloneman/jj-kit-tsconfig";
+
     const report = reportOn({
       files: {
         "AGENTS.md": "",

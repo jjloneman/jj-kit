@@ -291,8 +291,12 @@ const GITHUB_YAML: Linter.Config = {
   - an unused name kept with a `_` prefix, and numbers allowed in template
     strings;
   - a blank line before a comment, unless it's first in its block or opens a
-    value or a list, through `jj-kit/lines-around-comment`, and around a
-    statement that wraps;
+    value or a list, through `jj-kit/lines-around-comment`;
+  - a blank line above and below each `do`, `for`, `if`, `switch`, `try` and
+    `while` statement and each call, assignment, `const`, `let`, `using` or
+    `export default` value that wraps, exported or not, and one above a
+    `return`, through `@stylistic/padding-line-between-statements`; one-line
+    declarations stay grouped, and so do functions, classes and types;
   - a blank line between a file's header comment and its first import, re-export
     or declaration, through `jj-kit/header-comment-spacing`, on in
     `sortModulesMainLast`'s JavaScript scripts too, so perfectionist's sorters

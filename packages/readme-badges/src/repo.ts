@@ -115,11 +115,14 @@ export function findRoot(dir: string): string {
  */
 export function loadRoot(dir: string): RootFacts {
   const manifestPath = path.join(dir, "package.json");
+
   const manifestText = existsSync(manifestPath)
     ? toLf(readText({ file: "package.json", path: manifestPath }))
     : "{}";
+
   const manifest = parseManifest({ file: "package.json", text: manifestText });
   const workspacePath = path.join(dir, WORKSPACE_FILE);
+
   const workspaceText = existsSync(workspacePath)
     ? toLf(readText({ file: WORKSPACE_FILE, path: workspacePath }))
     : undefined;
@@ -163,6 +166,7 @@ function composeText(text: string): string {
 
   for (const character of text) {
     const joined = (last + character).normalize("NFC");
+
     const isPair =
       joined !== last + character &&
       last.normalize("NFC") === last &&

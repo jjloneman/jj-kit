@@ -164,9 +164,11 @@ export function loadRepo(dir: string): Repo {
   const hasManifest = existsSync(path.join(dir, "package.json"));
   const root = hasManifest ? readSettings({ dir, file: "package.json" }) : {};
   const hasWorkspaceFile = existsSync(path.join(dir, WORKSPACE_FILE));
+
   const workspace = hasWorkspaceFile
     ? readSettings({ dir, file: WORKSPACE_FILE })
     : {};
+
   const members = findMembers({ dir, root, workspace });
   const dependencies = new Map<string, Dependency[]>();
   const manifests = new Map<string, Settings>();
@@ -273,11 +275,13 @@ function findMembers({
   workspace: Settings;
 }): string[] {
   const { workspaces } = root;
+
   const patterns = [
     workspace.packages,
     workspaces,
     toSettings(workspaces).packages,
   ].flatMap((list) => toStrings(list));
+
   const toManifests = (globs: string[]): string[] =>
     findFiles({
       dir,
@@ -285,9 +289,11 @@ function findMembers({
         path.posix.join(glob.replace(/^!/u, ""), "package.json")
       ),
     });
+
   const left = new Set(
     toManifests(patterns.filter((glob) => glob.startsWith("!")))
   );
+
   const found = toManifests(patterns.filter((glob) => !glob.startsWith("!")));
 
   return [
@@ -323,6 +329,7 @@ function listDependencies({
       ([key, value]): [string, Dependency] => {
         const written = String(value);
         const isCatalog = written.startsWith(CATALOG);
+
         const spec = isCatalog
           ? readCatalog({
               catalog: written.slice(CATALOG.length),
@@ -330,6 +337,7 @@ function listDependencies({
               workspace,
             })
           : written;
+
         const alias = NPM_ALIAS.exec(spec)?.groups;
 
         return [
@@ -394,6 +402,7 @@ function readCatalog({
   workspace: Settings;
 }): string {
   const catalogs = toSettings(workspace.catalogs);
+
   const entries =
     catalog === "" || catalog === "default"
       ? { ...toSettings(catalogs.default), ...toSettings(workspace.catalog) }

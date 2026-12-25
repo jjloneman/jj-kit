@@ -47,7 +47,7 @@ sources:
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
 status: draft
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:43:35Z" }
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:56:34Z" }
 verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
 ---
 
@@ -160,7 +160,8 @@ verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
         (run on 2026-12-25).
       - **Rejected: `block-like`**, in place of the named keywords, which also
         matches a function and an immediately invoked function, and added 5
-        reports in jj-kit, 274 against 269 (run on 2026-12-25).
+        reports in jj-kit, 274 against 269 (run on 2026-12-25, before [#295]
+        merged).
       - **Rejected: `with`**, which the typecheck already rejects (errors 1101
         and 2410 on TypeScript 6.0.3, run on 2026-12-25), and `multiline-var`,
         since `no-var` reports every `var`.
@@ -173,7 +174,7 @@ verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
         statements, where `jj-kit/lines-around-comment` wants it; when both
         rules report one gap, one `eslint --fix` leaves two blank lines, which
         Prettier folds into one (run on 2026-12-25).
-      - Over jj-kit it reported 269 times in 84 files, and after `eslint --fix`
+      - Over jj-kit it reported 271 times in 84 files, and after `eslint --fix`
         Prettier changed no file and no report was left (run on 2026-12-25, on
         ESLint 10.17.0 and Prettier 3.10.3).
       - **A statement Prettier wraps after ESLint ran isn't padded until the
@@ -669,3 +670,4 @@ verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
 [#273]: https://github.com/jjloneman/jj-kit/issues/273
+[#295]: https://github.com/jjloneman/jj-kit/pull/295

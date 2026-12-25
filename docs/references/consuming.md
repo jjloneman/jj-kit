@@ -18,7 +18,7 @@ tags:
   - setup-action
   - workflow-lockfile
 status: draft
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:16:34Z" }
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:56:34Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -298,7 +298,7 @@ verified:
 - **Expect missing blank lines to be reported when upgrading to 0.6.0**, by
   `@stylistic/padding-line-between-statements`: around each loop, `if`, `switch`
   and `try`, and each statement that wraps, and above a `return`.
-  - `pnpm lint:fix`, then `pnpm format`, fixes every one; in jj-kit that was 269
+  - `pnpm lint:fix`, then `pnpm format`, fixes every one; in jj-kit that was 271
     reports in 84 files (run on 2026-12-25).
 
 ### jj-kit-eslint-plugin

@@ -125,6 +125,7 @@ afterEach(() => {
 describe("runPreCommit", () => {
   test("passes with nothing staged", () => {
     // Given - a clean repo
+
     // When - the hook runs
     const status = preCommit();
 
@@ -1029,6 +1030,7 @@ describe("runPreCommit", () => {
     },
   ])("exits 2 on $description", ({ argv, error }) => {
     // Given - arguments the command doesn't take
+
     // When - the hook runs with them
     const status = preCommit(...argv);
 
@@ -1044,6 +1046,7 @@ describe("runPreCommit", () => {
 
   test("fails outside a git repo", () => {
     // Given - a folder that isn't a repo
+
     // When - the hook runs there
     const status = runPreCommit({ argv: [], cwd: "/", env: repo.env });
 

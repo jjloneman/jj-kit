@@ -72,7 +72,9 @@ function skipAll(reason: unknown): Record<string, unknown> {
 describe("the skip list", () => {
   test("fails each missing piece that nothing skips", () => {
     // Given - a repo with no list
+
     // When - it's judged
+
     // Then - each missing piece is a failure, in the pieces' order
     expect(failuresOf({})).toEqual(MISSING.map((name) => missing(name)));
   });
@@ -124,6 +126,7 @@ describe("the skip list", () => {
     { description: "a list", reason: ["why"] },
   ])("fails a skip with $description", ({ reason }) => {
     // Given - a list whose every value is that
+
     // When - it's judged
     const failures = failuresOf({ kit: { skip: skipAll(reason) } });
 
@@ -141,6 +144,7 @@ describe("the skip list", () => {
     { description: "outdated", version: "0.1.0" },
   ])("fails a skip of a piece that's $description", ({ version }) => {
     // Given - a repo that uses a piece its list skips
+
     // When - it's judged
     const failures = failuresOf({
       dependencies: { "@jjloneman/jj-kit-git-hooks": version },
@@ -156,6 +160,7 @@ describe("the skip list", () => {
 
   test("fails a skip of a piece that's already not applicable", () => {
     // Given - a private repo with no TypeScript that skips two such pieces
+
     // When - it's judged
     const failures = failuresOf({
       kit: {
@@ -223,7 +228,9 @@ describe("the skip list", () => {
     },
   ])("fails $description", ({ failure, kit }) => {
     // Given - the root manifest's value
+
     // When - it's judged
+
     // Then - the list's own failure comes first, and nothing is skipped
     expect(failuresOf({ kit })).toEqual([
       failure,
@@ -233,7 +240,9 @@ describe("the skip list", () => {
 
   test("passes a jj-kit with no skip list", () => {
     // Given - a root manifest with another of the kit's settings
+
     // When - it's judged
+
     // Then - only the missing pieces fail
     expect(failuresOf({ kit: { badges: {} } })).toEqual(
       MISSING.map((name) => missing(name))
@@ -289,6 +298,7 @@ describe("the skip list", () => {
 
   test("offers a public repo --private for a public-only piece", () => {
     // Given - a public repo with a README that uses nothing
+
     // When - it's judged with no flag
     const { failures } = reportOn({
       files: { "package.json": "{}", "README.md": "# A repo\n" },
@@ -304,6 +314,7 @@ describe("the skip list", () => {
 
   test("offers no skip list to a repo with no package.json", () => {
     // Given - a private repo with only a Changesets folder
+
     // When - it's judged
     const { failures } = reportOn({
       files: { ".changeset/config.json": "{}" },

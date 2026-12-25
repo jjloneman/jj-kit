@@ -51,6 +51,7 @@ describe("rule docs", () => {
     "$description's url names its own page",
     ({ name, rule }) => {
       // Given - the rule as the plugin registers it
+
       // When - its docs url is read
       const { url } = rule.meta.docs;
 
@@ -64,6 +65,7 @@ describe("rule docs", () => {
     const page = readFileSync(join(DOCS_DIR, `${name}.md`), "utf8");
 
     // When - its heading is read
+
     // Then - the page names the rule's ID
     expect(page.startsWith(`# jj-kit/${name}\n`)).toBe(true);
   });
@@ -83,6 +85,7 @@ describe("rule docs", () => {
 
   test("holds one page per rule and nothing else", () => {
     // Given - the docs folder
+
     // When - its files are listed
     const files = readdirSync(DOCS_DIR)
       .filter((file) => !file.startsWith("."))

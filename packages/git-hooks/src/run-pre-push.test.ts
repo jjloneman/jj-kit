@@ -332,6 +332,7 @@ describe("runPrePush", () => {
 
   test("exits 2 on an unknown flag", async () => {
     // Given - a flag the command doesn't take
+
     // When - the hook runs with it
     const status = await prePush({ argv: ["--nope"] });
 
@@ -347,6 +348,7 @@ describe("runPrePush", () => {
 
   test("fails outside a git repo", async () => {
     // Given - a folder that isn't a repo
+
     // When - the hook runs there
     const status = await runPrePush({
       argv: [],

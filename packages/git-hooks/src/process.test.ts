@@ -32,6 +32,7 @@ describe("chunkPaths", () => {
     },
   ])("splits $description", ({ expected, maxBytes, paths }) => {
     // Given - paths and a run size
+
     // When - they're split
     const chunks = chunkPaths({ maxBytes, paths });
 
@@ -54,6 +55,7 @@ describe("chunkPaths", () => {
 describe("runCommand", () => {
   test("captures stdout and the exit code", () => {
     // Given - a command that prints its stdin and exits 3
+
     // When - it runs
     const { status, stdout } = runCommand({
       args: ["-c", "cat; exit 3"],
@@ -75,6 +77,7 @@ describe("runCommand", () => {
     { expected: "", stderr: "ignore" },
   ] as const)("returns stderr only when it's piped: $stderr", (row) => {
     // Given - a command that writes to stderr
+
     // When - it runs
     const { stderr } = runCommand({
       args: ["-c", "printf oops >&2"],
@@ -90,7 +93,9 @@ describe("runCommand", () => {
 
   test("throws when the command can't start", () => {
     // Given - a command that doesn't exist
+
     // When - it runs
+
     // Then - it throws, naming the command
     expect(() =>
       runCommand({
@@ -106,7 +111,9 @@ describe("runCommand", () => {
 
   test("throws when a signal stops the command", () => {
     // Given - a command that kills itself
+
     // When - it runs
+
     // Then - it throws, naming the signal
     expect(() =>
       runCommand({
@@ -125,6 +132,7 @@ describe("splitNul", () => {
     { description: "two fields", expected: ["a b", "c"], output: "a b\0c\0" },
   ])("splits $description", ({ expected, output }) => {
     // Given - git's `-z` output
+
     // When - it's split
     const fields = splitNul(Buffer.from(output));
 
@@ -139,7 +147,9 @@ describe("describeError", () => {
     { description: "a string", error: "boom", expected: "boom" },
   ])("describes $description", ({ error, expected }) => {
     // Given - a caught value
+
     // When - it's described
+
     // Then - its message comes back
     expect(describeError(error)).toBe(expected);
   });
@@ -165,6 +175,7 @@ describe("zipLines", () => {
     },
   ])("pairs $description", ({ expected, output }) => {
     // Given - two keys and a command's output
+
     // When - they're paired
     const pairs = zipLines({ keys: ["a", "b"], output: Buffer.from(output) });
 

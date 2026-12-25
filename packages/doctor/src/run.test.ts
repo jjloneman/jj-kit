@@ -241,6 +241,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
     { argv: ["somewhere"], description: "an argument" },
   ])("exits 2 with its usage on $description", ({ argv }) => {
     // Given - a bad invocation
+
     // When - the command runs
     const { code, stderr, stdout } = run({ argv, cwd: makeRepo({}) });
 
@@ -381,6 +382,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
 
   test("exits 2 under the check too, on a repo it can't read", () => {
     // Given - a repo whose manifest doesn't parse
+
     // When - the check runs
     const { code, stderr } = run({
       argv: ["--check"],
@@ -408,6 +410,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
     },
   ])("exits 2 on $description", ({ error, files }) => {
     // Given - the repo
+
     // When - the command runs
     const { code, stderr, stdout } = run({ cwd: makeRepo(files) });
 
@@ -418,6 +421,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
 
   test("reports on another repo that shares jj-kit's name", () => {
     // Given - a repo by that name, without the kit's source
+
     // When - the command runs
     const { code, stderr } = run({
       cwd: makeRepo({ "package.json": '{ "name": "jj-kit" }' }),
@@ -429,7 +433,9 @@ Note: Each step is only the first; its link has the rest, such as what to delete
 
   test("lets a bug through", () => {
     // Given - a reader that throws an error of no known kind
+
     // When - the command runs
+
     // Then - the error comes through
     expect(() =>
       runDoctor({
@@ -449,7 +455,9 @@ Note: Each step is only the first; its link has the rest, such as what to delete
 describe("index", () => {
   test("exports the command", () => {
     // Given - the library
+
     // When - its exports are listed
+
     // Then - the command's function is the only one
     expect({ ...library }).toEqual({ runDoctor });
   });

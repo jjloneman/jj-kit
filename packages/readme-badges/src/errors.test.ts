@@ -8,7 +8,9 @@ describe("messageOf", () => {
     { description: "a string", error: "boom", expected: "boom" },
   ])("reads $description", ({ error, expected }) => {
     // Given - a thrown value
+
     // When - its message is read
+
     // Then - it's the message, or the value as text
     expect(messageOf(error)).toBe(expected);
   });

@@ -35,6 +35,7 @@ afterEach(() => {
 describe("jj-kit-pre-commit", () => {
   test("runs the hook with the command's arguments and exits with its code", async () => {
     // Given - a mocked runPreCommit that returns 3
+
     // When - the bin loads
     await import("./pre-commit.ts");
 
@@ -52,6 +53,7 @@ describe("jj-kit-pre-commit", () => {
 describe("jj-kit-pre-push", () => {
   test("runs the hook, reading the refs from stdin, and exits with its code", async () => {
     // Given - a mocked runPrePush that returns 4
+
     // When - the bin loads
     await import("./pre-push.ts");
 

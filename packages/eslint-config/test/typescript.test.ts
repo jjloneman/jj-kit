@@ -30,7 +30,9 @@ const TIMEOUT = 60_000;
 describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
   test("restates perfectionist's own sort-imports options", () => {
     // Given - the options the kit's sort-imports entry restates
+
     // When - they're compared with the preset's own entry
+
     // Then - they match, so imports sort like every other perfectionist rule
     expect(
       perfectionistPlugin.configs["recommended-alphabetical"]
@@ -42,7 +44,9 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
 
   test("restates perfectionist's own sort-modules groups", () => {
     // Given - the groups the main-last config restates
+
     // When - they're compared with the rule's own defaults
+
     // Then - they match, so main-last scripts sort like every other file
     expect(perfectionistPlugin).toHaveProperty(
       ["rules", "sort-modules", "defaultOptions", 0, "groups"],
@@ -751,6 +755,7 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     },
   ])("$description", ({ expected, tsx }) => {
     // Given - one main-last glob, with or without tsx
+
     // When - the config is built
     const objects = createConfig({
       sortModulesMainLast: ["scripts/*"],

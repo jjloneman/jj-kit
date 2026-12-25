@@ -25,6 +25,7 @@ const { NO_BLANK_LINE_IN_IMPORT_GROUP } =
 describe("no-blank-line-in-import-group without perfectionist", () => {
   test("reads its schema as no validation", () => {
     // Given - a repo where perfectionist can't be found
+
     // When - a tool reads the rule's schema, as one reads every rule's meta
     const { schema } = NO_BLANK_LINE_IN_IMPORT_GROUP.meta;
 

@@ -44,6 +44,7 @@ describe("overlayPublishConfig", () => {
     const manifest = { name: "@acme/widget" };
 
     // When - publishConfig is laid over it
+
     // Then - nothing changes
     expect(overlayPublishConfig(manifest)).toEqual(manifest);
   });
@@ -65,6 +66,7 @@ describe("parseRepository", () => {
     },
   ])("reads $description", ({ repository }) => {
     // Given - a repository field of that form
+
     // When - it's read
     const parsed = parseRepository({
       file: "package.json",
@@ -83,7 +85,9 @@ describe("parseRepository", () => {
     { description: "another host", repository: "https://gitlab.com/acme/w" },
   ])("fails on $description", ({ repository }) => {
     // Given - a repository field the badges can't read
+
     // When - it's read
+
     // Then - it fails naming the field
     expect(() =>
       parseRepository({
@@ -117,7 +121,9 @@ describe("parseManifest", () => {
     },
   ])("fails on $description", ({ message, text }) => {
     // Given - text that isn't a manifest
+
     // When - it's parsed
+
     // Then - it fails naming the file
     expect(() => parseManifest({ file: "package.json", text })).toThrow(
       message

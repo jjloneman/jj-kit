@@ -62,6 +62,7 @@ function dependsOn({
 describe("inspect", () => {
   test("says every piece is missing where each could be used", () => {
     // Given - a repo that uses none
+
     // When - it's reported on
     const { notes, pieces, problems } = reportOn({ files: BARE });
 
@@ -81,6 +82,7 @@ describe("inspect", () => {
 
   test("says why nothing applies to an empty repo", () => {
     // Given - a private repo with no files
+
     // When - it's reported on
     const { notes, pieces } = reportOn({ files: {}, isPrivate: true });
 
@@ -111,6 +113,7 @@ describe("inspect", () => {
 
   test("says what each package needs beyond a package.json", () => {
     // Given - a public repo with an empty manifest
+
     // When - it's reported on
     const { pieces } = reportOn({ files: { "package.json": "{}" } });
 
@@ -139,6 +142,7 @@ describe("inspect", () => {
 
   test("offers no package to a repo with no package.json", () => {
     // Given - a public repo with files the packages work on, but no manifest
+
     // When - it's reported on
     const { pieces } = reportOn({
       files: { "AGENTS.md": "", "README.md": "", "tsconfig.json": "{}" },
@@ -152,6 +156,7 @@ describe("inspect", () => {
 
   test("gives a missing package's command, with the peers it lacks", () => {
     // Given - a workspace with TypeScript and ESLint, but no jiti
+
     // When - it's reported on
     const report = reportOn({
       files: {
@@ -170,6 +175,7 @@ describe("inspect", () => {
 
   test("names the TypeScript the kit supports when a repo has none", () => {
     // Given - a repo with a tsconfig.json, but no dependency
+
     // When - it's reported on
     const report = reportOn({
       files: { "package.json": "{}", "tsconfig.json": "{}" },
@@ -193,6 +199,7 @@ describe("inspect", () => {
     "installs the changelog beside Changesets as $description",
     ({ field, flag }) => {
       // Given - a repo that has the Changesets CLI in that field
+
       // When - it's reported on
       const report = reportOn({
         files: {
@@ -215,6 +222,7 @@ describe("inspect", () => {
 
   test("says which version to set where, and lists every place", () => {
     // Given - one package at two versions
+
     // When - it's reported on
     const name = "@jjloneman/jj-kit-tsconfig";
 
@@ -238,6 +246,7 @@ describe("inspect", () => {
 
   test("counts a package with no readable version as in use", () => {
     // Given - a workspace spec
+
     // When - it's reported on
     const name = "@jjloneman/jj-kit-tsconfig";
 
@@ -255,6 +264,7 @@ describe("inspect", () => {
 
   test("says to replace a package under its old name", () => {
     // Given - the changelog package's old name
+
     // When - it's reported on
     const report = reportOn({
       files: {
@@ -278,6 +288,7 @@ describe("inspect", () => {
 
   test("says the plugin is in use through the config", () => {
     // Given - the config alone
+
     // When - it's reported on
     const report = reportOn({
       files: {
@@ -299,6 +310,7 @@ describe("inspect", () => {
 
   test("gives an outdated action's whole pin", () => {
     // Given - an action pinned at its first version
+
     // When - it's reported on
     const report = reportOn({
       files: {
@@ -329,6 +341,7 @@ describe("inspect", () => {
     },
   ])("gives the whole pin for $description", ({ shaMatches, uses }) => {
     // Given - a pin that's in use, but wrong
+
     // When - it's reported on
     const report = reportOn({ files: { [CI]: workflow(uses) } });
 
@@ -342,6 +355,7 @@ describe("inspect", () => {
 
   test("reads a reusable workflow's pin, with nothing to do once current", () => {
     // Given - a current Scorecard pin
+
     // When - it's reported on
     const report = reportOn({ files: { [CI]: SCORECARD } });
 
@@ -391,6 +405,7 @@ describe("inspect", () => {
 
   test("names the repo's own files a piece may replace", () => {
     // Given - a copy of each, and a hook that already runs the kit
+
     // When - it's reported on
     const report = reportOn({
       files: {
@@ -437,6 +452,7 @@ describe("inspect", () => {
 
   test("names no file to replace for a piece that doesn't apply", () => {
     // Given - a private repo that runs Scorecard itself
+
     // When - it's reported on
     const report = reportOn({
       files: { [CI]: workflow("ossf/scorecard-action@v2") },
@@ -466,6 +482,7 @@ describe("inspect", () => {
     },
   ])("finds no changelog script in $description", ({ config, problems }) => {
     // Given - a config with no script of the repo's own
+
     // When - it's reported on
     const report = reportOn({
       files: { ".changeset/config.json": config, "package.json": "{}" },
@@ -481,6 +498,7 @@ describe("inspect", () => {
 
   test("reports without latest versions when the tags can't be read", () => {
     // Given - an old package and an old pin, with no tags
+
     // When - it's reported on
     const name = "@jjloneman/jj-kit-tsconfig";
 
@@ -536,6 +554,7 @@ describe("inspect", () => {
     },
   ])("notes a release age with $description", ({ isNoted, settings }) => {
     // Given - a repo that holds new releases back
+
     // When - it's reported on
     const { notes } = reportOn({
       files: {
@@ -551,6 +570,7 @@ describe("inspect", () => {
 
   test("knows every piece the fixture releases", () => {
     // Given - a bare repo
+
     // When - it's reported on
     const { pieces } = reportOn({ files: BARE });
 

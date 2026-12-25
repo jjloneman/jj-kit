@@ -51,6 +51,7 @@ function fetchWith(script: string): ReturnType<typeof fetchTags> {
 describe("fetchTags", () => {
   test("reads each release git lists", () => {
     // Given - a git that lists one tag
+
     // When - the tags are listed
     const result = fetchWith(
       String.raw`printf '${OLD_SHA}\trefs/tags/setup@0.1.0\n'`
@@ -64,6 +65,7 @@ describe("fetchTags", () => {
 
   test("runs git with its config, variables, logins and prompts off", () => {
     // Given - a git that fails with what it was run with
+
     // When - the tags are listed
     const result = fetchWith(
       'echo "$PWD $GIT_CONFIG_GLOBAL $GIT_CONFIG_NOSYSTEM' +
@@ -93,6 +95,7 @@ describe("fetchTags", () => {
 
   test("says when git is missing", () => {
     // Given - an empty folder as the whole PATH
+
     // When - the tags are listed
     const result = fetchTags({ env: { PATH: bin } });
 
@@ -104,7 +107,9 @@ describe("fetchTags", () => {
 
   test("says when no tag names a release", () => {
     // Given - a git that lists nothing
+
     // When - the tags are listed
+
     // Then - the error says so
     expect(fetchWith("exit 0")).toEqual({
       error: "jj-kit's tags name no release",
@@ -125,6 +130,7 @@ describe("parseTags", () => {
     ].join("\n");
 
     // When - they're read
+
     // Then - only the exact releases are kept
     expect(parseTags(text)).toEqual(
       new Map([

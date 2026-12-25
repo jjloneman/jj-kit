@@ -54,6 +54,7 @@ function withIgnore<Case extends RuleTester.ValidTestCase>(
 describe("no-blank-line-in-import-group", () => {
   test("relies on sort-imports' extra spacing report", () => {
     // Given - perfectionist's sort-imports, which the rule runs inside it
+
     // When - its messages are read
     const { messages } = sortImports().meta;
 
@@ -63,7 +64,9 @@ describe("no-blank-line-in-import-group", () => {
 
   test("takes sort-imports' own options schema", () => {
     // Given - the rule and perfectionist's sort-imports
+
     // When - their schemas are compared
+
     // Then - they're one object, so both rules take the same options
     expect(NO_BLANK_LINE_IN_IMPORT_GROUP.meta.schema).toBe(
       sortImports().meta.schema

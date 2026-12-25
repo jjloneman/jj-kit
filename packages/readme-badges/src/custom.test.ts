@@ -39,7 +39,9 @@ afterEach(() => {
 describe("checkCustom", () => {
   test("takes an empty list", () => {
     // Given - a list with no badges
+
     // When - it's checked
+
     // Then - nothing is wrong with it
     expect(() => {
       checkCustom({ badges: [], file: "package.json" });
@@ -135,7 +137,9 @@ describe("checkCustom", () => {
     },
   ])("fails on $description, naming it", ({ badge, message }) => {
     // Given - a good badge, then a wrong one
+
     // When - they're checked
+
     // Then - it fails naming the second entry and what's wrong
     expect(() => {
       checkCustom({ badges: [PLAIN, badge], file: "package.json" });
@@ -157,7 +161,9 @@ describe("checkCustom", () => {
     { alt: "{% a", description: "opens a Liquid tag" },
   ])("fails on alt text that $description", ({ alt }) => {
     // Given - alt text that would break the row
+
     // When - it's checked
+
     // Then - it fails saying what alt text needs
     expect(() => {
       checkCustom({ badges: [{ ...PLAIN, alt }], file: "package.json" });
@@ -210,7 +216,9 @@ describe("checkCustom", () => {
     },
   ])("fails on an image that $description", ({ image }) => {
     // Given - an image that isn't a plain shields.io URL
+
     // When - it's checked
+
     // Then - it fails saying what an image needs
     expect(() => {
       checkCustom({ badges: [{ ...PLAIN, image }], file: "package.json" });
@@ -232,7 +240,9 @@ describe("checkCustom", () => {
     { description: "holds a bare %", link: "https://example.com/9%" },
   ])("fails on a link that $description", ({ link }) => {
     // Given - a link that isn't a plain https:// URL
+
     // When - it's checked
+
     // Then - it fails saying what a link needs
     expect(() => {
       checkCustom({ badges: [{ ...PLAIN, link }], file: "package.json" });

@@ -680,6 +680,7 @@ describe("buildRow", () => {
     });
 
     // When - its repo row is built
+
     // Then - it fails naming the file and the pattern
     expect(() => buildRow({ context, set: "repo" })).toThrow(
       new BadgeError(message)
@@ -864,6 +865,7 @@ describe("buildRow", () => {
     const context = contextFor({ config, files });
 
     // When - its row is built
+
     // Then - it fails naming what's missing
     expect(() => buildRow({ context, set: "package" })).toThrow(
       new BadgeError(message)
@@ -902,6 +904,7 @@ describe("buildRow", () => {
     const context = contextFor({ config, manifest });
 
     // When - each row is built
+
     // Then - both fail naming the field
     for (const set of ["package", "repo"] as const) {
       expect(() => buildRow({ context, set })).toThrow(new BadgeError(message));
@@ -1057,6 +1060,7 @@ describe("buildRow", () => {
       });
 
       // When - its row is built
+
       // Then - it fails naming the folder
       expect(() => buildRow({ context, set })).toThrow(
         new BadgeError(
@@ -1096,6 +1100,7 @@ describe("buildRow", () => {
       };
 
       // When - its row is built
+
       // Then - it fails naming the branch
       expect(() => buildRow({ context, set })).toThrow(
         new BadgeError(
@@ -1112,6 +1117,7 @@ describe("buildRow", () => {
     });
 
     // When - its row is built
+
     // Then - it fails naming the field
     expect(() => buildRow({ context, set: "package" })).toThrow(
       new BadgeError('package.json: has no "name" for the npm badges to read')

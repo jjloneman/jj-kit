@@ -68,7 +68,9 @@ function withKitOptions<Case extends RuleTester.ValidTestCase>(
 describe("lines-around-comment", () => {
   test("declares stylistic's own messages", () => {
     // Given - stylistic's lines-around-comment, which the rule runs inside it
+
     // When - its messages are compared with the rule's
+
     // Then - they match, so every report it passes through has its message
     expect(LINES_AROUND_COMMENT.meta.messages).toStrictEqual(
       linesAroundComment().meta.messages
@@ -77,7 +79,9 @@ describe("lines-around-comment", () => {
 
   test("takes stylistic's own options schema", () => {
     // Given - the rule and stylistic's lines-around-comment
+
     // When - their schemas are compared
+
     // Then - they're one object, so the rule takes the same options
     expect(LINES_AROUND_COMMENT.meta.schema).toBe(
       linesAroundComment().meta.schema

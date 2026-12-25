@@ -17,7 +17,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T22:40:45Z" }
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:21:14Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -31,6 +31,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
   - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
   - { by: "human:jjloneman", at: "2026-12-25T04:25:22Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
 ---
 
 # Maintaining jj-kit
@@ -161,6 +162,9 @@ verified:
   - Its tests fail until the row is there and links a real heading of
     [Consuming the kit](consuming.md).
   - Renaming a heading that table links updates the row too.
+  - A new row fails `jj-kit-doctor --check` in each repo that runs it, on the PR
+    that bumps the doctor there, until the repo sets the piece up or skips it,
+    so the changeset names the new piece.
   - See
     [Why a command reports what a repo uses from the kit](../decisions/doctor.md).
 - **Each ESLint rule's docs page** is its own

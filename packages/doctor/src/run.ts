@@ -34,7 +34,7 @@ export type RunOptions = {
 const COMMAND = "jj-kit-doctor";
 
 /** How to run the command, printed after a bad argument. */
-const USAGE = `usage: ${COMMAND} [--json] [--private]`;
+const USAGE = `usage: ${COMMAND} [--check] [--json] [--private]`;
 
 /** The kit's own repo, by its root package's name. */
 const KIT = "jj-kit";
@@ -42,11 +42,23 @@ const KIT = "jj-kit";
 /** This package's manifest in the kit's own repo, which no other repo has. */
 const KIT_SOURCE = "packages/doctor/package.json";
 
-/** The exit code when the report was printed, whatever it says. */
+/**
+ * The exit code when the report was printed: whatever it says without
+ * `--check`, and with nothing failing under it.
+ */
 const EXIT_OK = 0;
+
+/** The exit code under `--check` when a piece is missing or a skip is wrong. */
+const EXIT_FAILED = 1;
 
 /** The exit code for a bad argument or a repo that can't be read. */
 const EXIT_ERROR = 2;
+
+/**
+ * What stands in for the kit's releases under `--check`, which reads only the
+ * repo's files, so the same commit always gives the same result.
+ */
+const NO_LOOKUP: TagsResult = { error: "--check doesn't look them up" };
 
 /** This package's own version, read from beside `src/` or `dist/`. */
 const VERSION: string = (
@@ -60,16 +72,18 @@ const VERSION: string = (
  * next step for each. It changes no file.
  *
  * @param options - The arguments, folder, environment and output.
- * @returns 0 once the report is printed, or 2 on an error.
+ * @returns 0 once the report is printed, 1 when `--check` fails, or 2 on an
+ *   error.
  */
 export function runDoctor(options: RunOptions): number {
   const { argv, cwd, env, readTags = fetchTags, stderr, stdout } = options;
-  let values: { json: boolean; private: boolean };
+  let values: { check: boolean; json: boolean; private: boolean };
 
   try {
     ({ values } = parseArgs({
       args: argv,
       options: {
+        check: { default: false, type: "boolean" },
         json: { default: false, type: "boolean" },
         private: { default: false, type: "boolean" },
       },
@@ -86,12 +100,12 @@ export function runDoctor(options: RunOptions): number {
 
     if (repo.name === KIT && existsSync(path.join(dir, KIT_SOURCE))) {
       throw new DoctorError(
-        "this is jj-kit itself, which runs its pieces from source, so it " +
-          "has no versions to report"
+        "this is jj-kit itself, which runs its pieces from source, so " +
+          "there's nothing to report or check"
       );
     }
 
-    const tags = readTags({ env });
+    const tags = values.check ? NO_LOOKUP : readTags({ env });
     const report = inspect({ isPrivate: values.private, repo, tags });
     const latest =
       "released" in tags
@@ -118,9 +132,19 @@ export function runDoctor(options: RunOptions): number {
         compareVersions({ left: VERSION, right: latest }) < 0
           ? ` (${latest} is out, and may know more pieces)`
           : "";
-      const text = formatReport({ report, title: path.basename(dir) });
+      const text = formatReport({
+        isCheck: values.check,
+        report,
+        title: path.basename(dir),
+      });
 
       stdout(`${COMMAND} ${VERSION}${newer}\n\n${text}`);
+    }
+
+    if (values.check && report.failures.length > 0) {
+      stderr(`${COMMAND}: the check failed\n`);
+
+      return EXIT_FAILED;
     }
 
     return EXIT_OK;

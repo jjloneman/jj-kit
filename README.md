@@ -236,8 +236,8 @@ repo inherits
 [![jj-kit-doctor on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-doctor?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-doctor)
 
 - The `jj-kit-doctor` command, which a repo runs on itself to list every piece
-  of the kit as in use, outdated, missing or not applicable, with the next step
-  for each and a link to its setup:
+  of the kit as in use, outdated, missing, skipped or not applicable, with the
+  next step for each and a link to its setup:
 
   ```sh
   pnpm dlx @jjloneman/jj-kit-doctor
@@ -245,8 +245,11 @@ repo inherits
 
 - It changes no file; `--json` prints the report for a script or an agent, and
   `--private` marks the pieces that work in public repos only as not applicable.
-- Its [README](packages/doctor/README.md) has the states, what it checks and the
-  exit codes.
+- `--check` fails when a piece the repo could use is missing, unless the repo's
+  `package.json` lists it under `jj-kit.skip` with a reason, for a repo's own
+  `check` script and CI.
+- Its [README](packages/doctor/README.md) has the states, what it checks, the
+  check and the exit codes.
 
 ## 🎬 Actions
 

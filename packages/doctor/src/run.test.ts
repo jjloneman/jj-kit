@@ -80,8 +80,10 @@ describe("runDoctor", () => {
       "package.json": JSON.stringify({
         devDependencies: {
           "@jjloneman/jj-kit-eslint-config": "0.2.0",
-          "@jjloneman/jj-kit-git-hooks": "0.2.0",
           "@jjloneman/jj-kit-prettier-config": "0.1.0",
+        },
+        "jj-kit": {
+          skip: { "@jjloneman/jj-kit-git-hooks": "the repo uses lefthook" },
         },
       }),
     });
@@ -98,7 +100,7 @@ describe("runDoctor", () => {
     expect(stdout).toBe(
       `jj-kit-doctor ${VERSION} (0.2.0 is out, and may know more pieces)
 
-${path.basename(root)}: 2 outdated, 1 missing, 5 in use, 6 not applicable
+${path.basename(root)}: 2 outdated, 1 missing, 4 in use, 1 skipped, 6 not applicable
 
 Outdated
   @jjloneman/jj-kit-prettier-config       0.1.0 -> 0.2.0
@@ -118,13 +120,16 @@ Missing
 In use
   @jjloneman/jj-kit-eslint-config         0.2.0
   @jjloneman/jj-kit-eslint-plugin         through @jjloneman/jj-kit-eslint-config
-  @jjloneman/jj-kit-git-hooks             0.2.0
   pack-release                            version unknown
     in .github/workflows/ci.yml:7, version unknown, Renovate can't update this pin
     uses: jjloneman/jj-kit/actions/pack-release@${NEW_SHA} # pack-release@0.2.0
   require-changeset                       0.2.0
     in .github/workflows/ci.yml:8, 0.2.0, its commit isn't that version's
     uses: jjloneman/jj-kit/actions/require-changeset@${NEW_SHA} # require-changeset@0.2.0
+
+Skipped
+  @jjloneman/jj-kit-git-hooks             the repo uses lefthook
+    ${DOCS}#jj-kit-git-hooks
 
 Not applicable
   @jjloneman/jj-kit-changesets-changelog  needs Changesets: no .changeset/config.json
@@ -239,7 +244,148 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
 
     // Then - it says how to run it, and reports nothing
     expect({ code, stdout }).toEqual({ code: 2, stdout: "" });
-    expect(stderr).toContain("usage: jj-kit-doctor [--json] [--private]");
+
+    expect(stderr).toContain(
+      "usage: jj-kit-doctor [--check] [--json] [--private]"
+    );
+  });
+
+  test("fails the check on a missing piece, without looking up versions", () => {
+    // Given - a private repo that's missing three pieces and skips one
+    const root = makeRepo({
+      "package.json": JSON.stringify({
+        "jj-kit": { skip: { setup: "no CI yet" } },
+      }),
+    });
+    const lookups: string[] = [];
+    let stderr = "";
+    let stdout = "";
+
+    // When - the check runs, with a reader that notes each lookup
+    const code = runDoctor({
+      argv: ["--check", "--private"],
+      cwd: root,
+      env: {},
+      readTags: () => {
+        lookups.push("read");
+
+        return { released: RELEASED };
+      },
+      stderr: (text) => {
+        stderr += text;
+      },
+      stdout: (text) => {
+        stdout += text;
+      },
+    });
+
+    // Then - it exits 1, lists what fails, and never read the tags
+    expect({ code, lookups, stderr }).toEqual({
+      code: 1,
+      lookups: [],
+      stderr: "jj-kit-doctor: the check failed\n",
+    });
+
+    expect(stdout.replace(/Not applicable\n.*?\n\n/su, "")).toBe(
+      `jj-kit-doctor ${VERSION}
+
+${path.basename(root)}: 0 outdated, 2 missing, 0 in use, 1 skipped, 11 not applicable
+
+Missing
+  @jjloneman/jj-kit-git-hooks             version unknown
+    pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks prettier
+    ${DOCS}#jj-kit-git-hooks
+  @jjloneman/jj-kit-prettier-config       version unknown
+    pnpm add --save-dev --save-exact @jjloneman/jj-kit-prettier-config prettier
+    ${DOCS}#jj-kit-prettier-config
+
+Skipped
+  setup                                   no CI yet
+    ${DOCS}#setup
+
+Fails --check
+  @jjloneman/jj-kit-git-hooks is missing; set it up, or list it in package.json's jj-kit.skip with a reason
+  @jjloneman/jj-kit-prettier-config is missing; set it up, or list it in package.json's jj-kit.skip with a reason
+
+Note: The latest versions are unknown: --check doesn't look them up.
+
+Note: Each step is only the first; its link has the rest, such as what to delete.
+`
+    );
+  });
+
+  test("passes the check once every missing piece is skipped, and the plain command never fails", () => {
+    // Given - a private repo that's missing two pieces, and one that skips them
+    const bare = makeRepo({ "package.json": "{}" });
+    const skipping = makeRepo({
+      "package.json": JSON.stringify({
+        "jj-kit": {
+          skip: {
+            "@jjloneman/jj-kit-git-hooks": "why",
+            "@jjloneman/jj-kit-prettier-config": "why",
+            setup: "why",
+          },
+        },
+      }),
+    });
+
+    // When - the plain command runs on the first, and the check on the second
+    const plain = run({ argv: ["--private"], cwd: bare });
+    const check = run({ argv: ["--check", "--private"], cwd: skipping });
+
+    // Then - both exit 0, and neither lists a failure
+    expect([plain.code, check.code]).toEqual([0, 0]);
+    expect(plain.stdout + check.stdout).not.toContain("Fails --check");
+    expect(plain.stderr + check.stderr).toBe("");
+  });
+
+  test("prints what fails as JSON, with or without the check", () => {
+    // Given - a private repo that skips a piece with no reason
+    const root = makeRepo({
+      "package.json": JSON.stringify({
+        devDependencies: {
+          "@jjloneman/jj-kit-git-hooks": "0.2.0",
+          "@jjloneman/jj-kit-prettier-config": "0.2.0",
+        },
+        "jj-kit": { skip: { setup: "" } },
+      }),
+    });
+
+    // When - it's reported as JSON both ways
+    const plain = run({ argv: ["--json", "--private"], cwd: root });
+    const check = run({ argv: ["--check", "--json", "--private"], cwd: root });
+
+    // Then - both list the failure, and only the check exits 1 for it
+    const failures = [
+      "package.json's jj-kit.skip gives setup no reason; say why the repo " +
+        "leaves it out",
+    ];
+
+    expect([plain.code, check.code]).toEqual([0, 1]);
+
+    expect(JSON.parse(plain.stdout)).toMatchObject({
+      failures,
+      latestKnown: true,
+    });
+
+    expect(JSON.parse(check.stdout)).toMatchObject({
+      doctor: { latest: null },
+      failures,
+      latestKnown: false,
+    });
+  });
+
+  test("exits 2 under the check too, on a repo it can't read", () => {
+    // Given - a repo whose manifest doesn't parse
+    // When - the check runs
+    const { code, stderr } = run({
+      argv: ["--check"],
+      cwd: makeRepo({ "package.json": "{" }),
+    });
+
+    // Then - it's an error, not a failed check
+    expect(code).toBe(2);
+    expect(stderr).toContain("package.json: can't be parsed");
   });
 
   test.each([

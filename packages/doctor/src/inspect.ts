@@ -3,6 +3,7 @@ import type { ReleasedVersions, TagsResult } from "./tags.ts";
 import { DOCS_URL, needsManifest, type Piece, PIECES } from "./pieces.ts";
 import { findPins, pinPath, type Place } from "./pins.ts";
 import { type Dependency, type Repo, toStrings } from "./repo.ts";
+import { hasReason, listFailures, readSkips } from "./skips.ts";
 import { compareVersions, lowEnd, sortVersions } from "./version.ts";
 
 /** What the command says about one piece. */
@@ -43,6 +44,9 @@ export type PieceReport = {
 
 /** What the command says about a repo. */
 export type Report = {
+  /** Why `--check` fails, each a message, none when it passes. */
+  failures: string[];
+
   /** Whether the kit's latest versions could be read. */
   latestKnown: boolean;
 
@@ -57,7 +61,8 @@ export type Report = {
 };
 
 /** Whether a repo uses a piece, and how current it is. */
-export type State = "in-use" | "missing" | "not-applicable" | "outdated";
+export type State =
+  "in-use" | "missing" | "not-applicable" | "outdated" | "skipped";
 
 /** What the command reads a report from. */
 type InspectOptions = {
@@ -85,8 +90,9 @@ const PEER_VERSION = /(?<!^)@.*$/u;
  */
 export function inspect({ isPrivate, repo, tags }: InspectOptions): Report {
   const released = "released" in tags ? tags.released : undefined;
+  const skips = readSkips(repo.manifests);
   const pieces = PIECES.map((piece) =>
-    inspectPiece({ isPrivate, piece, released, repo })
+    inspectPiece({ isPrivate, piece, released, repo, skips: skips.reasons })
   );
   const { minimumReleaseAge, minimumReleaseAgeExclude } = repo.workspace;
   const notes: string[] = [];
@@ -117,7 +123,8 @@ export function inspect({ isPrivate, repo, tags }: InspectOptions): Report {
 
   if (
     pieces.some(
-      ({ kind, state }) => kind !== "package" && state !== "not-applicable"
+      ({ kind, state }) =>
+        kind !== "package" && state !== "not-applicable" && state !== "skipped"
     )
   ) {
     notes.push(
@@ -127,6 +134,14 @@ export function inspect({ isPrivate, repo, tags }: InspectOptions): Report {
   }
 
   return {
+    failures: [
+      ...skips.failures,
+      ...listFailures({
+        hasManifest: repo.hasManifest,
+        pieces,
+        reasons: skips.reasons,
+      }),
+    ],
     latestKnown: released !== undefined,
     notes,
     pieces,
@@ -202,7 +217,9 @@ function findNext({
       ({ shaMatches, updatable }) => updatable && shaMatches !== false
     );
 
-    return state === "not-applicable" || (state === "in-use" && isCurrent)
+    return state === "not-applicable" ||
+      state === "skipped" ||
+      (state === "in-use" && isCurrent)
       ? null
       : `uses: ${pinPath(piece)}@${
           latest === undefined
@@ -272,6 +289,7 @@ function inspectPiece({
   piece,
   released,
   repo,
+  skips,
 }: {
   /** Whether the repo is private. */
   isPrivate: boolean;
@@ -284,8 +302,12 @@ function inspectPiece({
 
   /** The repo. */
   repo: Repo;
+
+  /** Each piece the repo says it leaves out, with its reason as written. */
+  skips: ReadonlyMap<string, unknown>;
 }): PieceReport {
   const { anchor, isPublicOnly = false, kind, name, via } = piece;
+  const skipped = skips.get(name);
   const latest = sortVersions(released?.get(name)?.keys() ?? []).at(-1);
   const renamed = findRenamed({ piece, repo });
   const places =
@@ -313,6 +335,10 @@ function inspectPiece({
   } else if (isBrought) {
     reason = `through ${via}`;
     state = "in-use";
+  } else if (unfit === undefined && hasReason(skipped)) {
+    // One line, since the report prints it in a row.
+    reason = skipped.trim().replaceAll(/\s+/gu, " ");
+    state = "skipped";
   } else {
     reason = unfit ?? findMinimum({ piece, repo });
     state = unfit === undefined ? "missing" : "not-applicable";
@@ -320,7 +346,9 @@ function inspectPiece({
 
   return {
     copies:
-      state === "not-applicable" ? [] : (piece.findReplaceable?.(repo) ?? []),
+      state === "not-applicable" || state === "skipped"
+        ? []
+        : (piece.findReplaceable?.(repo) ?? []),
     docs: `${DOCS_URL}#${anchor}`,
     kind,
     latest: latest ?? null,

@@ -18,13 +18,14 @@ tags:
   - setup-action
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:33:31Z" }
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:35:05Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
   - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
 ---
 
 # Consuming the kit
@@ -175,9 +176,58 @@ verified:
   JSON.
 - **It only reads**: take each next step it prints together with the section it
   links, which has the rest of that piece's setup.
-- **A missing piece may be a choice**, so it exits 0 whatever it finds.
+- **A missing piece may be a choice**, so without `--check` it exits 0 whatever
+  it finds.
+- **To keep the repo from drifting, run `jj-kit-doctor --check` in its `check`
+  script**, which exits 1 when a piece the repo could use is missing (as of
+  2026-12-25, [#283]):
+
+  ```sh
+  pnpm add --save-dev --save-exact @jjloneman/jj-kit-doctor
+  ```
+
+  ```json
+  {
+    "scripts": {
+      "check": "pnpm lint && pnpm kit:check",
+      "kit:check": "jj-kit-doctor --check"
+    }
+  }
+  ```
+
+  - **Don't name the script `doctor`**: `pnpm doctor` runs pnpm's own command of
+    that name instead, which exits 0 (run on pnpm 12.30.1, as of 2026-12-25).
+  - It needs Node 26 or later, and neither `git` nor a network: it looks up no
+    versions, so the plain command stays the one that says what's outdated.
+  - Add `--workspace-root` to the install in a workspace, and `--private` to the
+    script in a private repo.
+  - **Install it rather than running it through `pnpm dlx`**, which runs the
+    latest version: pinned, a new kit piece fails only the Renovate PR that
+    bumps the doctor, where the repo sets the piece up or skips it.
+  - A repo that groups its npm updates gets that bump inside the group's PR,
+    which a new piece then holds back; a rule of its own for
+    `@jjloneman/jj-kit-doctor` keeps it apart.
+
+- **List each piece the repo leaves out on purpose in its root `package.json`**,
+  by the name the report prints, with the reason:
+
+  ```json
+  {
+    "jj-kit": {
+      "skip": {
+        "@jjloneman/jj-kit-git-hooks": "this repo uses lefthook",
+        "scorecard": "nothing to score yet"
+      }
+    }
+  }
+  ```
+
+  - A skip with no reason fails the check, and so does one that no longer
+    applies: of a piece the repo now uses, of one that's already not applicable,
+    or of a name the doctor doesn't know.
+
 - Its [README](../../packages/doctor/README.md) has each state, what it checks,
-  the JSON's shape and the exit codes.
+  what fails the check, the JSON's shape and the exit codes.
 
 ### jj-kit-eslint-config
 
@@ -911,3 +961,4 @@ verified:
   from the repo's code-scanning settings.
 
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
+[#283]: https://github.com/jjloneman/jj-kit/issues/283

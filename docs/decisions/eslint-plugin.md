@@ -16,15 +16,16 @@ description:
   comment or `//` pragma that `sort-imports`, `sort-exports` or `sort-modules`
   would move with the file's first statement, fixing it ahead of the sorter; the
   plugin's YAML rules, `pinned-uses`, `multi-key-item-spacing` and
-  `emoji-job-step-names`, and `lines-around-comment` and
-  `no-blank-line-in-import-group` stay out of `recommended`; each rule's docs
-  are their own `docs/rules/<rule>.md`, which its `meta.docs.url` names;
-  `max-regex-length` parses with `@eslint-community/regexpp`, its one runtime
-  dependency, at ESLint's own range; `max-comment-length`, in `recommended`,
-  reports a comment past column 80, line by line, in JavaScript, YAML and JSONC,
-  unless no wrap could bring its line there, it's a directive, or it's a YAML
-  pin's tag, and fixes only a one-line JavaScript comment that wraps without
-  judgment."
+  `emoji-job-step-names`, `lines-around-comment`,
+  `no-blank-line-in-import-group` and `test-phase-comments` stay out of
+  `recommended`; `test-phase-comments` reports a test that marks none of its
+  phases, a malformed phase and two stacked ones; each rule's docs are their own
+  `docs/rules/<rule>.md`, which its `meta.docs.url` names; `max-regex-length`
+  parses with `@eslint-community/regexpp`, its one runtime dependency, at
+  ESLint's own range; `max-comment-length`, in `recommended`, reports a comment
+  past column 80, line by line, in JavaScript, YAML and JSONC, unless no wrap
+  could bring its line there, it's a directive, or it's a YAML pin's tag, and
+  fixes only a one-line JavaScript comment that wraps without judgment."
 tags:
   - comments
   - eslint
@@ -74,8 +75,10 @@ sources:
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T03:57:37Z" }
-verified: { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:18:27Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
 ---
 
 # How the ESLint plugin is shaped
@@ -567,8 +570,8 @@ verified: { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
     [What the shared ESLint config holds](eslint-config.md).
   - It's in `recommended`, since it reads only comments and needs no other
     plugin, unlike `no-blank-line-in-import-group`; a repo whose tests stack
-    `// Given - ` phases sets `partitionPattern`, as `jj-kit-eslint-config`
-    does, or `--fix` merges them.
+    `// Given - ` phases sets `partitionPattern` to the plugin's
+    `PHASE_PATTERN`, as `jj-kit-eslint-config` does, or `--fix` merges them.
   - Its `type` is `layout`, and it's `fixable: "code"`.
   - A run is own-line `//` comments on lines in a row at one column; a block
     comment, a gap, a `///` line, a `//# sourceMappingURL=` or `sourceURL=`
@@ -753,10 +756,54 @@ verified: { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
     - `minLines`, an integer of at least 2, 3 by default; the report counts the
       run's lines, while `meta.docs.description` states the default;
     - `partitionPattern`, compiled with the `u` flag, whose matching `//` line
-      starts a new run, so a test's stacked `// Given - ` phases stay apart.
+      starts a new run, so a test's stacked `// Given - ` phases stay apart,
+      with `PHASE_PATTERN` (see `test-phase-comments` below).
       - The schema checks only that it's a string, so an invalid pattern throws
         from the rule's `create`, naming the rule and the option, with the
         `SyntaxError` as its `cause`.
+- **`test-phase-comments` asks every test for a comment that marks one of its
+  phases**, such as `// Given - a failed entry` ([#274]), since a suite of 98
+  tests with none reached a PR in a personal project.
+  - **As of 2026-12-25,** checked over about 6,900 tests in the owner's repos,
+    with `@vitest/eslint-plugin` 1.6.28 and Vitest 5.1.2.
+  - One `Given`, `When` or `Then` is enough, alone or joined; `And`, `Setup` and
+    `Cleanup` are phases but not enough alone.
+  - A phase with no hyphen and description is reported on its own, and counts as
+    the test's phase, so one mistake isn't reported twice.
+  - **A phase right under another comment is reported, and `--fix` adds the
+    blank line** (the owner chose on 2026-12-25), as the owner's standard asks;
+    AGENTS.md had allowed stacking, and 183 of jj-kit's phases were stacked.
+    - **Rejected: allowing stacked phases,** which leaves the kit permitting
+      what the standard forbids.
+    - **Rejected: reporting them with no fix,** so the author joins or spaces
+      them, which reads best but costs hand work at each one.
+    - It reports only where another comment ends on the line above, which
+      `lines-around-comment` skips, so no blank line is reported twice.
+    - It leaves alone a phase that opens a block or a list, by
+      `lines-around-comment`'s own test, since Prettier deletes a blank line
+      there and the two would undo each other.
+  - **`PHASE_PATTERN` is the one pattern for how a phase opens**, exported for
+    `long-comment-block`'s `partitionPattern`, so the two rules read the same
+    lines.
+    - It matches a malformed phase too, or `--fix` would fold three bare ones
+      into a block before anyone read the reports.
+    - A phase needs the line's end, a colon or a dash after its name, so prose
+      such as `// When the cache is cold` isn't one, nor is
+      `// Then -1 is returned`, whose hyphen opens a number.
+  - **It finds a test by name:** `test` or `it`, an import renamed from either,
+    or a variable set from one, such as by `test.extend`, with Vitest's
+    modifiers, and through a TypeScript cast, `satisfies` or `!`.
+    - **Rejected: `@vitest/eslint-plugin`'s own finder,** which it doesn't
+      export; a test in `jj-kit-eslint-config` runs the two over one list of
+      calls, and names each one they differ on.
+    - A test imported under another name, such as `dbTest`, is missed; none was
+      in those repos.
+  - **Rejected: checking the phases' order.** 8 of those tests are out of order,
+    each with a check of its starting state or a second round, which is right.
+  - **Rejected: following a named or wrapped function to its body,** which works
+    only within one file; none of those tests has one.
+  - It's out of `recommended`, since a config that lints every source file can't
+    tell which are tests.
 - **`max-regex-length` reports a regex that ends past column 80, its `max`
   option's default, and fixes a long alternation** ([#71]), since Prettier never
   wraps a regex literal or a string, and a 300-column regex reached review in
@@ -1081,11 +1128,11 @@ verified: { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
   `local/no-dotted-jsdoc-param` to `jj-kit/no-dotted-jsdoc-param`.
 - `jj-kit-eslint-config` ([#10]) depends on the plugin, turns `recommended` on
   for TypeScript, with `long-comment-block`'s `partitionPattern` set so a test's
-  `Given - `, `When - ` and `Then - ` lines stay apart,
-  `no-blank-line-in-import-group` on with its `sort-imports` options,
-  `lines-around-comment` on in place of stylistic's, `multi-key-item-spacing` on
-  for every YAML file, and `emoji-job-step-names` and `pinned-uses` on for
-  GitHub's YAML.
+  phases stay apart, `no-blank-line-in-import-group` on with its `sort-imports`
+  options, `lines-around-comment` on in place of stylistic's,
+  `multi-key-item-spacing` on for every YAML file, `emoji-job-step-names` and
+  `pinned-uses` on for GitHub's YAML, and `test-phase-comments` on for the files
+  its `vitest` option names.
 - A repo already on `recommended` gets `header-comment-spacing`'s new reports,
   which `--fix` clears.
 
@@ -1111,6 +1158,7 @@ verified: { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
 - [#216], which added `header-comment-spacing`.
 - [#217], which extended it to re-exports, declarations and `//` pragmas.
 - [#221], which gave `max-comment-length` its fix.
+- [#274], which added `test-phase-comments`.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -1201,3 +1249,4 @@ verified: { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
 [#221]: https://github.com/jjloneman/jj-kit/issues/221
+[#274]: https://github.com/jjloneman/jj-kit/issues/274

@@ -14,6 +14,7 @@ import KIT_PLUGIN, {
   NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
   PINNED_USES,
+  TEST_PHASE_COMMENTS,
 } from "./index.ts";
 
 /** A doc block with one dotted `@param`, the rule's one report. */
@@ -56,6 +57,7 @@ function reportedRuleIds({
 describe("jj-kit-eslint-plugin", () => {
   test("names itself after the package, under the jj-kit namespace", () => {
     // Given - the plugin's default export
+
     // When - its meta is read
     const { meta } = KIT_PLUGIN;
 
@@ -69,7 +71,9 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("exports the rule by name as the same object", () => {
     // Given - the named export and the plugin's rule
+
     // When - they're compared
+
     // Then - they're one object, so either registration runs the same rule
     expect(NO_DOTTED_JSDOC_PARAM).toBe(
       KIT_PLUGIN.rules["no-dotted-jsdoc-param"]
@@ -120,6 +124,7 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("leaves pinned-uses, a YAML rule, out of recommended", () => {
     // Given - the plugin's recommended config
+
     // When - its rules are read
     const { rules } = KIT_PLUGIN.configs.recommended;
 
@@ -129,6 +134,7 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("exports header-comment-spacing by name, on in recommended", () => {
     // Given - the named export and the plugin's recommended config
+
     // When - it's compared with the plugin's rule and recommended is read
     const { rules } = KIT_PLUGIN.configs.recommended;
 
@@ -142,28 +148,36 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("exports long-comment-block by name as the same object", () => {
     // Given - the named export and the plugin's rule
+
     // When - they're compared
+
     // Then - they're one object
     expect(LONG_COMMENT_BLOCK).toBe(KIT_PLUGIN.rules["long-comment-block"]);
   });
 
   test("exports max-comment-length by name as the same object", () => {
     // Given - the named export and the plugin's rule
+
     // When - they're compared
+
     // Then - they're one object
     expect(MAX_COMMENT_LENGTH).toBe(KIT_PLUGIN.rules["max-comment-length"]);
   });
 
   test("exports max-regex-length by name as the same object", () => {
     // Given - the named export and the plugin's rule
+
     // When - they're compared
+
     // Then - they're one object
     expect(MAX_REGEX_LENGTH).toBe(KIT_PLUGIN.rules["max-regex-length"]);
   });
 
   test("exports pinned-uses by name as the same object", () => {
     // Given - the named export and the plugin's rule
+
     // When - they're compared
+
     // Then - they're one object
     expect(PINNED_USES).toBe(KIT_PLUGIN.rules["pinned-uses"]);
   });
@@ -183,6 +197,7 @@ describe("jj-kit-eslint-plugin", () => {
     "exports $description by name, YAML-only and off by default",
     ({ name, rule }) => {
       // Given - the named export
+
       // When - it's compared with the plugin's rule and recommended is read
       const { rules } = KIT_PLUGIN.configs.recommended;
 
@@ -196,6 +211,7 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("leaves no-blank-line-in-import-group out of recommended", () => {
     // Given - the plugin's recommended config
+
     // When - its rules are read
     const { rules } = KIT_PLUGIN.configs.recommended;
 
@@ -205,11 +221,26 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("exports no-blank-line-in-import-group by name as the same object", () => {
     // Given - the named export and the plugin's rule
+
     // When - they're compared
+
     // Then - they're one object
     expect(NO_BLANK_LINE_IN_IMPORT_GROUP).toBe(
       KIT_PLUGIN.rules["no-blank-line-in-import-group"]
     );
+  });
+
+  test("exports test-phase-comments by name, off in recommended", () => {
+    // Given - the named export
+
+    // When - it's compared with the plugin's rule and recommended is read
+    const { rules } = KIT_PLUGIN.configs.recommended;
+
+    // Then - it's the plugin's object, reads JavaScript only, and recommended
+    // leaves it out, since it can't tell which files are tests
+    expect(TEST_PHASE_COMMENTS).toBe(KIT_PLUGIN.rules["test-phase-comments"]);
+    expect(TEST_PHASE_COMMENTS.meta.languages).toEqual(["js/js"]);
+    expect(rules).not.toHaveProperty("jj-kit/test-phase-comments");
   });
 
   test("lints whatever files the repo extends recommended for", () => {
@@ -228,6 +259,7 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("declares that no-dotted-jsdoc-param lints JavaScript only", () => {
     // Given - the rule's meta
+
     // When - its languages are read
     const { languages } = NO_DOTTED_JSDOC_PARAM.meta;
 
@@ -237,6 +269,7 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("declares that header-comment-spacing lints JavaScript only", () => {
     // Given - the rule's meta
+
     // When - its languages are read
     const { languages } = HEADER_COMMENT_SPACING.meta;
 
@@ -246,6 +279,7 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("declares that long-comment-block lints JavaScript only", () => {
     // Given - the rule's meta
+
     // When - its languages are read
     const { languages } = LONG_COMMENT_BLOCK.meta;
 
@@ -255,6 +289,7 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("declares that max-comment-length lints JavaScript, JSONC and YAML", () => {
     // Given - the rule's meta
+
     // When - its languages are read
     const { languages } = MAX_COMMENT_LENGTH.meta;
 
@@ -264,6 +299,7 @@ describe("jj-kit-eslint-plugin", () => {
 
   test("declares that max-regex-length lints JavaScript only", () => {
     // Given - the rule's meta
+
     // When - its languages are read
     const { languages } = MAX_REGEX_LENGTH.meta;
 
@@ -276,6 +312,7 @@ describe("jj-kit-eslint-plugin", () => {
     const { configs } = KIT_PLUGIN;
 
     // When - recommended is assigned
+
     // Then - the typecheck rejects it, and the runtime throws
     expect(() => {
       // @ts-expect-error -- `recommended` is a getter with no setter.
@@ -307,6 +344,7 @@ describe("jj-kit-eslint-plugin", () => {
     );
 
     // When - a file is linted
+
     // Then - recommended's own `jj-kit` registration clashes with the repo's
     expect(() => reportedRuleIds({ config })).toThrow(
       'Cannot redefine plugin "jj-kit"'

@@ -328,6 +328,7 @@ describe("runReadmeBadges", () => {
     "caf\u00E9",
   ])("takes the branch %j", (branch) => {
     // Given - a repo
+
     // When - its row is written for a branch git allows
     const outcome = run({
       argv: ["--branch", branch, "packages/widget/README.md"],
@@ -668,6 +669,7 @@ describe("runReadmeBadges", () => {
     },
   ])("exits 2 with the usage on $description", ({ argv, message }) => {
     // Given - a bad argument
+
     // When - the command runs
     const outcome = run({ argv, cwd: makeRepo() });
 

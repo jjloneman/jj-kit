@@ -24,6 +24,7 @@ describe("parseUses", () => {
     ].join("\r\n");
 
     // When - it's read
+
     // Then - only the two real ones count, each at its own line
     expect(parseUses({ file: "x.yml", text })).toEqual([
       {
@@ -45,6 +46,7 @@ describe("parseUses", () => {
 
   test("says why a file isn't YAML, in one line", () => {
     // Given - a broken file
+
     // When - it's read
     const result = parseUses({ file: "x.yml", text: "a: [1\nb: 2" });
 
@@ -61,6 +63,7 @@ describe("RENOVATE_PATTERNS", () => {
     };
 
     // When - its patterns are listed
+
     // Then - they're these, in its order
     expect(customManagers.flatMap(({ matchStrings }) => matchStrings)).toEqual(
       RENOVATE_PATTERNS

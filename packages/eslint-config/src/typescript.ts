@@ -1,5 +1,5 @@
 import jsPlugin from "@eslint/js";
-import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
+import kitPlugin, { PHASE_PATTERN } from "@jjloneman/jj-kit-eslint-plugin";
 import stylisticPlugin from "@stylistic/eslint-plugin";
 import perfectionistPlugin, {
   type SortImportsOptions,
@@ -434,14 +434,14 @@ export function typescriptConfigs({
 
         /*
          * A comment of three lines or more is a starred block, with each
-         * `Given - `, `When - ` and `Then - ` line of a test its own comment.
+         * phase of a test, such as `// Given - …`, its own comment.
          *
          * - Stylistic's `multiline-comment-style` can't express it: it reports
          *   from two lines, with no threshold, and merges a test's phases.
          */
         "jj-kit/long-comment-block": [
           "error",
-          { partitionPattern: String.raw`^\s*(?:Given|When|Then) - ` },
+          { partitionPattern: PHASE_PATTERN },
         ],
 
         /*

@@ -302,8 +302,8 @@ const GITHUB_YAML: Linter.Config = {
     `sortModulesMainLast`'s JavaScript scripts too, so perfectionist's sorters
     never move the header down with that statement;
   - a comment of three lines or more as a starred `/* … */` block, through
-    `jj-kit/long-comment-block`, with each `Given - `, `When - ` and `Then - `
-    line of a test its own comment;
+    `jj-kit/long-comment-block`, with each phase of a test, such as
+    `// Given - …`, its own comment;
   - a comment that ends within 80 columns, through `jj-kit/max-comment-length`,
     unless no wrap could bring it there, such as a line holding a long URL; its
     fix wraps only a one-line doc comment, or a lone `//` one, that takes no
@@ -319,6 +319,8 @@ const GITHUB_YAML: Linter.Config = {
 - **Vitest**, with `vitest`: `@vitest/eslint-plugin`'s `recommended`, `test`
   over `it`, `vi.mock(import("./x.ts"), …)` over a string path, and
   `expect(value, message)`.
+  - Each test marks its phases with comments, such as
+    `// Given - a failed entry`, through `jj-kit/test-phase-comments`.
 - **JSON**: keys alphabetized at every level, with comments allowed in
   `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json`, the root's
   `okf.config.json` and `jsoncFiles`, each ending within 80 columns, through

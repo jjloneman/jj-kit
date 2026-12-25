@@ -79,7 +79,8 @@ repo inherits
   - GitHub's YAML alphabetized, with identity and conditions first, the long
     block last, every job and step name opening with an emoji, and every `uses:`
     pinned;
-  - Vitest's rules for test files, with `vitest`.
+  - Vitest's rules for test files, and a comment for each phase of a test, with
+    `vitest`.
 - Call `createConfig` with the repo's root, then add the repo's own rules after
   it:
 
@@ -112,7 +113,7 @@ repo inherits
   `--fix`.
 - **`jj-kit/long-comment-block`** turns three or more stacked own-line `//`
   lines into a starred `/* … */` block with `--fix`; `jj-kit-eslint-config`
-  keeps a test's `// Given - `, `// When - ` and `// Then - ` lines apart.
+  keeps a test's phases, such as `// Given - …`, apart.
 - **`jj-kit/max-comment-length`** reports a comment that runs past 80 columns,
   in JavaScript, YAML or JSONC, since Prettier never wraps one, unless no wrap
   could bring it there, such as a line holding a long URL, or it's a directive
@@ -134,6 +135,10 @@ repo inherits
 - **`jj-kit/emoji-job-step-names`** wants every GitHub Actions job's and named
   step's `name` to open with an emoji; `jj-kit-eslint-config` turns it on for
   GitHub's YAML.
+- **`jj-kit/test-phase-comments`** wants a comment for each phase a test marks,
+  such as `// Given - a failed entry`, and at least one in every test; `--fix`
+  adds a blank line between two stacked ones, and `jj-kit-eslint-config`'s
+  `vitest` option turns it on.
 - Its [README](packages/eslint-plugin/README.md) has the setup and a table
   linking each rule's page, which has a failing and a passing example.
 

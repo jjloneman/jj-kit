@@ -13,6 +13,7 @@ import { MULTI_KEY_ITEM_SPACING } from "./multi-key-item-spacing.ts";
 import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.ts";
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
 import { PINNED_USES } from "./pinned-uses.ts";
+import { PHASE_PATTERN, TEST_PHASE_COMMENTS } from "./test-phase-comments.ts";
 
 /** The plugin's flat-config shape, with the members it always sets. */
 export type KitPlugin = {
@@ -76,6 +77,9 @@ export type KitRules = {
 
   /** Reports a GitHub Actions `uses:` not pinned by full SHA and tag. */
   "pinned-uses": KitRule;
+
+  /** Reports a test with no Given, When or Then comment. */
+  "test-phase-comments": KitRule;
 };
 
 /** The key `recommended` registers the plugin under, and each rule's prefix. */
@@ -93,6 +97,7 @@ const RULES: KitRules = {
   "no-blank-line-in-import-group": NO_BLANK_LINE_IN_IMPORT_GROUP,
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
   "pinned-uses": PINNED_USES,
+  "test-phase-comments": TEST_PHASE_COMMENTS,
 };
 
 /**
@@ -130,7 +135,8 @@ const PLUGIN: KitPlugin = {
  *   its `meta.docs.recommended` says otherwise, as each YAML rule's does:
  *   a repo extends this config for JavaScript and TypeScript, not YAML; so
  *   does `no-blank-line-in-import-group`'s, which needs perfectionist and the
- *   repo's own `sort-imports` options.
+ *   repo's own `sort-imports` options, and `test-phase-comments`', since only
+ *   the repo knows which files are tests.
  *
  * - No `files`, as in ESLint's own plugin docs and typescript-eslint's
  *   rules: the repo scopes it with `extends` beside its own `files`, which
@@ -162,7 +168,9 @@ export {
   MULTI_KEY_ITEM_SPACING,
   NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
+  PHASE_PATTERN,
   PINNED_USES,
+  TEST_PHASE_COMMENTS,
 };
 
 export default PLUGIN;

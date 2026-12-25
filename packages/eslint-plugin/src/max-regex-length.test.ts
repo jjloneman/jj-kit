@@ -1018,6 +1018,7 @@ describe("max-regex-length's fix", () => {
     "keeps the source and flags of $name",
     ({ code, output }) => {
       // Given - the code before and after the fix, each binding `X`
+
       // When - both are run, each in a context of its own
       const original = runInNewContext(`${code}\nX;`) as RegExp;
       const fixed = runInNewContext(`${output}\nX;`) as RegExp;
@@ -1033,6 +1034,7 @@ describe("max-regex-length's fix", () => {
 describe("max-regex-length's meta", () => {
   test("is a suggestion, since a long regex works as written", () => {
     // Given - the rule
+
     // When - its type is read
     const { type } = MAX_REGEX_LENGTH.meta;
 

@@ -54,6 +54,7 @@ describe("escapeStatic", () => {
     { description: "a slash", expected: "acme%2Fwidget", text: "acme/widget" },
   ])("escapes $description", ({ expected, text }) => {
     // Given - text for a static badge
+
     // When - it's escaped
     const escaped = escapeStatic(text);
 
@@ -70,6 +71,7 @@ describe("isLastCommitBranch", () => {
     { branch: "release/v1#2", isTaken: false },
   ])("is $isTaken for $branch", ({ branch, isTaken }) => {
     // Given - a branch's name
+
     // When - it's checked
     const isAccepted = isLastCommitBranch(branch);
 
@@ -93,6 +95,7 @@ describe("isLastCommitPath", () => {
     { description: "a percent sign", folder: "packages/100%", isTaken: true },
   ])("is $isTaken for $description", ({ folder, isTaken }) => {
     // Given - a folder's path
+
     // When - it's checked
     const isAccepted = isLastCommitPath(folder);
 
@@ -124,6 +127,7 @@ describe("jsonImage", () => {
 describe("query", () => {
   test("is empty with no parameters, and drops undefined values", () => {
     // Given - no parameters, and one left out
+
     // When - the queries are built
     const empty = query([]);
 

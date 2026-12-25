@@ -134,7 +134,9 @@ describe("findRoot", () => {
 
   test("fails when no folder up to the filesystem's root has a marker", () => {
     // Given - the filesystem's root, which holds neither marker
+
     // When - the root is looked for there
+
     // Then - it fails saying why
     expect(() => findRoot(path.parse(process.cwd()).root)).toThrow(
       new BadgeError(

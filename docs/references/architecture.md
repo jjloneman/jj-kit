@@ -17,7 +17,7 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:24:59Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:18:27Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -25,6 +25,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
   - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
 ---
 
 # Architecture
@@ -119,8 +120,10 @@ graph LR
   - It registers the plugin as `jj-kit` for every file, extends its
     `recommended` for TypeScript, turns `jj-kit/no-blank-line-in-import-group`
     on for TypeScript beside `perfectionist/sort-imports` ([#59]), turns
-    `jj-kit/multi-key-item-spacing` on for every YAML file, and
-    `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML.
+    `jj-kit/multi-key-item-spacing` on for every YAML file,
+    `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML,
+    and `jj-kit/test-phase-comments` for the files its `vitest` option names
+    ([#274]).
   - In the workspace, both packages' `exports` name their `src/`, and
     `publishConfig` swaps in `dist/` when pnpm packs them, so jj-kit lints with
     the source under review and no build.
@@ -256,4 +259,5 @@ graph TD
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
+[#274]: https://github.com/jjloneman/jj-kit/issues/274
 [#291]: https://github.com/jjloneman/jj-kit/issues/291

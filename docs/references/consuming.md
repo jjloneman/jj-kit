@@ -18,7 +18,7 @@ tags:
   - setup-action
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T08:20:47Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:06:03Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -28,6 +28,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
 ---
 
 # Consuming the kit
@@ -301,6 +302,18 @@ verified:
   and `try`, and each statement that wraps, and above a `return`.
   - `pnpm lint:fix`, then `pnpm format`, fixes every one; in jj-kit that was 274
     reports in 86 files (run on 2026-12-25).
+
+- **With `vitest` on, expect tests with no phase comments to be reported when
+  upgrading to 0.6.0**, by `jj-kit/test-phase-comments`: each test marks at
+  least one phase, such as `// Given - a failed entry`.
+  - `pnpm lint:fix` only adds the blank line between two stacked phases; in
+    jj-kit that was 183 of them in 38 files, and nothing else was reported (run
+    on 2026-12-25).
+  - The comments are written by hand; the rule's
+    [page](../../packages/eslint-plugin/docs/rules/test-phase-comments.md) shows
+    each form.
+  - To upgrade first and write them later, turn the rule off, as above for
+    `jj-kit/max-comment-length`.
 
 ### jj-kit-eslint-plugin
 

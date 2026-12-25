@@ -70,6 +70,7 @@ function overrideObjects(
 describe("sortImportsOptions", () => {
   test("keeps the kit's defaults beside a repo's groups", () => {
     // Given - a repo's own groups alone
+
     // When - they're merged over the kit's defaults
     const options = sortImportsOptions([BUILTIN_APART]);
 
@@ -84,6 +85,7 @@ describe("sortImportsOptions", () => {
 
   test("lets a repo's own key win over the kit's", () => {
     // Given - a repo that sorts by line length
+
     // When - it's merged over the kit's defaults
     const options = sortImportsOptions([{ type: "line-length" }]);
 
@@ -149,6 +151,7 @@ describe("sortImportsOptions", () => {
 describe("sortImportsRules", () => {
   test("sets both import rules to one merged object", () => {
     // Given - a later config object's own groups
+
     // When - both rules' entries are built from them
     const rules = sortImportsRules(BUILTIN_APART);
 
@@ -168,6 +171,7 @@ describe("sortImportsRules", () => {
 
   test("keeps the kit's defaults with no options", () => {
     // Given - no options
+
     // When - both rules' entries are built
     const rules = sortImportsRules();
 
@@ -346,6 +350,7 @@ describe("createConfig's sortImports", { timeout: TIMEOUT }, () => {
 describe("createConfig's sortImportsOverrides", { timeout: TIMEOUT }, () => {
   test("merges each entry over the repo's options", () => {
     // Given - a repo that sorts descending, and an override with its groups
+
     // When - the config is built
     const objects = overrideObjects({
       sortImports: { order: "desc" },
@@ -395,6 +400,7 @@ describe("createConfig's sortImportsOverrides", { timeout: TIMEOUT }, () => {
     },
   ])("$description", ({ expected, tsx }) => {
     // Given - one override, with or without tsx
+
     // When - the config is built
     const objects = overrideObjects({
       sortImportsOverrides: [{ files: ["scripts/*"], options: {} }],
@@ -450,6 +456,7 @@ describe("createConfig's sortImportsOverrides", { timeout: TIMEOUT }, () => {
 
   test("names each entry by its index, in order", () => {
     // Given - an entry with no globs between two others
+
     // When - the config is built
     const objects = overrideObjects({
       sortImportsOverrides: [
@@ -468,6 +475,7 @@ describe("createConfig's sortImportsOverrides", { timeout: TIMEOUT }, () => {
 
   test("adds nothing by default", () => {
     // Given - no overrides
+
     // When - the config is built
     const objects = overrideObjects({});
 

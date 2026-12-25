@@ -120,6 +120,7 @@ describe("jj-kit-pre-commit as a git hook", () => {
     repo.git("add", "a.js");
 
     // When - it's committed through the hook
+
     // Then - git refuses it
     expect(() => repo.git("commit", "--quiet", "--message=change")).toThrow(
       "Command failed"

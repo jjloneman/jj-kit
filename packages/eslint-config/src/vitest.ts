@@ -15,6 +15,9 @@ export function vitestConfig(files: readonly string[]): ConfigWithExtends {
     files: [...files],
     name: "jj-kit-eslint-config/vitest",
     rules: {
+      // `// Given - …`, `// When - …` and `// Then - …` in every test.
+      "jj-kit/test-phase-comments": "error",
+
       // `test`, never `it`, inside a `describe` or out of one.
       "vitest/consistent-test-it": [
         "error",

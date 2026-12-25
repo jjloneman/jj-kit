@@ -824,6 +824,7 @@ describe("pinned-uses", () => {
     ];
 
     // When - a JavaScript file is linted
+
     // Then - ESLint refuses the rule, since it reads YAML only
     expect(() => linter.verify("const x = 1;", config, "x.js")).toThrow(
       "local/pinned-uses"

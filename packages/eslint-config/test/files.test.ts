@@ -15,6 +15,7 @@ const BRACELESS = source("if (Math.random() > 1) console.info(1);", "");
 describe("createConfig's ignores", { timeout: TIMEOUT }, () => {
   test("returns a flat config array", () => {
     // Given - the defaults
+
     // When - the config is built
     const config = createConfig({ tsconfigRootDir: import.meta.dirname });
 
@@ -102,6 +103,7 @@ describe("createConfig's Vitest", { timeout: TIMEOUT }, () => {
       expected: [
         "vitest/consistent-test-it",
         "vitest/prefer-import-in-mock",
+        "jj-kit/test-phase-comments",
         "vitest/consistent-test-it",
       ],
       file: "src/a.test.ts",
@@ -112,6 +114,7 @@ describe("createConfig's Vitest", { timeout: TIMEOUT }, () => {
       expected: [
         "vitest/consistent-test-it",
         "vitest/prefer-import-in-mock",
+        "jj-kit/test-phase-comments",
         "vitest/consistent-test-it",
       ],
       file: "src/a.spec.ts",
@@ -136,12 +139,16 @@ describe("createConfig's Vitest", { timeout: TIMEOUT }, () => {
     // When - it's linted
     const reports = await lintProject({ files, options: { vitest } });
 
-    // Then - only the Vitest rules the case expects report, and
+    // Then - only the test rules the case expects report, and
     // `expect(value, message)` passes
     expect(
       reports
         .map(({ ruleId }) => ruleId)
-        .filter((ruleId) => ruleId?.startsWith("vitest/"))
+        .filter(
+          (ruleId) =>
+            ruleId?.startsWith("vitest/") === true ||
+            ruleId === "jj-kit/test-phase-comments"
+        )
     ).toStrictEqual(expected);
   });
 

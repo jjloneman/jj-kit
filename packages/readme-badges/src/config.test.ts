@@ -10,6 +10,7 @@ describe("parseConfig", () => {
     { description: "a jj-kit key that isn't an object", kit: "yes" },
   ])("is empty for $description", ({ kit }) => {
     // Given - a manifest with no badge settings
+
     // When - they're read
     const config = parseConfig({
       file: "package.json",
@@ -135,7 +136,9 @@ describe("parseConfig", () => {
     },
   ])("fails on $description", ({ badges, message }) => {
     // Given - a wrong setting
+
     // When - it's read
+
     // Then - it fails naming the setting
     expect(() =>
       parseConfig({
@@ -161,6 +164,7 @@ describe("parseConfig", () => {
     const badges = { [setting]: "yes" };
 
     // When - it's read
+
     // Then - it fails naming the setting
     expect(() =>
       parseConfig({ file: "package.json", manifest: { "jj-kit": { badges } } })
@@ -188,6 +192,7 @@ describe("parseConfig", () => {
     const badges = { okf: "docs/decisions/widget.md", okfLabel };
 
     // When - it's read
+
     // Then - it fails saying what a label needs
     expect(() =>
       parseConfig({ file: "package.json", manifest: { "jj-kit": { badges } } })

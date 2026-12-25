@@ -62,17 +62,18 @@
     `2`;
   - `partitionPattern`, a regular expression, compiled with the `u` flag (an
     invalid one stops ESLint with an error naming the option), whose matching
-    line starts a new comment, so stacked test phases stay apart:
+    line starts a new comment, so stacked test phases stay apart, with the
+    plugin's `PHASE_PATTERN`:
 
 ```ts
+import kitPlugin, { PHASE_PATTERN } from "@jjloneman/jj-kit-eslint-plugin";
+import { defineConfig } from "eslint/config";
+
 export default defineConfig({
   extends: [kitPlugin.configs.recommended],
   files: ["**/*.ts"],
   rules: {
-    "jj-kit/long-comment-block": [
-      "error",
-      { partitionPattern: String.raw`^\s*(?:Given|When|Then) - ` },
-    ],
+    "jj-kit/long-comment-block": ["error", { partitionPattern: PHASE_PATTERN }],
   },
 });
 ```

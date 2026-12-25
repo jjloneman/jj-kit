@@ -28,6 +28,7 @@ describe("findRoot", () => {
     const root = makeRepo({ "tools/a/pnpm-workspace.yaml": "" });
 
     // When - the root is looked for
+
     // Then - the repo's own wins
     expect(findRoot(path.join(root, "tools/a"))).toBe(root);
   });
@@ -39,13 +40,16 @@ describe("findRoot", () => {
     rmSync(path.join(root, ".git"), { recursive: true });
 
     // When - the root is looked for
+
     // Then - it's the workspace's folder
     expect(findRoot(path.join(root, "a"))).toBe(root);
   });
 
   test("fails outside any repo", () => {
     // Given - the filesystem's root, which is in no repo
+
     // When - the root is looked for
+
     // Then - it fails
     expect(() => findRoot(path.parse(process.cwd()).root)).toThrow(
       "holds .git or pnpm-workspace.yaml"
@@ -115,6 +119,7 @@ describe("loadRepo", () => {
     const root = makeRepo({ "pnpm-workspace.yaml": "# nothing yet\n" });
 
     // When - it's read
+
     // Then - it has no setting
     expect(loadRepo(root).workspace).toEqual({});
   });
@@ -132,6 +137,7 @@ describe("loadRepo", () => {
     });
 
     // When - it's read
+
     // Then - only its own three files count
     expect(loadRepo(root).uses.map(({ file }) => file)).toEqual([
       ".github/actions/setup/action.yaml",
@@ -189,7 +195,9 @@ describe("loadRepo", () => {
     },
   ])("fails on $description", ({ error, files }) => {
     // Given - a repo with the file
+
     // When - it's read
+
     // Then - the error names the file
     expect(() => loadRepo(makeRepo(files))).toThrow(error);
   });
@@ -201,6 +209,7 @@ describe("loadRepo", () => {
     mkdirSync(path.join(root, "package.json"));
 
     // When - it's read
+
     // Then - the error names the file
     expect(() => loadRepo(root)).toThrow("package.json: can't be read");
   });

@@ -2,6 +2,7 @@ import { Linter, RuleTester } from "eslint";
 import { describe, expect, test } from "vitest";
 
 import { LONG_COMMENT_BLOCK } from "./long-comment-block.ts";
+import { PHASE_PATTERN } from "./test-phase-comments.ts";
 
 /*
  * RuleTester calls `describe` and `it` itself, so hand it Vitest's.
@@ -12,9 +13,6 @@ import { LONG_COMMENT_BLOCK } from "./long-comment-block.ts";
 RuleTester.describe = describe;
 RuleTester.it = test;
 RuleTester.itOnly = test.only;
-
-/** The kit config's partition, which keeps a test's phases apart. */
-const GIVEN_WHEN_THEN = String.raw`^\s*(?:Given|When|Then) - `;
 
 /** Runs the rule's cases, one Vitest test each. */
 const RULE_TESTER = new RuleTester();
@@ -96,7 +94,7 @@ RULE_TESTER.run("long-comment-block", LONG_COMMENT_BLOCK, {
       ].join("\n"),
       errors: [{ line: 1, messageId: "stacked" }],
       name: "a partitioned phase that wraps to three lines",
-      options: [{ partitionPattern: GIVEN_WHEN_THEN }],
+      options: [{ partitionPattern: PHASE_PATTERN }],
       output: [
         "/*",
         " * Given - a repo whose root is its only package,",
@@ -156,7 +154,7 @@ RULE_TESTER.run("long-comment-block", LONG_COMMENT_BLOCK, {
       ].join("\n"),
       errors: [{ line: 3, messageId: "stacked" }],
       name: "a later phase that a TypeScript directive still reaches",
-      options: [{ partitionPattern: GIVEN_WHEN_THEN }],
+      options: [{ partitionPattern: PHASE_PATTERN }],
       output: null,
     },
     {
@@ -202,7 +200,7 @@ RULE_TESTER.run("long-comment-block", LONG_COMMENT_BLOCK, {
       ].join("\n"),
       errors: [{ line: 1, messageId: "stacked" }],
       name: "a prose line opening with When, which the partition leaves alone",
-      options: [{ partitionPattern: GIVEN_WHEN_THEN }],
+      options: [{ partitionPattern: PHASE_PATTERN }],
       output: [
         "/*",
         " * One.",
@@ -965,7 +963,7 @@ RULE_TESTER.run("long-comment-block", LONG_COMMENT_BLOCK, {
         "run();",
       ].join("\n"),
       name: "stacked phases, each its own comment under the partition",
-      options: [{ partitionPattern: GIVEN_WHEN_THEN }],
+      options: [{ partitionPattern: PHASE_PATTERN }],
     },
     {
       code: ["// One.", "// Two.", "", "// Three.", "// Four."].join("\n"),
@@ -1168,6 +1166,7 @@ describe("long-comment-block's partitionPattern", () => {
     } satisfies Linter.Config;
 
     // When - a file is linted
+
     // Then - the error names the option rather than only the pattern
     expect(() => new Linter().verify("run();", config)).toThrow(
       /partitionPattern "\(Given" isn't a valid pattern/u

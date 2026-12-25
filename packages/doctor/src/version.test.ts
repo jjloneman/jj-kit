@@ -13,7 +13,9 @@ describe("lowEnd", () => {
     { description: "a tag", expected: null, spec: "latest" },
   ])("reads $description", ({ expected, spec }) => {
     // Given - a range
+
     // When - it's read
+
     // Then - it gives its oldest version, or none
     expect(lowEnd(spec)).toBe(expected);
   });
@@ -25,6 +27,7 @@ describe("sortVersions", () => {
     const versions = ["0.10.0", "1.0.0", "0.9.12", "0.9.2"];
 
     // When - they're sorted
+
     // Then - the oldest comes first
     expect(sortVersions(versions)).toEqual([
       "0.9.2",

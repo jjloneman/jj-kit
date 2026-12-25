@@ -75,6 +75,7 @@ describe("resolveToolBin", () => {
     },
   ] as const)("reads $description of commands", ({ expected, name }) => {
     // Given - a folder that installs the tool
+
     // When - its command is resolved
     const bin = resolveToolBin({ name, root: PACKAGE_ROOT });
 

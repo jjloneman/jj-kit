@@ -64,6 +64,7 @@ describe("placeRow", () => {
     },
   ])("writes a first row $description", ({ expected, text }) => {
     // Given - a README with no markers
+
     // When - the row is placed
     const placement = placeRow(text);
 
@@ -175,7 +176,9 @@ describe("placeRow", () => {
     },
   ])("fails on $description", ({ message, text }) => {
     // Given - a README the row can't be placed in
+
     // When - the row is placed
+
     // Then - it fails saying why
     expect(() => placeRow(text)).toThrow(new BadgeError(message));
   });

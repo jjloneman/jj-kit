@@ -163,6 +163,7 @@ describe("createConfig's JSON", { timeout: TIMEOUT }, () => {
 
   test("builds a custom head with the defaults' exemptions", () => {
     // Given - a repo's own head keys
+
     // When - the helper builds the options
     const [head, ...rest] = packageJsonOrder({ keys: ["name", "private"] });
 
@@ -513,6 +514,7 @@ describe("createConfig's YAML", { timeout: TIMEOUT }, () => {
 
   test("changes only the pins an override names", () => {
     // Given - an override of the top level's `last` alone
+
     // When - the helper builds the options
     const [top, ...rest] = githubYamlOrder({
       top: { last: ["jobs", "branding"] },
@@ -532,6 +534,7 @@ describe("createConfig's YAML", { timeout: TIMEOUT }, () => {
 
   test("builds a key order with pinned ends", () => {
     // Given - keys pinned first and last
+
     // When - the helper builds the option
     const option = keyOrder({ first: ["a"], last: ["z.y"], pathPattern: "^$" });
 

@@ -24,6 +24,7 @@ const { LINES_AROUND_COMMENT } = await import("./lines-around-comment.ts");
 describe("lines-around-comment without stylistic", () => {
   test("reads its schema as no validation", () => {
     // Given - a repo where stylistic can't be found
+
     // When - a tool reads the rule's schema, as one reads every rule's meta
     const { schema } = LINES_AROUND_COMMENT.meta;
 

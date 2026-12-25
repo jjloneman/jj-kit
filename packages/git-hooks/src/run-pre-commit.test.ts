@@ -1299,7 +1299,7 @@ describe("the second round", () => {
         disk: isPartial ? `${text}// unstaged\n` : text,
         logged: [
           expect.stringContaining("a.js error File has too many lines"),
-          "jj-kit-pre-commit: ESLint reports this in a.js only once Prettier has formatted it, so format the file, then fix it",
+          "jj-kit-pre-commit: ESLint reports this in a.js only once its own fix and Prettier have run, so run `eslint --fix`, then `prettier --write`, on the file, then fix it",
         ],
         staged: text,
         status: 1,

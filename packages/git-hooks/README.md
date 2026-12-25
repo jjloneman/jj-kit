@@ -87,7 +87,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
     formatted.
   - An error only this second round finds, such as a comment Prettier's indent
     pushes past column 80, stops the commit; it's shown without a line number,
-    with a line saying it appears only once Prettier has formatted the file.
+    with a line saying it appears only once ESLint's fix and Prettier have run
+    on the file, and to run both before fixing it.
 - **A fully staged file is fixed on disk and re-staged**; a file the tools left
   alone keeps whatever was staged.
   - When a check fails, a tool crashes or a later git call fails, every fully

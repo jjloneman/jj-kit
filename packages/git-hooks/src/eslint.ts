@@ -92,8 +92,8 @@ export function reportFailure({
 }
 
 /**
- * Prints the errors ESLint's second run found, once Prettier had formatted
- * the file its first run passed.
+ * Prints the errors ESLint's second run found, once its own fix and Prettier
+ * had changed the file its first run passed.
  *
  * - They have no positions, since the file is put back as the user staged it,
  *   and a last line says why ESLint may not report them on it.
@@ -118,7 +118,7 @@ export function reportFormattedFailure({
 
   log({
     command: PRE_COMMIT_COMMAND,
-    message: `ESLint reports this in ${filePath} only once Prettier has formatted it, so format the file, then fix it`,
+    message: `ESLint reports this in ${filePath} only once its own fix and Prettier have run, so run \`eslint --fix\`, then \`prettier --write\`, on the file, then fix it`,
   });
 }
 

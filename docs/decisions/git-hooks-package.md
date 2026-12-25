@@ -19,7 +19,7 @@ tags:
   - shell
   - type-stripping
 status: draft
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:28:45Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T12:29:58Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -81,7 +81,8 @@ verified:
   - An error only the second round finds, such as a regex Prettier's indent
     pushes past column 80, stops the commit.
     - It's shown without a line number, with a line saying it appears only once
-      Prettier has formatted the file, since the restored file isn't formatted.
+      ESLint's fix and Prettier have run on the file, since the restored file
+      has had neither.
   - A warning is shown once both tools pass, from the last run that linted its
     file.
   - `pnpm check` runs both rounds over the whole repo, the second through

@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:47:35Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:36:54Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -302,8 +302,10 @@ verified:
 - **Expect missing blank lines to be reported when upgrading to 0.6.0**, by
   `@stylistic/padding-line-between-statements`: around each loop, `if`, `switch`
   and `try`, and each statement that wraps, and above a `return`.
-  - `pnpm lint:fix`, then `pnpm format`, fixes every one; in jj-kit that was 274
-    reports in 86 files (run on 2026-12-25).
+  - `pnpm lint:fix`, then `pnpm format`, fixes every one in formatted code; in
+    jj-kit that was 274 reports in 86 files (run on 2026-12-25).
+  - Run the two twice in a repo's own check script, since a statement Prettier
+    wraps is padded only by the next `pnpm lint:fix`.
 
 - **With `vitest` on, expect tests with no phase comments to be reported when
   upgrading to 0.6.0**, by `jj-kit/test-phase-comments`: each test marks at

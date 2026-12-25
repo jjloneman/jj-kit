@@ -1,0 +1,1 @@
+IFS=$'\n' read line

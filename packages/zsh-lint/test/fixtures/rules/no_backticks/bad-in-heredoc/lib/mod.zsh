@@ -1,0 +1,3 @@
+cat <<END
+`hostname`
+END

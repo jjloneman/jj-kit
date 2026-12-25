@@ -2,3 +2,6 @@
 # so gitignored paths need no entry here.
 CHANGELOG.md
 pnpm-lock.yaml
+
+# Zsh that's wrong on purpose, which formatting would change or fail to parse.
+packages/zsh-lint/test/fixtures/

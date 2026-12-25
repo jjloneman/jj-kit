@@ -10,9 +10,9 @@ import {
   workflow,
 } from "../test/fixture.ts";
 
-/** The root manifest of a repo that uses TypeScript and ESLint. */
+/** The root manifest of a repo that uses TypeScript, ESLint and Vitest. */
 const MANIFEST = JSON.stringify({
-  devDependencies: { eslint: "10.0.0", typescript: "6.0.0" },
+  devDependencies: { eslint: "10.0.0", typescript: "6.0.0", vitest: "5.0.4" },
 });
 
 /** Changesets' config, with a changelog script of the repo's own. */
@@ -99,6 +99,7 @@ describe("inspect", () => {
         ["@jjloneman/jj-kit-prettier-config", "no package.json"],
         ["@jjloneman/jj-kit-readme-badges", "works in public repos only"],
         ["@jjloneman/jj-kit-tsconfig", "no package.json"],
+        ["@jjloneman/jj-kit-vitest-config", "no package.json"],
         ["owner-approval", "needs Changesets: no .changeset/config.json"],
         ["pack-release", "needs Changesets: no .changeset/config.json"],
         ["require-changeset", "needs Changesets: no .changeset/config.json"],
@@ -137,6 +138,7 @@ describe("inspect", () => {
       ],
       ["@jjloneman/jj-kit-readme-badges", "no README.md"],
       ["@jjloneman/jj-kit-tsconfig", "no TypeScript"],
+      ["@jjloneman/jj-kit-vitest-config", "no Vitest"],
     ]);
   });
 
@@ -424,6 +426,7 @@ describe("inspect", () => {
         "eslint.config.ts": "",
         "scripts/check-agents-size.sh": "",
         "tsconfig.json": '{ "extends": "@jjloneman/jj-kit-tsconfig/lib.json" }',
+        "vitest.config.ts": "",
       },
     });
 
@@ -443,6 +446,7 @@ describe("inspect", () => {
       ],
       "@jjloneman/jj-kit-git-hooks": [".githooks/pre-push"],
       "@jjloneman/jj-kit-prettier-config": [".prettierrc.json"],
+      "@jjloneman/jj-kit-vitest-config": ["vitest.config.ts"],
       "pack-release": [`${CI}:6`, `${CI}:9`],
       scorecard: [`${CI}:7`],
       setup: [".github/actions/setup/action.yml"],

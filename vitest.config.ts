@@ -1,57 +1,53 @@
-import { globSync } from "node:fs";
+import type { TestProjectConfiguration, ViteUserConfig } from "vitest/config";
+
+import { existsSync, globSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { defineConfig, type ViteUserConfig } from "vitest/config";
+
+import { createConfig } from "./packages/vitest-config/src/index.ts";
+
+/** The repo's root, which holds this file. */
+const ROOT: string = import.meta.dirname;
 
 /*
- * Each package's and action's folder, relative to the repo root.
+ * Each package and action is its own Vitest project, named after its package.
  *
  * - Found by its `package.json`, so a leftover folder holding only
  *   gitignored `node_modules` or `dist` after a branch switch isn't mistaken
  *   for a package.
+ *
+ * - Written out rather than given to Vitest as a folder, since a folder's
+ *   project runs any `*.test.ts` in it, fixtures included.
  */
-const PACKAGE_DIRS: string[] = globSync(
+const PROJECTS: TestProjectConfiguration[] = globSync(
   ["actions/*/package.json", "packages/*/package.json"],
-  {
-    cwd: import.meta.dirname,
-  }
-).map((manifest) => path.dirname(manifest));
+  { cwd: ROOT }
+).map((manifest) => toProject(path.join(ROOT, path.dirname(manifest))));
 
-const CONFIG: ViteUserConfig = defineConfig({
-  /*
-   * Vitest's root defaults to the cwd, so pin it to this file's folder.
-   *
-   * - `projects` and the coverage globs below resolve against it, so they
-   *   match the same files wherever Vitest starts.
-   */
-  root: import.meta.dirname,
-  test: {
-    /*
-     * One coverage report across every package and action, gated at 100%.
-     *
-     * - An explicit `include` counts untested files against coverage instead
-     *   of leaving them out of the report.
-     *
-     * - `text` is listed twice: the bare entry prints to the log, and the one
-     *   given a `file` writes the per-file table to `coverage/`.
-     */
-    coverage: {
-      exclude: ["{actions,packages}/*/src/**/*.test.ts"],
-      include: ["{actions,packages}/*/src/**/*.ts"],
-      provider: "v8",
-      reporter: [
-        "html",
-        "json",
-        "json-summary",
-        "text",
-        ["text", { file: "coverage.txt" }],
-      ],
-      thresholds: { 100: true },
-    },
-
-    // Each package and action is its own Vitest project, configured by its
-    // own `vitest.config.ts` when it needs more than the defaults.
-    projects: PACKAGE_DIRS,
-  },
+const CONFIG: ViteUserConfig = createConfig({
+  projects: PROJECTS,
+  root: ROOT,
+  sources: ["{actions,packages}/*/src/**/*.ts"],
 });
+
+/**
+ * Describes one package's or action's project.
+ *
+ * @param dir - Its folder's absolute path.
+ * @returns The project, on top of the folder's own `vitest.config.ts` when it
+ *   needs more than the defaults.
+ */
+function toProject(dir: string): TestProjectConfiguration {
+  const { name } = JSON.parse(
+    readFileSync(path.join(dir, "package.json"), "utf8")
+  ) as { name: string };
+
+  const ownConfig = path.join(dir, "vitest.config.ts");
+
+  return {
+    extends: existsSync(ownConfig) ? ownConfig : false,
+    root: dir,
+    test: { include: ["{src,test}/**/*.test.ts"], name },
+  };
+}
 
 export default CONFIG;

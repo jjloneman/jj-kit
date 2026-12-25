@@ -17,7 +17,7 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:18:27Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:47:34Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -26,6 +26,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
 ---
 
 # Architecture
@@ -41,6 +42,7 @@ verified:
 - **As of 2026-12-13,** `jj-kit-agents-size` ([#170]) and `jj-kit-readme-badges`
   ([#160]) are built too.
 - **As of 2026-12-15,** `jj-kit-doctor` ([#233]) is built too.
+- **As of 2026-12-25,** `jj-kit-vitest-config` ([#280]) is built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
@@ -83,8 +85,9 @@ verified:
   - Prettier, which re-exports `jj-kit-prettier-config`'s source;
   - TypeScript, whose root `tsconfig.json`, like every package's and action's,
     extends `jj-kit-tsconfig`'s `lib.json` and `node.json`;
-  - Vitest, which runs every package's tests as one workspace and has no kit
-    package;
+  - Vitest, a `createConfig` call on `jj-kit-vitest-config`'s source, which runs
+    every package's and action's tests as one workspace, with the 100% coverage
+    gate;
   - okf-tools, whose `okf.config.json` names the two bundles and their rules;
   - Renovate, whose `renovate.json5` holds what jj-kit needs beyond the owner's
     central Renovate runner's shared defaults.
@@ -102,6 +105,7 @@ verified:
 | `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                      | [#7]   |
 | `jj-kit-readme-badges`        | The `jj-kit-readme-badges` command, which writes each README's badge row   | [#160] |
 | `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs  | [#8]   |
+| `jj-kit-vitest-config`        | A typed `createConfig(options)` for Vitest, with the 100% coverage gate    | [#280] |
 
 - Every package is ESM-only, declares `engines.node: ">=26"`, and builds into
   `dist/` with tsdown, except `jj-kit-tsconfig`, which ships JSON only.
@@ -260,4 +264,5 @@ graph TD
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
+[#280]: https://github.com/jjloneman/jj-kit/issues/280
 [#291]: https://github.com/jjloneman/jj-kit/issues/291

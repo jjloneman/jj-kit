@@ -18,7 +18,7 @@ tags:
   - setup-action
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:06:03Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:47:35Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -29,6 +29,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
 ---
 
 # Consuming the kit
@@ -49,6 +50,7 @@ verified:
 - **As of 2026-12-14,** the `owner-approval` action and the `scorecard` reusable
   workflow are built too.
 - **As of 2026-12-15,** `jj-kit-doctor` is built too.
+- **As of 2026-12-25,** `jj-kit-vitest-config` is built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -501,6 +503,43 @@ verified:
 - **A web app on `bundler.json` adds `"dom"` to `lib`**, as `["es2025", "dom"]`.
 - **A package that supports a Node older than 26** lowers `target` and `lib`
   from `es2025` to match.
+
+### jj-kit-vitest-config
+
+- **Install it**, with `vitest` and `@vitest/coverage-v8` 5.0.4 or later.
+- **Call it in `vitest.config.ts`**, naming the repo's folder, the source files
+  coverage measures and the test files:
+
+  ```ts
+  import type { ViteUserConfig } from "vitest/config";
+
+  import { createConfig } from "@jjloneman/jj-kit-vitest-config";
+
+  const CONFIG: ViteUserConfig = createConfig({
+    root: import.meta.dirname,
+    sources: ["src/**/*.ts"],
+    tests: ["src/**/*.test.ts"],
+  });
+
+  export default CONFIG;
+  ```
+
+  - `sources` covers every folder that holds code, such as `scripts/` too, since
+    code it doesn't match is never measured.
+  - A workspace passes `projects` in place of `tests`.
+
+- **Run the gate in CI and the combined check**, as
+  `"test:coverage": "vitest run --coverage"`: plain `vitest run` measures
+  nothing, so it never fails on coverage.
+- **Give each file left out a reason**, as
+  `exclude: { "src/main.ts": "only calls main(), which the tests import" }`.
+  - Better, keep a script's logic in a module the tests import, behind a thin
+    entry, since coverage doesn't follow a child process.
+- **Add any other Vitest setting with `mergeConfig`** from `vitest/config`.
+- **Delete the config's own `coverage` block**: the provider, the thresholds and
+  the reporters are all set.
+- Its [README](../../packages/vitest-config/README.md) has every option, what
+  makes the config fail, and how to name a workspace's projects.
 
 ## Actions
 

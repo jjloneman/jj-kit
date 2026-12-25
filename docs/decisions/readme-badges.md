@@ -44,12 +44,13 @@ sources:
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-20T00:24:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:47:34Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T00:23:02Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:17Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
 ---
 
 # Which badges the READMEs show
@@ -81,8 +82,8 @@ verified:
 - **The badges, sorted by label, ignoring case and a leading emoji:**
   - `CI`: `ci.yml`'s status on `main`, linking to its runs there.
   - `coverage`: a static `100%`, linking to the same runs; true while
-    `vitest.config.ts` sets `thresholds: { 100: true }`, since `CI` fails below
-    it.
+    `vitest.config.ts` calls `jj-kit-vitest-config`'s `createConfig`, which sets
+    `thresholds: { 100: true }`, since `CI` fails below it.
     - **Rejected: Codecov or Coveralls**, which read "unknown" and "repository
       not found", since nothing uploads a coverage report.
   - `downloads`: npm downloads a month; it reads "package not found or too new"

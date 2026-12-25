@@ -12,8 +12,10 @@ tags:
   - packages
   - renovate
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-15T18:22:11Z" }
-verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:47:33Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
 ---
 
 # How the repo and its packages are named
@@ -36,7 +38,8 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - `jj-kit-tsconfig`;
   - `jj-kit-agents-size`, as of 2026-12-13 ([#170]);
   - `jj-kit-readme-badges`, as of 2026-12-13 ([#160]);
-  - `jj-kit-doctor`, as of 2026-12-15 ([#233]).
+  - `jj-kit-doctor`, as of 2026-12-15 ([#233]);
+  - `jj-kit-vitest-config`, as of 2026-12-25 ([#280]).
 - **`jj-kit-git-hooks`' commands take the prefix too:** `jj-kit-pre-commit` and
   `jj-kit-pre-push`; so do `jj-kit-agents-size`'s, `jj-kit-readme-badges`' and
   `jj-kit-doctor`'s commands, each named as its package is.
@@ -80,6 +83,7 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 - [#45], which renamed the packages from `@jjloneman/kit-<name>`.
 - [#160], which adds `jj-kit-readme-badges`.
 - [#233], which adds `jj-kit-doctor`.
+- [#280], which adds `jj-kit-vitest-config`.
 
 [#1]: https://github.com/jjloneman/jj-kit/issues/1
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -88,3 +92,4 @@ verified: { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
 [#160]: https://github.com/jjloneman/jj-kit/issues/160
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
+[#280]: https://github.com/jjloneman/jj-kit/issues/280

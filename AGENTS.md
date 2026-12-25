@@ -40,11 +40,11 @@
 - `packages/<name>/` — one npm package each, with its own `package.json`,
   `tsconfig.json` and, unless it ships JSON only, `tsdown.config.ts`:
   `agents-size/`, `changesets-changelog/`, `doctor/`, `eslint-config/`,
-  `eslint-plugin/`, `git-hooks/`, `prettier-config/`, `readme-badges/` and
-  `tsconfig/`.
+  `eslint-plugin/`, `git-hooks/`, `prettier-config/`, `readme-badges/`,
+  `tsconfig/` and `vitest-config/`.
   - **jj-kit dogfoods them from source:** the root's `.changeset/config.json`,
-    `eslint.config.ts`, `prettier.config.ts`, `.githooks/` and `tsconfig.json`s
-    load the packages' source, with no build.
+    `eslint.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `.githooks/`
+    and `tsconfig.json`s load the packages' source, with no build.
   - **A built package that another kit package or a root config imports by name
     points its `exports` at `src/`**, and `publishConfig` swaps in `dist/`, as
     [Packages](docs/references/maintaining.md#packages) says.

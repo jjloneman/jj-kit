@@ -34,6 +34,7 @@ repo inherits
   - [jj-kit-eslint-plugin](#jj-kit-eslint-plugin)
   - [jj-kit-prettier-config](#jj-kit-prettier-config)
   - [jj-kit-tsconfig](#jj-kit-tsconfig)
+  - [jj-kit-vitest-config](#jj-kit-vitest-config)
   - [jj-kit-git-hooks](#jj-kit-git-hooks)
   - [jj-kit-agents-size](#jj-kit-agents-size)
   - [jj-kit-readme-badges](#jj-kit-readme-badges)
@@ -176,6 +177,33 @@ repo inherits
 
 - Its [README](packages/tsconfig/README.md) has what each sets and how to
   compose two.
+
+### [jj-kit-vitest-config](packages/vitest-config)
+
+[![jj-kit-vitest-config on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-vitest-config?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-vitest-config)
+
+- A typed `createConfig` for a repo's `vitest.config.ts`, which jj-kit's own
+  calls from source:
+
+  ```ts
+  import type { ViteUserConfig } from "vitest/config";
+
+  import { createConfig } from "@jjloneman/jj-kit-vitest-config";
+
+  const CONFIG: ViteUserConfig = createConfig({
+    root: import.meta.dirname,
+    sources: ["src/**/*.ts"],
+    tests: ["src/**/*.test.ts"],
+  });
+
+  export default CONFIG;
+  ```
+
+- `vitest run --coverage` then fails below 100% coverage, with an untested file
+  counting as 0%, and fails too when it measured no file at all.
+- A file left out of coverage needs a reason beside it.
+- Its [README](packages/vitest-config/README.md) has every option, workspaces,
+  and how to cover a script.
 
 ### [jj-kit-git-hooks](packages/git-hooks)
 

@@ -163,6 +163,20 @@ export const PIECES: readonly Piece[] = [
     peers: ["@types/node", TYPESCRIPT],
   },
   {
+    anchor: "jj-kit-vitest-config",
+    findReason: (repo) =>
+      repo.dependencies.has("vitest") ? undefined : "no Vitest",
+    findReplaceable: (repo) =>
+      findUnlinked({
+        marker: "jj-kit-vitest-config",
+        patterns: ["vitest.config.*"],
+        repo,
+      }),
+    kind: "package",
+    name: "@jjloneman/jj-kit-vitest-config",
+    peers: ["@vitest/coverage-v8", "vitest"],
+  },
+  {
     anchor: "owner-approval",
     findReason: needsChangesets,
     kind: "action",

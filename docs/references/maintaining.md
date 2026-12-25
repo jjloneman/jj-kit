@@ -17,7 +17,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:16:34Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T10:19:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -33,6 +33,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-25T04:25:22Z" }
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
 ---
 
 # Maintaining jj-kit
@@ -90,14 +91,16 @@ verified:
   - `prettier-config` formats fabricated files through a scratch folder's
     `prettier.config.ts`;
   - `readme-badges` writes rows into fabricated repos in a temp folder;
-  - `tsconfig` writes fixture projects to a temp folder and runs tsc over them.
+  - `tsconfig` writes fixture projects to a temp folder and runs tsc over them;
+  - `vitest-config` runs the real Vitest over fabricated repos in a temp folder,
+    and `agreement.test.ts` checks that its reading of a glob matches Vitest's.
 - **The tsconfig bases:**
   - `lib.json` brings `isolatedDeclarations`, which enforces the declared return
     types AGENTS.md's Code style asks for; no ESLint rule does.
   - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
     the actions', `agents-size`'s, `changesets-changelog`'s, `doctor`'s,
-    `git-hooks`', `prettier-config`'s and `readme-badges`' source unbuilt, and
-    the root's `.ts` configs load from source too.
+    `git-hooks`', `prettier-config`'s, `readme-badges`' and `vitest-config`'s
+    source unbuilt, and the root's `.ts` configs load from source too.
 - **`.github/`:**
   - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml`,
     `scorecard.yml`, the reusable workflow consumers call,
@@ -128,7 +131,10 @@ verified:
   - `prettier.config.ts` re-exports `jj-kit-prettier-config`'s base from its
     `src/` by relative path, so formatting needs no build;
   - `tsconfig.json` covers the root's own files only;
-  - `vitest.config.ts` has one Vitest project per package and action;
+  - `vitest.config.ts` calls `jj-kit-vitest-config`'s `createConfig` from its
+    `src/` by relative path, with one Vitest project per package and action:
+    - each is named after its package and runs only `*.test.ts` under its `src/`
+      and `test/`, on top of the folder's own `vitest.config.ts`, if it has one;
   - `okf.config.json` holds okf-tools' settings, with comments saying why, and a
     `$schema` that an okf-tools bump to a new minor version edits (see
     [Records](#records));
@@ -257,10 +263,12 @@ verified:
   `package.json`**, so a runtime dependency from the catalog still reaches
   consumers pinned.
 - **The exact-pinning exception**, such as `jj-kit-prettier-config`'s
-  `sh-syntax`, or `jj-kit-eslint-plugin`'s `@eslint-community/regexpp`, which
-  its peer ESLint depends on: see
-  [What the shared Prettier config holds](../decisions/prettier-config.md) and
-  [How the ESLint plugin is shaped](../decisions/eslint-plugin.md).
+  `sh-syntax`, or `jj-kit-eslint-plugin`'s `@eslint-community/regexpp` and
+  `jj-kit-vitest-config`'s `picomatch` and `tinyglobby`, which their peers
+  ESLint and Vitest depend on: see
+  [What the shared Prettier config holds](../decisions/prettier-config.md),
+  [How the ESLint plugin is shaped](../decisions/eslint-plugin.md) and
+  [How the shared Vitest config gates coverage](../decisions/vitest-config.md).
 
 ### Renovate
 
@@ -328,11 +336,13 @@ verified:
     nothing checks it.
 - **`typescript` is held under 6.1** in `renovate.json5`, beside the catalog's
   comment and the peer ranges, so lifting the cap changes all three.
-- **`sh-syntax` and `@eslint-community/regexpp` update only within their
-  range**, since each follows another package's own (see the exception above).
-  - Renovate never moves either range, so when it bumps `prettier-plugin-sh` or
-    ESLint, check whether that package's own range for the follower moved, and
-    raise jj-kit's to match in the same PR.
+- **`sh-syntax`, `@eslint-community/regexpp`, `picomatch` and `tinyglobby`
+  update only within their range**, since each follows another package's own
+  (see the exception above).
+  - Renovate never moves these ranges, so when it bumps `prettier-plugin-sh`,
+    ESLint or Vitest, check whether that package's own range for the follower
+    moved, and raise jj-kit's to match in the same PR; a test in `vitest-config`
+    fails when `picomatch`'s or `tinyglobby`'s differs.
 - **By hand on a Renovate PR:**
   - each doc that states the pin or version it bumps, as `AGENTS.md` asks;
   - on okf-tools' own PR, a record that a rule the new version adds to

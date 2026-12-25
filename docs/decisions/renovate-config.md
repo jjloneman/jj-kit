@@ -5,7 +5,7 @@ description:
   "jj-kit's root `renovate.json5` holds only what differs from the owner's
   central Renovate runner's shared defaults, namely the `📦 dependencies` label,
   one group for every npm patch and minor update but okf-tools', in-range-only
-  updates for two runtime dependencies that follow another package's range,
+  updates for four runtime dependencies that follow another package's range,
   okf-tools' workflow pins left to `okf init`, which Renovate runs on okf-tools'
   own PR, `typescript` held under 6.1, a custom manager for the `yaml` CLI
   version the changeset writer runs, and the post-upgrade task that writes a
@@ -51,13 +51,14 @@ sources:
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:36:52Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T10:19:27Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-24T18:05:02Z" }
   - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
   - { by: "human:jjloneman", at: "2026-12-25T04:25:22Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
 ---
 
 # How jj-kit's own Renovate config is shaped
@@ -208,16 +209,18 @@ verified:
     every Renovate PR.
   - **Rejected: a GitHub workflow that commits the callers to the branch**,
     since Renovate stops updating a branch with a commit it didn't make.
-- **`sh-syntax` and `@eslint-community/regexpp`, as runtime dependencies, take
+- **`sh-syntax`, `@eslint-community/regexpp` and, as of 2026-12-25, `picomatch`
+  and `tinyglobby` ([#280]), as runtime dependencies, take
   `rangeStrategy: "in-range-only"`**[^renovate-range-strategy], so only the
   lockfile moves within their range.
   - Each follows another package's own range, AGENTS.md's exception to exact
     pins, so a consumer installs one copy: `sh-syntax` follows
-    `prettier-plugin-sh`'s and `regexpp` follows ESLint's.
+    `prettier-plugin-sh`'s, `regexpp` follows ESLint's, and `picomatch` and
+    `tinyglobby` follow Vitest's.
   - The dry run put `sh-syntax` `^0.7.0` to `^0.8.0` in the group while
     `prettier-plugin-sh@0.20.2`, still `latest`, requires `^0.7.0`; with the
     rule, that bump is gone and `regexpp`'s in-range lockfile update stays.
-  - Renovate never moves either range, so when it bumps the package one follows,
+  - Renovate never moves these ranges, so when it bumps the package one follows,
     the owner raises the follower's range by hand in that PR if the package's
     own moved.
   - **Rejected: `enabled: false`**, which also stops their in-range updates,
@@ -282,6 +285,8 @@ verified:
 - [#268], which corrects why the npm group exists.
 - [#271], which settles whether the ruleset holds a Renovate PR.
 - [#252], which has Renovate run `okf init`.
+- [#280], which adds `picomatch` and `tinyglobby` to the dependencies held to a
+  range.
 
 [^github-unattributed-approval]:
     The setting "has no effect if the ruleset requires zero approvals"; GitHub
@@ -327,3 +332,4 @@ verified:
 [#265]: https://github.com/jjloneman/jj-kit/pull/265
 [#268]: https://github.com/jjloneman/jj-kit/issues/268
 [#271]: https://github.com/jjloneman/jj-kit/issues/271
+[#280]: https://github.com/jjloneman/jj-kit/issues/280

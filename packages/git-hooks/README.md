@@ -93,8 +93,9 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
   - When a check fails, a tool crashes or a later git call fails, every fully
     staged file is put back byte for byte on disk, line endings included, and as
     it was in the index.
-  - After a failed check, ESLint runs again without `--fix` over the files with
-    errors, so the errors it shows point at the lines in the restored files.
+  - After a first round that fails, ESLint runs again without `--fix` over the
+    files with errors, so the errors it shows point at the lines in the restored
+    files.
     - An error only the fixed text has, such as on a line okf's fix wrote, is
       shown without a line number, once the file has no error of its own.
   - A fixed file outside a sparse checkout's cone is re-staged with

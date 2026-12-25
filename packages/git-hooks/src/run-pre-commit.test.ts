@@ -1231,6 +1231,27 @@ describe("the second round", () => {
     });
   });
 
+  test("covers only the files Prettier changed", () => {
+    // Given - a file Prettier wraps beside a formatted one, and a config that
+    // logs the second run's arguments
+    writePaddingConfig(
+      'appendFileSync("args.log", process.argv.slice(2).join(" "));'
+    );
+
+    repo.write({ filePath: "a.js", text: LONG });
+    repo.write({ filePath: "b.js", text: CLEAN });
+    repo.git("add", "a.js", "b.js");
+
+    // When - the hook runs
+    const status = preCommit();
+
+    // Then - the second run gets the wrapped file alone
+    expect({
+      paths: repo.read("args.log").split(" -- ").at(-1),
+      status,
+    }).toEqual({ paths: "a.js", status: 0 });
+  });
+
   test.each(STAGINGS)(
     "shows a warning once, at its last position, in $description",
     ({ isPartial }) => {

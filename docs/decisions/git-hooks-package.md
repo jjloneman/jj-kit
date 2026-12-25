@@ -19,7 +19,7 @@ tags:
   - shell
   - type-stripping
 status: draft
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:21:40Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:28:45Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -108,12 +108,12 @@ verified:
   - A fully staged file is fixed on disk and re-staged, as before.
   - When a check fails, a tool crashes or a later git call fails, every fully
     staged file is put back byte for byte from a snapshot read before the run,
-    so the index and disk are as the user left them, line endings included, and
-    ESLint then runs again without `--fix` over the files with errors, so its
-    line numbers match the restored files.
-  - A partially staged file's errors likewise come from a run on its staged copy
-    that fixes nothing.
-    - When that second run, on either kind of file, finds no error, the fixed
+    so the index and disk are as the user left them, line endings included.
+  - After a first round that fails, ESLint runs again without `--fix` over the
+    files with errors, so its line numbers match the restored files.
+  - A partially staged file's first-round errors likewise come from a run on its
+    staged copy that fixes nothing.
+    - When that extra run, on either kind of file, finds no error, the fixed
       text's are shown without line numbers, since an error can be on a line
       okf's fix wrote, and the commit would otherwise stop with no message; the
       owner's pick on 2026-12-15 ([#201]).

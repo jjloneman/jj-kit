@@ -50,13 +50,14 @@ sources:
   - id: scorecard-dependency-update-tool
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:36:52Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-24T18:05:02Z" }
   - { by: "human:jjloneman", at: "2026-12-24T19:10:48Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T04:25:22Z" }
 ---
 
 # How jj-kit's own Renovate config is shaped

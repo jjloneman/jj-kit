@@ -47,7 +47,7 @@ sources:
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
 status: draft
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:56:34Z" }
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T08:20:47Z" }
 verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
 ---
 
@@ -174,7 +174,7 @@ verified: { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
         statements, where `jj-kit/lines-around-comment` wants it; when both
         rules report one gap, one `eslint --fix` leaves two blank lines, which
         Prettier folds into one (run on 2026-12-25).
-      - Over jj-kit it reported 271 times in 84 files, and after `eslint --fix`
+      - Over jj-kit it reported 274 times in 86 files, and after `eslint --fix`
         Prettier changed no file and no report was left (run on 2026-12-25, on
         ESLint 10.17.0 and Prettier 3.10.3).
       - **A statement Prettier wraps after ESLint ran isn't padded until the

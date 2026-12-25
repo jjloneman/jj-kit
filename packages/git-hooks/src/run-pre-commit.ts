@@ -6,6 +6,7 @@ import { describeError } from "./errors.ts";
 import {
   type EslintMessage,
   reportFailure,
+  reportFormattedFailure,
   reportProblems,
   runEslint,
 } from "./eslint.ts";
@@ -198,10 +199,9 @@ function addIndexes({
  * few runs as the command line allows, and puts every file back byte for
  * byte when a check fails.
  *
- * - ESLint reports its errors at positions in the text it fixed, so after a
- *   failure it runs again without `--fix` over the restored files it had
- *   problems with, and that run's problems are shown, unless only the fixed
- *   text has an error.
+ * - Both run once more over the files ESLint linted and Prettier then
+ *   changed, since ESLint pads a statement only once Prettier has wrapped it,
+ *   and Prettier tidies what that fix adds.
  *
  * - Every path follows `--`, so a name such as `-dash.js` or `[id].js` is
  *   read literally.
@@ -234,70 +234,79 @@ function fixOnDisk({
   /** Each file's exact blob from before the run, to put back on a failure. */
   snapshot: ReadonlyMap<string, string>;
 }): boolean {
-  const chunks = chunkPaths({ paths });
+  if (eslint === undefined) {
+    const isFormatted = formatOnDisk({
+      chunks: chunkPaths({ paths }),
+      env,
+      prettier,
+      root,
+    });
 
-  if (eslint !== undefined) {
-    const { flagged, isPassing } = lintOnDisk({ chunks, env, eslint, root });
+    if (!isFormatted) {
+      restoreFiles({ env, root, snapshot });
+    }
+
+    return isFormatted;
+  }
+
+  const problems = new Map<string, readonly EslintMessage[]>();
+  let remaining = paths;
+
+  for (const isRepeat of [false, true]) {
+    const chunks = chunkPaths({ paths: remaining });
+
+    const { flagged, isPassing, linted } = lintOnDisk({
+      chunks,
+      env,
+      eslint,
+      root,
+    });
 
     if (!isPassing) {
       restoreFiles({ env, root, snapshot });
 
-      const unfixed = new Map(
-        chunkPaths({ paths: [...flagged.keys()] })
-          .flatMap(
-            (chunk) =>
-              runEslint({ args: ["--", ...chunk], env, eslint, root }).results
-          )
-          .map(({ filePath, messages }) => [
-            path.relative(root, filePath),
-            messages,
-          ])
-      );
-
-      // A file ESLint can't lint has no result, after its own error.
-      for (const [filePath, fixed] of flagged) {
-        reportFailure({
-          filePath,
-          fixed,
-          unfixed: unfixed.get(filePath) ?? [],
-        });
+      if (isRepeat) {
+        for (const [filePath, messages] of flagged) {
+          reportFormattedFailure({ filePath, messages });
+        }
+      } else {
+        reportUnfixed({ env, eslint, flagged, root });
       }
 
       return false;
     }
+
+    // A file linted again has its problems replaced, so none shows twice.
+    for (const [filePath, messages] of linted) {
+      problems.set(filePath, messages);
+    }
+
+    // Nothing runs after the second round, so only the first needs hashes.
+    const before = isRepeat
+      ? new Map<string, string>()
+      : hashOnDisk({ env, paths: remaining, root });
+
+    if (!formatOnDisk({ chunks, env, prettier, root })) {
+      restoreFiles({ env, root, snapshot });
+
+      return false;
+    }
+
+    const after = hashOnDisk({ env, paths: [...before.keys()], root });
+
+    // Only what Prettier changed can give ESLint something new to fix.
+    remaining = [...after.keys()].filter(
+      (filePath) =>
+        linted.has(filePath) && after.get(filePath) !== before.get(filePath)
+    );
+
+    if (remaining.length === 0) {
+      break;
+    }
   }
 
-  /*
-   * Each tool decides what it owns from its own config, so the hook hands
-   * it every file.
-   *
-   * - `--ignore-unknown` keeps Prettier quiet about files it can't format,
-   *   and `--no-error-on-unmatched-pattern` about a run it drops every path
-   *   of, as it does any path under a `node_modules` or `.git` folder.
-   */
-  const statuses = chunks.map(
-    (chunk) =>
-      runCommand({
-        args: [
-          prettier,
-          "--ignore-unknown",
-          "--log-level=warn",
-          "--no-error-on-unmatched-pattern",
-          "--write",
-          "--",
-          ...chunk,
-        ],
-        command: process.execPath,
-        cwd: root,
-        env,
-        isStdoutInherited: true,
-      }).status
-  );
-
-  if (statuses.some((status) => status !== 0)) {
-    restoreFiles({ env, root, snapshot });
-
-    return false;
+  for (const [filePath, messages] of problems) {
+    reportProblems({ filePath, messages });
   }
 
   return true;
@@ -421,12 +430,92 @@ function fixStagedRecords({
 }
 
 /**
- * Runs `eslint --fix` over each chunk, reading its results to learn which
- * files had problems and to show a passing run's warnings.
+ * Runs `prettier --write` over each chunk.
  *
- * @returns whether every chunk passed, and the files to show again after a
- *   failure, each with the problems its fixed text has: those with errors or
- *   warnings, and every file of a chunk ESLint couldn't lint, with none.
+ * - Each tool decides what it owns from its own config, so the hook hands it
+ *   every file.
+ *
+ * - `--ignore-unknown` keeps Prettier quiet about files it can't format, and
+ *   `--no-error-on-unmatched-pattern` about a run it drops every path of, as
+ *   it does any path under a `node_modules` or `.git` folder.
+ *
+ * @returns whether every chunk passed.
+ */
+function formatOnDisk({
+  chunks,
+  env,
+  prettier,
+  root,
+}: {
+  /** The files, split into command lines. */
+  chunks: readonly (readonly string[])[];
+
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** Prettier's command. */
+  prettier: string;
+
+  /** The repo root. */
+  root: string;
+}): boolean {
+  // Every chunk runs, so a failure in one doesn't hide another's.
+  const statuses = chunks.map(
+    (chunk) =>
+      runCommand({
+        args: [
+          prettier,
+          "--ignore-unknown",
+          "--log-level=warn",
+          "--no-error-on-unmatched-pattern",
+          "--write",
+          "--",
+          ...chunk,
+        ],
+        command: process.execPath,
+        cwd: root,
+        env,
+        isStdoutInherited: true,
+      }).status
+  );
+
+  return statuses.every((status) => status === 0);
+}
+
+/**
+ * Hashes the files still on disk, to tell later which ones a tool changed.
+ *
+ * @returns each file's blob SHA, by path, without writing the blob.
+ */
+function hashOnDisk({
+  env,
+  paths,
+  root,
+}: {
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** The files, from the repo root. */
+  paths: readonly string[];
+
+  /** The repo root. */
+  root: string;
+}): Map<string, string> {
+  return snapshotFiles({
+    env,
+    isWritten: false,
+    paths: paths.filter((filePath) => isRegularFile(path.join(root, filePath))),
+    root,
+  });
+}
+
+/**
+ * Runs `eslint --fix` over each chunk, reading its results to learn which
+ * files it linted and what problems they have left.
+ *
+ * @returns whether every chunk passed; the problems left in each file it
+ *   linted; and the files to show after a failure: those with problems, and
+ *   every file of a chunk ESLint couldn't lint, with none.
  */
 function lintOnDisk({
   chunks,
@@ -448,8 +537,10 @@ function lintOnDisk({
 }): {
   flagged: ReadonlyMap<string, readonly EslintMessage[]>;
   isPassing: boolean;
+  linted: ReadonlyMap<string, readonly EslintMessage[]>;
 } {
   const flagged = new Map<string, readonly EslintMessage[]>();
+  const linted = new Map<string, readonly EslintMessage[]>();
   let isPassing = true;
 
   // Every chunk runs, so a failure in one doesn't hide another's.
@@ -470,20 +561,18 @@ function lintOnDisk({
       }
     }
 
-    for (const { errorCount, filePath, messages, warningCount } of results) {
+    for (const { filePath, messages } of results) {
       const relativePath = path.relative(root, filePath);
 
-      // A passing run's warnings are shown now; a failing run's positions
-      // are in the fixed text, so its files are shown again after restoring.
-      if (status === 0) {
-        reportProblems({ filePath: relativePath, messages });
-      } else if (errorCount + warningCount > 0) {
+      linted.set(relativePath, messages);
+
+      if (messages.length > 0) {
         flagged.set(relativePath, messages);
       }
     }
   }
 
-  return { flagged, isPassing };
+  return { flagged, isPassing, linted };
 }
 
 /**
@@ -679,6 +768,49 @@ function preCommit({
   }
 
   return 0;
+}
+
+/**
+ * Shows what ESLint's first run couldn't fix, once the files are put back.
+ *
+ * - ESLint reports its errors at positions in the text it fixed, so it runs
+ *   again without `--fix` over the files it had problems with, and that run's
+ *   problems are shown, unless only the fixed text has an error.
+ */
+function reportUnfixed({
+  env,
+  eslint,
+  flagged,
+  root,
+}: {
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** ESLint's command. */
+  eslint: string;
+
+  /** The files to show, each with the problems its fixed text has. */
+  flagged: ReadonlyMap<string, readonly EslintMessage[]>;
+
+  /** The repo root. */
+  root: string;
+}): void {
+  const unfixed = new Map(
+    chunkPaths({ paths: [...flagged.keys()] })
+      .flatMap(
+        (chunk) =>
+          runEslint({ args: ["--", ...chunk], env, eslint, root }).results
+      )
+      .map(({ filePath, messages }) => [
+        path.relative(root, filePath),
+        messages,
+      ])
+  );
+
+  // A file ESLint can't lint has no result, after its own error.
+  for (const [filePath, fixed] of flagged) {
+    reportFailure({ filePath, fixed, unfixed: unfixed.get(filePath) ?? [] });
+  }
 }
 
 /**

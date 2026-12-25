@@ -1,8 +1,10 @@
 import type { StagedFile } from "./staged.ts";
 
 import {
+  type EslintMessage,
   type EslintRun,
   reportFailure,
+  reportFormattedFailure,
   reportProblems,
   runEslint,
 } from "./eslint.ts";
@@ -36,6 +38,10 @@ type PrettierFileInfo = {
  *
  * - Each tool takes the path in its flag's `=` form, since `--` doesn't
  *   cover a flag's value and a name such as `-dash.js` would read as a flag.
+ *
+ * - Both run once more when Prettier changed the text ESLint left, since
+ *   ESLint pads a statement only once Prettier has wrapped it, and Prettier
+ *   tidies what that fix adds.
  *
  * - A file okf fixed starts from okf's text, but the result is compared with
  *   the staged copy, so a fix only okf made isn't lost.
@@ -75,24 +81,50 @@ export function fixStagedCopy({
   });
 
   const input = okfText ?? original;
+
+  if (eslint === undefined) {
+    const text = formatCopy({
+      env,
+      filePath: file.path,
+      input,
+      isKnownFormattable: false,
+      prettier,
+      root,
+    });
+
+    return text === undefined
+      ? { isClean: false }
+      : withFix({ original, text });
+  }
+
+  // The path follows `=`, since `--` doesn't cover a flag's value.
+  const lint = ({
+    isFixing,
+    text,
+  }: {
+    /** Whether ESLint fixes what it can. */
+    isFixing: boolean;
+
+    /** The text to lint. */
+    text: Buffer;
+  }): EslintRun =>
+    runEslint({
+      args: [
+        "--stdin",
+        `--stdin-filename=${file.path}`,
+        ...(isFixing ? ["--fix-dry-run"] : []),
+      ],
+      env,
+      eslint,
+      input: text,
+      root,
+    });
+
+  let messages: readonly EslintMessage[] = [];
   let text = input;
 
-  if (eslint !== undefined) {
-    // The path follows `=`, since `--` doesn't cover a flag's value.
-    const lint = (isFixing: boolean): EslintRun =>
-      runEslint({
-        args: [
-          "--stdin",
-          `--stdin-filename=${file.path}`,
-          ...(isFixing ? ["--fix-dry-run"] : []),
-        ],
-        env,
-        eslint,
-        input: isFixing ? input : original,
-        root,
-      });
-
-    const { results, status } = lint(true);
+  for (const isRepeat of [false, true]) {
+    const { results, status } = lint({ isFixing: true, text });
 
     if (status > 1) {
       return { isClean: false };
@@ -102,56 +134,119 @@ export function fixStagedCopy({
     const [result] = results;
 
     if (result !== undefined && result.errorCount > 0) {
-      // Neither ESLint's nor okf's fixed text has the staged copy's line
-      // numbers, so the errors shown come from a second run over that copy.
-      reportFailure({
-        filePath: file.path,
-        fixed: result.messages,
-        unfixed: lint(false).results.flatMap(({ messages }) => messages),
-      });
+      if (isRepeat) {
+        reportFormattedFailure({
+          filePath: file.path,
+          messages: result.messages,
+        });
+      } else {
+        // Neither ESLint's nor okf's fixed text has the staged copy's line
+        // numbers, so the errors shown come from another run over that copy.
+        reportFailure({
+          filePath: file.path,
+          fixed: result.messages,
+          unfixed: lint({ isFixing: false, text: original }).results.flatMap(
+            ({ messages: unfixed }) => unfixed
+          ),
+        });
+      }
 
       return { isClean: false };
     }
 
-    if (result !== undefined) {
-      reportProblems({ filePath: file.path, messages: result.messages });
+    messages = result?.messages ?? [];
 
-      if (result.output !== undefined) {
-        text = Buffer.from(result.output);
-      }
+    const linted =
+      result?.output === undefined ? text : Buffer.from(result.output);
+
+    const formatted = formatCopy({
+      env,
+      filePath: file.path,
+      input: linted,
+      isKnownFormattable: isRepeat,
+      prettier,
+      root,
+    });
+
+    if (formatted === undefined) {
+      return { isClean: false };
+    }
+
+    text = formatted;
+
+    // Only what Prettier changed can give ESLint something new to fix.
+    if (result === undefined || formatted.equals(linted)) {
+      break;
     }
   }
 
-  const info = runCommand({
-    args: [prettier, `--file-info=${file.path}`],
-    command: process.execPath,
-    cwd: root,
-    env,
-  });
+  reportProblems({ filePath: file.path, messages });
 
-  // A failed `--file-info` prints no JSON, so the parse throws and the
-  // commit stops, after Prettier's own error.
-  const { ignored: isIgnored, inferredParser } = JSON.parse(
-    info.stdout.toString("utf8")
-  ) as PrettierFileInfo;
+  return withFix({ original, text });
+}
 
-  // Prettier prints nothing on stdin for a file it has no parser for, so
-  // that output would empty the file.
-  if (isIgnored || inferredParser === null) {
-    return withFix({ original, text });
+/**
+ * Formats a file's text with Prettier.
+ *
+ * @returns the formatted text, the same text for a file Prettier leaves
+ *   alone, or `undefined` when Prettier failed, after its own error.
+ */
+function formatCopy({
+  env,
+  filePath,
+  input,
+  isKnownFormattable,
+  prettier,
+  root,
+}: {
+  /** The hook's environment. */
+  env: NodeJS.ProcessEnv;
+
+  /** The file's path from the repo root. */
+  filePath: string;
+
+  /** The text to format. */
+  input: Buffer;
+
+  /** Whether Prettier already changed the file, so it has a parser for it. */
+  isKnownFormattable: boolean;
+
+  /** Prettier's command. */
+  prettier: string;
+
+  /** The repo root, where Prettier looks for its config. */
+  root: string;
+}): Buffer | undefined {
+  if (!isKnownFormattable) {
+    const info = runCommand({
+      args: [prettier, `--file-info=${filePath}`],
+      command: process.execPath,
+      cwd: root,
+      env,
+    });
+
+    // A failed `--file-info` prints no JSON, so the parse throws and the
+    // commit stops, after Prettier's own error.
+    const { ignored: isIgnored, inferredParser } = JSON.parse(
+      info.stdout.toString("utf8")
+    ) as PrettierFileInfo;
+
+    // Prettier prints nothing on stdin for a file it has no parser for, so
+    // that output would empty the file.
+    if (isIgnored || inferredParser === null) {
+      return input;
+    }
   }
 
-  const formatted = runCommand({
-    args: [prettier, `--stdin-filepath=${file.path}`],
+  const { status, stdout } = runCommand({
+    args: [prettier, `--stdin-filepath=${filePath}`],
     command: process.execPath,
     cwd: root,
     env,
-    input: text,
+    input,
   });
 
-  return formatted.status === 0
-    ? withFix({ original, text: formatted.stdout })
-    : { isClean: false };
+  return status === 0 ? stdout : undefined;
 }
 
 /**

@@ -80,6 +80,14 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
   - A problem ESLint can't fix stops the commit, and so does a tool that fails
     to run.
   - `--no-eslint` runs Prettier alone, for a repo without ESLint.
+- **Runs both once more over the files ESLint linted and Prettier then
+  changed**, since a rule such as `@stylistic/padding-line-between-statements`
+  has something to fix only once Prettier has wrapped a line.
+  - It costs another start of each tool, and nothing for files that were already
+    formatted.
+  - An error only this second round finds, such as a comment Prettier's indent
+    pushes past column 80, stops the commit; it's shown without a line number,
+    with a line saying it appears only once Prettier has formatted the file.
 - **A fully staged file is fixed on disk and re-staged**; a file the tools left
   alone keeps whatever was staged.
   - When a check fails, a tool crashes or a later git call fails, every fully
@@ -101,7 +109,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
   - A fix goes into the index alone, keeping the file's skip-worktree and
     assume-unchanged bits, and the unstaged changes stay on disk, unfixed; the
     command names each such file.
-  - Each one costs its own ESLint start, about a second with typed lint.
+  - Each one costs its own ESLint start, about a second with typed lint, and
+    another when Prettier changes it.
 - **A staged file with no regular file on disk is checked from the index by
   Prettier alone**, such as one deleted since or one outside a sparse checkout,
   since ESLint's typed lint needs the file on disk; the command names each one.
@@ -143,8 +152,8 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
 - **Known limits:**
   - a staged file over 2 GiB stops the commit, since Prettier can't read one
     even with `--ignore-unknown`;
-  - a warning's line number is from ESLint's fixed text, before Prettier may
-    reformat it;
+  - a warning's line number is from ESLint's fixed text, before the last
+    Prettier run may reformat it;
   - a file you save while the hook runs is put back too, if a check then fails,
     since the hook can't tell your write from a tool's;
   - `git commit -- <path>` commits the fix, but git builds that commit from a

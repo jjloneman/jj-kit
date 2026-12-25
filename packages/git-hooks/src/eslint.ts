@@ -91,6 +91,37 @@ export function reportFailure({
   });
 }
 
+/**
+ * Prints the errors ESLint's second run found, once Prettier had formatted
+ * the file its first run passed.
+ *
+ * - They have no positions, since the file is put back as the user staged it,
+ *   and a last line says why ESLint may not report them on it.
+ */
+export function reportFormattedFailure({
+  filePath,
+  messages,
+}: {
+  /** The file's path from the repo root. */
+  filePath: string;
+
+  /** ESLint's problems for the formatted text. */
+  messages: readonly EslintMessage[];
+}): void {
+  const errors = messages.filter(isError);
+
+  if (errors.length === 0) {
+    return;
+  }
+
+  reportProblems({ filePath, hasPositions: false, messages: errors });
+
+  log({
+    command: PRE_COMMIT_COMMAND,
+    message: `ESLint reports this in ${filePath} only once Prettier has formatted it, so format the file, then fix it`,
+  });
+}
+
 /** Prints each problem ESLint found, one per line, as `path:line:col`. */
 export function reportProblems({
   filePath,
@@ -184,5 +215,15 @@ export function runEslint({
  * @returns whether one is.
  */
 function hasError(messages: readonly EslintMessage[]): boolean {
-  return messages.some(({ severity }) => severity === 2);
+  return messages.some(isError);
+}
+
+/**
+ * Tells whether a problem is an error, not a warning.
+ *
+ * @param message - the problem.
+ * @returns whether it is.
+ */
+function isError({ severity }: EslintMessage): boolean {
+  return severity === 2;
 }

@@ -84,6 +84,32 @@ export function isReleased({
 }
 
 /**
+ * Reads which module the Changesets config's `changelog` names as its
+ * changelog formatter.
+ *
+ * - `changelog` is a module, or a module and its options in a list; the
+ *   options aren't read.
+ *
+ * - Changesets has already loaded the config by the time an action reads it,
+ *   so a `changelog` of any other shape reads as none rather than failing.
+ *
+ * @param text - the config's JSON text, or `undefined` when there is none.
+ * @returns the module as the config writes it, a package name or a path, or
+ *   `undefined` when it names none: `changelog` is absent, which means
+ *   Changesets' own formatter, or `false`.
+ */
+export function readChangelogModule(
+  text: string | undefined
+): string | undefined {
+  const config: unknown = text === undefined ? {} : JSON.parse(text);
+  const record = typeof config === "object" && config !== null ? config : {};
+  const value: unknown = "changelog" in record ? record.changelog : undefined;
+  const module: unknown = Array.isArray(value) ? value[0] : value;
+
+  return typeof module === "string" ? module : undefined;
+}
+
+/**
  * Reads the Changesets config's `ignore` and `privatePackages.version`, with
  * Changesets' defaults when either, or the whole config, is absent.
  *

@@ -21,8 +21,8 @@ sources:
   - id: node-matches-glob
     resource: https://nodejs.org/api/path.html#pathmatchesglobpath-pattern
     title: Node.js, path.matchesGlob
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T02:29:25Z" }
+status: draft
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:43:49Z" }
 verified: { by: "human:jjloneman", at: "2026-12-14T03:30:08Z" }
 ---
 
@@ -79,6 +79,15 @@ verified: { by: "human:jjloneman", at: "2026-12-14T03:30:08Z" }
   - **Rejected: supporting v2 as well,** whose defaults differ (it versions
     private packages unless told not to), so the same config would mean
     different things ([#5]'s review).
+  - **`pack-release` and `require-changeset` read each changeset's `summary`
+    from `changeset status --output`** ([#291]), and fail on a plan without one;
+    checked with `@changesets/cli` 3.2.0 on 2026-12-25, and assumed, not
+    checked, at 3.0.0.
+  - **`require-changeset` also reads `.changeset/config.json` from the
+    checkout**, and a `package.json` its `changelog` path leads to, to tell
+    whether the repo's formatter is the kit's (see
+    [Why every PR adds a changeset](changeset-every-pr.md)); it needs nothing
+    installed for that.
 - **A Linux or macOS runner, not Windows.**
   - The scripts run `pnpm`, `git` and `yq` without a shell, which fails on
     Windows, where pnpm is a `.cmd` shim.
@@ -133,3 +142,4 @@ verified: { by: "human:jjloneman", at: "2026-12-14T03:30:08Z" }
 [#31]: https://github.com/jjloneman/jj-kit/issues/31
 [#35]: https://github.com/jjloneman/jj-kit/issues/35
 [#147]: https://github.com/jjloneman/jj-kit/issues/147
+[#291]: https://github.com/jjloneman/jj-kit/issues/291

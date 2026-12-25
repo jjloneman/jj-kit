@@ -27,8 +27,8 @@ sources:
   - id: okf-tools-changelog-formatter
     resource: https://github.com/jjloneman/okf-tools/blob/main/docs/decisions/changelog-formatter.md
     title: okf-tools, How changelog lines are built
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+status: draft
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:20:43Z" }
 verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
@@ -55,6 +55,10 @@ verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
       owner declined in [#4]'s review to keep okf-tools' format.
   - A `!` after the type adds `**Breaking:**`, and Markdown in a scope is
     escaped.
+  - **A summary writes no gitmoji, scope or `**Breaking:**` of its own**, since
+    the line would show it twice; as of 2026-12-25, `require-changeset` fails a
+    PR whose changeset opens with one (see
+    [Why every PR adds a changeset](changeset-every-pr.md)).
   - A commit git has no record of, such as a hash from before a squash, gives
     the bare summary with no hash.
   - **A commit git fails to read for another reason keeps its hash**, with no

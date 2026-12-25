@@ -170,7 +170,8 @@ description:
 - [Why every PR adds a changeset](changeset-every-pr.md) - CI's required
   `🦋 Changeset` check fails a PR whose `changeset status --output` lists no
   changeset, since `changeset status` alone passes any PR that changes no
-  package; a PR that ships nothing adds `pnpm changeset --empty`.
+  package; a PR that ships nothing adds `pnpm changeset --empty`, and the check
+  also fails a changeset whose summary opens with a hand-written label.
 - [Why git hooks ship as a package](git-hooks-package.md) - Hook logic ships in
   `jj-kit-git-hooks` as the `jj-kit-pre-commit` and `jj-kit-pre-push` commands,
   written in tested TypeScript, so each repo's hook file is one line that runs

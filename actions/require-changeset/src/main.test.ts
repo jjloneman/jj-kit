@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { Environment } from "../../lib/src/environment.ts";
 
+import { KIT_FORMATTER } from "./labels.ts";
 import { main } from "./main.ts";
 import { NO_CHANGESET_ERROR, statusFailureHint } from "./status.ts";
 
@@ -22,6 +23,9 @@ type Fakes = {
   /** The paths `git diff` reports as changed. */
   changed?: string[];
 
+  /** The checkout's files, by path from the repo's root. */
+  checkout?: Record<string, string>;
+
   /** Each revision's files, by revision then path. */
   files?: Record<string, Record<string, string>>;
 
@@ -36,7 +40,7 @@ type Fakes = {
 
   /** What `changeset status` writes, or `undefined` for it to fail. */
   plan?: {
-    changesets: { id: string; releases: unknown[] }[];
+    changesets: { id: string; releases: unknown[]; summary: string }[];
     releases: { name: string; type: string }[];
   };
 
@@ -78,13 +82,19 @@ function fake(fakes: Fakes): void {
 
   vi.mocked(mkdtempSync).mockImplementation((prefix) => `${prefix}abc`);
 
-  // Only the plan's file is read from disk; any other read is a bug.
+  // Only the plan's file and the checkout's are read from disk.
   vi.mocked(readFileSync).mockImplementation((file) => {
     if (String(file).endsWith("/status.json")) {
       return JSON.stringify(fakes.plan);
     }
 
-    throw new Error(`ENOENT: ${String(file)}`);
+    const text = fakes.checkout?.[path.relative(process.cwd(), String(file))];
+
+    if (text === undefined) {
+      throw new Error(`ENOENT: ${String(file)}`);
+    }
+
+    return text;
   });
 
   vi.mocked(execFileSync).mockImplementation((command, args = [], options) => {
@@ -270,7 +280,12 @@ describe("main", () => {
 
   test("passes a PR with a changeset", () => {
     // Given - a release plan listing the PR's changeset.
-    fake({ plan: { changesets: [{ id: "a", releases: [] }], releases: [] } });
+    fake({
+      plan: {
+        changesets: [{ id: "a", releases: [], summary: "" }],
+        releases: [],
+      },
+    });
 
     // When - the check runs.
     const code = main(FEATURE_PR);
@@ -303,7 +318,12 @@ describe("main", () => {
     },
   ])("writes the plan under the OS temp folder $description", ({ env }) => {
     // Given - only the branches in the environment.
-    fake({ plan: { changesets: [{ id: "a", releases: [] }], releases: [] } });
+    fake({
+      plan: {
+        changesets: [{ id: "a", releases: [], summary: "" }],
+        releases: [],
+      },
+    });
 
     // When - the check runs.
     const code = main(env);
@@ -314,6 +334,83 @@ describe("main", () => {
     expect(mkdtempSync).toHaveBeenCalledWith(
       path.join(tmpdir(), "changeset-status-")
     );
+  });
+
+  test("fails each changeset whose summary opens with a label", () => {
+    // Given - a repo on the kit's formatter, and a PR with two labeled
+    // changesets and a plain one.
+    fake({
+      checkout: {
+        ".changeset/config.json": JSON.stringify({ changelog: KIT_FORMATTER }),
+      },
+      plan: {
+        changesets: [
+          { id: "a", releases: [], summary: "✨ **widgets:** Adds a flag." },
+          { id: "b", releases: [], summary: "Adds another flag." },
+          { id: "c", releases: [], summary: "**Breaking:** Drops a flag." },
+        ],
+        releases: [],
+      },
+    });
+
+    // When - the check runs.
+    const code = main(FEATURE_PR);
+
+    // Then - it fails, naming each labeled file and the text to delete.
+    expect(code).toBe(1);
+
+    expect(printed()).toStrictEqual([
+      "::error::`.changeset/a.md`'s summary opens with `✨ **widgets:**`. " +
+        "Delete that: the changelog formatter adds the gitmoji, the scope " +
+        "and `**Breaking:**` itself, from the subject of the commit that " +
+        "adds the changeset, the PR's title when it's squash-merged, where " +
+        "a `!` marks a breaking change.",
+      "::error::`.changeset/c.md`'s summary opens with `**Breaking:**`. " +
+        "Delete that: the changelog formatter adds the gitmoji, the scope " +
+        "and `**Breaking:**` itself, from the subject of the commit that " +
+        "adds the changeset, the PR's title when it's squash-merged, where " +
+        "a `!` marks a breaking change.",
+    ]);
+  });
+
+  test.each([
+    {
+      checkout: {
+        ".changeset/config.json": JSON.stringify({ changelog: KIT_FORMATTER }),
+      },
+      description: "a plain summary under the kit's formatter",
+      summary: "Adds a flag.",
+    },
+    {
+      checkout: {
+        ".changeset/config.json": '{"changelog":"@changesets/cli/changelog"}',
+      },
+      description: "a labeled summary under another formatter",
+      summary: "✨ **widgets:** Adds a flag.",
+    },
+    {
+      checkout: { ".changeset/config.json": "{}" },
+      description: "a labeled summary under Changesets' own formatter",
+      summary: "✨ **widgets:** Adds a flag.",
+    },
+    {
+      checkout: {},
+      description: "a labeled summary with no config to read",
+      summary: "✨ **widgets:** Adds a flag.",
+    },
+  ])("passes $description", ({ checkout, summary }) => {
+    // Given - a PR with one changeset.
+    fake({
+      checkout,
+      plan: { changesets: [{ id: "a", releases: [], summary }], releases: [] },
+    });
+
+    // When - the check runs.
+    const code = main(FEATURE_PR);
+
+    // Then - it passes.
+    expect(code).toBe(0);
+    expect(printed()).toStrictEqual(["This PR adds a changeset."]);
   });
 
   test("fails a PR with no changeset", () => {
@@ -413,7 +510,7 @@ describe("main", () => {
       expected: 0,
       message: "This Renovate PR's changeset releases @acme/a.",
       plan: {
-        changesets: [{ id: "a", releases: [] }],
+        changesets: [{ id: "a", releases: [], summary: "" }],
         releases: [{ name: "@acme/a", type: "minor" }],
       },
     },
@@ -424,7 +521,7 @@ describe("main", () => {
         "::error::This Renovate PR changes what @acme/a ships. Add a " +
         "`pnpm changeset` to its branch that bumps it.",
       plan: {
-        changesets: [{ id: "a", releases: [] }],
+        changesets: [{ id: "a", releases: [], summary: "" }],
         releases: [{ name: "@acme/b", type: "minor" }],
       },
     },
@@ -471,7 +568,7 @@ describe("main", () => {
       files: { "base-sha": files, HEAD: files },
       packed: { "packages/a": ["package.json", "src/index.ts"] },
       plan: {
-        changesets: [{ id: "a", releases: [] }],
+        changesets: [{ id: "a", releases: [], summary: "" }],
         releases: [{ name: "@acme/a", type: "patch" }],
       },
     });

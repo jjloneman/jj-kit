@@ -5,6 +5,9 @@ export type Changeset = {
 
   /** The packages it releases, empty for an empty changeset. */
   releases: readonly unknown[];
+
+  /** Its text below the front matter, trimmed, `""` for an empty changeset. */
+  summary: string;
 };
 
 /** One package release in a release plan. */
@@ -65,7 +68,8 @@ export function parseReleasePlan(text: string): ReleasePlan {
 }
 
 /**
- * Checks a release plan's changeset: a plain id and a list of releases.
+ * Checks a release plan's changeset: a plain id, a list of releases and a
+ * summary.
  *
  * @param changeset - one entry of the plan's `changesets`.
  * @returns whether it has that shape.
@@ -76,9 +80,11 @@ function isChangeset(changeset: unknown): changeset is Changeset {
     changeset !== null &&
     "id" in changeset &&
     "releases" in changeset &&
+    "summary" in changeset &&
     typeof changeset.id === "string" &&
     isPlainId(changeset.id.replace(/^pre\//u, "")) &&
-    Array.isArray(changeset.releases)
+    Array.isArray(changeset.releases) &&
+    typeof changeset.summary === "string"
   );
 }
 

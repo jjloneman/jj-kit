@@ -43,8 +43,12 @@ describe("decideRelease", () => {
     // When - it decides.
     const decision = decideRelease({
       changesets: [
-        { id: "bump", releases: [{ name: "@acme/a", type: "minor" }] },
-        { id: "docs", releases: [] },
+        {
+          id: "bump",
+          releases: [{ name: "@acme/a", type: "minor" }],
+          summary: "",
+        },
+        { id: "docs", releases: [], summary: "" },
       ],
       readPlan,
     });
@@ -68,7 +72,7 @@ describe("decideRelease", () => {
 
     // When - it decides.
     const decision = decideRelease({
-      changesets: [{ id: "docs", releases: [] }],
+      changesets: [{ id: "docs", releases: [], summary: "" }],
       readPlan: () => ({ entries: [], file: FILE, held: [] }),
     });
 
@@ -134,7 +138,7 @@ describe("decideRelease", () => {
 
     // When - it decides.
     const decision = decideRelease({
-      changesets: [{ id: "docs", releases: [] }],
+      changesets: [{ id: "docs", releases: [], summary: "" }],
       readPlan: () => ({ entries: [PUBLISH, TAG], file: FILE, held: [] }),
     });
 

@@ -59,6 +59,13 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-changesets-changelog
     gitmoji or scope, and prints a warning.
   - A scope's Markdown characters are escaped, so `fix(*)` stays bold.
   - A summary's later lines are indented under the bullet.
+- **A summary never writes its own gitmoji, scope or `**Breaking:**`**, since
+  the line would show it twice; write `Add the react preset.`, not
+  `✨ **eslint-config:** Add the react preset.`
+  - The kit's
+    [require-changeset](https://github.com/jjloneman/jj-kit#require-changeset)
+    action fails a PR whose changeset opens with one, in a repo whose
+    `changelog` names this package.
 - **Dependency bumps** get one `Updated dependencies` line naming the
   changesets' commits, then one sub-item per bumped package.
 - **git runs from the current directory**, since Changesets passes the formatter

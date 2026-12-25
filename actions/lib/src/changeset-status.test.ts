@@ -46,7 +46,10 @@ function fakeChangeset({
 }
 
 /** A release plan as `changeset status` writes it. */
-const PLAN = { changesets: [{ id: "a", releases: [] }], releases: [] };
+const PLAN = {
+  changesets: [{ id: "a", releases: [], summary: "" }],
+  releases: [],
+};
 
 describe("runChangesetJson", () => {
   afterEach(() => {

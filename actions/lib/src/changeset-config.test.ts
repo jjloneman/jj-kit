@@ -3,8 +3,59 @@ import { describe, expect, test } from "vitest";
 import {
   isIgnored,
   isReleased,
+  readChangelogModule,
   readChangesetConfig,
 } from "./changeset-config.ts";
+
+describe("readChangelogModule", () => {
+  test.each([
+    { description: "no config", expected: undefined, text: undefined },
+    {
+      description: "a config that isn't an object",
+      expected: undefined,
+      text: "null",
+    },
+    { description: "no changelog", expected: undefined, text: "{}" },
+    {
+      description: "changelog false",
+      expected: undefined,
+      text: '{"changelog":false}',
+    },
+    {
+      description: "a package's name",
+      expected: "@acme/changelog",
+      text: '{"changelog":"@acme/changelog"}',
+    },
+    {
+      description: "a path",
+      expected: "../packages/changelog/src/index.ts",
+      text: '{"changelog":"../packages/changelog/src/index.ts"}',
+    },
+    {
+      description: "a module with its options",
+      expected: "@acme/changelog",
+      text: '{"changelog":["@acme/changelog",{"repo":"acme/widgets"}]}',
+    },
+    {
+      description: "a list that opens with no module",
+      expected: undefined,
+      text: '{"changelog":[1,null]}',
+    },
+    {
+      description: "an empty list",
+      expected: undefined,
+      text: '{"changelog":[]}',
+    },
+  ])("reads $description", ({ expected, text }) => {
+    // Given - the config's text.
+
+    // When - its formatter is read.
+    const module = readChangelogModule(text);
+
+    // Then - it's the module `changelog` names, if any.
+    expect(module).toBe(expected);
+  });
+});
 
 describe("readChangesetConfig", () => {
   test.each([

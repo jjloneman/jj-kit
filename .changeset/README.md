@@ -7,5 +7,8 @@
   - the packages it bumps;
   - each bump (`patch`, `minor`, or `major`);
   - the line it adds to each package's `CHANGELOG.md`.
+- **A summary opens with no gitmoji or bold label**, such as `✨ **scope:**` or
+  `**Breaking:**`: the changelog adds them from the PR's title, and CI fails a
+  summary that writes its own.
 - **A PR that releases nothing runs `pnpm changeset --empty`.**
 - See [AGENTS.md](../AGENTS.md#-versioning--releases) for the full release flow.

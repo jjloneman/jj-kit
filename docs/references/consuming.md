@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:35:05Z" }
+status: draft
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T07:48:42Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -669,6 +669,11 @@ verified:
   ```
 
 - **`fetch-depth: 0` is required**; the action fails on a shallow checkout.
+- **Once `changelog` names
+  [jj-kit-changesets-changelog](#jj-kit-changesets-changelog), it also fails a
+  changeset whose summary opens with a gitmoji or a bold label**, such as
+  `✨ **scope:**` or `**Breaking:**`, which that formatter adds itself; there's
+  nothing to set up.
 - **To spare the version PR a checkout and install**, skip the job for it, as
   jj-kit's own `ci.yml` does; a skipped required job counts as passing.
 - **A self-hosted Renovate** passes its login in `renovate-authors`, and a

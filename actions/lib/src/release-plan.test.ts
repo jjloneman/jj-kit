@@ -46,43 +46,51 @@ describe("parseReleasePlan", () => {
     },
     {
       description: "a changeset without an id",
-      text: '{"changesets":[{"releases":[]}],"releases":[]}',
+      text: '{"changesets":[{"releases":[],"summary":""}],"releases":[]}',
     },
     {
       description: "a changeset without releases",
-      text: '{"changesets":[{"id":"a"}],"releases":[]}',
+      text: '{"changesets":[{"id":"a","summary":""}],"releases":[]}',
     },
     {
       description: "an id that isn't a string",
-      text: '{"changesets":[{"id":1,"releases":[]}],"releases":[]}',
+      text: '{"changesets":[{"id":1,"releases":[],"summary":""}],"releases":[]}',
     },
     {
       description: "an empty id",
-      text: '{"changesets":[{"id":"","releases":[]}],"releases":[]}',
+      text: '{"changesets":[{"id":"","releases":[],"summary":""}],"releases":[]}',
     },
     {
       description: "a dot id",
-      text: '{"changesets":[{"id":".","releases":[]}],"releases":[]}',
+      text: '{"changesets":[{"id":".","releases":[],"summary":""}],"releases":[]}',
     },
     {
       description: "a dot-dot id",
-      text: '{"changesets":[{"id":"..","releases":[]}],"releases":[]}',
+      text: '{"changesets":[{"id":"..","releases":[],"summary":""}],"releases":[]}',
     },
     {
       description: "an id with a slash",
-      text: '{"changesets":[{"id":"a/b","releases":[]}],"releases":[]}',
+      text: '{"changesets":[{"id":"a/b","releases":[],"summary":""}],"releases":[]}',
     },
     {
       description: "an id nested under pre/",
-      text: '{"changesets":[{"id":"pre/a/b","releases":[]}],"releases":[]}',
+      text: '{"changesets":[{"id":"pre/a/b","releases":[],"summary":""}],"releases":[]}',
     },
     {
       description: "an id with a backslash",
-      text: String.raw`{"changesets":[{"id":"a\\b","releases":[]}],"releases":[]}`,
+      text: String.raw`{"changesets":[{"id":"a\\b","releases":[],"summary":""}],"releases":[]}`,
     },
     {
       description: "changeset releases that isn't a list",
-      text: '{"changesets":[{"id":"a","releases":{}}],"releases":[]}',
+      text: '{"changesets":[{"id":"a","releases":{},"summary":""}],"releases":[]}',
+    },
+    {
+      description: "a changeset without a summary",
+      text: '{"changesets":[{"id":"a","releases":[]}],"releases":[]}',
+    },
+    {
+      description: "a summary that isn't a string",
+      text: '{"changesets":[{"id":"a","releases":[],"summary":1}],"releases":[]}',
     },
     {
       description: "a release that isn't an object",

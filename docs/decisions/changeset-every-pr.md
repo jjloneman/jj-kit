@@ -5,9 +5,11 @@ description:
   "CI's required `🦋 Changeset` check fails a PR whose `changeset status
   --output` lists no changeset, since `changeset status` alone passes any PR
   that changes no package; a PR that ships nothing adds `pnpm changeset
-  --empty`."
+  --empty`, and the check also fails a changeset whose summary opens with a
+  hand-written label."
 tags:
   - actions
+  - changelog
   - changesets
   - ci
   - pnpm
@@ -20,8 +22,8 @@ sources:
   - id: changesets-empty
     resource: https://github.com/changesets/changesets/blob/main/docs/command-line-options.md
     title: Changesets, command line options
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-16T15:51:42Z" }
+status: draft
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:43:49Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T05:47:15Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -190,6 +192,72 @@ verified:
   - **Rejected: comparing only the manifests' dependency fields,** since a
     `catalog:` bump in `pnpm-workspace.yaml` changes a package's published
     dependency without touching its manifest ([#12]'s review).
+- **The same job fails a changeset whose summary opens with a hand-written
+  label** ([#291]), as of 2026-12-25, from `labels.ts` and `main.ts` in
+  `actions/require-changeset/src/`.
+  - The kit's changelog formatter adds the gitmoji, the scope and
+    `**Breaking:**` to each line itself (see
+    [How changelog lines are built](changelog-format.md)), so a summary that
+    writes one shows it twice; one did, added in commit `58b41a5` ([#284]) and
+    removed in [#289], and nothing caught it before the version PR.
+  - **A label is, at the summary's very start:** one or more gitmoji, bold text
+    that ends in a colon, or gitmoji then such bold text.
+    - The colon may sit inside the bold, `**scope:**`, or right after it,
+      `**scope**:`; bold text with no colon, such as `**Removed** the flag`,
+      isn't a label.
+    - A gitmoji alone counts, since the formatter prints
+      `- ✨ **scope:** ✨ adds a flag.` for it (run on 2026-12-25).
+    - Any bold word with a colon counts, `**Note:**` included, since the check
+      can't tell a scope from another word; the author rewords it.
+    - **`**Breaking:**` counts**, the owner's pick on 2026-12-25: the formatter
+      writes it for a title with a `!`, so the summary's own comes out as
+      `**Breaking:** **Breaking:**` on such a PR.
+      - The cost is that a title's `!` marks every line of its PR, so a PR with
+        a major changeset and a patch one can't mark only the major one.
+      - **Rejected: allowing `**Breaking:**` alone,** which doubles the word
+        whenever the title has its `!`, as a breaking PR's title should.
+    - **Not caught**, though the formatter doubles each: a pasted PR title,
+      `feat(scope): ✨ …`, `__scope:__`, a `:sparkles:` shortcode, and a label
+      behind a list or heading marker; a rule for `word: ` would also fail
+      `Note: …`.
+    - The gitmoji pattern is a copy of the formatter's, since an action imports
+      no package's code (see
+      [How the actions are versioned](action-versions.md)), and
+      `labels.agreement.test.ts` runs one corpus through both.
+  - **Only a repo whose Changesets config names the kit's formatter is
+    checked**, the owner's pick on 2026-12-25, since under another formatter a
+    hand-written label is the only one a line gets.
+    - The action reads `changelog` from `.changeset/config.json` in the
+      checkout, the copy `changeset status` has just read, so no repo sets
+      anything up.
+    - `changelog` names the formatter by its package name, alone or with a file
+      inside it, or by a relative path, as jj-kit's own does: the action follows
+      such a path up to the nearest `package.json`, never past the repo's root,
+      and compares its name.
+    - A path that leads nowhere or out of the repo, a `package.json` that
+      doesn't parse, an absolute path or an alias reads as another formatter, so
+      the check is skipped; so is a repo that wraps or copies the formatter in a
+      file of its own.
+    - **Rejected: an input that turns the check on,** which every repo, jj-kit
+      included, would have to set, and one that forgot would go unchecked.
+    - **Rejected: always checking, with an input to turn it off,** which fails a
+      repo on Changesets' stock formatter until it sets the input.
+    - **Rejected: reading the config, plus an input that overrides it,** an
+      input and three values for a wrapped formatter no repo has; it can be
+      added later.
+    - **Rejected: recognizing jj-kit's config by its literal path,** which
+      writes this repo's layout into an action every consumer runs.
+    - **Rejected: loading the configured formatter to look for a marker,** which
+      would run the PR's code, as `changeset status` doesn't.
+  - **Each labeled changeset gets its own error**, naming its file and the text
+    to delete.
+  - The release plan's `summary` is checked with `@changesets/cli` 3.2.0; at the
+    3.0.0 floor it's assumed, not checked, and a plan without one fails the
+    check rather than passing it.
+  - **Rejected: stripping the label in the formatter,** which would hide the
+    mistake and could delete text the author meant.
+  - **Rejected: comparing the summary with the PR's own title,** which misses a
+    label for another scope, and a title edit doesn't rerun the job.
 - **Every `ci.yml` job is a required check on `main`,** so the changeset job
   blocks a merge rather than just showing red.
 
@@ -209,12 +277,14 @@ verified:
   longer drifts from this one.
 - A self-hosted Renovate that opens PRs as another login passes it in
   `renovate-authors`, or its PRs are checked like any other.
+- A breaking change is marked with `!` in the PR's title, never in a summary.
 
 ## Links
 
 - [#12], which added the job.
 - [#5], which moved it into the `require-changeset` action.
 - [#27], which judges published files by `pnpm pack`.
+- [#291], which fails a summary that opens with a label.
 
 [^changesets-empty]: `changeset --empty` adds a changeset that bumps no package.
 
@@ -223,3 +293,6 @@ verified:
 [#27]: https://github.com/jjloneman/jj-kit/issues/27
 [#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#153]: https://github.com/jjloneman/jj-kit/issues/153
+[#284]: https://github.com/jjloneman/jj-kit/pull/284
+[#289]: https://github.com/jjloneman/jj-kit/issues/289
+[#291]: https://github.com/jjloneman/jj-kit/issues/291

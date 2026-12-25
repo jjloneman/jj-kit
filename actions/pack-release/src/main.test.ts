@@ -25,7 +25,7 @@ vi.mock(import("node:fs"), () => ({
 /** How the fake commands and files behave in one case. */
 type Fakes = {
   /** The changesets `changeset status` lists, or `undefined` to fail. */
-  changesets?: { id: string; releases: unknown[] }[];
+  changesets?: { id: string; releases: unknown[]; summary: string }[];
 
   /** The publish plan's text, or `undefined` for `publish-plan` to fail. */
   plan?: string;
@@ -95,7 +95,10 @@ describe("main", () => {
 
   test("publishes what the plan lists, past an empty changeset", () => {
     // Given - an empty changeset, and a publish waiting.
-    fake({ changesets: [{ id: "docs", releases: [] }], plan: PLAN });
+    fake({
+      changesets: [{ id: "docs", releases: [], summary: "" }],
+      plan: PLAN,
+    });
 
     // When - the step runs on a runner.
     const code = main({
@@ -147,7 +150,11 @@ describe("main", () => {
 
   test("opens the version PR without asking the registry, off a runner", () => {
     // Given - a releasing changeset, and no `RUNNER_TEMP`.
-    fake({ changesets: [{ id: "bump", releases: [{ name: "@acme/a" }] }] });
+    fake({
+      changesets: [
+        { id: "bump", releases: [{ name: "@acme/a" }], summary: "" },
+      ],
+    });
 
     // When - the step runs.
     const code = main({ GITHUB_OUTPUT: "/out" });

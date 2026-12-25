@@ -17,13 +17,14 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-24T19:18:45Z" }
+generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:24:59Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
   - { by: "human:jjloneman", at: "2026-12-24T22:37:38Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
 ---
 
 # Architecture
@@ -127,13 +128,13 @@ graph LR
 
 ## Actions
 
-| Action               | What it does                                                                                                    | Issue       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------- | ----------- |
-| `owner-approval`     | Fails the version PR until a named approver approves its head commit with a review                              | [#147]      |
-| `pack-release`       | Decides whether a release run versions, publishes or does nothing, and builds and packs it without write access | [#23]       |
-| `require-changeset`  | Fails a PR that adds no changeset; skips the version PR and Renovate PRs that ship nothing                      | [#5]        |
-| `setup`              | Installs pnpm, Node and the frozen-lockfile dependency tree                                                     | [#6]        |
-| `version-or-release` | Opens the rolling version PR, labeling and assigning it, or publishes what `pack-release` packed                | [#5], [#23] |
+| Action               | What it does                                                                                                                                     | Issue        |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
+| `owner-approval`     | Fails the version PR until a named approver approves its head commit with a review                                                               | [#147]       |
+| `pack-release`       | Decides whether a release run versions, publishes or does nothing, and builds and packs it without write access                                  | [#23]        |
+| `require-changeset`  | Fails a PR that adds no changeset, or one whose summary opens with a hand-written label; skips the version PR and Renovate PRs that ship nothing | [#5], [#291] |
+| `setup`              | Installs pnpm, Node and the frozen-lockfile dependency tree                                                                                      | [#6]         |
+| `version-or-release` | Opens the rolling version PR, labeling and assigning it, or publishes what `pack-release` packed                                                 | [#5], [#23]  |
 
 ## Reusable workflows
 
@@ -255,3 +256,4 @@ graph TD
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
+[#291]: https://github.com/jjloneman/jj-kit/issues/291

@@ -272,8 +272,8 @@
   [Architecture](docs/references/architecture.md) lists its jobs.
 - **On a PR it also runs `🦋 Changeset`**, the kit's own
   [require-changeset](actions/require-changeset/action.yml) action, which fails
-  when the PR adds or edits no changeset, judged by `changeset status`'s own
-  reader.
+  a PR that adds or edits no changeset, or one whose changeset's summary opens
+  with a label.
   - It skips the version PR (`changeset-release/main`) from this repo, opened by
     `github-actions[bot]`.
   - **A Renovate PR (`renovate/**` from this repo, by `jjloneman-renovate[bot]`)
@@ -353,8 +353,8 @@
 - **Every PR adds or edits a changeset**, and CI fails one that doesn't; the
   version PR, and a Renovate PR that ships nothing, are exempt.
   - A PR that changes what a package ships runs `pnpm changeset`, naming each
-    package it bumps, the bump, and the summary for that package's
-    `CHANGELOG.md`.
+    package it bumps, the bump, and the summary for its `CHANGELOG.md`, with no
+    gitmoji or label.
   - A PR that only touches tooling, tests, CI, or docs runs
     `pnpm changeset --empty`, which records no release.
   - **Name every package you want released.** A dependent kit package is bumped

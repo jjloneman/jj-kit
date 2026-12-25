@@ -1,8 +1,13 @@
 name: 🦋 Require a changeset
 description: >-
-  Fails a pull request that adds no changeset; skips the version PR, and
+  Fails a pull request that adds no changeset, or one whose summary opens with
+  a label the kit's changelog formatter adds itself; skips the version PR, and
   Renovate PRs that ship nothing.
 
+# A summary's label, such as `✨ **scope:**`, fails only in a repo whose
+# `.changeset/config.json` names `@jjloneman/jj-kit-changesets-changelog` as
+# its `changelog`, by name or by a path into that package.
+#
 # Needs, from the caller:
 #
 # - a `pull_request` event, and `contents: read`;

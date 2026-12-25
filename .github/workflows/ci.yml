@@ -22,6 +22,9 @@ jobs:
   # Every PR adds or edits a changeset, through the kit's own action; see
   # docs/decisions/changeset-every-pr.md.
   #
+  # - The action also fails a changeset whose summary opens with a gitmoji or
+  #   a bold label, which the changelog formatter adds itself.
+  #
   # - The action skips a Renovate PR that ships nothing, so this job still
   #   reports success on it as a required check.
   #

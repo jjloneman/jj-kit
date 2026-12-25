@@ -284,6 +284,16 @@ repo inherits
 
 - Fails a PR that adds or edits no changeset, judged by
   `changeset status --output`, so an empty changeset passes.
+- **Fails a changeset whose summary opens with a hand-written label**, in a repo
+  whose `.changeset/config.json` names
+  [jj-kit-changesets-changelog](#jj-kit-changesets-changelog) as its
+  `changelog`, since that formatter adds the label itself.
+  - A label is one or more gitmoji, bold text that ends in a colon, such as
+    `**scope:**`, `**scope**:` or `**Breaking:**`, or gitmoji then such bold
+    text.
+  - The error names the changeset's file and the text to delete.
+  - A repo on any other formatter, or one that wraps the kit's in a file of its
+    own, isn't checked.
 - **Skips, for a PR from the repo itself, never a fork:**
   - the version PR, `changeset-release/<base>` from a `version-pr-authors`
     login;
@@ -519,6 +529,8 @@ pnpm check
   without one:
   - `pnpm changeset` for a change a package ships;
   - `pnpm changeset --empty` for one that releases nothing.
+  - A summary opens with no gitmoji or bold label, which the changelog adds from
+    the PR's title; the job fails a summary that opens with one.
 - Each package lives in `packages/<name>` with its own `package.json` and
   `tsconfig.json`, and each action in `actions/<name>` with a private
   `package.json`.

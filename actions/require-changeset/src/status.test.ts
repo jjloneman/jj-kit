@@ -16,14 +16,14 @@ describe("judgeReleasePlan", () => {
       shippedPackages: [],
     },
     {
-      changesets: [{ id: "empty", releases: [] }],
+      changesets: [{ id: "empty", releases: [], summary: "" }],
       description: "a PR with an empty changeset passes",
       expected: undefined,
       releases: [],
       shippedPackages: [],
     },
     {
-      changesets: [{ id: "empty", releases: [] }],
+      changesets: [{ id: "empty", releases: [], summary: "" }],
       description: "a shipping Renovate PR with an empty changeset fails",
       expected:
         "This Renovate PR changes what @acme/a ships. Add a " +
@@ -32,7 +32,7 @@ describe("judgeReleasePlan", () => {
       shippedPackages: ["@acme/a"],
     },
     {
-      changesets: [{ id: "bump-b", releases: [] }],
+      changesets: [{ id: "bump-b", releases: [], summary: "" }],
       description: "a changeset releasing another package fails",
       expected:
         "This Renovate PR changes what @acme/a, @acme/c ships. Add a " +
@@ -41,7 +41,7 @@ describe("judgeReleasePlan", () => {
       shippedPackages: ["@acme/a", "@acme/c"],
     },
     {
-      changesets: [{ id: "none-a", releases: [] }],
+      changesets: [{ id: "none-a", releases: [], summary: "" }],
       description: "a changeset naming the package with none fails",
       expected:
         "This Renovate PR changes what @acme/a ships. Add a " +
@@ -50,7 +50,7 @@ describe("judgeReleasePlan", () => {
       shippedPackages: ["@acme/a"],
     },
     {
-      changesets: [{ id: "bump-a", releases: [] }],
+      changesets: [{ id: "bump-a", releases: [], summary: "" }],
       description: "a changeset releasing each shipped package passes",
       expected: undefined,
       releases: [

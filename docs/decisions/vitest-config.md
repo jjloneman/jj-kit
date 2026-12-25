@@ -18,8 +18,9 @@ tags:
   - peer-dependencies
   - pinning
   - testing
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T10:19:25Z" }
+verified: { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
 ---
 
 # How the shared Vitest config gates coverage

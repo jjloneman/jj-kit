@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-doctor",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "🩺 The jj-kit-doctor command, which lists what a repo uses from jj-kit, what's outdated or missing, and the next step for each.",
   "author": {
     "name": "JJ Loneman",

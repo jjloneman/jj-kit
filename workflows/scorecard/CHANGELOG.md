@@ -1,5 +1,11 @@
 # scorecard
 
+## 0.1.1
+
+### Patch Changes
+
+- ⬆️ **actions:** Update `actions/setup-node`, `changesets/action` and `github/codeql-action`. (c8387a2)
+
 ## 0.1.0
 
 ### Minor Changes

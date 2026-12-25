@@ -1,5 +1,12 @@
 # owner-approval
 
+## 0.1.2
+
+### Patch Changes
+
+- Updated dependencies [8526c80]
+  - actions-lib@0.3.0
+
 ## 0.1.1
 
 ### Patch Changes

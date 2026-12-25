@@ -1,5 +1,11 @@
 # actions-lib
 
+## 0.3.0
+
+### Minor Changes
+
+- ✨ **require-changeset:** `Changeset` gains `summary`, which `parseReleasePlan` now requires of each changeset, and `readChangelogModule` reads the module a Changesets config names as its `changelog`. (8526c80)
+
 ## 0.2.0
 
 ### Minor Changes

@@ -1,5 +1,16 @@
 # require-changeset
 
+## 0.4.0
+
+### Minor Changes
+
+- ✨ **require-changeset:** Fail a changeset whose summary opens with a hand-written label, such as `✨ **scope:**`, a gitmoji alone or `**Breaking:**`, in a repo whose Changesets config names `@jjloneman/jj-kit-changesets-changelog` as its `changelog`, since that formatter adds the label itself and the line would show it twice. The error names the changeset and the text to delete. (8526c80)
+
+### Patch Changes
+
+- Updated dependencies [8526c80]
+  - actions-lib@0.3.0
+
 ## 0.3.0
 
 ### Minor Changes

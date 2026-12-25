@@ -105,15 +105,21 @@
      * Runtime dependencies that take another package's own range, so a
      * consumer installs one copy; only the lockfile moves within it.
      *
-     * - `sh-syntax` follows `prettier-plugin-sh`'s, and
-     *   `@eslint-community/regexpp` follows ESLint's.
+     * - `sh-syntax` follows `prettier-plugin-sh`'s,
+     *   `@eslint-community/regexpp` ESLint's, and `picomatch` and
+     *   `tinyglobby` Vitest's.
      *
      * - Renovate never moves these ranges, so when it bumps the package one
      *   follows, raise the range by hand in that PR if the package's moved.
      */
     {
       matchDepTypes: ["dependencies"],
-      matchPackageNames: ["@eslint-community/regexpp", "sh-syntax"],
+      matchPackageNames: [
+        "@eslint-community/regexpp",
+        "picomatch",
+        "sh-syntax",
+        "tinyglobby",
+      ],
       rangeStrategy: "in-range-only",
     },
 

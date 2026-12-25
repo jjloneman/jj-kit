@@ -1,0 +1,73 @@
+{
+  "name": "@jjloneman/jj-kit-vitest-config",
+  "version": "0.0.0",
+  "description": "🧪 A shared Vitest config with the 100% coverage gate, which fails when the gate measures nothing.",
+  "author": {
+    "name": "JJ Loneman",
+    "url": "https://github.com/jjloneman"
+  },
+  "bugs": {
+    "url": "https://github.com/jjloneman/jj-kit/issues"
+  },
+  "dependencies": {
+    "picomatch": "^4.0.7",
+    "tinyglobby": "^0.2.17"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "catalog:",
+    "@jjloneman/jj-kit-tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/picomatch": "4.0.3",
+    "@vitest/coverage-v8": "catalog:",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "src"
+  ],
+  "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/vitest-config#readme",
+  "jj-kit": {
+    "badges": {
+      "coverage": 100,
+      "okf": "docs/decisions/vitest-config.md"
+    }
+  },
+  "keywords": [
+    "coverage",
+    "vitest",
+    "vitest-config"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@vitest/coverage-v8": "^5.0.4",
+    "vitest": "^5.0.4"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "directory": "packages/vitest-config",
+    "type": "git",
+    "url": "git+https://github.com/jjloneman/jj-kit.git"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint:package": "pnpm build && publint && attw --pack --profile esm-only",
+    "typecheck": "tsc"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "types": "./dist/index.d.ts"
+}

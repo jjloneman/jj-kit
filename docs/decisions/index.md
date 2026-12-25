@@ -41,7 +41,7 @@ description:
   root `renovate.json5` holds only what differs from the owner's central
   Renovate runner's shared defaults, namely the `📦 dependencies` label, one
   group for every npm patch and minor update but okf-tools', in-range-only
-  updates for two runtime dependencies that follow another package's range,
+  updates for four runtime dependencies that follow another package's range,
   okf-tools' workflow pins left to `okf init`, which Renovate runs on okf-tools'
   own PR, `typescript` held under 6.1, a custom manager for the `yaml` CLI
   version the changeset writer runs, and the post-upgrade task that writes a
@@ -99,6 +99,12 @@ description:
   every project shares, `node.json` for code Node runs under type stripping,
   `bundler.json` for bundled code and `lib.json` for published packages,
   following the TypeScript docs' module templates.
+- [How the shared Vitest config gates coverage](vitest-config.md) -
+  `jj-kit-vitest-config` exports `createConfig(options)`, which gates coverage
+  at 100% over globs each repo must name, takes a reason for each file left out,
+  and fails when a glob matches nothing or a run measured no file, both of which
+  Vitest's own threshold passes; anything else goes through Vitest's
+  `mergeConfig`.
 - [What the actions require of a consumer](action-requirements.md) - The kit's
   actions run on a Linux or macOS runner after the consumer's own setup step,
   with Node 26, pnpm, `@changesets/cli` 3 or later and, for a Renovate PR, pnpm
@@ -325,6 +331,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `jj-kit-prettier-config`: The `@jjloneman/jj-kit-prettier-config` package.
 - `jj-kit-readme-badges`: The `@jjloneman/jj-kit-readme-badges` package.
 - `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
+- `jj-kit-vitest-config`: The `@jjloneman/jj-kit-vitest-config` package.
 - `libraries`: Published library code and its settings.
 - `markdown`: Markdown files and how they're laid out.
 - `modules`: Module formats and how imports resolve.

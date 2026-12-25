@@ -51,7 +51,7 @@ export type Repo = {
 export type Settings = Record<string, unknown>;
 
 /** The `package.json` fields that install a package. */
-const DEPENDENCY_FIELDS = [
+export const DEPENDENCY_FIELDS = [
   "dependencies",
   "devDependencies",
   "optionalDependencies",

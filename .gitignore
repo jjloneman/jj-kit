@@ -1,3 +1,4 @@
+*.log
 *.tgz
 .claude/settings.local.json
 .claude/worktrees/

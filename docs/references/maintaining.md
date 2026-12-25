@@ -16,8 +16,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T10:19:29Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:54:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -173,6 +173,11 @@ verified:
   - A new row fails `jj-kit-doctor --check` in each repo that runs it, on the PR
     that bumps the doctor there, until the repo sets the piece up or skips it,
     so the changeset names the new piece.
+  - A new default ignore rule is a row in `IGNORE_RULES`, in the same package's
+    `src/ignore-rules.ts`, and works the same way: it fails each checking repo
+    that lacks it on its doctor bump, and the changeset names it.
+    - Its row in the doctor README's rules table and its line in jj-kit's own
+      `.gitignore` come with it, which tests hold.
   - See
     [Why a command reports what a repo uses from the kit](../decisions/doctor.md).
 - **Each ESLint rule's docs page** is its own

@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-vitest-config",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "🧪 A shared Vitest config with the 100% coverage gate, which fails when the gate measures nothing.",
   "author": {
     "name": "JJ Loneman",

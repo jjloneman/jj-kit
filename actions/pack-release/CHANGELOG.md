@@ -1,5 +1,14 @@
 # pack-release
 
+## 0.1.2
+
+### Patch Changes
+
+- ✨ **require-changeset:** A release plan whose changesets carry no `summary` now fails the run, since the shared `parseReleasePlan` requires one of each changeset. (8526c80)
+- ⬆️ **actions:** Update `actions/setup-node`, `changesets/action` and `github/codeql-action`. (c8387a2)
+- Updated dependencies [8526c80]
+  - actions-lib@0.3.0
+
 ## 0.1.1
 
 ### Patch Changes

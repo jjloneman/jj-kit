@@ -1,5 +1,11 @@
 # setup
 
+## 0.2.1
+
+### Patch Changes
+
+- ⬆️ **actions:** Update `actions/setup-node`, `changesets/action` and `github/codeql-action`. (c8387a2)
+
 ## 0.2.0
 
 ### Minor Changes

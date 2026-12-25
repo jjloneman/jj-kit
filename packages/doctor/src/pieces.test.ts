@@ -87,4 +87,29 @@ describe("PIECES", () => {
     // Then - each is one of the guide's
     expect(linked.filter((anchor) => !anchors.includes(anchor))).toEqual([]);
   });
+
+  test.each(["docs/references/consuming.md", "packages/doctor/README.md"])(
+    "names real pieces in the skip list %s shows",
+    (file) => {
+      // Given - each JSON example in the doc that holds a skip list
+      const lists = [
+        ...readFileSync(path.join(ROOT, file), "utf8").matchAll(
+          /```json\n(?<json>.*?)```/gsu
+        ),
+      ]
+        .map(({ groups }) => groups?.json ?? "")
+        .filter((json) => json.includes('"skip"'))
+        .map((json) => JSON.parse(json) as { "jj-kit"?: { skip?: object } })
+        .flatMap((example) => example["jj-kit"]?.skip ?? []);
+
+      // When - their keys are listed
+      const keys = lists.flatMap((list) => Object.keys(list));
+
+      // Then - the doc has one, and each key is a piece's name
+      const names = PIECES.map(({ name }) => name);
+
+      expect(keys).not.toEqual([]);
+      expect(keys.filter((key) => !names.includes(key))).toEqual([]);
+    }
+  );
 });

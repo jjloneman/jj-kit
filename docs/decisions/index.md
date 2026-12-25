@@ -136,9 +136,11 @@ description:
   requests; a GitHub App token is a later, separate decision.
 - [Why a command reports what a repo uses from the kit](doctor.md) -
   `jj-kit-doctor` is a read-only command a repo runs on itself, which lists
-  every kit piece as in use, outdated, missing or not applicable with its next
-  step; it reads the latest versions from jj-kit's git tags at run time, takes a
-  `--private` flag, and exits 0 whatever it finds.
+  every kit piece as in use, outdated, missing, skipped or not applicable with
+  its next step; it reads the latest versions from jj-kit's git tags at run
+  time, takes a `--private` flag, and exits 0 whatever it finds, unless
+  `--check` is passed, which exits 1 when a piece is missing and the repo's
+  `jj-kit.skip` list doesn't leave it out with a reason.
 - [Why a kit of packages and actions](why-a-kit.md) - Shared tooling ships as
   published `@jjloneman/jj-kit-*` npm packages plus composite GitHub Actions
   that each repo depends on and pins; not a template repo, whose copies drift,

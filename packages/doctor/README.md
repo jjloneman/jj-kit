@@ -22,13 +22,18 @@
   or missing, and the next step for each.
 - It only reads: it changes no file, and its one network call lists jj-kit's
   public git tags.
+- With `--check` it fails when a piece the repo could use is missing, unless the
+  repo lists it as left out on purpose, for a repo's own `check` script and CI.
 
 ## 📖 Table of contents
 
 - [🚀 Run it](#-run-it)
 - [🩺 What it prints](#-what-it-prints)
-  - [The four states](#the-four-states)
+  - [The five states](#the-five-states)
   - [What it checks](#what-it-checks)
+- [✅ --check](#---check)
+  - [The skip list](#the-skip-list)
+  - [What fails](#what-fails)
 - [🤖 --json](#---json)
 - [🔢 Exit codes](#-exit-codes)
 - [🧩 API](#-api)
@@ -45,6 +50,8 @@
 - **`--private`** marks the pieces that work in public repos only as not
   applicable; without it, they're marked "public repos only".
 - **`--json`** prints the report as JSON.
+- **`--check`** exits 1 when a piece is missing, as [--check](#---check) says;
+  it needs no `git` and makes no network call.
 - **A repo whose `pnpm-workspace.yaml` sets `minimumReleaseAge`** refuses a kit
   release for its first days, this command's included, until it
   [excludes `@jjloneman/*`](https://github.com/jjloneman/jj-kit/blob/main/docs/references/consuming.md#dependency-moratorium).
@@ -55,7 +62,7 @@
   grouped by state, such as this part of a report:
 
   ```text
-  my-repo: 1 outdated, 1 missing, 10 in use, 2 not applicable
+  my-repo: 1 outdated, 1 missing, 9 in use, 1 skipped, 2 not applicable
 
   Outdated
     setup                                   0.1.0 -> 0.2.0
@@ -79,13 +86,14 @@
 - **The first line names the command's own version**, and says when a newer one
   is out, since a new kit piece is known only to a newer version.
 
-### The four states
+### The five states
 
 | State          | Means                                                               |
 | -------------- | ------------------------------------------------------------------- |
 | Outdated       | The repo uses it somewhere below its latest version or its old name |
-| Missing        | The repo could use it and doesn't, which may be a choice            |
+| Missing        | The repo could use it and doesn't, and hasn't said why              |
 | In use         | The repo uses it, at its latest version or one that can't be read   |
+| Skipped        | The repo leaves it out on purpose, and the row gives its reason     |
 | Not applicable | The repo has no use for it, and the row says why                    |
 
 ### What it checks
@@ -106,8 +114,91 @@
   config, prompts and logins off.
   - Without `git` or a network it says so after at most 10 seconds, and reports
     the rest.
+  - `--check` skips this lookup.
 - **Not whether a piece is set up well**, nor GitHub settings, nor the kit's
   Renovate presets, which may live in another repo's config.
+
+## ✅ --check
+
+- **`jj-kit-doctor --check` prints the report and exits 1 when anything fails
+  the check**, so a repo that never took a piece, or never heard of a new one,
+  stops being green.
+- **Run it from a pinned dev dependency, in the repo's `check` script**, on Node
+  26 or later:
+
+  ```sh
+  pnpm add --save-dev --save-exact @jjloneman/jj-kit-doctor
+  ```
+
+  ```json
+  {
+    "scripts": {
+      "check": "pnpm lint && pnpm kit:check",
+      "kit:check": "jj-kit-doctor --check"
+    }
+  }
+  ```
+
+  - **Don't name the script `doctor`**: `pnpm doctor` runs pnpm's own command of
+    that name instead, which exits 0.
+  - Add `--workspace-root` to the install in a workspace, and `--private` to the
+    script in a private repo.
+  - **A new kit piece then fails only the Renovate PR that bumps this package**,
+    where the repo sets the piece up or skips it; through `pnpm dlx`, which runs
+    the latest version, it would fail `main` the day the piece ships.
+  - A repo that groups its npm updates gets that bump inside the group's PR,
+    which a new piece then holds back; a Renovate rule of its own for
+    `@jjloneman/jj-kit-doctor` keeps it apart.
+
+- **It looks up no versions**, so the same commit always gives the same result,
+  offline too.
+  - Its report says "version unknown" for each latest version, lists an outdated
+    piece as in use, unless it's installed under its old name, and leaves the
+    version out of a next step; the plain command has them.
+  - What fails is the same with the versions known and without.
+- **It works with `--json` and `--private`.**
+
+### The skip list
+
+- **A repo lists each piece it leaves out on purpose in its root
+  `package.json`**, under `jj-kit.skip`, by the name the report prints, with the
+  reason:
+
+  ```json
+  {
+    "jj-kit": {
+      "skip": {
+        "@jjloneman/jj-kit-git-hooks": "this repo uses lefthook",
+        "scorecard": "nothing to score yet"
+      }
+    }
+  }
+  ```
+
+- **A skipped piece passes the check**, and the report lists it under Skipped
+  with its reason, with or without `--check`.
+- **Only the root's list is read**, so a repo with no `package.json` has none:
+  it passes the check once it uses each piece that applies to it.
+- **A private repo passes `--private`** for the pieces that work in public repos
+  only, never a skip.
+
+### What fails
+
+- **A piece that's missing and not skipped.**
+- **A skip with no reason:** a value that isn't text, or is empty or only
+  whitespace.
+- **A skip that doesn't apply**, so the list stays true:
+  - of a piece the repo uses;
+  - of a piece that's already not applicable, such as
+    `@jjloneman/jj-kit-tsconfig` in a repo with no TypeScript;
+  - of a name this version doesn't know, such as a typo or a package's short
+    name.
+- **A `jj-kit` or `jj-kit.skip` in the root `package.json` that isn't an
+  object**, and a `jj-kit.skip` in a workspace member's, which is never read.
+- **Never** an outdated piece, which Renovate updates, a pin that needs a look,
+  or a file that can't be read, which stays a warning on standard error.
+- **Each failure is listed under `Fails --check`** at the report's end, and in
+  `--json`'s `failures`.
 
 ## 🤖 --json
 
@@ -116,6 +207,7 @@
   ```json
   {
     "doctor": { "latest": "0.1.0", "version": "0.1.0" },
+    "failures": [],
     "kit": "jjloneman/jj-kit",
     "latestKnown": true,
     "notes": [
@@ -149,7 +241,10 @@
   ```
 
 - `kind` is `package`, `action` or `workflow`, and `state` is `outdated`,
-  `missing`, `in-use` or `not-applicable`.
+  `missing`, `in-use`, `skipped` or `not-applicable`.
+- `failures` are what fails `--check`, one message each, listed with or without
+  it; a skipped piece's `reason` is the repo's own.
+- Under `--check`, `latestKnown` is `false` and each `latest` is `null`.
 - `copies` are the files the piece may replace, and `version` is the oldest in
   `places`.
 - `null` means unknown, or that it doesn't apply, such as a package's `line`.
@@ -158,10 +253,11 @@
 
 ## 🔢 Exit codes
 
-| Code | Means                                                                                                                                       |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | The report was printed, whatever it found                                                                                                   |
-| 2    | A bad argument, no repo here, a `package.json` or `pnpm-workspace.yaml` that can't be read, or jj-kit itself, which has no versions to list |
+| Code | Means                                                                                                                                                    |
+| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | The report was printed: whatever it found without `--check`, and with nothing failing under it                                                           |
+| 1    | Under `--check` only: a piece is missing, or a skip is wrong, as [What fails](#what-fails) says                                                          |
+| 2    | A bad argument, no repo here, a `package.json` or `pnpm-workspace.yaml` that can't be read, jj-kit itself, which runs its pieces from source, or a crash |
 
 ## 🧩 API
 

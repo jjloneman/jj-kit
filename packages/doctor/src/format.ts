@@ -6,8 +6,12 @@ const SECTIONS: readonly [State, string][] = [
   ["outdated", "Outdated"],
   ["missing", "Missing"],
   ["in-use", "In use"],
+  ["skipped", "Skipped"],
   ["not-applicable", "Not applicable"],
 ];
+
+/** The heading over what fails the check, printed under `--check` only. */
+const FAILURES_HEADING = "Fails --check";
 
 /** The space before each piece. */
 const INDENT = "  ";
@@ -21,9 +25,13 @@ const GAP = 2;
  * @returns The text, ending in a newline.
  */
 export function formatReport({
-  report: { notes, pieces },
+  isCheck,
+  report: { failures, notes, pieces },
   title,
 }: {
+  /** Whether to list what fails the check, as `--check` does. */
+  isCheck: boolean;
+
   /** The report. */
   report: Report;
 
@@ -53,6 +61,14 @@ export function formatReport({
   return `${[
     `${title}: ${summary}`,
     ...sections,
+    ...(isCheck && failures.length > 0
+      ? [
+          [
+            FAILURES_HEADING,
+            ...failures.map((failure) => `${INDENT}${failure}`),
+          ].join("\n"),
+        ]
+      : []),
     ...notes.map((note) => `Note: ${note}`),
   ].join("\n\n")}\n`;
 }
@@ -107,6 +123,7 @@ function formatPiece({
     missing: newest,
     "not-applicable": String(reason),
     outdated: `${used} -> ${newest}`,
+    skipped: String(reason),
   }[state];
   const isShown = state === "missing" || state === "outdated";
   const isReasonLeft = reason !== null && summary !== reason;

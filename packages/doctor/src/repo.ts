@@ -31,6 +31,9 @@ export type Repo = {
   /** Whether pnpm sees packages besides the root, by `pnpm-workspace.yaml`. */
   isWorkspace: boolean;
 
+  /** Each workspace `package.json`, by its path from the root, root first. */
+  manifests: ReadonlyMap<string, Settings>;
+
   /** The root package's name, if it has one. */
   name: string | undefined;
 
@@ -45,7 +48,7 @@ export type Repo = {
 };
 
 /** A parsed JSON or YAML object, whose values are unchecked. */
-type Settings = Record<string, unknown>;
+export type Settings = Record<string, unknown>;
 
 /** The `package.json` fields that install a package. */
 const DEPENDENCY_FIELDS = [
@@ -140,6 +143,16 @@ export function findRoot(dir: string): string {
 }
 
 /**
+ * Says whether a parsed value is an object, not a list or `null`.
+ *
+ * @param value - The parsed value.
+ * @returns Whether it is.
+ */
+export function isSettings(value: unknown): value is Settings {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
  * Reads what the checks need from a repo.
  *
  * @param dir - The root's absolute path.
@@ -156,10 +169,13 @@ export function loadRepo(dir: string): Repo {
     : {};
   const members = findMembers({ dir, root, workspace });
   const dependencies = new Map<string, Dependency[]>();
+  const manifests = new Map<string, Settings>();
 
   for (const file of members) {
     const manifest =
       file === "package.json" ? root : readSettings({ dir, file });
+
+    manifests.set(file, manifest);
 
     for (const [name, dependency] of listDependencies({
       file,
@@ -178,6 +194,7 @@ export function loadRepo(dir: string): Repo {
     hasManifest,
     isWorkspace:
       hasWorkspaceFile && members.some((file) => file !== "package.json"),
+    manifests,
     name: typeof root.name === "string" ? root.name : undefined,
     problems,
     uses: loadUses({ dir, problems }),
@@ -221,9 +238,7 @@ export function readText({
  * @returns The object, or an empty one for anything else.
  */
 export function toSettings(value: unknown): Settings {
-  return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? (value as Settings)
-    : {};
+  return isSettings(value) ? value : {};
 }
 
 /**
@@ -423,9 +438,9 @@ function readSettings({
     throw new DoctorError(`${file}: can't be parsed (${messageOf(error)})`);
   }
 
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+  if (!isSettings(parsed)) {
     throw new DoctorError(`${file}: doesn't hold an object`);
   }
 
-  return parsed as Settings;
+  return parsed;
 }

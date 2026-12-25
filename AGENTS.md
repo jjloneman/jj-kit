@@ -243,10 +243,10 @@
 - **`vi.mock` takes `import("<module>")`, not the module's path as a string**,
   so the factory's return is typed against the real module.
 - **Shape:** `describe("<unit>")` → `test("<scenario>")`.
-  - `// Given` / `// When` / `// Then` comments, each followed by a hyphen and
-    what that phase holds; each is its own comment, so three stacked phases stay
-    `//` lines, but one whose comment runs to three lines is a block, like any
-    other.
+  - `// Given - …`, `// When - …` and `// Then - …` comments, also `And`,
+    `Setup` and `Cleanup`, or joined, as `// When/Then - …`, with a blank line
+    above each unless it's first in its block (`jj-kit/test-phase-comments`);
+    one that runs to three lines is a block.
   - Table tests name rows with `$description`.
   - An ESLint rule's tests are a `RuleTester` table instead, whose rows ESLint
     names with `name` and whose cases carry no Given/When/Then.

@@ -10,9 +10,10 @@ description:
   `jj-kit/no-blank-line-in-import-group` for TypeScript,
   `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
-  `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML;
-  jj-kit lints with its source and the plugin's through workspace `exports` that
-  `publishConfig` swaps for `dist/`."
+  `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML, and
+  `jj-kit/test-phase-comments` for test files; jj-kit lints with its source and
+  the plugin's through workspace `exports` that `publishConfig` swaps for
+  `dist/`."
 tags:
   - comments
   - eslint
@@ -46,8 +47,8 @@ sources:
   - id: tseslint-type-side-effects
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
-status: stable
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T08:20:47Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:18:28Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
@@ -336,14 +337,21 @@ verified:
     `jj-kit/long-comment-block` ([#62], chosen in its run, which the owner
     delegated); [How the ESLint plugin is shaped](eslint-plugin.md) records how
     it reads and fixes.
-    - The config sets its `partitionPattern` to `^\s*(?:Given|When|Then) - `,
-      with the hyphen AGENTS.md's testing rule puts after each, so each phase of
-      a test stays its own `//` comment and a phase that wraps to three lines is
-      a block like any other.
-      - The hyphen keeps a prose line that opens with "When" from splitting a
-        comment, which a bare `\b` would do in every source file.
+    - The config sets its `partitionPattern` to the plugin's `PHASE_PATTERN`
+      ([#274]), which matches a line that opens with a phase, or several joined,
+      then the line's end, a colon or a dash, so each phase of a test stays its
+      own `//` comment and a phase that wraps to three lines is a block like any
+      other.
+      - What follows the name keeps a prose line that opens with "When" from
+        splitting a comment, which a bare `\b` would do in every source file.
+      - **Rejected: the first pattern, `^\s*(?:Given|When|Then) - `**, whose
+        `--fix` folded three comment lines into a block when the last two were
+        each an `And`, a joined phase or a bare one.
+      - A prose line that opens with a label, such as `// Setup: open it.`,
+        splits a run too, in any TypeScript file, so three such lines stay `//`;
+        no comment in 2,721 files of the owner's repos did (run on 2026-12-25).
       - **Rejected: setting the partition for test files alone**, which needs a
-        block per test glob a repo uses, when the hyphen already tells a phase
+        block per test glob a repo uses, when the pattern already tells a phase
         from prose.
     - Two-line `//` comments stay allowed: 90 of them, besides stacked test
       phases, were in the repo when it was added, and a block would double each
@@ -505,7 +513,8 @@ verified:
   - `tsx`, which widens every TypeScript glob at once, test files included;
   - `vitest`, `true` or globs, with `@vitest/eslint-plugin` 1.6.28's
     `recommended`, `test` over `it`, `prefer-import-in-mock` and `valid-expect`
-    allowing Vitest's `expect(value, message)`;
+    allowing Vitest's `expect(value, message)`, and `jj-kit/test-phase-comments`
+    ([#274]), since only the option says which files are tests;
   - `allowDefaultProject`, for loose files no `tsconfig.json` includes, passed
     to typescript-eslint's project service[^tseslint-project-service].
     - typescript-eslint 8.73.0 keeps one project service per process, built from
@@ -612,6 +621,7 @@ verified:
 - [#123], which let a comment open a value or a list.
 - [#273], which padded loops, `if`, `switch` and `try` statements, wrapped
   declarations and `return`.
+- [#274], which asked each test for phase comments.
 - [#1], the roadmap.
 
 [^pnpm-publishconfig]:
@@ -672,4 +682,5 @@ verified:
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
 [#273]: https://github.com/jjloneman/jj-kit/issues/273
+[#274]: https://github.com/jjloneman/jj-kit/issues/274
 [#295]: https://github.com/jjloneman/jj-kit/pull/295

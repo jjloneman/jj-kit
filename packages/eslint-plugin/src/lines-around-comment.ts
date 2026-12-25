@@ -102,6 +102,33 @@ export function linesAroundComment(): LinesAroundComment {
 }
 
 /**
+ * Tells whether a comment opens a value or a list, right under the token that
+ * leaves it open, where Prettier deletes any blank line above it.
+ *
+ * @returns whether the comment needs no blank line above it.
+ */
+export function opensValue({
+  comment,
+  sourceCode,
+}: {
+  /** The comment, such as one stylistic reported. */
+  comment: AST.Token;
+
+  /** The file's source. */
+  sourceCode: SourceCode;
+}): boolean {
+  // A comment with a token before it lies inside the program, so some node
+  // always encloses it.
+  const enclosing = sourceCode.getNodeByRangeIndex(
+    comment.range[0]
+  ) as TreeNode;
+
+  return sourceCode
+    .getTokensBefore(comment, { count: 1 })
+    .some((token) => leavesOpen({ comment, enclosing, sourceCode, token }));
+}
+
+/**
  * Tells whether a token is the last of the innermost node holding it, so it
  * ends an operand rather than opening one.
  *
@@ -176,33 +203,6 @@ function leavesOpen({
       );
     }
   }
-}
-
-/**
- * Tells whether a comment opens a value or a list, right under the token that
- * leaves it open, where Prettier deletes any blank line above it.
- *
- * @returns whether the comment needs no blank line above it.
- */
-function opensValue({
-  comment,
-  sourceCode,
-}: {
-  /** The comment stylistic reported. */
-  comment: AST.Token;
-
-  /** The file's source. */
-  sourceCode: SourceCode;
-}): boolean {
-  // A comment with a token before it lies inside the program, so some node
-  // always encloses it.
-  const enclosing = sourceCode.getNodeByRangeIndex(
-    comment.range[0]
-  ) as TreeNode;
-
-  return sourceCode
-    .getTokensBefore(comment, { count: 1 })
-    .some((token) => leavesOpen({ comment, enclosing, sourceCode, token }));
 }
 
 /**

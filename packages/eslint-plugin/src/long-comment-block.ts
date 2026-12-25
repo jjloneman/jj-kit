@@ -221,7 +221,7 @@ type Options = {
 
   /**
    * A pattern, compiled with the `u` flag, whose matching line starts a
-   * new comment, such as `^\s*(?:Given|When|Then) - `.
+   * new comment, such as `test-phase-comments`' `PHASE_PATTERN`.
    */
   partitionPattern?: string;
 };

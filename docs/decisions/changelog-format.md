@@ -27,9 +27,11 @@ sources:
   - id: okf-tools-changelog-formatter
     resource: https://github.com/jjloneman/okf-tools/blob/main/docs/decisions/changelog-formatter.md
     title: okf-tools, How changelog lines are built
-status: draft
+status: stable
 generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:20:43Z" }
-verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
+  - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
 ---
 
 # How changelog lines are built

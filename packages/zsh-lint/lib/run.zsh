@@ -94,10 +94,7 @@ lint_file() {
 lint_root() {
   local target
 
-  # The config is a target too, and alone it means the globs found nothing.
-  if ((${#${(@)TARGETS:#${CONFIG_NAME}}} == 0)); then
-    tool_error "found no zsh files in ${ROOT_FOLDER}"
-
+  if ! require_files; then
     return 2
   fi
 
@@ -108,6 +105,18 @@ lint_root() {
   run_rules repo_rule_
 
   return 0
+}
+
+# Prints the files found, and fails where lint_root would for finding none.
+list_root() {
+  # With no names, print would still end its empty line.
+  if ((${#TARGETS} > 0)); then
+    print -rl -- "${(@V)TARGETS}"
+  fi
+
+  require_files
+
+  return "$?"
 }
 
 # Prints every rule's name, sorted.
@@ -151,6 +160,19 @@ report_totals() {
     print -r -- "${FINDING_COUNT} findings" >&2
 
     return 1
+  fi
+
+  return 0
+}
+
+# Fails the run when there's nothing to check.
+#
+# - The config is a target too, and alone it means the globs found nothing.
+require_files() {
+  if ((${#${(@)TARGETS:#${CONFIG_NAME}}} == 0)); then
+    tool_error "found no zsh files in ${ROOT_FOLDER}"
+
+    return 2
   fi
 
   return 0

@@ -77,7 +77,8 @@ function pop_state() {
   return
 }
 
-# Prints a heredoc line in the views that keep it, and spots its end.
+# Prints a heredoc line in the views that keep it, without its escaped
+# characters, which expand nothing, and spots its end.
 function print_heredoc_line(    candidate) {
   candidate = $0
   if (active_dash) {
@@ -91,7 +92,9 @@ function print_heredoc_line(    candidate) {
   }
 
   if (view == "expand" && !active_quoted) {
-    print $0
+    candidate = $0
+    gsub(/\\[\\$`]/, "  ", candidate)
+    print candidate
     return
   }
 

@@ -6,7 +6,7 @@
 #
 # - Inside a test case, `# Given -`, `# When -`, `# Then -`, `# And -`,
 #   `# Setup -` and `# Cleanup` comments mark its phases, each with a hyphen
-#   and what that phase holds. Lint checks the shape.
+#   and what that phase holds.
 
 typeset -gi CHECK_COUNT=0
 typeset -g DESCRIBE_NAME=""
@@ -73,23 +73,6 @@ expect_missing() {
 
   if [[ ${3} == *"${2}"* ]]; then
     fail_check "${1}" "expected no: ${2}, in: ${3}"
-  fi
-
-  return 0
-}
-
-# Checks that two files have the same contents.
-expect_same_file() {
-  if ((${#} != 3)); then
-    print -r -- "expect_same_file needs a name and two files" >&2
-
-    return 2
-  fi
-
-  typeset -gi CHECK_COUNT=$((CHECK_COUNT + 1))
-
-  if ! cmp -s -- "${2}" "${3}"; then
-    fail_check "${1}" "expected the same contents: ${2} and ${3}"
   fi
 
   return 0

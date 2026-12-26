@@ -43,9 +43,12 @@ typeset -ga PAREN_LOWS
 #
 # - Only an open function can close, so a plain `{ ...; }` block can't shift the
 #   spans, and a function may close on the line that opened it.
+#
+# - One still open where the next starts, such as one whose `}` is indented,
+#   ends there, so every later end still belongs to its own function.
 collect_functions() {
   local -a ends=() names=() starts=()
-  local -i index=0 is_open=0 start=0
+  local -i index=0 start=0
   local code_line pending_name=""
 
   for code_line in "${CODE_LINES[@]}"; do
@@ -60,25 +63,25 @@ collect_functions() {
     fi
 
     if [[ -n ${pending_name} && ${TRIMMED_LINE} == "{"* ]]; then
+      if ((${#ends} < ${#names})); then
+        ends+=("$((start - 1))")
+      fi
+
       names+=("${pending_name}")
       starts+=("${start}")
       pending_name=""
-      is_open=1
 
       if [[ ${TRIMMED_LINE} == *"}"* ]]; then
         ends+=("${index}")
-        is_open=0
       fi
-    elif [[ ${is_open} == 1 && ${code_line} == "}"* ]]; then
+    elif [[ ${#ends} -lt ${#names} && ${code_line} == "}"* ]]; then
       ends+=("${index}")
-      is_open=0
     elif [[ -n ${TRIMMED_LINE} ]]; then
       pending_name=""
     fi
   done
 
-  typeset -ga FUNCTION_ENDS=("${ends[@]}")
-  typeset -ga FUNCTION_NAMES=("${names[@]}")
+  typeset -ga FUNCTION_ENDS=("${ends[@]}") FUNCTION_NAMES=("${names[@]}")
   typeset -ga FUNCTION_STARTS=("${starts[@]}")
 
   return 0

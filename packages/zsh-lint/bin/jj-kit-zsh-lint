@@ -27,8 +27,16 @@ unset LC_ALL
 LC_COLLATE=C
 LC_CTYPE=en_US.UTF-8
 
+# macOS's grep adds these to every call, and `-v` would flip each rule.
+unset GREP_OPTIONS
+
+# The config's name in the root folder.
 typeset -gr CONFIG_NAME="zsh-lint.config.zsh"
+
+# The folder of the linter's other files.
 typeset -gr LINT_DIR="${0:A:h:h}/lib"
+
+# What `--help` and a wrong argument print.
 typeset -gr USAGE="usage: jj-kit-zsh-lint [--config <file>] [--root <folder>]
   [--no-git] [--lib-dir | --list-files | --list-rules | --list-settings]"
 
@@ -202,10 +210,7 @@ run_on_root() {
 
   if discover_targets; then
     if [[ ${ACTION} == list-files ]]; then
-      # With no names, print would still end its empty line.
-      if ((${#TARGETS} > 0)); then
-        print -rl -- "${(@V)TARGETS}"
-      fi
+      list_root
     else
       lint_root
     fi

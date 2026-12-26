@@ -72,6 +72,41 @@ is_before() {
   return "$?"
 }
 
+# Reports whether a line of code holds a whole `case`, given its source too.
+#
+# - Only zsh can tell the `esac` that ends it from an argument or a pattern, so
+#   this has `zsh -n`, which runs nothing, read the source up to each one.
+#
+# - The masked line only shows that a `case` starts there, as its blanks for an
+#   escape such as `\*` aren't valid zsh.
+is_one_line_case() {
+  if ((${#} != 2)); then
+    print -r -- "is_one_line_case needs a line of code and its source" >&2
+
+    return 2
+  fi
+
+  if [[ ${1} != case[[:space:]]* ]]; then
+    return 1
+  fi
+
+  local case_text="" rest="${2}"
+
+  while [[ ${rest} == *esac* ]]; do
+    case_text+="${rest%%esac*}esac"
+    rest="${rest#*esac}"
+
+    # A name such as `esac_count` isn't the word that ends it.
+    if [[ -z ${rest} || ${rest} == [[:space:]";&|)<>}\`"]* ]]; then
+      if /bin/zsh -d -f -n -c "${case_text}" 2> /dev/null; then
+        return 0
+      fi
+    fi
+  done
+
+  return 1
+}
+
 # Checks that `case` branches are sorted, with the catch-all last.
 rule_sorted_case_branches() {
   local -a previous_patterns=()
@@ -81,20 +116,23 @@ rule_sorted_case_branches() {
   for code_line in "${CODE_LINES[@]}"; do
     index=$((index + 1))
     trim_line "${code_line}"
+    code_line="${TRIMMED_LINE}"
 
-    if [[ ${TRIMMED_LINE} == case[[:space:]]* ]]; then
+    if is_one_line_case "${code_line}" "${SOURCE_LINES[index]}"; then
+      expects_branch=0
+    elif [[ ${code_line} == case[[:space:]]* ]]; then
       previous_patterns+=("")
 
       # A first branch on the `case` line is fine, and just isn't compared.
       expects_branch=0
 
-      if [[ ${TRIMMED_LINE} == *[[:space:]]in ]]; then
+      if [[ ${code_line} == *[[:space:]]in ]]; then
         expects_branch=1
       fi
-    elif [[ ${TRIMMED_LINE} == esac* ]]; then
+    elif [[ ${code_line} == esac(|[^[:alnum:]_]*) ]]; then
       previous_patterns=("${(@)previous_patterns[1,-2]}")
       expects_branch=0
-    elif [[ ${expects_branch} == 1 && -n ${TRIMMED_LINE} ]]; then
+    elif [[ ${expects_branch} == 1 && -n ${code_line} ]]; then
       trim_line "${SOURCE_LINES[index]}"
       branch_pattern="${TRIMMED_LINE%\)*}"
       check_branch_order "${index}" "${branch_pattern}" \
@@ -103,9 +141,7 @@ rule_sorted_case_branches() {
       expects_branch=0
     fi
 
-    trim_line "${code_line}"
-
-    if [[ ${TRIMMED_LINE} == *\;\; && ${#previous_patterns} -gt 0 ]]; then
+    if [[ ${code_line} == *\;\; && ${#previous_patterns} -gt 0 ]]; then
       expects_branch=1
     fi
   done
@@ -131,7 +167,14 @@ rule_sorted_constants() {
       continue
     fi
 
-    constant_name="${words[3]%%=*}"
+    # The name comes after any flags and numbers, or on the next line after `\`.
+    words=("${(@)words[3,-1]:#(-*|[0-9]*|\\)}")
+    constant_name="${${words[1]:-}%%=*}"
+
+    if [[ -z ${constant_name} ]]; then
+      previous_name=""
+      continue
+    fi
 
     if [[ -n ${previous_name} ]]; then
       if is_before "${constant_name}" "${previous_name}"; then

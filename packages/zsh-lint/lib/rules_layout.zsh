@@ -47,9 +47,10 @@ is_clear_below() {
     return 2
   fi
 
-  # The first word only, so `file=1` doesn't read as `fi`.
-  case "${1%% *}" in
-    "" | ")"* | ";;" | done | elif | else | esac | fi | "}")
+  # The first word only, so `file=1` doesn't read as `fi`. It ends at a `)` or
+  # `;` too, as in `done)"`, which leaves nothing of a line such as `;;` or `)`.
+  case "${1%%[[:space:]\)\;]*}" in
+    "" | done | elif | else | esac | fi | "}")
       return 0
       ;;
     *)

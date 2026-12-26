@@ -38,9 +38,10 @@ is_declaring_keyword() {
     return 2
   fi
 
-  # A word ending in `=` is an assignment for the command, as in `IFS= read`.
+  # A word ending in `=` is an assignment for the command, as in `IFS= read`,
+  # and a `)` ends a case branch's pattern.
   case "${2}" in
-    "!" | *= | ";" | do | elif | else) ;;
+    "!" | ")" | *= | ";" | do | elif | else) ;;
 
     if | then | until | while | "{" | "|") ;;
     *)
@@ -132,7 +133,7 @@ read_declared_names() {
     elif is_declaring_keyword "${word}" "${previous_word}"; then
       is_declaring=1
       keyword="${word}"
-    elif [[ ${word} == (in|\;|\&\&|\|\||\||\<*|\>*) ]]; then
+    elif [[ ${word} == (in|\;*|\&\&|\|\||\||\<*|\>*) ]]; then
       is_declaring=0
     elif [[ ${is_declaring} == 1 && ${word} != -* ]]; then
       typeset -ga DECLARED_NAMES=("${DECLARED_NAMES[@]}" "${word%%=*}")
@@ -225,6 +226,8 @@ rule_no_vague_names() {
 #
 # - Only a setopt command's own words are names, so a separator or a redirect
 #   ends them, and another setopt after a separator starts them again.
+#
+# - A word holding a quote or a `$` is skipped, as its name isn't known here.
 rule_setopt_names_exist() {
   local -a separators=(
     ";" ";;" ";&" ";|" "&" "&&" "&|" "&!" "|" "|&" "||" "(" ")" "{" "}"
@@ -250,7 +253,7 @@ rule_setopt_names_exist() {
         if [[ ${word} == (un|)setopt ]]; then
           is_reading=1
         fi
-      elif [[ ${is_reading} == 1 && ${word} != -* ]]; then
+      elif [[ ${is_reading} == 1 && ${word} != (-*|*[\$\"\']*) ]]; then
         if ! is_real_option "${word}"; then
           report "${STATEMENT_LINES[index]}" setopt_names_exist \
             "${word} isn't an option"

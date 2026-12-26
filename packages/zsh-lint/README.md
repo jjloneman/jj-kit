@@ -173,7 +173,8 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
   ones still checked, joined by commas; give one of the two.
 - **`--lines`** limits it to part of the file.
 - **An `exemption` finding** reports one with no `--issue`, an unknown rule, or
-  a file it doesn't check, so none outlives what it was for.
+  a file it doesn't check, and no exemption can hide one. An exemption whose
+  rules no longer find anything isn't reported.
 
 ## 📏 Rules
 

@@ -1,14 +1,15 @@
 # Reports what the rules find, and counts it. scan.zsh sources this.
 
-# Holds one row per exemption, its fields joined by EXEMPTION_SEPARATOR: the
-# file, `rules` or `except`, the rule names, the first and last line, and the
-# issue.
+# Holds one row per exemption, its fields joined by `\x1f`: the file, `rules` or
+# `except`, the rule names, the first and last line, and the issue.
 typeset -ga EXEMPTIONS=()
 
 typeset -gi FINDING_COUNT=0
 typeset -gi TOOL_ERROR_COUNT=0
 
 # Reports whether an exemption covers a rule's finding on a line.
+#
+# - None covers the `exemption` rule, or a bad one could hide itself.
 is_exempted() {
   if ((${#} != 2)); then
     print -r -- "is_exempted needs a rule and a line" >&2
@@ -19,6 +20,10 @@ is_exempted() {
   local -a fields rule_names
   local exemption
   local -i is_named
+
+  if [[ ${1} == exemption ]]; then
+    return 1
+  fi
 
   for exemption in "${EXEMPTIONS[@]}"; do
     fields=("${(@ps:\x1f:)exemption}")

@@ -186,18 +186,23 @@ load_config() {
 #   there, past any `return` or unfinished heredoc.
 #
 # - Globs stay as written, since a list of them is for matching later.
+#
+# - A global of the linter's own that it changed is unknown too, or it would be
+#   dropped in silence.
 print_config_settings() {
   setopt local_options no_glob no_warn_create_global no_warn_nested_var
 
   local config_text setting_name
-  local -a known_names new_names
+  local -a globals known_globals known_names new_names
   local -i did_fail=0
 
   config_text="$(< "${1}")"
-  new_names=()
   known_names=("${(@k)parameters}")
+  known_globals=("${(@f)$(print_other_globals)}")
   eval "${config_text}"$'\n'"DID_CONFIG_END=1" >&2
   new_names=("${(@)${(@k)parameters}:|known_names}")
+  globals=("${(@f)$(print_other_globals)}")
+  new_names+=("${(@)${(@)${(@)known_globals:|globals}%%=*}##* }")
 
   if ((DID_CONFIG_END == 0)); then
     print -r -- "it stopped before its last line" >&2
@@ -236,4 +241,28 @@ print_declarations() {
   print -rn -- "${SETTINGS_END}"
 
   return "$?"
+}
+
+# Prints each global that isn't a setting, one declaration a line, to compare
+# before and after the config.
+#
+# - Zsh's own, such as SECONDS, change by themselves, and those listed first
+#   change when a config ends, calls exempt or uses cd.
+print_other_globals() {
+  local global_name
+  local -a ignored_names=(
+    DID_CONFIG_END EXEMPTIONS EXEMPT_OPTIONS OLDPWD PWD "${(@k)SETTING_TYPES}"
+  )
+
+  for global_name in "${(@)${(@ok)parameters}:|ignored_names}"; do
+    if [[ ${global_name} != [A-Z]* ]]; then
+      continue
+    fi
+
+    if [[ ${parameters[${global_name}]} != *(readonly|special)* ]]; then
+      typeset -p "${global_name}"
+    fi
+  done
+
+  return 0
 }

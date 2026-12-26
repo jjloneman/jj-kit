@@ -93,6 +93,10 @@ test_broken_settings() {
   # When/Then - each fails with its own message
   expect_config_result "unknown setting" "LINE_LIMT=100" 2 \
     "unknown setting: LINE_LIMT"
+  expect_config_result "the linter's own global" "USES_GIT=0" 2 \
+    "unknown setting: USES_GIT"
+  expect_config_result "read-only global" "typeset -r USES_GIT=0" 2 \
+    "unknown setting: USES_GIT"
   expect_config_result "text for a number" "LINE_WIDTH_LIMIT=wide" 2 \
     "LINE_WIDTH_LIMIT takes numbers"
   expect_config_result "zero" "FILE_LINE_LIMIT=0" 2 "takes numbers"
@@ -136,6 +140,23 @@ export LINE_WIDTH_LIMIT=10" 1 "columns, over 10"
 
   # When/Then - a glob that matches files here is still a pattern
   expect_config_result "globs" "SOURCED_FILES=(lib/*)" 0 ""
+
+  return 0
+}
+
+# Tests that the caller's grep options can't change what the rules find.
+test_environment() {
+  describe "jj-kit-zsh-lint, environment"
+  test_case "ignores an inherited GREP_OPTIONS"
+
+  # Given - the option that would flip every match
+  export GREP_OPTIONS=-v
+
+  # When/Then - a clean file is still clean
+  expect_config_result "clean file" "${GOOD_CONFIG}" 0 ""
+
+  # Cleanup
+  unset GREP_OPTIONS
 
   return 0
 }
@@ -244,6 +265,7 @@ main() {
   test_broken_configs
   test_broken_settings
   test_config_isolation
+  test_environment
   test_exempt_arguments
   test_exemptions
   test_settings_apply

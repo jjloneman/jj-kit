@@ -22,7 +22,7 @@ sources:
     resource: https://github.com/koalaman/shellcheck/wiki/SC1071
     title: ShellCheck, SC1071
 status: draft
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T07:04:28Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T12:10:21Z" }
 ---
 
 # Why the zsh linter ships as a zsh package
@@ -70,7 +70,8 @@ generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T07:04:28Z" }
   - **Rejected: a list of the rules to run**, where a new rule would stay off in
     every repo until someone noticed it.
 - **An exemption names its file, its rules and the issue that removes it**, and
-  one that no longer fits is a finding.
+  one with a missing file, an unknown rule or no issue is a finding.
+  - One whose rules no longer find anything isn't reported.
   - **Rejected: a separate list of exempt files**, as pam-duo-macos-updater had,
     which could exempt a file only from a fixed set of rules.
 - **It runs on macOS only**, and exits 2 elsewhere: its rules are written for

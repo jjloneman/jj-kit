@@ -124,16 +124,18 @@ test_odd_names() {
 a=b.zsh:1: no_echo: use print -r --
 2 findings" "${LINT_OUTPUT}"
 
-  test_case "prints nothing when there's nothing to list"
+  test_case "exits 2 when there's nothing to list"
 
   # When - listing a folder with no zsh in it
   rm -f -- "${PROBE_ROOT}/a=b.zsh" "${PROBE_ROOT}/-x.zsh"
   mv -- "${PROBE_ROOT}/zsh-lint.config.zsh" "${PROBE_ROOT}/other.cfg"
+  run_lint --list-files --config "${PROBE_ROOT}/other.cfg" \
+    --root "${PROBE_ROOT}"
 
-  # Then - not even an empty line comes out
-  expect_equal "bytes" "0" \
-    "$("${LINT_COMMAND}" --list-files --config "${PROBE_ROOT}/other.cfg" \
-      --root "${PROBE_ROOT}" | wc -c | tr -d ' ')"
+  # Then - it says so, with no empty line first
+  expect_equal "status" "2" "${LINT_STATUS}"
+  expect_equal "output" "lint error: found no zsh files in ${PROBE_ROOT}
+1 errors stopped lint checking" "${LINT_OUTPUT}"
 
   return 0
 }

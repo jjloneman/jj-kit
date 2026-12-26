@@ -3,6 +3,10 @@
 # Rejects Bash-only commands, variables and expansions by name.
 rule_bash_only_forms() {
   local command_start='(^|[[:space:];&|(])'
+  local case_change='\$\{[A-Za-z_]+(\^\^|,,)'
+
+  # `${!}` is the last job's process in zsh too, with or without an operator.
+  local indirect='\$\{!([A-Za-z0-9_@*]|#\})'
 
   report_pattern bash_only_forms code \
     "${command_start}(mapfile|readarray|shopt|compgen)([[:space:]]|$)" \
@@ -11,7 +15,7 @@ rule_bash_only_forms() {
     "${command_start}(declare[[:space:]]+-n|read[[:space:]]+-[ap])" \
     "this option means something else in zsh, or doesn't exist"
   report_pattern bash_only_forms expand \
-    '\$\{?(BASH_SOURCE|FUNCNAME|PIPESTATUS)|\$\{[A-Za-z_]+(\^\^|,,)|\$\{!' \
+    "\\\$\\{?(BASH_SOURCE|FUNCNAME|PIPESTATUS)|${case_change}|${indirect}" \
     "this is empty or an error in zsh"
 
   return 0

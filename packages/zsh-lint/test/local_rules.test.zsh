@@ -55,7 +55,7 @@ expect_rule_file_result() {
 
 # Tests that each way a rule file can go wrong exits 2.
 test_broken_rule_files() {
-  local tab=$'\n'
+  local newline=$'\n'
 
   describe "load_local_rule_file"
   test_case "exits 2 for each way a rule file can go wrong"
@@ -64,12 +64,12 @@ test_broken_rule_files() {
   expect_rule_file_result "exit" "exit 0" 2 "stopped before it finished"
   expect_rule_file_result "exit in a rule" \
     "${LOCAL_RULE/return 0/exit 0}" 2 "stopped before it finished"
-  expect_rule_file_result "return" "return 0${tab}${LOCAL_RULE}" 2 \
+  expect_rule_file_result "return" "return 0${newline}${LOCAL_RULE}" 2 \
     "stopped before defining rule_no_forbidden"
   expect_rule_file_result "unset variable" 'print "${nope}"' 2 "nope"
   expect_rule_file_result "syntax" "if" 2 "parse error"
   expect_rule_file_result "redefined function" \
-    "report() {${tab}  return 0${tab}}" 2 "redefines report"
+    "report() {${newline}  return 0${newline}}" 2 "redefines report"
 
   return 0
 }

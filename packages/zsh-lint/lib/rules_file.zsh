@@ -1,11 +1,11 @@
 # Rules about the file as a whole.
 
+# A newline, which `\n` in double quotes isn't.
 typeset -gr NEWLINE=$'\n'
 
 # Requires the standard header in the files whose class needs one.
 rule_entry_header() {
-  local continuation="\\${NEWLINE}  "
-  local header header_part
+  local header="" header_line header_part
 
   case "${CURRENT_CLASS}" in
     entry) ;;
@@ -19,9 +19,16 @@ rule_entry_header() {
       ;;
   esac
 
-  # A long setopt is continued on the next line, so join it before comparing.
-  header="${(F)SOURCE_LINES[1,HEADER_DEPTH]}"
-  header="${header//${continuation}/}"
+  # A long setopt is continued on the next line, however far that's indented, so
+  # join it before comparing.
+  for header_line in "${(@)SOURCE_LINES[1,HEADER_DEPTH]}"; do
+    if [[ ${header} == *\\ ]]; then
+      trim_line "${header_line}"
+      header="${header%\\}${TRIMMED_LINE}"
+    else
+      header+="${NEWLINE}${header_line}"
+    fi
+  done
 
   for header_part in "${HEADER_PARTS[@]}"; do
     if [[ ${header} != *"${header_part}"* ]]; then

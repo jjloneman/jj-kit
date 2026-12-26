@@ -252,6 +252,8 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
     `EXPAND_LINES`, one item per line: the file as written, its code without
     quoted text or comments, its comments, and its code with the quoted text a
     variable expands in;
+  - it fills `TEXT_LINES` as well, with 1 for each line that starts inside a
+    quote or a heredoc and 0 for the others;
   - it also fills `STATEMENT_TEXTS`, with continued lines joined,
     `STATEMENT_LINES`, where each starts, and `FUNCTION_NAMES`,
     `FUNCTION_STARTS` and `FUNCTION_ENDS`;
@@ -263,8 +265,8 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
     matches;
   - `tool_error <message>` makes the run exit 2;
   - `trim_line <line>` puts the line without its outer spaces in `TRIMMED_LINE`;
-  - `awk -v view=<code|comment|expand> -f "${LINT_DIR}/mask.awk" <file>` prints
-    one view, and `LINT_DIR` is the folder itself.
+  - `awk -v view=<code|comment|expand|text> -f "${LINT_DIR}/mask.awk" <file>`
+    prints one view, and `LINT_DIR` is the folder itself.
 
 ## 🚧 Known limits
 
@@ -272,5 +274,9 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
   arithmetic, command substitutions and comments, so an unusual form can hide a
   problem or be reported wrongly; turn a rule off or exempt the file, and open
   an issue.
+- **`mktemp_has_template` can't tell what a command such as `sudo` or `env`
+  runs.** After one, it reports a `mktemp` that ends its line or substitution,
+  even one that's only an argument, and misses one that a redirect or another
+  command follows, as in `sudo mktemp -d > file`.
 - **A very long file is slow:** 20,000 lines took 18 seconds of processor time
   on an Apple silicon Mac on 2026-12-25.

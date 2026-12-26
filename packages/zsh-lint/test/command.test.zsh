@@ -217,6 +217,26 @@ test_exemptions() {
   return 0
 }
 
+# Tests that a finding prints its line and what it's about as the file has it.
+test_finding_text() {
+  describe "read_branch_pattern"
+  test_case "keeps a letter whose last byte reads as a space"
+
+  # When - linting that letter's branch out of order, and mktemp on line 7
+  if reset_probe_root; then
+    write_probe_file zsh-lint.config.zsh "${GOOD_CONFIG}"
+    write_probe_file lib/mod.zsh \
+      $'case a in\n  à) ;;\n  z) ;;\nesac\nx \\\n  y\nmktemp'
+    run_lint --root "${PROBE_ROOT}"
+  fi
+
+  # Then - the letter is whole, and the statement over two lines shifts nothing
+  expect_contains "letter" "z belongs before à" "${LINT_OUTPUT}"
+  expect_contains "line" "zsh:7: mktemp_has_template" "${LINT_OUTPUT}"
+
+  return 0
+}
+
 # Tests that a rule can be turned off, and that limits and sorting follow the
 # config.
 test_settings_apply() {
@@ -268,6 +288,7 @@ main() {
   test_environment
   test_exempt_arguments
   test_exemptions
+  test_finding_text
   test_settings_apply
   finish_checks "command"
 

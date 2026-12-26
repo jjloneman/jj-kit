@@ -88,7 +88,7 @@ report_matches() {
 
     line_number="${match%%:*}"
 
-    if [[ ${2} == statement ]]; then
+    if [[ ${2} == statement* ]]; then
       line_number="${STATEMENT_LINES[line_number]}"
     fi
 

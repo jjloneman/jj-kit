@@ -1,110 +1,25 @@
 # Rules about how a file is laid out.
 
-# Reports whether the line before a statement lets it skip a blank line.
-#
-# - A comment belongs to what follows it, and the first statement in a block
-#   needs no blank line.
-is_clear_above() {
-  if ((${#} != 1)); then
-    print -r -- "is_clear_above needs a line number" >&2
-
-    return 2
-  fi
-
-  local -i above=$((${1} - 1))
-
-  if [[ -z ${SOURCE_LINES[above]} || -n ${COMMENT_LINES[above]:-} ]]; then
-    return 0
-  fi
-
-  trim_line "${CODE_LINES[above]:-}"
-
-  case "${TRIMMED_LINE}" in
-    ")" | ")"\" | *"))")
-      return 1
-      ;;
-    *"(" | *" do" | *" in" | *" then" | *"{" | do | else | then)
-      return 0
-      ;;
-    *")")
-      if [[ ${TRIMMED_LINE} != *([=]|'$(')* ]]; then
-        return 0
-      fi
-
-      return 1
-      ;;
-    *)
-      return 1
-      ;;
-  esac
-}
-
-# Reports whether the line after a statement lets it skip a blank line.
-is_clear_below() {
-  if ((${#} != 1)); then
-    print -r -- "is_clear_below needs a line" >&2
-
-    return 2
-  fi
-
-  # The first word only, so `file=1` doesn't read as `fi`. It ends at a `)` or
-  # `;` too, as in `done)"`, which leaves nothing of a line such as `;;` or `)`.
-  case "${1%%[[:space:]\)\;]*}" in
-    "" | done | elif | else | esac | fi | "}")
-      return 0
-      ;;
-    *)
-      return 1
-      ;;
-  esac
-}
-
-# Reports whether a line is too long because of its comment.
-#
-# - A comment that starts past the limit is left to line_width, as the code
-#   before it is what's long.
-is_long_comment() {
-  if ((${#} != 1)); then
-    print -r -- "is_long_comment needs a line number" >&2
-
-    return 2
-  fi
-
-  local comment_text="${COMMENT_LINES[${1}]:-}"
-  local -i line_length="${#SOURCE_LINES[${1}]}"
-
-  if [[ -z ${comment_text// /} ]]; then
-    return 1
-  fi
-
-  # The comment view holds only the comment, which ends the line.
-  if ((line_length - ${#comment_text} >= LINE_WIDTH_LIMIT)); then
-    return 1
-  fi
-
-  if ((line_length > LINE_WIDTH_LIMIT)); then
-    return 0
-  fi
-
-  return 1
-}
-
 # Requires a blank line around each multi-line statement.
 rule_blank_around_multiline() {
-  local code_line below
+  local code_line
   local -i index
 
   for ((index = 2; index <= ${#CODE_LINES}; index++)); do
     code_line="${CODE_LINES[index]}"
-    below="${SOURCE_LINES[index + 1]:-}"
     trim_line "${code_line}"
 
     if [[ ${TRIMMED_LINE} == (if|for|while|until|case)[[:space:]]* ]]; then
       if ! is_clear_above "${index}"; then
         report "${index}" blank_around_multiline "add a blank line above this"
       fi
-    elif [[ ${TRIMMED_LINE} == (fi|done|esac|\}) ]]; then
-      trim_line "${below}"
+    elif is_block_end "${TRIMMED_LINE}"; then
+      # A blank line in a heredoc or an open quote would change the text.
+      if ((${TEXT_LINES[index + 1]:-0})); then
+        continue
+      fi
+
+      trim_line "${SOURCE_LINES[index + 1]:-}"
 
       if ! is_clear_below "${TRIMMED_LINE}"; then
         report "${index}" blank_around_multiline "add a blank line below this"
@@ -175,7 +90,7 @@ rule_doc_comment() {
   local -i index
 
   for ((index = 1; index <= ${#FUNCTION_STARTS}; index++)); do
-    if [[ -z ${COMMENT_LINES[FUNCTION_STARTS[index] - 1]:-} ]]; then
+    if ! is_comment_line "$((FUNCTION_STARTS[index] - 1))"; then
       report "${FUNCTION_STARTS[index]}" doc_comment \
         "${FUNCTION_NAMES[index]} needs a doc comment"
     fi

@@ -2,17 +2,22 @@
 
 # Rejects Bash-only commands, variables and expansions by name.
 rule_bash_only_forms() {
-  local command_start='(^|[[:space:];&|(])'
+  local command_start='(^|[[:space:];&|(])' gap='[[:space:]]'
   local case_change='\$\{[A-Za-z_]+(\^\^|,,)'
 
   # `${!}` is the last job's process in zsh too, with or without an operator.
   local indirect='\$\{!([A-Za-z0-9_@*]|#\})'
 
+  # A flag such as `-t` can take its value as a word of its own.
+  local part="([^;&|[:space:]'\"]|'[^']*'|\"[^\"]*\")"
+  local value_flag="-[a-zA-Z]*[Ndikntu]${gap}+${part}+"
+  local read_options="read${gap}+((-${part}+|${value_flag})${gap}+)*"
+
   report_pattern bash_only_forms code \
     "${command_start}(mapfile|readarray|shopt|compgen)([[:space:]]|$)" \
     "this command doesn't exist in zsh"
   report_pattern bash_only_forms code \
-    "${command_start}(declare[[:space:]]+-n|read[[:space:]]+-[ap])" \
+    "${command_start}(declare[[:space:]]+-n|${read_options}-[a-zA-Z]*[ap])" \
     "this option means something else in zsh, or doesn't exist"
   report_pattern bash_only_forms expand \
     "\\\$\\{?(BASH_SOURCE|FUNCNAME|PIPESTATUS)|${case_change}|${indirect}" \
@@ -48,9 +53,25 @@ rule_helper_sources_nothing() {
 }
 
 # Requires a template, because macOS `mktemp` ignores TMPDIR without one.
+#
+# - One that ends its line or its substitution counts wherever it is, as any
+#   word before it, such as `sudo`, may run it. A lookup, such as
+#   `command -v mktemp`, runs nothing, so it's taken out first.
+#
+# - One that a redirect or another command follows counts only as a command of
+#   its own, as no pattern can tell what `sudo` runs from what it's told.
 rule_mktemp_has_template() {
-  report_pattern mktemp_has_template statement \
-    '(^|[[:space:];(])mktemp([[:space:]]+-[a-zA-Z]+)*[[:space:]]*(\)|$)' \
+  local gap='[[:space:]]'
+  local mktemp_command="mktemp(${gap}+-[a-zA-Z]+)*${gap}*"
+  local at_end="(^|[[:space:];(])${mktemp_command}(\\)|\$)"
+
+  if ! write_lookup_free_view; then
+    return 2
+  fi
+
+  set_command_position
+  report_pattern mktemp_has_template statement_commands \
+    "${at_end}|${COMMAND_POSITION}${mktemp_command}([0-9]?[<>]|[;&|]|\$)" \
     'give mktemp a template, built from ${TMPDIR:-/tmp}'
 
   return 0
@@ -138,7 +159,7 @@ rule_no_grep_q_in_pipeline() {
   local quiet_flag='(-[a-zA-Z]*q|--quiet|--silent)'
 
   report_pattern no_grep_q_in_pipeline statement \
-    "\\|&?${gap}*${grep_command}${gap}+([^|]*${gap})?${quiet_flag}" \
+    "(^|[^|])\\|&?${gap}*${grep_command}${gap}+([^|]*${gap})?${quiet_flag}" \
     "grep stops reading early, and pipe_fail reports that as a failure"
 
   return 0
@@ -182,18 +203,14 @@ rule_no_single_bracket() {
 #   none of its words is an option holding `r`.
 rule_read_uses_r() {
   local gap='[[:space:]]'
-  local name='[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?'
-  local assignment="${name}\\+?=([^[:space:]'\"]|'[^']*'|\"[^\"]*\")*"
-  local keyword='(then|do|else|if|elif|while|until|time|!)'
-  local precommand='(builtin|command|exec|nocorrect|noglob)'
-  local start="(^|[;&|(){\`]|(^|${gap})(${keyword}|${precommand})${gap})"
   local word="([^-;&|[:space:]]|[<>]&)([^;&|[:space:]]|[<>]&)*"
   local option='-[^r;&|[:space:]]*'
   local command_end="${gap}*(\$|[;&|)])"
 
-  start+="${gap}*(${assignment}${gap}+)*"
+  set_command_position
   report_pattern read_uses_r code \
-    "${start}read(${gap}+(${word}|${option}))*${command_end}" 'use read -r'
+    "${COMMAND_POSITION}read(${gap}+(${word}|${option}))*${command_end}" \
+    'use read -r'
 
   return 0
 }
@@ -206,6 +223,51 @@ rule_unchecked_cd() {
   report_pattern unchecked_cd statement \
     '(^|;|[[:space:]](then|do|else))[[:space:]]*cd([[:space:]]|$)' \
     'use if ! cd -- "${path}"; then'
+
+  return 0
+}
+
+# Sets COMMAND_POSITION, a regex for what can come before a command's name.
+#
+# - It's a separator, or a keyword or precommand after one, and then any
+#   options, assignments and redirects, so a name that's only an argument
+#   doesn't match.
+set_command_position() {
+  local gap='[[:space:]]'
+  local name='[A-Za-z_][A-Za-z0-9_]*(\[[^]]*\])?'
+  local assignment="${name}\\+?=([^[:space:]'\"]|'[^']*'|\"[^\"]*\")*"
+  local keyword='(then|do|else|if|elif|while|until|time|!)'
+  local precommand='(builtin|command|exec|nocorrect|noglob)'
+  local separator='(^|[;&(){`]|(^|[^>])\|)'
+  local opener="(${separator}|${gap})(${keyword}|${precommand})${gap}"
+  local start="(${separator}|${opener})"
+
+  # `command -v` only looks a name up, so of its options just `-p` is here.
+  local option="(--|-p|-[cl]+|-[cl]*a${gap}+[^;&|[:space:]]+)"
+  local part="([^;&|<>()[:space:]'\"]|'[^']*'|\"[^\"]*\")"
+  local redirect="[0-9]?[<>]+&?${gap}*${part}+"
+
+  start+="${gap}*(${option}${gap}+)*"
+  typeset -g COMMAND_POSITION="${start}((${assignment}|${redirect})${gap}+)*"
+
+  return 0
+}
+
+# Writes the statement view without the names a command such as `command -v` or
+# `whence` only looks up.
+write_lookup_free_view() {
+  local gap='[[:space:]]'
+  local lookup="command(${gap}+-[a-zA-Z]+)*${gap}+-[a-zA-Z]*[vV][a-zA-Z]*"
+
+  lookup="(^|[;&|(){\`]|${gap})(${lookup}|hash|type|whence|where|which)"
+
+  if ! LC_ALL=C /usr/bin/sed -E \
+    "s/${lookup}((${gap}+-[-a-zA-Z]+)*)${gap}+[^;&|()<>[:space:]]+/\\1\\2/g" \
+    "${VIEW_DIR}/statement" > "${VIEW_DIR}/statement_commands"; then
+    tool_error "could not build the command view"
+
+    return 2
+  fi
 
   return 0
 }

@@ -28,7 +28,7 @@ test_contract() {
     return 0
   fi
 
-  write_probe_file mod.zsh $'# Why.\nprint one \\\n  two'
+  write_probe_file mod.zsh $'# Why.\nprint "a\nb"\nprint one \\\n  two'
 
   # When - a tool sources it and loads the file, as only VIEW_DIR is set
   contract_output="$(VIEW_DIR="${PROBE_ROOT}" /bin/zsh -f -c '
@@ -39,11 +39,14 @@ test_contract() {
     print -r -- "${#CODE_LINES} ${STATEMENT_LINES[-1]} ${LINT_DIR}"
     trim_line "${STATEMENT_TEXTS[-1]}"
     print -r -- "${TRIMMED_LINE}"
+    print -r -- "${(j:,:)TEXT_LINES}"
   ' probe "${PACKAGE_DIR}/lib" "${PROBE_ROOT}/mod.zsh" 2>&1)"
 
-  # Then - it has the lines, the joined statement and the folder
-  expect_equal "output" "3 2 ${PACKAGE_DIR}/lib
-print one    two" "${contract_output}"
+  # Then - it has the lines, the joined statement, the folder and the line that
+  # starts in a quote
+  expect_equal "output" "5 4 ${PACKAGE_DIR}/lib
+print one    two
+0,0,1,0,0" "${contract_output}"
 
   return 0
 }

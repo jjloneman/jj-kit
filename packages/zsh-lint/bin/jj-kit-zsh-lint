@@ -275,11 +275,13 @@ main() {
 trap finish_run EXIT
 set_lint_traps
 load_lint_file scan write_statement_view
+load_lint_file case_branches read_branch_pattern
 load_lint_file config print_declarations
 load_lint_file discover walk_files
 load_lint_file exemptions repo_rule_exemption
+load_lint_file layout_lines is_long_comment
 load_lint_file local_rules load_local_rules
-load_lint_file rules_banned rule_unchecked_cd
+load_lint_file rules_banned write_lookup_free_view
 load_lint_file rules_file rule_zsh_syntax
 load_lint_file rules_layout rule_no_argzero_in_function
 load_lint_file rules_names rule_setopt_names_exist

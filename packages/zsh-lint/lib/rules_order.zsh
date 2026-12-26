@@ -72,45 +72,10 @@ is_before() {
   return "$?"
 }
 
-# Reports whether a line of code holds a whole `case`, given its source too.
-#
-# - Only zsh can tell the `esac` that ends it from an argument or a pattern, so
-#   this has `zsh -n`, which runs nothing, read the source up to each one.
-#
-# - The masked line only shows that a `case` starts there, as its blanks for an
-#   escape such as `\*` aren't valid zsh.
-is_one_line_case() {
-  if ((${#} != 2)); then
-    print -r -- "is_one_line_case needs a line of code and its source" >&2
-
-    return 2
-  fi
-
-  if [[ ${1} != case[[:space:]]* ]]; then
-    return 1
-  fi
-
-  local case_text="" rest="${2}"
-
-  while [[ ${rest} == *esac* ]]; do
-    case_text+="${rest%%esac*}esac"
-    rest="${rest#*esac}"
-
-    # A name such as `esac_count` isn't the word that ends it.
-    if [[ -z ${rest} || ${rest} == [[:space:]";&|)<>}\`"]* ]]; then
-      if /bin/zsh -d -f -n -c "${case_text}" 2> /dev/null; then
-        return 0
-      fi
-    fi
-  done
-
-  return 1
-}
-
 # Checks that `case` branches are sorted, with the catch-all last.
 rule_sorted_case_branches() {
   local -a previous_patterns=()
-  local branch_pattern code_line
+  local code_line
   local -i index=0 expects_branch=0
 
   for code_line in "${CODE_LINES[@]}"; do
@@ -133,11 +98,10 @@ rule_sorted_case_branches() {
       previous_patterns=("${(@)previous_patterns[1,-2]}")
       expects_branch=0
     elif [[ ${expects_branch} == 1 && -n ${code_line} ]]; then
-      trim_line "${SOURCE_LINES[index]}"
-      branch_pattern="${TRIMMED_LINE%\)*}"
-      check_branch_order "${index}" "${branch_pattern}" \
+      read_branch_pattern "${CODE_LINES[index]}" "${SOURCE_LINES[index]}"
+      check_branch_order "${index}" "${BRANCH_PATTERN}" \
         "${previous_patterns[-1]}"
-      previous_patterns[-1]="${branch_pattern}"
+      previous_patterns[-1]="${BRANCH_PATTERN}"
       expects_branch=0
     fi
 

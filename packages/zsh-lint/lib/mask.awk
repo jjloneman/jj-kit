@@ -7,6 +7,9 @@
 #
 # - view=comment keeps only comments, so a rule can tell one from a heredoc.
 #
+# - view=text prints 1 for each line that starts inside a quote or a heredoc,
+#   where an added blank line would change the text, and 0 for the others.
+#
 # - Grep-style checks can't fully parse zsh, so this tracks quotes, heredocs,
 #   arithmetic, command substitutions and comments, and nothing else.
 #
@@ -87,7 +90,7 @@ function print_heredoc_line(    candidate) {
 
   if (candidate == active_end) {
     active_end = ""
-    print ""
+    print_view("")
     return
   }
 
@@ -98,7 +101,18 @@ function print_heredoc_line(    candidate) {
     return
   }
 
-  print ""
+  print_view("")
+  return
+}
+
+# Prints a line of the view, or in the text view, whether it starts in text.
+function print_view(text) {
+  if (view == "text") {
+    print (is_text ? 1 : 0)
+    return
+  }
+
+  print text
   return
 }
 
@@ -249,6 +263,7 @@ BEGIN {
   active_end = ""
   arithmetic = 0
   depth = 0
+  is_text = 0
   parens[0] = 0
   pending_end = ""
   quoted_arithmetic = 0
@@ -256,6 +271,7 @@ BEGIN {
 }
 
 {
+  is_text = active_end != "" || stack[depth] ~ /^(ansi|double|single)$/
   if (active_end != "") {
     print_heredoc_line()
     next
@@ -286,7 +302,7 @@ BEGIN {
     quoted_arithmetic = 0
   }
 
-  print (view == "comment" ? comment : out)
+  print_view(view == "comment" ? comment : out)
   if (pending_end != "") {
     active_end = pending_end
     active_quoted = pending_quoted

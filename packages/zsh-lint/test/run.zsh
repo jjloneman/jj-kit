@@ -125,6 +125,7 @@ start_test_files() {
       trap - INT QUIT
       run_test_file "${test_file}"
     } > "${log_dir}/${index}.log" 2>&1 &
+
     typeset -ga TEST_PIDS=("${TEST_PIDS[@]}" "$!")
   done
 

@@ -16,6 +16,9 @@ source "${LINT_DIR}/report.zsh"
 # The lines of the file being checked, one array per view.
 typeset -ga CODE_LINES COMMENT_LINES EXPAND_LINES SOURCE_LINES
 
+# Whether each line starts inside a quote or a heredoc, as 1 or 0.
+typeset -ga TEXT_LINES
+
 # The file's statements, with continued lines joined.
 typeset -ga STATEMENT_LINES STATEMENT_TEXTS
 
@@ -180,14 +183,13 @@ load_views() {
   fi
 
   local file_path="${1}" view_name view_text
-
   typeset -g CURRENT_FILE="${1}"
 
   if [[ ${1} != /* ]]; then
     file_path="./${1}"
   fi
 
-  for view_name in code comment expand; do
+  for view_name in code comment expand text; do
     if ! LC_ALL=C /usr/bin/awk -v view="${view_name}" \
       -f "${LINT_DIR}/mask.awk" "${file_path}" \
       > "${VIEW_DIR:?}/${view_name}"; then
@@ -206,6 +208,8 @@ load_views() {
   typeset -ga EXPAND_LINES=("${(@f)view_text}")
   view_text="$(< "${VIEW_DIR}/comment")"
   typeset -ga COMMENT_LINES=("${(@f)view_text}")
+  view_text="$(< "${VIEW_DIR}/text")"
+  typeset -ga TEXT_LINES=("${(@f)view_text}")
   collect_functions
   collect_statements
 

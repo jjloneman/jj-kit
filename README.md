@@ -279,9 +279,11 @@ repo inherits
 
 - It changes no file; `--json` prints the report for a script or an agent, and
   `--private` marks the pieces that work in public repos only as not applicable.
-- `--check` fails when a piece the repo could use is missing, unless the repo's
-  `package.json` lists it under `jj-kit.skip` with a reason, for a repo's own
-  `check` script and CI.
+- It also lists the default ignore rules the repo's `.gitignore` lacks, such as
+  `.vscode/settings.json`, and the files that match one and are tracked anyway.
+- `--check` fails when a piece the repo could use is missing or an ignore rule
+  needs something, unless the repo's `package.json` lists it under `jj-kit.skip`
+  with a reason, for a repo's own `check` script and CI.
 - Its [README](packages/doctor/README.md) has the states, what it checks, the
   check and the exit codes.
 

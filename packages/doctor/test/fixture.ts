@@ -3,12 +3,21 @@
  * files, and a fabricated list of the kit's releases.
  */
 
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import type { IgnoresResult } from "../src/ignores.ts";
 import type { ReleasedVersions, TagsResult } from "../src/tags.ts";
 
+import { IGNORE_RULES } from "../src/ignore-rules.ts";
 import { inspect, type PieceReport, type Report } from "../src/inspect.ts";
 import { loadRepo } from "../src/repo.ts";
 
@@ -52,22 +61,62 @@ export const RELEASED: ReleasedVersions = new Map(
   ])
 );
 
+/** What git says of a repo when a test isn't about the ignore rules. */
+const NO_IGNORES: IgnoresResult = { facts: [] };
+
+/** The environment git runs in: this one's, with none of its variables. */
+export const ENV: NodeJS.ProcessEnv = {
+  ...Object.fromEntries(
+    Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_"))
+  ),
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_CONFIG_NOSYSTEM: "1",
+};
+
+/** A `.gitignore` with every default rule. */
+export const FULL_IGNORE: string = [
+  ...IGNORE_RULES.map(({ name }) => name),
+  "",
+].join("\n");
+
 /** Every scratch repo made so far. */
 const MADE: string[] = [];
 
 /**
- * Makes a scratch repo, with a `.git` folder.
+ * Runs git in a scratch repo.
+ *
+ * @returns What it printed.
+ */
+export function git({
+  args,
+  cwd,
+}: {
+  /** The arguments after `git`. */
+  args: string[];
+
+  /** The repo. */
+  cwd: string;
+}): string {
+  return execFileSync("git", args, { cwd, encoding: "utf8", env: ENV });
+}
+
+/**
+ * Makes a scratch git repo, with every default ignore rule unless its files
+ * hold a `.gitignore`.
  *
  * @param files - Its files' text, by path from its root.
  * @returns The root's absolute path.
  */
 export function makeRepo(files: Record<string, string>): string {
-  const dir = mkdtempSync(path.join(tmpdir(), "jj-kit-doctor-"));
+  const dir = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-doctor-")));
 
   MADE.push(dir);
-  mkdirSync(path.join(dir, ".git"));
+  git({ args: ["init", "--quiet", "--template="], cwd: dir });
 
-  for (const [file, text] of Object.entries(files)) {
+  for (const [file, text] of Object.entries({
+    ".gitignore": FULL_IGNORE,
+    ...files,
+  })) {
     const target = path.join(dir, file);
 
     mkdirSync(path.dirname(target), { recursive: true });
@@ -116,11 +165,15 @@ export function removeRepos(): void {
  */
 export function reportOn({
   files,
+  ignores = NO_IGNORES,
   isPrivate = false,
   tags = { released: RELEASED },
 }: {
   /** The repo's files. */
   files: Record<string, string>;
+
+  /** What git says about the ignore rules. */
+  ignores?: IgnoresResult;
 
   /** Whether it's private. */
   isPrivate?: boolean;
@@ -128,7 +181,12 @@ export function reportOn({
   /** The kit's releases. */
   tags?: TagsResult;
 }): Report {
-  return inspect({ isPrivate, repo: loadRepo(makeRepo(files)), tags });
+  return inspect({
+    ignores,
+    isPrivate,
+    repo: loadRepo(makeRepo(files)),
+    tags,
+  });
 }
 
 /**

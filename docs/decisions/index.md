@@ -147,9 +147,11 @@ description:
   `jj-kit-doctor` is a read-only command a repo runs on itself, which lists
   every kit piece as in use, outdated, missing, skipped or not applicable with
   its next step; it reads the latest versions from jj-kit's git tags at run
-  time, takes a `--private` flag, and exits 0 whatever it finds, unless
-  `--check` is passed, which exits 1 when a piece is missing and the repo's
-  `jj-kit.skip` list doesn't leave it out with a reason.
+  time, asks git which default ignore rules the repo lacks and which matching
+  files it tracks, takes a `--private` flag, and exits 0 whatever it finds,
+  unless `--check` is passed, which exits 1 when a piece is missing or an ignore
+  rule needs something and the repo's `jj-kit.skip` list doesn't leave it out
+  with a reason.
 - [Why a kit of packages and actions](why-a-kit.md) - Shared tooling ships as
   published `@jjloneman/jj-kit-*` npm packages plus composite GitHub Actions
   that each repo depends on and pins; not a template repo, whose copies drift,
@@ -314,6 +316,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `git`: How the kit runs git and reads its output.
 - `git-hooks`: The `pre-commit` and `pre-push` hooks.
 - `git-tags`: The git tags a release makes.
+- `gitignore`: `.gitignore` files, their rules and the files they leave out.
 - `github-actions`: Workflows, their tokens, and how their runs start.
 - `github-app`: A GitHub App and the tokens it issues.
 - `github-token`: The workflow's own `GITHUB_TOKEN`.

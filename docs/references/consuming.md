@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:36:54Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T18:46:54Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -185,8 +185,8 @@ verified:
 - **A missing piece may be a choice**, so without `--check` it exits 0 whatever
   it finds.
 - **To keep the repo from drifting, run `jj-kit-doctor --check` in its `check`
-  script**, which exits 1 when a piece the repo could use is missing (as of
-  2026-12-25, [#283]):
+  script**, which exits 1 when a piece the repo could use is missing or a
+  default ignore rule needs something (as of 2026-12-25, [#283] and [#285]):
 
   ```sh
   pnpm add --save-dev --save-exact @jjloneman/jj-kit-doctor
@@ -203,8 +203,9 @@ verified:
 
   - **Don't name the script `doctor`**: `pnpm doctor` runs pnpm's own command of
     that name instead, which exits 0 (run on pnpm 12.30.1, as of 2026-12-25).
-  - It needs Node 26 or later, and neither `git` nor a network: it looks up no
-    versions, so the plain command stays the one that says what's outdated.
+  - It needs Node 26 or later and a `git` that trusts the folder, or it fails,
+    but no network: it looks up no versions, so the plain command stays the one
+    that says what's outdated.
   - Add `--workspace-root` to the install in a workspace, and `--private` to the
     script in a private repo.
   - **Install it rather than running it through `pnpm dlx`**, which runs the
@@ -214,13 +215,23 @@ verified:
     which a new piece then holds back; a rule of its own for
     `@jjloneman/jj-kit-doctor` keeps it apart.
 
-- **List each piece the repo leaves out on purpose in its root `package.json`**,
-  by the name the report prints, with the reason:
+- **Add each default ignore rule the report lists to the repo's `.gitignore`**,
+  such as `.vscode/settings.json`, `.DS_Store` or `dist/`, and stop tracking a
+  file that matches one, by the steps it prints (as of 2026-12-25, [#285]).
+  - `git rm --cached` keeps the local copy, but back a settings file up first:
+    checking out or rebasing across that commit can delete it, and other clones
+    can lose theirs when they pull it.
+  - The doctor README's [table](../../packages/doctor/README.md#the-rules) has
+    every rule and which repos it's asked for in.
+
+- **List each piece or ignore rule the repo leaves out on purpose in its root
+  `package.json`**, by the name the report prints, with the reason:
 
   ```json
   {
     "jj-kit": {
       "skip": {
+        ".vscode/settings.json": "this fork shares its settings",
         "@jjloneman/jj-kit-git-hooks": "this repo uses lefthook",
         "scorecard": "nothing to score yet"
       }
@@ -229,8 +240,9 @@ verified:
   ```
 
   - A skip with no reason fails the check, and so does one that no longer
-    applies: of a piece the repo now uses, of one that's already not applicable,
-    or of a name the doctor doesn't know.
+    applies: of a piece the repo now uses, of an ignore rule with nothing to
+    fix, of either that's already not applicable, or of a name the doctor
+    doesn't know.
 
 - Its [README](../../packages/doctor/README.md) has each state, what it checks,
   what fails the check, the JSON's shape and the exit codes.
@@ -1030,3 +1042,4 @@ verified:
 
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#283]: https://github.com/jjloneman/jj-kit/issues/283
+[#285]: https://github.com/jjloneman/jj-kit/issues/285

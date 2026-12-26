@@ -592,7 +592,8 @@ pnpm check
     `pnpm build && publint && attw --pack --profile esm-only`, which CI's
     `📦 Package` job runs.
   - A JSON-only package, such as `jj-kit-tsconfig`, has no build config, and its
-    `lint:package` runs publint alone.
+    `lint:package` runs publint alone. So does `jj-kit-zsh-lint`'s, which ships
+    its zsh as written.
 - Tests run as one Vitest workspace from the root, with a 100% coverage gate
   over `actions/*/src` and `packages/*/src`.
 - JSON keys, `package.json` included, stay alphabetized at every level;

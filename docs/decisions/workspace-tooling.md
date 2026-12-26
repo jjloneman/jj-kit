@@ -22,7 +22,7 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: draft
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T07:04:30Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T09:21:09Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -71,7 +71,8 @@ verified:
   `pnpm build && publint && attw --pack --profile esm-only`, which CI's
   `📦 Package` job runs wherever it's defined.
   - A package that ships only JSON, such as `jj-kit-tsconfig`, skips attw
-    ([#8]).
+    ([#8]), and so does `jj-kit-zsh-lint`; with no build either, each runs
+    publint alone.
 - **Root scripts run across the workspace** with `pnpm -r --if-present`, and
   `pnpm check` runs lint, format, typecheck, tests with coverage,
   `check-versions.test.sh`, the package checks and `okf check`; only

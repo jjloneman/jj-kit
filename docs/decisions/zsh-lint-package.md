@@ -22,7 +22,7 @@ sources:
     resource: https://github.com/koalaman/shellcheck/wiki/SC1071
     title: ShellCheck, SC1071
 status: draft
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T12:10:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T16:32:29Z" }
 ---
 
 # Why the zsh linter ships as a zsh package
@@ -74,6 +74,11 @@ generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T12:10:21Z" }
   - One whose rules no longer find anything isn't reported.
   - **Rejected: a separate list of exempt files**, as pam-duo-macos-updater had,
     which could exempt a file only from a fixed set of rules.
+- **`mktemp_has_template` misses a `mktemp` run through a command such as `sudo`
+  when a redirect or another command follows it**, as the linter it came from
+  did. The owner accepted that on 2026-12-26.
+  - **Rejected: a list of such commands and their options.** Three review rounds
+    each found forms it missed or reported wrongly.
 - **It runs on macOS only**, and exits 2 elsewhere: its rules are written for
   macOS's awk and grep, and others could give other findings.
   - **Rejected: `"os": ["darwin"]` in its `package.json`**, since a repo that

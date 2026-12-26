@@ -16,8 +16,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T10:19:29Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:42:49Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -94,6 +94,12 @@ verified:
   - `tsconfig` writes fixture projects to a temp folder and runs tsc over them;
   - `vitest-config` runs the real Vitest over fabricated repos in a temp folder,
     and `agreement.test.ts` checks that its reading of a glob matches Vitest's.
+  - `zsh-lint` runs its command over `test/fixtures/rules/`, one folder a rule
+    with its `bad*` and `good*` trees, and over fabricated repos in a temp
+    folder, in zsh test files Vitest never sees: `pnpm test:zsh` runs them, in
+    `pnpm check` and in `ci.yml`'s `🐚 Zsh`, and skips off macOS.
+    - A new rule needs its fixture folder and its row in the README, and a new
+      setting its row, or those tests fail.
 - **The tsconfig bases:**
   - `lib.json` brings `isolatedDeclarations`, which enforces the declared return
     types AGENTS.md's Code style asks for; no ESLint rule does.
@@ -128,8 +134,8 @@ verified:
   - `eslint.config.ts` is a `createConfig` call on `jj-kit-eslint-config`, which
     also stamps a hash of `jj-kit-eslint-plugin`'s `src/` on its version, so a
     rule edit invalidates `.eslintcache`;
-  - `prettier.config.ts` re-exports `jj-kit-prettier-config`'s base from its
-    `src/` by relative path, so formatting needs no build;
+  - `prettier.config.ts` builds on `jj-kit-prettier-config`'s `src/` by relative
+    path, so formatting needs no build, and reads `zsh-lint`'s files as zsh;
   - `tsconfig.json` covers the root's own files only;
   - `vitest.config.ts` calls `jj-kit-vitest-config`'s `createConfig` from its
     `src/` by relative path, with one Vitest project per package and action:

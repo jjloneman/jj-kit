@@ -192,10 +192,10 @@ description:
   zero-dependency command each repo runs as `pnpm agents:size` in its check and
   CI, rather than a bin in `jj-kit-git-hooks`, an action, a reusable workflow or
   an ESLint rule.
-- [Why the kit supports Node 26 only](node-26-only.md) - Every package declares
-  `engines.node >=26`, and CI runs Node 26 alone with no version matrix; a
-  consumer whose own published code supports older Node keeps that support, but
-  runs its tooling, the kit included, on Node 26.
+- [Why the kit supports Node 26 only](node-26-only.md) - Every package that runs
+  on Node declares `engines.node >=26`, and CI runs Node 26 alone with no
+  version matrix; a consumer whose own published code supports older Node keeps
+  that support, but runs its tooling, the kit included, on Node 26.
 - [Why the release builds without write access](unprivileged-release-build.md) -
   `release.yml` builds and packs in a job with `contents: read` alone, through
   `pack-release` and `changesets/action/pack`, and only a second job, which
@@ -209,6 +209,10 @@ description:
   review, since no ruleset setting can require a review on one PR without
   blocking the owner's own; the kit's `owner-approval` action holds the check,
   so consumer repos can gate their own version PRs the same way.
+- [Why the zsh linter ships as a zsh package](zsh-lint-package.md) -
+  `jj-kit-zsh-lint` ships the owner's zsh linter as an npm package whose command
+  is the zsh script itself, configured by a zsh file and run on macOS only,
+  rather than from a repo of its own, as TypeScript, or through ShellCheck.
 
 # About this bundle
 
@@ -332,6 +336,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `jj-kit-readme-badges`: The `@jjloneman/jj-kit-readme-badges` package.
 - `jj-kit-tsconfig`: The `@jjloneman/jj-kit-tsconfig` package.
 - `jj-kit-vitest-config`: The `@jjloneman/jj-kit-vitest-config` package.
+- `jj-kit-zsh-lint`: The `@jjloneman/jj-kit-zsh-lint` package.
 - `libraries`: Published library code and its settings.
 - `markdown`: Markdown files and how they're laid out.
 - `modules`: Module formats and how imports resolve.
@@ -379,3 +384,4 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
   `.github/workflows/actions.lock`.
 - `workspace`: The pnpm workspace and `workspace:*` dependencies.
 - `yaml`: YAML layout and parsing.
+- `zsh`: zsh scripts and how the kit checks them.

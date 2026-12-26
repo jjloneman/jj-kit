@@ -39,6 +39,7 @@ repo inherits
   - [jj-kit-agents-size](#jj-kit-agents-size)
   - [jj-kit-readme-badges](#jj-kit-readme-badges)
   - [jj-kit-doctor](#jj-kit-doctor)
+  - [jj-kit-zsh-lint](#jj-kit-zsh-lint)
 - [🎬 Actions](#-actions)
   - [require-changeset](#require-changeset)
   - [pack-release](#pack-release)
@@ -284,6 +285,22 @@ repo inherits
   `check` script and CI.
 - Its [README](packages/doctor/README.md) has the states, what it checks, the
   check and the exit codes.
+
+### [jj-kit-zsh-lint](packages/zsh-lint)
+
+[![jj-kit-zsh-lint on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-zsh-lint?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-zsh-lint)
+
+- The `jj-kit-zsh-lint` command, which checks a repo's zsh for mistakes `zsh -n`
+  lets through and for one consistent style, on macOS, with no Node:
+
+  ```sh
+  pnpm exec jj-kit-zsh-lint
+  ```
+
+- A `zsh-lint.config.zsh` says how each file is used, sets the limits, exempts
+  old code until an issue removes it, and loads a repo's own rules.
+- Its [README](packages/zsh-lint/README.md) has the setup, every rule and
+  setting, and the exit codes.
 
 ## 🎬 Actions
 
@@ -575,7 +592,8 @@ pnpm check
     `pnpm build && publint && attw --pack --profile esm-only`, which CI's
     `📦 Package` job runs.
   - A JSON-only package, such as `jj-kit-tsconfig`, has no build config, and its
-    `lint:package` runs publint alone.
+    `lint:package` runs publint alone. So does `jj-kit-zsh-lint`'s, which ships
+    its zsh as written.
 - Tests run as one Vitest workspace from the root, with a 100% coverage gate
   over `actions/*/src` and `packages/*/src`.
 - JSON keys, `package.json` included, stay alphabetized at every level;

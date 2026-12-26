@@ -38,7 +38,8 @@
           { "context": "🔏 Owner approval", "integration_id": 15368 },
           { "context": "🧪 Tests", "integration_id": 15368 },
           { "context": "🔷 Typecheck", "integration_id": 15368 },
-          { "context": "🔖 Versions", "integration_id": 15368 }
+          { "context": "🔖 Versions", "integration_id": 15368 },
+          { "context": "🐚 Zsh", "integration_id": 15368 }
         ],
         "strict_required_status_checks_policy": false
       },

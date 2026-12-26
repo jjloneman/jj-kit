@@ -1,0 +1,296 @@
+#!/bin/zsh -f
+emulate -R zsh
+setopt no_short_loops no_unset pipe_fail typeset_silent \
+  warn_create_global warn_nested_var
+unset CDPATH
+path=(/usr/bin /bin /usr/sbin /sbin)
+hash -r
+
+# Checks a repo's zsh against the rules, set by its zsh-lint.config.zsh.
+#
+# - It prints one `path:line: rule: message` per finding, and exits 1 if any,
+#   or 2 when it couldn't check everything.
+#
+# - Grep-style checks can't fully parse zsh, so a rule too noisy to trust moves
+#   to review rather than being weakened.
+
+# The rules read macOS's awk, grep and /bin/zsh, and others give other findings.
+if [[ ${OSTYPE} != darwin* ]]; then
+  print -r -- "jj-kit-zsh-lint runs on macOS only, not ${OSTYPE}" >&2
+  exit 2
+fi
+
+zmodload zsh/parameter zsh/system
+
+# Sets collation for sorted names, and character type for counting columns.
+unset LC_ALL
+LC_COLLATE=C
+LC_CTYPE=en_US.UTF-8
+
+# macOS's grep adds these to every call, and `-v` would flip each rule.
+unset GREP_OPTIONS
+
+# The config's name in the root folder.
+typeset -gr CONFIG_NAME="zsh-lint.config.zsh"
+
+# The folder of the linter's other files.
+typeset -gr LINT_DIR="${0:A:h:h}/lib"
+
+# What `--help` and a wrong argument print.
+typeset -gr USAGE="usage: jj-kit-zsh-lint [--config <file>] [--root <folder>]
+  [--no-git] [--lib-dir | --list-files | --list-rules | --list-settings]"
+
+# The action to run, from the last flag that names one.
+typeset -g ACTION=lint
+
+# The config as findings name it, and its full path.
+typeset -g CONFIG_LABEL="${CONFIG_NAME}"
+typeset -g CONFIG_PATH=""
+
+# Whether the run got to its end, or a signal ended it.
+typeset -gi IS_FINISHED=0
+
+typeset -g ROOT_FOLDER="${PWD}"
+typeset -gi USES_GIT=1
+typeset -g VIEW_DIR=""
+
+# Ends the run: removes the views, and fails one that stopped partway.
+#
+# - An `exit 0` in a local rule file, or an unset variable, would otherwise
+#   end it early with a status that reads as a pass or as findings.
+finish_run() {
+  if [[ -n ${VIEW_DIR} ]]; then
+    rm -rf -- "${VIEW_DIR:?}"
+  fi
+
+  if ((IS_FINISHED == 0)); then
+    print -r -- "jj-kit-zsh-lint stopped before it finished" >&2
+    exit 2
+  fi
+
+  return 0
+}
+
+# Sources one of the linter's files, and stops unless its last function came.
+#
+# - A `no_unset` stop in a sourced file only ends that file, so checking the
+#   status alone would run with some of the rules silently missing.
+load_lint_file() {
+  if ((${#} != 2)); then
+    print -r -- "load_lint_file needs a file and a function" >&2
+    exit 2
+  fi
+
+  if ! source "${LINT_DIR}/${1}.zsh"; then
+    print -r -- "could not load ${1}.zsh" >&2
+    exit 2
+  fi
+
+  if ((${+functions[${2}]} == 0)); then
+    print -r -- "${1}.zsh stopped before defining ${2}" >&2
+    exit 2
+  fi
+
+  return 0
+}
+
+# Makes the folder for the views.
+make_view_dir() {
+  local view_dir
+
+  if ! view_dir="$(mktemp -d "${${TMPDIR:-/tmp}%/}/zsh-lint.XXXXXX")"; then
+    print -r -- "could not make a temporary folder" >&2
+
+    return 2
+  fi
+
+  typeset -g VIEW_DIR="${view_dir}"
+
+  return 0
+}
+
+# Reads the arguments into ACTION, CONFIG_PATH, ROOT_FOLDER and USES_GIT.
+parse_arguments() {
+  while ((${#} > 0)); do
+    case "${1}" in
+      --config | --root)
+        if [[ -z ${2:-} ]]; then
+          print -r -- "${1} needs a path" >&2
+
+          return 2
+        fi
+
+        if [[ ${1} == --root ]]; then
+          typeset -g ROOT_FOLDER="${2:a}"
+        else
+          typeset -g CONFIG_LABEL="${2}"
+          typeset -g CONFIG_PATH="${2:a}"
+        fi
+
+        shift
+        ;;
+      --help | --lib-dir | --list-files | --list-rules | --list-settings)
+        typeset -g ACTION="${1#--}"
+        ;;
+      --no-git)
+        typeset -gi USES_GIT=0
+        ;;
+      *)
+        print -r -- "unknown argument: ${1}" >&2
+        print -r -- "${USAGE}" >&2
+
+        return 2
+        ;;
+    esac
+
+    shift
+  done
+
+  return 0
+}
+
+# Loads the config, the repo's own rules and the settings they need.
+#
+# - `--list-rules` works without a config, listing the package's own rules.
+prepare_rules() {
+  if [[ -z ${CONFIG_PATH} ]]; then
+    typeset -g CONFIG_PATH="${ROOT_FOLDER}/${CONFIG_NAME}"
+
+    if [[ ! -e ${CONFIG_PATH} ]]; then
+      if [[ ${ACTION} != list-rules ]]; then
+        print -r -- "no ${CONFIG_NAME} in ${ROOT_FOLDER}" >&2
+
+        return 2
+      fi
+
+      load_local_rules
+
+      return "$?"
+    fi
+  fi
+
+  if ! load_config "${CONFIG_PATH}"; then
+    return 2
+  fi
+
+  LC_COLLATE="${SORT_LOCALE}"
+
+  if [[ ${ACTION} != list-files ]]; then
+    if ! make_view_dir; then
+      return 2
+    fi
+
+    if ! load_local_rules; then
+      return 2
+    fi
+
+    if ! are_rules_known; then
+      return 2
+    fi
+  fi
+
+  return 0
+}
+
+# Lists or checks the files under the root, and returns the run's status.
+run_on_root() {
+  if ! cd -- "${ROOT_FOLDER}"; then
+    return 2
+  fi
+
+  if ! prepare_rules; then
+    return 2
+  fi
+
+  if [[ ${ACTION} == list-rules ]]; then
+    list_rules
+
+    return 0
+  fi
+
+  if discover_targets; then
+    if [[ ${ACTION} == list-files ]]; then
+      list_root
+    else
+      lint_root
+    fi
+  fi
+
+  report_totals
+
+  return "$?"
+}
+
+# Sets the options every file of the linter is written for.
+set_lint_options() {
+  emulate -R zsh
+  setopt no_short_loops no_unset pipe_fail typeset_silent \
+    warn_create_global warn_nested_var
+
+  return 0
+}
+
+# Sets what a signal and the end of the run do.
+#
+# - zsh skips EXIT on a signal unless the signal's own trap exits.
+set_lint_traps() {
+  trap 'IS_FINISHED=1; exit 129' HUP
+  trap 'IS_FINISHED=1; exit 130' INT
+  trap 'IS_FINISHED=1; exit 143' TERM
+
+  return 0
+}
+
+# Runs the action the arguments name, and returns its status.
+main() {
+  if ! parse_arguments "$@"; then
+    return 2
+  fi
+
+  # These three read nothing from the repo.
+  case "${ACTION}" in
+    help)
+      print -r -- "${USAGE}"
+
+      return 0
+      ;;
+    lib-dir)
+      print -r -- "${LINT_DIR}"
+
+      return 0
+      ;;
+    list-settings)
+      list_settings
+
+      return 0
+      ;;
+    *)
+      run_on_root
+
+      return "$?"
+      ;;
+  esac
+}
+
+trap finish_run EXIT
+set_lint_traps
+load_lint_file scan write_statement_view
+load_lint_file case_branches read_branch_pattern
+load_lint_file config print_declarations
+load_lint_file discover walk_files
+load_lint_file exemptions repo_rule_exemption
+load_lint_file layout_lines is_long_comment
+load_lint_file local_rules load_local_rules
+load_lint_file rules_banned write_lookup_free_view
+load_lint_file rules_file rule_zsh_syntax
+load_lint_file rules_layout rule_no_argzero_in_function
+load_lint_file rules_names rule_setopt_names_exist
+load_lint_file rules_order rule_sorted_source_lines
+load_lint_file run run_rules
+load_lint_file settings set_default_settings
+set_default_settings
+
+main "$@"
+exit_status="$?"
+IS_FINISHED=1
+exit "${exit_status}"

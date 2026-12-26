@@ -43,8 +43,8 @@ sources:
   - id: simple-icons-contributing
     resource: https://github.com/simple-icons/simple-icons/blob/develop/CONTRIBUTING.md
     title: Simple Icons, contributing guide
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:47:34Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:42:49Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T00:23:02Z" }
@@ -133,10 +133,11 @@ verified:
     linking to the npm page, whose Provenance box shows the
     build[^npm-provenance].
     - It takes the `npm` logo until Simple Icons has a Sigstore icon ([#127]).
-  - `types`, on every package but `jj-kit-tsconfig`: `bundled` while the latest
-    version's npm metadata has a `types` entry naming a `.d.ts`, `.d.mts` or
-    `.d.cts` file, top-level or in `exports`, read through the regex badge;
-    either form means the package ships its own types.
+  - `types`, on every package but `jj-kit-tsconfig` and `jj-kit-zsh-lint`, which
+    have none: `bundled` while the latest version's npm metadata has a `types`
+    entry naming a `.d.ts`, `.d.mts` or `.d.cts` file, top-level or in
+    `exports`, read through the regex badge; either form means the package ships
+    its own types.
     - **Rejected: shields.io's `npm/types` badge**, which reads `TypeScript`,
       unclear on a badge, and reads it even for the JSON-only
       `jj-kit-tsconfig`[^npm-types-badge].

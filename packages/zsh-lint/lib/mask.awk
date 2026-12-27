@@ -71,6 +71,18 @@ function is_quoted_paren(character) {
     substr($0, cursor + 2, 1) ~ /[\/*}]/
 }
 
+# Reports whether the single quote at the cursor is only text, not code.
+#
+# - That's one alone in quotes nested in an expansion's, as in
+#   `"${name//"'"/}"`, read the way is_quoted_paren says. The expansion must be
+#   open on this line, since `"a/"'"/ b'` really opens a single-quoted string.
+function is_quoted_quote(character) {
+  return character == "'" && cursor > 2 &&
+    substr($0, cursor - 2, 4) ~ /^[\/%#*]"'"$/ &&
+    substr($0, cursor + 2, 1) ~ /[\/*}]/ &&
+    substr($0, 1, cursor - 1) ~ /[$][{][^}]*$/
+}
+
 # Leaves the innermost quote or command substitution.
 function pop_state() {
   if (depth > 0) {
@@ -172,6 +184,9 @@ function scan_code(character,    is_flag, is_word_start, next_one, rest) {
   } else if (character == "$" && next_one == "(") {
     push_state("subst")
     copy_text("$(")
+  } else if (is_quoted_quote(character)) {
+    out = out (view == "expand" ? character : " ")
+    cursor++
   } else if (character == "'") {
     push_state("single")
     copy_text(character)

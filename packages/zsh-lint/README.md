@@ -278,6 +278,9 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
   runs.** After one, it reports a `mktemp` that ends its line or substitution,
   even one that's only an argument, and misses one that a redirect or another
   command follows, as in `sudo mktemp -d > file`.
+- **A shift in zsh's old `$[ … ]` arithmetic, such as `$[1 << 2]`, hides the
+  rest of the file from most rules**; write `$((1 << 2))`. So can a single quote
+  among other text in an expansion's own quotes, as in `"${name//"it's"/}"`.
 - **`unchecked_cd` misses a `cd` that opens a group**, as in `(cd a; b)`,
   `$(cd a; b)` or `{ cd a; b; }`.
 - **`no_echo` misses an `echo` with no space after it**, as in `echo;`,

@@ -80,6 +80,32 @@ is_meant_special() {
   return 1
 }
 
+# Reports whether a word is the value of the `read` option before it.
+#
+# - `-d` and `-u` always take the next word, but `-t` and `-k` only a number, so
+#   `read -t key` reads into `key`.
+#
+# - An option's value can follow in the same word, as in `-u0` or `-du`.
+is_read_value() {
+  if ((${#} != 3)); then
+    print -r -- "is_read_value needs a keyword, an option and a word" >&2
+
+    return 2
+  fi
+
+  if [[ ${1} != "read" || ${2} != -* || ${2%?} == *[du]* ]]; then
+    return 1
+  fi
+
+  if [[ ${2} == *[du] ]]; then
+    return 0
+  fi
+
+  [[ ${2} == *[kt] && ${3} == [0-9.]* ]]
+
+  return "$?"
+}
+
 # Reports whether a setopt word names a real option, with or without `no`.
 is_real_option() {
   if ((${#} != 1)); then
@@ -116,20 +142,19 @@ read_declared_names() {
     return 2
   fi
 
-  local -a words
   local keyword="" previous_word=";" word
   local -i is_declaring=0 is_in_list=0
 
   typeset -ga DECLARED_NAMES=() DECLARING_KEYWORDS=()
 
   # (z) splits the line the way the shell would.
-  words=("${(@z)1}")
-
-  for word in "${words[@]}"; do
+  for word in "${(@z)1}"; do
     if ((is_in_list)); then
       if [[ ${word} == ")" ]]; then
         is_in_list=0
       fi
+    elif is_read_value "${keyword}" "${previous_word}" "${word}"; then
+      : # It names nothing.
     elif is_declaring_keyword "${word}" "${previous_word}"; then
       is_declaring=1
       keyword="${word}"

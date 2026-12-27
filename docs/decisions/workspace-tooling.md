@@ -21,8 +21,8 @@ sources:
   - id: pnpm-catalogs
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T09:21:09Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:26:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -83,6 +83,8 @@ verified:
   - As of 2026-12-16 it also runs `pnpm okf:callers`, since [#112].
   - As of 2026-12-11 it also runs `pnpm agents:size` right after the format,
     which fails once `AGENTS.md` reaches its 24 KiB budget, since [#140].
+  - As of 2026-12-25 it also runs `pnpm test:zsh`, `jj-kit-zsh-lint`'s tests,
+    which it skips with a message off macOS, since [#293].
 
 ## Why
 

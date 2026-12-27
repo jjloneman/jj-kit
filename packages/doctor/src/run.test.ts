@@ -6,6 +6,9 @@ import type { Report } from "./inspect.ts";
 import type { TagsResult } from "./tags.ts";
 
 import {
+  ENV,
+  FULL_IGNORE,
+  git,
   makeRepo,
   NEW_SHA,
   OLD_SHA,
@@ -37,6 +40,7 @@ afterEach(() => {
 function run({
   argv = [],
   cwd,
+  env = ENV,
   tags = { released: RELEASED },
 }: {
   /** The arguments. */
@@ -44,6 +48,9 @@ function run({
 
   /** The folder to run in. */
   cwd: string;
+
+  /** The environment. */
+  env?: NodeJS.ProcessEnv;
 
   /** The kit's releases. */
   tags?: TagsResult;
@@ -54,7 +61,7 @@ function run({
   const code = runDoctor({
     argv,
     cwd,
-    env: {},
+    env,
     readTags: () => tags,
     stderr: (text) => {
       stderr += text;
@@ -147,6 +154,8 @@ Not applicable
     ${DOCS}#pack-release-and-version-or-release
   scorecard                               works in public repos only
     ${DOCS}#scorecard
+
+Ignore rules: 7 in place, 2 not applicable
 
 Note: Each step is only the first; its link has the rest, such as what to delete.
 
@@ -271,7 +280,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
     const code = runDoctor({
       argv: ["--check", "--private"],
       cwd: root,
-      env: {},
+      env: ENV,
       readTags: () => {
         lookups.push("read");
 
@@ -309,6 +318,8 @@ Skipped
   setup                                   no CI yet
     ${DOCS}#setup
 
+Ignore rules: 6 in place, 3 not applicable
+
 Fails --check
   @jjloneman/jj-kit-git-hooks is missing; set it up, or list it in package.json's jj-kit.skip with a reason
   @jjloneman/jj-kit-prettier-config is missing; set it up, or list it in package.json's jj-kit.skip with a reason
@@ -344,6 +355,72 @@ Note: Each step is only the first; its link has the rest, such as what to delete
     expect([plain.code, check.code]).toEqual([0, 0]);
     expect(plain.stdout + check.stdout).not.toContain("Fails --check");
     expect(plain.stderr + check.stderr).toBe("");
+  });
+
+  test("lists each ignore rule to fix, with its steps, and what's skipped", () => {
+    // Given - a private repo that tracks its editor settings, keeps logs on
+    // purpose and lacks a rule for node_modules
+    const root = makeRepo({
+      ".gitignore": FULL_IGNORE.replace(/^(?:\.vscode|\*|node).*\n/gmu, ""),
+      ".vscode/settings.json": "{}",
+      "package.json": JSON.stringify({
+        devDependencies: {
+          "@jjloneman/jj-kit-git-hooks": "0.2.0",
+          "@jjloneman/jj-kit-prettier-config": "0.2.0",
+        },
+        "jj-kit": { skip: { "*.log": "sample logs", setup: "no CI yet" } },
+      }),
+    });
+
+    git({ args: ["add", "--all"], cwd: root });
+
+    // When - it's reported on and checked
+    const plain = run({ argv: ["--private"], cwd: root });
+    const check = run({ argv: ["--check", "--private"], cwd: root });
+
+    // Then - only the check fails, and it lists the same two rules
+    expect([plain.code, check.code]).toEqual([0, 1]);
+
+    expect(plain.stdout)
+      .toContain(`Ignore rules: 2 to fix, 1 skipped, 3 in place, 3 not applicable; take each step from the repo's root
+  .vscode/settings.json  not ignored, and tracked
+    add this line to .gitignore: .vscode/settings.json
+    back up .vscode/settings.json first: moving between commits across this change can delete it, and so can pulling it in another clone
+    git rm --cached -- .vscode/settings.json
+  node_modules/          not ignored
+    add this line to .gitignore: node_modules/
+  *.log                  skipped: sample logs
+`);
+
+    expect(check.stdout).toContain(`Fails --check
+  .vscode/settings.json is not ignored, and tracked; take its steps, or list it in package.json's jj-kit.skip with a reason
+  node_modules/ is not ignored; take its steps, or list it in package.json's jj-kit.skip with a reason
+`);
+  });
+
+  test("fails the check when git can't answer, and leaves the part out", () => {
+    // Given - a private repo with nothing else to fix, and no git to run
+    const root = makeRepo({
+      "package.json": JSON.stringify({
+        devDependencies: {
+          "@jjloneman/jj-kit-git-hooks": "0.2.0",
+          "@jjloneman/jj-kit-prettier-config": "0.2.0",
+        },
+        "jj-kit": { skip: { setup: "no CI yet" } },
+      }),
+    });
+
+    const env = { ...ENV, PATH: path.join(root, "nowhere") };
+
+    // When - it's reported on and checked
+    const plain = run({ argv: ["--private"], cwd: root, env });
+    const check = run({ argv: ["--check", "--private"], cwd: root, env });
+
+    // Then - only the check fails, and both say why the rules are unknown
+    expect([plain.code, check.code]).toEqual([0, 1]);
+    expect(plain.stdout).not.toContain("Ignore rules:");
+    expect(plain.stdout).toContain("Note: The ignore rules are unknown: ");
+    expect(check.stdout).toContain("  the ignore rules can't be checked: ");
   });
 
   test("prints what fails as JSON, with or without the check", () => {

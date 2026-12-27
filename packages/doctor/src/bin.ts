@@ -5,7 +5,7 @@ import { runDoctor } from "./run.ts";
 
 /**
  * The exit code for a crash: never 1, which Node would exit with for an
- * uncaught error, since under `--check` 1 means a piece is missing.
+ * uncaught error, since under `--check` 1 means the check failed.
  */
 const EXIT_CRASH = 2;
 

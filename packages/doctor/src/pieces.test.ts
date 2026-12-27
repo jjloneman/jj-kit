@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
 
+import { GATES } from "./gates.ts";
 import { IGNORE_RULES } from "./ignore-rules.ts";
 import { DOCS_URL, PIECES } from "./pieces.ts";
 
@@ -92,7 +93,7 @@ describe("PIECES", () => {
   });
 
   test.each(["docs/references/consuming.md", "packages/doctor/README.md"])(
-    "names real pieces and rules in the skip list %s shows",
+    "names real pieces, rules and gates in the skip list %s shows",
     (file) => {
       // Given - each JSON example in the doc that holds a skip list
       const lists = [
@@ -108,8 +109,11 @@ describe("PIECES", () => {
       // When - their keys are listed
       const keys = lists.flatMap((list) => Object.keys(list));
 
-      // Then - the doc has one, and each key is a piece's name or a rule
-      const names = [...PIECES, ...IGNORE_RULES].map(({ name }) => name);
+      // Then - the doc has one, and each key is a piece's name, a rule or a
+      // gate
+      const names = [...PIECES, ...IGNORE_RULES, ...GATES].map(
+        ({ name }) => name
+      );
 
       expect(keys).not.toEqual([]);
       expect(keys.filter((key) => !names.includes(key))).toEqual([]);

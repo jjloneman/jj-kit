@@ -93,6 +93,7 @@ describe("runDoctor", () => {
         "jj-kit": {
           skip: { "@jjloneman/jj-kit-git-hooks": "the repo uses lefthook" },
         },
+        scripts: { check: "eslint .", format: "prettier --write ." },
       }),
     });
 
@@ -158,6 +159,10 @@ Not applicable
     ${DOCS}#scorecard
 
 Ignore rules: 7 in place, 2 not applicable
+
+Check script: 1 to fix, 1 in place, 4 not applicable
+  check/format  the check script isn't seen to run prettier
+    add && pnpm run format to package.json's check script
 
 Note: Each step is only the first; its link has the rest, such as what to delete.
 
@@ -322,6 +327,8 @@ Skipped
 
 Ignore rules: 6 in place, 3 not applicable
 
+Check script: 6 not applicable
+
 Fails --check
   @jjloneman/jj-kit-git-hooks is missing; set it up, or list it in package.json's jj-kit.skip with a reason
   @jjloneman/jj-kit-prettier-config is missing; set it up, or list it in package.json's jj-kit.skip with a reason
@@ -434,6 +441,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
           "@jjloneman/jj-kit-prettier-config": "0.2.0",
         },
         "jj-kit": { skip: { setup: "" } },
+        scripts: { check: "prettier --check ." },
       }),
     });
 

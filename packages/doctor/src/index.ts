@@ -1,3 +1,4 @@
+export type { GateReport, GateState } from "./gates.ts";
 export type { IgnoreReport, IgnoreState } from "./ignores.ts";
 export type { PieceReport, Report, State } from "./inspect.ts";
 export type { Place } from "./pins.ts";

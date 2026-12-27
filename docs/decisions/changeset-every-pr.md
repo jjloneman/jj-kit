@@ -22,12 +22,13 @@ sources:
   - id: changesets-empty
     resource: https://github.com/changesets/changesets/blob/main/docs/command-line-options.md
     title: Changesets, command line options
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:54:26Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T05:47:15Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
 ---
 
 # Why every PR adds a changeset

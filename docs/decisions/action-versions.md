@@ -30,9 +30,11 @@ sources:
   - id: renovate-regex
     resource: https://docs.renovatebot.com/modules/manager/regex/
     title: Renovate, the regex custom manager
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:54:25Z" }
-verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
 ---
 
 # How the actions are versioned

@@ -18,8 +18,9 @@ tags:
   - jj-kit-git-hooks
   - pull-requests
   - rulesets
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:08:35Z" }
+verified: { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
 ---
 
 # How commit messages are checked

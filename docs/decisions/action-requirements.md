@@ -22,11 +22,12 @@ sources:
   - id: node-matches-glob
     resource: https://nodejs.org/api/path.html#pathmatchesglobpath-pattern
     title: Node.js, path.matchesGlob
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:08:35Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T03:30:08Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
 ---
 
 # What the actions require of a consumer

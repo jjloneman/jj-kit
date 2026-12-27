@@ -22,13 +22,14 @@ tags:
   - jj-kit-doctor
   - pinning
   - renovate
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:47:25Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
   - { by: "human:jjloneman", at: "2026-12-27T08:42:04Z" }
   - { by: "human:jjloneman", at: "2026-12-27T14:23:22Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
 ---
 
 # Why a command reports what a repo uses from the kit

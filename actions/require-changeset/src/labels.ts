@@ -22,8 +22,9 @@ export const KIT_FORMATTER = "@jjloneman/jj-kit-changesets-changelog";
  * One pictograph, with an optional skin tone and variation selector.
  *
  * - A copy of the formatter's own, in
- *   `packages/changesets-changelog/src/index.ts`, since an action imports no
- *   package's code; `labels.agreement.test.ts` holds the two together.
+ *   `packages/changesets-changelog/src/index.ts`, since importing it would
+ *   release this action with every release of that package;
+ *   `labels.agreement.test.ts` holds the two together.
  *
  * - Escapes rather than the literal characters, since the variation selector
  *   is invisible in an editor.

@@ -23,11 +23,12 @@ sources:
     resource: https://github.com/changesets/changesets/blob/main/docs/command-line-options.md
     title: Changesets, command line options
 status: stable
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:43:49Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:54:26Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T05:47:15Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
 ---
 
 # Why every PR adds a changeset
@@ -221,8 +222,8 @@ verified:
       `feat(scope): ✨ …`, `__scope:__`, a `:sparkles:` shortcode, and a label
       behind a list or heading marker; a rule for `word: ` would also fail
       `Note: …`.
-    - The gitmoji pattern is a copy of the formatter's, since an action imports
-      no package's code (see
+    - The gitmoji pattern is a copy of the formatter's, since importing it would
+      release the action with every release of that package (see
       [How the actions are versioned](action-versions.md)), and
       `labels.agreement.test.ts` runs one corpus through both.
   - **Only a repo whose Changesets config names the kit's formatter is

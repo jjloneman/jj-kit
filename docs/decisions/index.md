@@ -24,6 +24,11 @@ description:
   and scope of the commit that added it, as okf-tools does, and adds one
   `Updated dependencies` line per dependency release; it reads git from the
   current directory, and jj-kit loads its source while consumers load `dist/`.
+- [How commit messages are checked](commit-message-check.md) - One small checker
+  holds commit messages to `<type>(<scope>): <emoji> <subject>`, with each
+  type's own emojis, a required scope and a lowercase subject; the
+  `jj-kit-commit-msg` hook runs it on each commit and the `pr-title` action on
+  each PR's title, and a repo sets its scopes and types in `package.json`.
 - [How GitHub YAML keys are ordered](github-yaml-order.md) -
   `jj-kit-eslint-config` keeps GitHub's YAML alphabetized, like every other
   file, except a few keys pinned for a stated reason: identity and the
@@ -108,9 +113,9 @@ description:
 - [What the actions require of a consumer](action-requirements.md) - The kit's
   actions run on a Linux or macOS runner after the consumer's own setup step,
   with Node 26, pnpm, `@changesets/cli` 3 or later and, for a Renovate PR, pnpm
-  10.26 or later and `yq` v4, except `owner-approval`, which needs only Node 26;
-  they fail clearly when Node or the Changesets CLI is too old or missing,
-  rather than bringing their own.
+  10.26 or later and `yq` v4, except `owner-approval`, which needs only Node 26,
+  and `pr-title`, which needs a checkout too; they fail clearly when Node or the
+  Changesets CLI is too old or missing, rather than bringing their own.
 - [What the shared ESLint config holds](eslint-config.md) -
   `jj-kit-eslint-config` exports `createConfig(options)`, the config every copy
   shared plus the owner's later rules, `package.json` in `name`, `version`,
@@ -185,11 +190,11 @@ description:
   package; a PR that ships nothing adds `pnpm changeset --empty`, and the check
   also fails a changeset whose summary opens with a hand-written label.
 - [Why git hooks ship as a package](git-hooks-package.md) - Hook logic ships in
-  `jj-kit-git-hooks` as the `jj-kit-pre-commit` and `jj-kit-pre-push` commands,
-  written in tested TypeScript, so each repo's hook file is one line that runs
-  them; a partially staged file is fixed from its staged copy alone, staged OKF
-  records get `okf check --fix` in a temp copy of the commit's files, and jj-kit
-  runs the commands from source.
+  `jj-kit-git-hooks` as the `jj-kit-commit-msg`, `jj-kit-pre-commit` and
+  `jj-kit-pre-push` commands, written in tested TypeScript, so each repo's hook
+  file is one line that runs one; a partially staged file is fixed from its
+  staged copy alone, staged OKF records get `okf check --fix` in a temp copy of
+  the commit's files, and jj-kit runs the commands from source.
 - [Why the AGENTS.md size check ships as a package](agents-size-package.md) -
   The AGENTS.md byte-budget check ships as `jj-kit-agents-size`, a tested
   zero-dependency command each repo runs as `pnpm agents:size` in its check and
@@ -308,6 +313,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `code-scanning`: GitHub code scanning, CodeQL and the SARIF it shows in the
   Security tab.
 - `comments`: Comments in source code and how they're shaped.
+- `commit-msg`: The commit-msg hook.
 - `commits`: Commit subjects and the conventions they follow.
 - `compiler-options`: TypeScript compiler options.
 - `consumers`: Repos that install the kit's packages or use its actions.
@@ -320,7 +326,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `formatting`: How formatters such as Prettier treat files.
 - `frontmatter`: A record's YAML frontmatter.
 - `git`: How the kit runs git and reads its output.
-- `git-hooks`: The `pre-commit` and `pre-push` hooks.
+- `git-hooks`: The `commit-msg`, `pre-commit` and `pre-push` hooks.
 - `git-tags`: The git tags a release makes.
 - `gitignore`: `.gitignore` files, their rules and the files they leave out.
 - `github-actions`: Workflows, their tokens, and how their runs start.

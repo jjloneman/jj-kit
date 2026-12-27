@@ -45,6 +45,7 @@ const RELEASED_NAMES = [
   "@jjloneman/jj-kit-zsh-lint",
   "owner-approval",
   "pack-release",
+  "pr-title",
   "require-changeset",
   "scorecard",
   "setup",

@@ -2,9 +2,9 @@
  * Typechecks this package and its tests; tsdown builds it.
  *
  * - `lib.json` sets it up for publishing, and `node.json` lets relative imports
- *   name the `.ts` file: jj-kit's own `.githooks/` run `src/pre-commit.ts` and
- *   `src/pre-push.ts` directly under Node's type stripping, and tsdown rewrites
- *   the imports when it builds.
+ *   name the `.ts` file: jj-kit's own `.githooks/` run each command's source,
+ *   such as `src/pre-commit.ts`, directly under Node's type stripping, and
+ *   tsdown rewrites the imports when it builds.
  */
 {
   "extends": [

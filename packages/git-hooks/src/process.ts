@@ -12,6 +12,9 @@ export type Finished = {
   stdout: Buffer;
 };
 
+/** The commit-msg command's name, which prefixes its messages. */
+export const COMMIT_MSG_COMMAND = "jj-kit-commit-msg";
+
 /** The pre-commit command's name, which prefixes its messages. */
 export const PRE_COMMIT_COMMAND = "jj-kit-pre-commit";
 

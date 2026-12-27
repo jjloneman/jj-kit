@@ -14,6 +14,7 @@ const ROOT = path.join(import.meta.dirname, "../../..");
 
 /** The kit's commands that `check` has no need to run, each with why. */
 const NOT_GATES: Record<string, string> = {
+  "jj-kit-commit-msg": "git runs it on each commit's message",
   "jj-kit-doctor": "it's what looks for the gates",
   "jj-kit-pre-commit": "git runs it on each commit",
   "jj-kit-pre-push": "git runs it on each push",

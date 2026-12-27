@@ -45,6 +45,7 @@ repo inherits
   - [pack-release](#pack-release)
   - [version-or-release](#version-or-release)
   - [owner-approval](#owner-approval)
+  - [pr-title](#pr-title)
   - [setup](#setup)
 - [🔁 Reusable workflows](#-reusable-workflows)
   - [scorecard](#scorecard)
@@ -210,14 +211,19 @@ repo inherits
 
 [![jj-kit-git-hooks on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-git-hooks?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-git-hooks)
 
-- The `jj-kit-pre-commit` and `jj-kit-pre-push` commands, which jj-kit's own
-  `.githooks/` run from source, so each repo's hook is one line:
+- The `jj-kit-commit-msg`, `jj-kit-pre-commit` and `jj-kit-pre-push` commands,
+  which jj-kit's own `.githooks/` run from source, so each repo's hook is one
+  line:
 
   ```sh
   #!/bin/sh
   exec pnpm exec jj-kit-pre-commit
   ```
 
+- `jj-kit-commit-msg` stops a commit whose message doesn't follow
+  `<type>(<scope>): <emoji> <subject>`, such as `feat(api): ✨ add a route`,
+  with the type's own emoji and a lowercase subject; the repo's `package.json`
+  can list its scopes and change its types.
 - `jj-kit-pre-commit` runs ESLint `--fix` and Prettier `--write` on what's
   staged, and stages the fixes without sweeping in unstaged work; `--no-eslint`
   leaves ESLint out.
@@ -311,8 +317,9 @@ repo inherits
 
 - Composite actions, referenced as `jjloneman/jj-kit/actions/<name>`.
 - Each has its own version, `CHANGELOG.md` and `<name>@<version>` tag.
-- `require-changeset`, `pack-release` and `owner-approval` share code from
-  `actions/lib`, which isn't an action; a release of it releases all three.
+- `require-changeset`, `pack-release`, `owner-approval` and `pr-title` share
+  code from `actions/lib`, which isn't an action; a release of it releases all
+  four.
 - **Pin each by full commit SHA, with its tag in a comment:**
 
   ```yaml
@@ -482,6 +489,29 @@ repo inherits
 | `approver-login` | none                                 | The approver's login, for messages; none names them by ID |
 | `token`          | `github.token`                       | The token that reads the PR and its reviews               |
 | `version-branch` | `changeset-release/<default branch>` | The head branch of the PR it gates                        |
+
+### [pr-title](actions/pr-title)
+
+- Fails a PR whose title doesn't follow `<type>(<scope>): <emoji> <subject>`,
+  since a squash merge makes the title the commit on the default branch.
+- **The rules and settings are `jj-kit-commit-msg`'s**, from
+  [jj-kit-git-hooks](packages/git-hooks/README.md#-jj-kit-commit-msg), so a repo
+  sets its scopes and types once, in `package.json`; each problem is an
+  annotation of its own.
+- **Reads the title from the API**, so a rerun judges it as it is now.
+- **A merge, `fixup!` or `Revert "…"` title fails too**, though the hook lets
+  such a commit through: title a revert `revert(<scope>): ⏪️ …`.
+- **Fails closed** on an API error or timeout, a setting it can't read, or a
+  checkout that leaves out the root `package.json`.
+- **Needs** a `pull_request` event with `edited` among its types,
+  `contents: read`, `pull-requests: read`, a checkout, which may hold
+  `package.json` alone, Node 26 on `PATH`, and a Linux or macOS runner; no
+  install.
+
+| Input          | Default        | What it does                                                                                    |
+| -------------- | -------------- | ----------------------------------------------------------------------------------------------- |
+| `skip-authors` | none           | Newline-separated logins whose PRs skip the check, for a bot whose titles can't follow the rule |
+| `token`        | `github.token` | The token that reads the PR                                                                     |
 
 ### [setup](actions/setup)
 

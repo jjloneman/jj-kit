@@ -2,11 +2,12 @@
 type: Decision
 title: "Why git hooks ship as a package"
 description:
-  "Hook logic ships in `jj-kit-git-hooks` as the `jj-kit-pre-commit` and
-  `jj-kit-pre-push` commands, written in tested TypeScript, so each repo's hook
-  file is one line that runs them; a partially staged file is fixed from its
-  staged copy alone, staged OKF records get `okf check --fix` in a temp copy of
-  the commit's files, and jj-kit runs the commands from source."
+  "Hook logic ships in `jj-kit-git-hooks` as the `jj-kit-commit-msg`,
+  `jj-kit-pre-commit` and `jj-kit-pre-push` commands, written in tested
+  TypeScript, so each repo's hook file is one line that runs one; a partially
+  staged file is fixed from its staged copy alone, staged OKF records get `okf
+  check --fix` in a temp copy of the commit's files, and jj-kit runs the
+  commands from source."
 tags:
   - eslint
   - git
@@ -18,8 +19,8 @@ tags:
   - prettier
   - shell
   - type-stripping
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T08:50:00Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:50:41Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -28,6 +29,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-24T19:21:15Z" }
   - { by: "human:jjloneman", at: "2026-12-25T17:48:12Z" }
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
 ---
 
 # Why git hooks ship as a package
@@ -48,12 +50,15 @@ verified:
 ## Decision
 
 - **As of 2026-11-28,** as [#11] built it.
-- **Hook logic ships as two commands** in `@jjloneman/jj-kit-git-hooks`:
+- **Hook logic ships as three commands** in `@jjloneman/jj-kit-git-hooks`, the
+  first as of 2026-12-27 ([#279]):
+  - `jj-kit-commit-msg` stops a commit whose message doesn't follow the commit
+    convention (see [How commit messages are checked](commit-message-check.md));
   - `jj-kit-pre-commit` runs ESLint `--fix` and Prettier `--write` over the
     staged files, stages the fixes, and aborts the commit on an error it can't
     fix or a tool that fails to run;
   - `jj-kit-pre-push` runs `pnpm typecheck`, and `pnpm test` too with `--test`.
-- **[#45] gave the package and both commands the `jj-kit-` prefix** on
+- **[#45] gave the package and its first two commands the `jj-kit-` prefix** on
   2026-11-28; they were planned as `kit-git-hooks`, `kit-pre-commit` and
   `kit-pre-push`.
 - **Each repo's hook file is one line**, with `core.hooksPath` set by the
@@ -354,6 +359,7 @@ verified:
 - [#254], which settles what `unsigned-not-draft` does to a commit.
 - [#257], which reads okf-tools' settings from `okf.config.json` too.
 - [#262], which adds `--okf` and stops a commit of records with no okf.
+- [#279], which adds `jj-kit-commit-msg`.
 - [#300], which adds the second round.
 
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
@@ -365,4 +371,5 @@ verified:
 [#254]: https://github.com/jjloneman/jj-kit/issues/254
 [#257]: https://github.com/jjloneman/jj-kit/issues/257
 [#262]: https://github.com/jjloneman/jj-kit/issues/262
+[#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#300]: https://github.com/jjloneman/jj-kit/issues/300

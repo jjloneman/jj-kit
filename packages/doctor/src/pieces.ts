@@ -199,6 +199,12 @@ export const PIECES: readonly Piece[] = [
     name: "pack-release",
   },
   {
+    anchor: "pr-title",
+    findReason: needsManifest,
+    kind: "action",
+    name: "pr-title",
+  },
+  {
     anchor: "require-changeset",
     findReason: needsChangesets,
     kind: "action",

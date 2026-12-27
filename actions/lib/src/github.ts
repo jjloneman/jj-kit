@@ -1,12 +1,12 @@
 /*
- * A small GitHub REST client over `fetch`, since the action runs with no
+ * A small GitHub REST client over `fetch`, since an action runs with no
  * install.
  *
  * - It never throws: a network failure, a timeout, an unexpected status, or a
  *   body that isn't JSON becomes a reason, so the caller fails closed.
  */
 
-import { describeError } from "../../lib/src/annotate.ts";
+import { describeError } from "./annotate.ts";
 
 /** A failed request, with the reason to print. */
 export type Failure = {
@@ -17,7 +17,7 @@ export type Failure = {
   reason: string;
 };
 
-/** The calls the action makes to GitHub. */
+/** The calls an action makes to GitHub. */
 export type GitHubClient = {
   /** Reads a JSON resource. @example `client.getJson("/repos/a/b")` */
   getJson: (path: string) => Promise<Failure | JsonAnswer>;

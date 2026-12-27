@@ -109,7 +109,7 @@ describe("runDoctor", () => {
     expect(stdout).toBe(
       `jj-kit-doctor ${VERSION} (0.2.0 is out, and may know more pieces)
 
-${path.basename(root)}: 2 outdated, 1 missing, 4 in use, 1 skipped, 8 not applicable
+${path.basename(root)}: 2 outdated, 2 missing, 4 in use, 1 skipped, 8 not applicable
 
 Outdated
   @jjloneman/jj-kit-prettier-config       0.1.0 -> 0.2.0
@@ -125,6 +125,9 @@ Missing
   @jjloneman/jj-kit-agents-size           0.2.0
     pnpm add --save-dev --save-exact @jjloneman/jj-kit-agents-size@0.2.0
     ${DOCS}#jj-kit-agents-size
+  pr-title                                0.2.0
+    uses: jjloneman/jj-kit/actions/pr-title@${NEW_SHA} # pr-title@0.2.0
+    ${DOCS}#pr-title
 
 In use
   @jjloneman/jj-kit-eslint-config         0.2.0
@@ -272,10 +275,10 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
   });
 
   test("fails the check on a missing piece, without looking up versions", () => {
-    // Given - a private repo that's missing three pieces and skips one
+    // Given - a private repo that lacks four pieces and skips two of them
     const root = makeRepo({
       "package.json": JSON.stringify({
-        "jj-kit": { skip: { setup: "no CI yet" } },
+        "jj-kit": { skip: { "pr-title": "no CI yet", setup: "no CI yet" } },
       }),
     });
 
@@ -311,7 +314,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
     expect(stdout.replace(/Not applicable\n.*?\n\n/su, "")).toBe(
       `jj-kit-doctor ${VERSION}
 
-${path.basename(root)}: 0 outdated, 2 missing, 0 in use, 1 skipped, 13 not applicable
+${path.basename(root)}: 0 outdated, 2 missing, 0 in use, 2 skipped, 13 not applicable
 
 Missing
   @jjloneman/jj-kit-git-hooks             version unknown
@@ -322,6 +325,8 @@ Missing
     ${DOCS}#jj-kit-prettier-config
 
 Skipped
+  pr-title                                no CI yet
+    ${DOCS}#pr-title
   setup                                   no CI yet
     ${DOCS}#setup
 
@@ -341,7 +346,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
   });
 
   test("passes the check once every missing piece is skipped, and the plain command never fails", () => {
-    // Given - a private repo that's missing two pieces, and one that skips them
+    // Given - a private repo that lacks four pieces, and one that skips them
     const bare = makeRepo({ "package.json": "{}" });
 
     const skipping = makeRepo({
@@ -350,6 +355,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
           skip: {
             "@jjloneman/jj-kit-git-hooks": "why",
             "@jjloneman/jj-kit-prettier-config": "why",
+            "pr-title": "why",
             setup: "why",
           },
         },
@@ -377,7 +383,13 @@ Note: Each step is only the first; its link has the rest, such as what to delete
           "@jjloneman/jj-kit-git-hooks": "0.2.0",
           "@jjloneman/jj-kit-prettier-config": "0.2.0",
         },
-        "jj-kit": { skip: { "*.log": "sample logs", setup: "no CI yet" } },
+        "jj-kit": {
+          skip: {
+            "*.log": "sample logs",
+            "pr-title": "no CI yet",
+            setup: "no CI yet",
+          },
+        },
       }),
     });
 
@@ -415,7 +427,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
           "@jjloneman/jj-kit-git-hooks": "0.2.0",
           "@jjloneman/jj-kit-prettier-config": "0.2.0",
         },
-        "jj-kit": { skip: { setup: "no CI yet" } },
+        "jj-kit": { skip: { "pr-title": "no CI yet", setup: "no CI yet" } },
       }),
     });
 
@@ -440,7 +452,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
           "@jjloneman/jj-kit-git-hooks": "0.2.0",
           "@jjloneman/jj-kit-prettier-config": "0.2.0",
         },
-        "jj-kit": { skip: { setup: "" } },
+        "jj-kit": { skip: { "pr-title": "no CI yet", setup: "" } },
         scripts: { check: "prettier --check ." },
       }),
     });

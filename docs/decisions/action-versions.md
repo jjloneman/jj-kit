@@ -31,8 +31,10 @@ sources:
     resource: https://docs.renovatebot.com/modules/manager/regex/
     title: Renovate, the regex custom manager
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-14T18:48:10Z" }
-verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:54:25Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
 ---
 
 # How the actions are versioned
@@ -61,15 +63,25 @@ verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
     wouldn't say which action it is.
 - **Code the actions share lives in `actions/lib`**, a private package that
   isn't an action, which they import by relative path.
-  - Each action that uses it, `owner-approval`, `pack-release` and
+  - Each action that uses it, `owner-approval`, `pack-release`, `pr-title` and
     `require-changeset`, depends on it as `workspace:*`, so a release of `lib`
-    also patch-releases all three, whose behavior it changes.
+    also patch-releases all four, whose behavior it changes.
   - `setup` and `version-or-release`, which run no code of their own, don't
     depend on it, so a `lib` release leaves them alone ([#23]).
   - `lib` is tagged `actions-lib@<version>` like the actions, though nothing
     pins it.
   - **Rejected: importing one action's code from the other**, which would change
     the second action without releasing it.
+- **An action may import a kit package's source the same way**, as of 2026-12-27
+  ([#279]), when it depends on that package as `workspace:*` and the code
+  imports only Node's built-ins.
+  - `pr-title` imports the commit message checker from `jj-kit-git-hooks`, so a
+    release of that package also patch-releases the action (see
+    [How commit messages are checked](commit-message-check.md)).
+  - The dependency is in `dependencies`, since Changesets releases no dependent
+    for a `devDependencies` entry.
+  - `require-changeset` keeps its copy of the changelog's emoji pattern: for one
+    regex, a release with each of that package's isn't worth it.
 - **A consumer pins each action by full commit SHA, with its tag in a comment:**
 
   ```yaml
@@ -167,6 +179,7 @@ verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 - [#5], which built the actions and settled this.
 - [#23], which added `pack-release` and left `version-or-release` with no code.
 - [#24], which added the Renovate preset.
+- [#279], which lets an action import a kit package's source.
 
 [^changesets-config]:
     `privatePackages.version` versions and changelogs private packages, and
@@ -191,3 +204,4 @@ verified: { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
 [#24]: https://github.com/jjloneman/jj-kit/issues/24
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#212]: https://github.com/jjloneman/jj-kit/issues/212
+[#279]: https://github.com/jjloneman/jj-kit/issues/279

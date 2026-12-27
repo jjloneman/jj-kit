@@ -234,9 +234,9 @@ set_lint_options() {
 #
 # - zsh skips EXIT on a signal unless the signal's own trap exits.
 set_lint_traps() {
-  trap 'IS_FINISHED=1; exit 129' HUP
-  trap 'IS_FINISHED=1; exit 130' INT
-  trap 'IS_FINISHED=1; exit 143' TERM
+  trap 'typeset -gi IS_FINISHED=1; exit 129' HUP
+  trap 'typeset -gi IS_FINISHED=1; exit 130' INT
+  trap 'typeset -gi IS_FINISHED=1; exit 143' TERM
 
   return 0
 }

@@ -1,5 +1,6 @@
-import { spawnSync } from "node:child_process";
 import path from "node:path";
+
+import { firstLine, runGit } from "./git.ts";
 
 /** Every released version of each piece, with the commit its tag names. */
 export type ReleasedVersions = ReadonlyMap<string, ReadonlyMap<string, string>>;
@@ -9,12 +10,6 @@ export type TagsResult = { error: string } | { released: ReleasedVersions };
 
 /** The kit's repository, whose `<name>@<version>` tags name each release. */
 const KIT_URL = "https://github.com/jjloneman/jj-kit";
-
-/** How long git may take, in milliseconds: 10 seconds. */
-const TIMEOUT_MS = 10_000;
-
-/** How many milliseconds a second has, to name the timeout in seconds. */
-const MS_PER_SECOND = 1000;
 
 /**
  * One line of `git ls-remote --tags`: a commit, then `<name>@<x.y.z>`.
@@ -41,21 +36,21 @@ const TAG_LINE = new RegExp(
  */
 export function fetchTags({
   env,
-  timeoutMs = TIMEOUT_MS,
+  timeoutMs,
 }: {
   /** The command's environment, whose `PATH` finds git. */
   env: NodeJS.ProcessEnv;
 
-  /** How long git may take, in milliseconds. */
+  /** How long git may take, in milliseconds, 10 seconds unless given. */
   timeoutMs?: number;
 }): TagsResult {
   const inherited = Object.fromEntries(
     Object.entries(env).filter(([name]) => !name.startsWith("GIT_"))
   );
 
-  const result = spawnSync("git", ["ls-remote", "--tags", KIT_URL], {
+  const result = runGit({
+    args: ["ls-remote", "--tags", KIT_URL],
     cwd: path.parse(process.cwd()).root,
-    encoding: "utf8",
     env: {
       ...inherited,
 
@@ -68,25 +63,17 @@ export function fetchTags({
       // Git's HTTP client reads logins from `~/.netrc`.
       HOME: "/dev/null",
     },
-    killSignal: "SIGKILL",
-    stdio: ["ignore", "pipe", "pipe"],
-    timeout: timeoutMs,
+    ...(timeoutMs === undefined ? {} : { timeoutMs }),
   });
 
-  if (result.error !== undefined) {
-    if ("code" in result.error && result.error.code === "ETIMEDOUT") {
-      const seconds = String(timeoutMs / MS_PER_SECOND);
-
-      return { error: `git didn't answer within ${seconds} seconds` };
-    }
-
-    return { error: `git didn't run (${result.error.message})` };
+  if ("error" in result) {
+    return result;
   }
 
   if (result.status !== 0) {
-    const [reason = ""] = result.stderr.trim().split("\n");
-
-    return { error: `git couldn't list jj-kit's tags (${reason})` };
+    return {
+      error: `git couldn't list jj-kit's tags (${firstLine(result.stderr)})`,
+    };
   }
 
   const released = parseTags(result.stdout);

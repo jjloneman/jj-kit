@@ -1,9 +1,14 @@
 import type { ReleasedVersions, TagsResult } from "./tags.ts";
 
+import {
+  type IgnoreReport,
+  type IgnoresResult,
+  reportIgnores,
+} from "./ignores.ts";
 import { DOCS_URL, needsManifest, type Piece, PIECES } from "./pieces.ts";
 import { findPins, pinPath, type Place } from "./pins.ts";
 import { type Dependency, type Repo, toStrings } from "./repo.ts";
-import { hasReason, listFailures, readSkips } from "./skips.ts";
+import { hasReason, listFailures, readSkips, toReason } from "./skips.ts";
 import { compareVersions, lowEnd, sortVersions } from "./version.ts";
 
 /** What the command says about one piece. */
@@ -47,6 +52,12 @@ export type Report = {
   /** Why `--check` fails, each a message, none when it passes. */
   failures: string[];
 
+  /** One report for each default ignore rule. */
+  ignores: IgnoreReport[];
+
+  /** Whether git could say what the repo ignores and tracks. */
+  ignoresKnown: boolean;
+
   /** Whether the kit's latest versions could be read. */
   latestKnown: boolean;
 
@@ -66,6 +77,9 @@ export type State =
 
 /** What the command reads a report from. */
 type InspectOptions = {
+  /** What git says about the ignore rules, or why it says nothing. */
+  ignores: IgnoresResult;
+
   /** Whether the repo is private, so the public-only pieces don't apply. */
   isPrivate: boolean;
 
@@ -83,12 +97,18 @@ const AGE_EXCLUSIONS = ["*", "@jjloneman/*", "@jjloneman/jj-kit-*"];
 const PEER_VERSION = /(?<!^)@.*$/u;
 
 /**
- * Judges every piece of the kit in a repo.
+ * Judges every piece of the kit in a repo, and every default ignore rule.
  *
- * @param options - The repo, the kit's releases and whether it's private.
+ * @param options - The repo, what git says about it, the kit's releases and
+ *   whether it's private.
  * @returns The report.
  */
-export function inspect({ isPrivate, repo, tags }: InspectOptions): Report {
+export function inspect({
+  ignores,
+  isPrivate,
+  repo,
+  tags,
+}: InspectOptions): Report {
   const released = "released" in tags ? tags.released : undefined;
   const skips = readSkips(repo.manifests);
 
@@ -96,11 +116,16 @@ export function inspect({ isPrivate, repo, tags }: InspectOptions): Report {
     inspectPiece({ isPrivate, piece, released, repo, skips: skips.reasons })
   );
 
+  const ignoreReports = reportIgnores({ ignores, skips: skips.reasons });
   const { minimumReleaseAge, minimumReleaseAgeExclude } = repo.workspace;
   const notes: string[] = [];
 
   if ("error" in tags) {
     notes.push(`The latest versions are unknown: ${tags.error}.`);
+  }
+
+  if ("unknown" in ignores) {
+    notes.push(`The ignore rules are unknown: ${ignores.unknown}.`);
   }
 
   if (pieces.some(({ state }) => state === "missing" || state === "outdated")) {
@@ -140,10 +165,16 @@ export function inspect({ isPrivate, repo, tags }: InspectOptions): Report {
       ...skips.failures,
       ...listFailures({
         hasManifest: repo.hasManifest,
+        ignores: ignoreReports,
         pieces,
         reasons: skips.reasons,
       }),
+      ...("unknown" in ignores && ignores.isFailure
+        ? [`the ignore rules can't be checked: ${ignores.unknown}`]
+        : []),
     ],
+    ignores: ignoreReports,
+    ignoresKnown: !("unknown" in ignores),
     latestKnown: released !== undefined,
     notes,
     pieces,
@@ -342,8 +373,7 @@ function inspectPiece({
     reason = `through ${via}`;
     state = "in-use";
   } else if (unfit === undefined && hasReason(skipped)) {
-    // One line, since the report prints it in a row.
-    reason = skipped.trim().replaceAll(/\s+/gu, " ");
+    reason = toReason(skipped);
     state = "skipped";
   } else {
     reason = unfit ?? findMinimum({ piece, repo });

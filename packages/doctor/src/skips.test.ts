@@ -201,11 +201,11 @@ describe("the skip list", () => {
 
     // Then - each is unknown, and only the short name gets a suggestion
     expect(failures).toEqual([
-      `${LIST} lists "tsconfig", which isn't a piece this version knows; ` +
+      `${LIST} lists "tsconfig", which isn't a piece or ignore rule this version knows; ` +
         'did you mean "@jjloneman/jj-kit-tsconfig"?',
       ...["Setup", "constructor", "__proto__"].map(
         (name) =>
-          `${LIST} lists "${name}", which isn't a piece this version knows`
+          `${LIST} lists "${name}", which isn't a piece or ignore rule this version knows`
       ),
     ]);
   });
@@ -218,12 +218,12 @@ describe("the skip list", () => {
     },
     {
       description: "a skip that's a list",
-      failure: `${LIST} isn't an object of piece names and reasons`,
+      failure: `${LIST} isn't an object of names and reasons`,
       kit: { skip: MISSING },
     },
     {
       description: "a skip that's text",
-      failure: `${LIST} isn't an object of piece names and reasons`,
+      failure: `${LIST} isn't an object of names and reasons`,
       kit: { skip: "setup" },
     },
   ])("fails $description", ({ failure, kit }) => {

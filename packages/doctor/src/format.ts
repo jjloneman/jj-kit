@@ -1,3 +1,4 @@
+import type { IgnoreReport, IgnoreState } from "./ignores.ts";
 import type { PieceReport, Report, State } from "./inspect.ts";
 import type { Place } from "./pins.ts";
 
@@ -9,6 +10,20 @@ const SECTIONS: readonly [State, string][] = [
   ["skipped", "Skipped"],
   ["not-applicable", "Not applicable"],
 ];
+
+/**
+ * Each state of an ignore rule, in the order it's printed, and its name, but
+ * for unknown, since either every rule is and a note says why, or none is.
+ */
+const IGNORE_STATES: readonly [IgnoreState, string][] = [
+  ["to-fix", "to fix"],
+  ["skipped", "skipped"],
+  ["in-place", "in place"],
+  ["not-applicable", "not applicable"],
+];
+
+/** The states whose rules are counted, but not listed. */
+const COUNTED_ONLY: readonly IgnoreState[] = ["in-place", "not-applicable"];
 
 /** The heading over what fails the check, printed under `--check` only. */
 const FAILURES_HEADING = "Fails --check";
@@ -26,7 +41,7 @@ const GAP = 2;
  */
 export function formatReport({
   isCheck,
-  report: { failures, notes, pieces },
+  report: { failures, ignores, ignoresKnown, notes, pieces },
   title,
 }: {
   /** Whether to list what fails the check, as `--check` does. */
@@ -64,6 +79,7 @@ export function formatReport({
   return `${[
     `${title}: ${summary}`,
     ...sections,
+    ...(ignoresKnown ? [formatIgnores(ignores)] : []),
     ...(isCheck && failures.length > 0
       ? [
           [
@@ -91,6 +107,45 @@ function describePlace(place: Place): string {
     ...(shaMatches === false ? ["its commit isn't that version's"] : []),
     ...(updatable === false ? ["Renovate can't update this pin"] : []),
   ].join(", ");
+}
+
+/**
+ * Prints the ignore rules: a count of each state, then each rule that needs
+ * something or is left out.
+ *
+ * @param ignores - Every rule's report.
+ * @returns The part of the report.
+ */
+function formatIgnores(ignores: IgnoreReport[]): string {
+  const groups = IGNORE_STATES.map(([state, label]) => ({
+    label,
+    members: ignores.filter((ignore) => ignore.state === state),
+    state,
+  })).filter(({ members }) => members.length > 0);
+
+  const summary = groups
+    .map(({ label, members }) => `${String(members.length)} ${label}`)
+    .join(", ");
+
+  const listed = groups.flatMap(({ members, state }) =>
+    COUNTED_ONLY.includes(state) ? [] : members
+  );
+
+  const width = Math.max(...listed.map(({ name }) => name.length)) + GAP;
+
+  const steps = listed.some(({ next }) => next.length > 0)
+    ? "; take each step from the repo's root"
+    : "";
+
+  return [
+    `Ignore rules: ${summary}${steps}`,
+    ...listed.flatMap(({ name, next, reason, state }) => [
+      `${INDENT}${name.padEnd(width)}${
+        state === "to-fix" ? "" : `${state}: `
+      }${String(reason)}`,
+      ...next.map((step) => `${INDENT}${INDENT}${step}`),
+    ]),
+  ].join("\n");
 }
 
 /**

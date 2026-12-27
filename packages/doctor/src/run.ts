@@ -4,6 +4,7 @@ import { parseArgs } from "node:util";
 
 import { DoctorError, messageOf } from "./errors.ts";
 import { formatReport } from "./format.ts";
+import { readIgnores } from "./ignores.ts";
 import { inspect } from "./inspect.ts";
 import { findRoot, loadRepo } from "./repo.ts";
 import { fetchTags, type TagsResult } from "./tags.ts";
@@ -48,7 +49,10 @@ const KIT_SOURCE = "packages/doctor/package.json";
  */
 const EXIT_OK = 0;
 
-/** The exit code under `--check` when a piece is missing or a skip is wrong. */
+/**
+ * The exit code under `--check` when a piece is missing, an ignore rule needs
+ * something or can't be checked, or a skip is wrong.
+ */
 const EXIT_FAILED = 1;
 
 /** The exit code for a bad argument or a repo that can't be read. */
@@ -56,7 +60,7 @@ const EXIT_ERROR = 2;
 
 /**
  * What stands in for the kit's releases under `--check`, which reads only the
- * repo's files, so the same commit always gives the same result.
+ * repo itself, so the same commit always gives the same result.
  */
 const NO_LOOKUP: TagsResult = { error: "--check doesn't look them up" };
 
@@ -106,7 +110,13 @@ export function runDoctor(options: RunOptions): number {
     }
 
     const tags = values.check ? NO_LOOKUP : readTags({ env });
-    const report = inspect({ isPrivate: values.private, repo, tags });
+
+    const report = inspect({
+      ignores: readIgnores({ env, repo }),
+      isPrivate: values.private,
+      repo,
+      tags,
+    });
 
     const latest =
       "released" in tags

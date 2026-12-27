@@ -30,7 +30,15 @@ export const OLD_SHA: string = "a".repeat(SHA_LENGTH);
 /** The commit every fabricated piece's 0.2.0 is tagged at. */
 export const NEW_SHA: string = "b".repeat(SHA_LENGTH);
 
-/** The pieces the tests release, each at 0.1.0 and then 0.2.0. */
+/**
+ * A release of the doctor newer than any it will reach.
+ *
+ * - The tests run the doctor at its real version, so a fabricated one within
+ *   its reach, such as 0.2.0, fails the version PR that releases it.
+ */
+export const NEWER_DOCTOR = "999.0.0";
+
+/** The pieces the tests release at 0.1.0 and 0.2.0, the doctor once more. */
 const RELEASED_NAMES = [
   "@jjloneman/jj-kit-agents-size",
   "@jjloneman/jj-kit-changesets-changelog",
@@ -59,6 +67,9 @@ export const RELEASED: ReleasedVersions = new Map(
     new Map([
       ["0.1.0", OLD_SHA],
       ["0.2.0", NEW_SHA],
+      ...(name === "@jjloneman/jj-kit-doctor"
+        ? ([[NEWER_DOCTOR, NEW_SHA]] as const)
+        : []),
     ]),
   ])
 );

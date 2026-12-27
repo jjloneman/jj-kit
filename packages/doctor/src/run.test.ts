@@ -11,6 +11,7 @@ import {
   git,
   makeRepo,
   NEW_SHA,
+  NEWER_DOCTOR,
   OLD_SHA,
   RELEASED,
   removeRepos,
@@ -107,7 +108,7 @@ describe("runDoctor", () => {
     expect({ code, stderr }).toEqual({ code: 0, stderr: "" });
 
     expect(stdout).toBe(
-      `jj-kit-doctor ${VERSION} (0.2.0 is out, and may know more pieces)
+      `jj-kit-doctor ${VERSION} (${NEWER_DOCTOR} is out, and may know more pieces)
 
 ${path.basename(root)}: 2 outdated, 2 missing, 4 in use, 1 skipped, 8 not applicable
 
@@ -223,6 +224,22 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
     );
   });
 
+  test("says nothing of a newer version when it's the latest", () => {
+    // Given - a bare repo, and tags whose latest doctor is this one
+    const root = makeRepo({ "package.json": "{}" });
+
+    const released = new Map([
+      ...RELEASED,
+      ["@jjloneman/jj-kit-doctor", new Map([[VERSION, NEW_SHA]])],
+    ]);
+
+    // When - the command runs
+    const { stdout } = run({ cwd: root, tags: { released } });
+
+    // Then - the heading is its version alone
+    expect(stdout.split("\n")[0]).toBe(`jj-kit-doctor ${VERSION}`);
+  });
+
   test("prints JSON, with its problems on standard error too", () => {
     // Given - a repo with a broken workflow
     const root = makeRepo({ ".github/workflows/bad.yml": "a: [1\nb: 2" });
@@ -240,7 +257,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
     const report = JSON.parse(known.stdout) as Report;
 
     expect(report).toMatchObject({
-      doctor: { latest: "0.2.0", version: VERSION },
+      doctor: { latest: NEWER_DOCTOR, version: VERSION },
       kit: "jjloneman/jj-kit",
       latestKnown: true,
     });

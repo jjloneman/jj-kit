@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-zsh-lint",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "🐚 A linter for zsh scripts on macOS, with its config, file discovery, exemptions and a repo's own rules in plain zsh.",
   "author": {
     "name": "JJ Loneman",

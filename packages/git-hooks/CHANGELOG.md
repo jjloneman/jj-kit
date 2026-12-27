@@ -1,5 +1,15 @@
 # @jjloneman/jj-kit-git-hooks
 
+## 0.5.0
+
+### Minor Changes
+
+- ✨ **git-hooks:** Commit messages are checked against `<type>(<scope>): <emoji> <subject>`: the type's own emoji, a scope, a lowercase subject, and a body of `-` bullets. The new `jj-kit-commit-msg` command does it from a repo's `commit-msg` hook, and the new `pr-title` action does it for a PR's title. A repo lists its scopes, and changes the types, under `jj-kit.commits` in its `package.json`. `jj-kit-doctor` lists `pr-title` too, so `--check` fails until a repo adds it or skips it. (ff959b9)
+
+### Patch Changes
+
+- 🔧 **git-hooks:** Run ESLint's fix and Prettier a second time over the files Prettier changed, so a statement Prettier wraps gets the blank lines `@stylistic/padding-line-between-statements` asks for in the same commit. A commit now stops on an error ESLint reports only once its own fix and Prettier have run on the file, which only CI's lint caught before. (95ea11c)
+
 ## 0.4.0
 
 ### Minor Changes

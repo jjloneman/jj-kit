@@ -1,5 +1,18 @@
 # @jjloneman/jj-kit-eslint-config
 
+## 0.6.0
+
+### Minor Changes
+
+- ✨ **eslint-plugin:** Add `jj-kit/test-phase-comments`, which reports a test with no `// Given - …`, `// When - …` or `// Then - …` comment, and a phase with no hyphen and description; `eslint --fix` adds a blank line between two stacked ones. The config's `vitest` option turns it on. The config also keeps every stacked phase apart, where `eslint --fix` folded three comment lines into one block when the last two were each an `And`, a `Setup`, a `Cleanup`, a joined phase or one with no description. So a run of `//` lines in any TypeScript file is no longer made a block where lines that open with a label, such as `Setup:`, split it. The plugin exports the pattern as `PHASE_PATTERN`, for `long-comment-block`'s `partitionPattern`. (0c8ddf4)
+- ✨ **eslint-config:** Ask for a blank line above and below each `do`, `for`, `if`, `switch`, `try` and `while` statement and each `const`, `let`, `using` or `export default` value that wraps, exported or not, and above each `return`, through `@stylistic/padding-line-between-statements`, which padded only a call that wraps before. One-line declarations stay grouped. `eslint --fix`, then Prettier, adds the missing lines; run both twice, since a statement Prettier wraps is padded only by the next `eslint --fix`. (c491cc3)
+
+### Patch Changes
+
+- ⬆️ **deps:** Update `@arethetypeswrong/cli`, `@changesets/cli`, `@changesets/config`, `@changesets/types`, `@eslint-community/regexpp`, `@stylistic/eslint-plugin`, `@types/node`, `@typescript-eslint/utils`, `@vitest/coverage-v8`, `eslint`, `eslint-plugin-yml`, `pnpm`, `prettier`, `tsdown`, `typescript-eslint` and `vitest`. (547813f)
+- Updated dependencies [0c8ddf4]
+  - @jjloneman/jj-kit-eslint-plugin@0.6.0
+
 ## 0.5.0
 
 ### Minor Changes

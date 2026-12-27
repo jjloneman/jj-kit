@@ -1,5 +1,16 @@
 # @jjloneman/jj-kit-doctor
 
+## 0.2.0
+
+### Minor Changes
+
+- ✨ **git-hooks:** Commit messages are checked against `<type>(<scope>): <emoji> <subject>`: the type's own emoji, a scope, a lowercase subject, and a body of `-` bullets. The new `jj-kit-commit-msg` command does it from a repo's `commit-msg` hook, and the new `pr-title` action does it for a PR's title. A repo lists its scopes, and changes the types, under `jj-kit.commits` in its `package.json`. `jj-kit-doctor` lists `pr-title` too, so `--check` fails until a repo adds it or skips it. (ff959b9)
+- ✨ **doctor:** Report whether the repo's `check` script runs each kit tool the repo uses, and fail `--check` when it isn't seen to: `check/lint` (`eslint`), `check/typecheck` (`tsc`), `check/coverage` (`vitest --coverage`), `check/format` (`prettier`), `check/agents-size` and `check/badges`. It follows commands joined by `&&` and `pnpm <script>` calls, names what it can't follow, and never runs the script. A repo that runs a gate where the command can't see, such as inside a script file, lists it in `jj-kit.skip` by that name with a reason. `--json` gains `gates`. (c18fbb3)
+- ✨ **doctor:** Add `--check`, which exits 1 when a piece the repo could use is missing, for a repo's own `check` script and CI. A repo lists each piece it leaves out on purpose in its root `package.json`'s `jj-kit.skip`, by the name the report prints, with a reason; a skipped piece passes and gets a fifth state, `skipped`, and a skip with no reason, or one that no longer applies, fails. The check looks up no versions, so it never fails on an outdated piece. `--json` gains `failures`, and a crash now exits 2. (e444063)
+- ✨ **doctor:** The report lists the default ignore rules a repo's `.gitignore` lacks, and the files that match one and are tracked anyway, with the steps that fix each; `--check` fails on either. The rules are `.claude/settings.local.json`, `.claude/worktrees/`, `.DS_Store` and `.vscode/settings.json` in every repo, and `.eslintcache`, `*.log`, `coverage/`, `dist/` and `node_modules/` where the repo has what writes them. A repo leaves one out in the same `jj-kit.skip` list, with a reason. `--check` now needs `git`, and fails when it can't answer. `--json` gains `ignores` and `ignoresKnown`. (1fb95cc)
+- ✨ **vitest-config:** Report on `@jjloneman/jj-kit-vitest-config`, which any repo with Vitest could use. `--check` fails in such a repo until it adopts the package or lists it in `jj-kit.skip` with a reason. (0e666d1)
+- ✨ **zsh-lint:** Report `@jjloneman/jj-kit-zsh-lint`, for repos that hold zsh, and add a gate, `check/zsh-lint`, which fails `--check` in a repo that uses the package when its `check` script isn't seen to run `jj-kit-zsh-lint`. (ba8d877)
+
 ## 0.1.0
 
 ### Minor Changes

@@ -107,6 +107,32 @@ test_missing_rule_file() {
   return 0
 }
 
+# Tests that a signal ends a run with its own status and no other output.
+#
+# - A rule sends it, so the traps are set and it always lands in a function,
+#   where a plain assignment to a global would print a warning.
+test_signals() {
+  local signal_name
+  local -A signal_statuses=(HUP 129 INT 130 TERM 143)
+
+  describe "set_lint_traps"
+
+  for signal_name in "${(@ko)signal_statuses}"; do
+    test_case "ends quietly on ${signal_name}"
+
+    # When/Then - the status is the signal's
+    expect_rule_file_result "signal" \
+      "${LOCAL_RULE/return 0/kill -${signal_name} "\${\$}"}" \
+      "${signal_statuses[${signal_name}]}" ""
+
+    # And - the rule's own finding is all it printed
+    expect_equal "output" "lib/mod.zsh:1: no_forbidden: say something else" \
+      "${LINT_OUTPUT}"
+  done
+
+  return 0
+}
+
 # Tests that a local rule runs, is listed, and can't change the run around it.
 test_working_rule_file() {
   describe "load_local_rules"
@@ -142,6 +168,7 @@ main() {
   test_broken_rule_files
   test_failing_rules
   test_missing_rule_file
+  test_signals
   test_working_rule_file
   finish_checks "local rules"
 

@@ -285,5 +285,20 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
   `$(cd a; b)` or `{ cd a; b; }`.
 - **`no_echo` misses an `echo` with no space after it**, as in `echo;`,
   `$(echo)` or `echo>&2`.
+- **An unpaired brace that's only text can move the end of a function that opens
+  on its line**; keep the brace in a variable, or write `\{` or `\}` in a
+  pattern with no quotes of its own, as in `"${1//\{a/}"`, since a backslash in
+  those quotes stays in the text.
+  - A `{` makes a one-line function look open, as in
+    `f() { [[ ${1} == *{* ]]; }`, up to the next function or the next `}` that
+    starts a line, and a `}` ends a longer one there.
+  - One in quotes, or alone in a bracket class, as in `[{]` or `[^{]`, is read
+    right. In quotes nested in an expansion's, it is only when it's alone in
+    them and starts the pattern, as in `"${1//"{"/}"`, and not in
+    `"${1//"{a"/}"` or `"${1:-"{"}"`.
+- **A function that opens on the line where another closes is misread**: after a
+  one-line function, as in `a() { x; }; b() {`, it's missed, and after a longer
+  one, as in `}; b() {`, it's reported under the name `}; b`.
 - **A very long file is slow:** 20,000 lines took 18 seconds of processor time
-  on an Apple silicon Mac on 2026-12-25.
+  on an Apple silicon Mac on 2026-12-25. So is a very long line: one of 10,000
+  characters took 4 seconds on 2026-12-27.

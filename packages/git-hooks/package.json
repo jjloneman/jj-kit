@@ -1,12 +1,13 @@
 {
   "name": "@jjloneman/jj-kit-git-hooks",
   "version": "0.4.0",
-  "description": "🪝 The jj-kit-pre-commit and jj-kit-pre-push commands, so each repo's git hook is one line.",
+  "description": "🪝 The jj-kit-commit-msg, jj-kit-pre-commit and jj-kit-pre-push commands, so each repo's git hook is one line.",
   "author": {
     "name": "JJ Loneman",
     "url": "https://github.com/jjloneman"
   },
   "bin": {
+    "jj-kit-commit-msg": "dist/commit-msg.js",
     "jj-kit-pre-commit": "dist/pre-commit.js",
     "jj-kit-pre-push": "dist/pre-push.js"
   },
@@ -50,8 +51,11 @@
     }
   },
   "keywords": [
+    "commit-msg",
+    "conventional-commits",
     "eslint",
     "git-hooks",
+    "gitmoji",
     "okf",
     "pre-commit",
     "pre-push",

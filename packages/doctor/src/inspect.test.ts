@@ -102,6 +102,7 @@ describe("inspect", () => {
         ["@jjloneman/jj-kit-vitest-config", "no package.json"],
         ["owner-approval", "needs Changesets: no .changeset/config.json"],
         ["pack-release", "needs Changesets: no .changeset/config.json"],
+        ["pr-title", "no package.json"],
         ["require-changeset", "needs Changesets: no .changeset/config.json"],
         ["setup", "no package.json"],
         ["version-or-release", "needs Changesets: no .changeset/config.json"],

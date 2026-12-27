@@ -1,3 +1,6 @@
+export type { CommitMsgOptions } from "./run-commit-msg.ts";
+export { runCommitMsg } from "./run-commit-msg.ts";
+
 export type { PreCommitOptions } from "./run-pre-commit.ts";
 export { runPreCommit } from "./run-pre-commit.ts";
 

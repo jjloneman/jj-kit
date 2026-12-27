@@ -3,8 +3,8 @@ import { readFileSync } from "node:fs";
 import type { Environment } from "../../lib/src/environment.ts";
 
 import { annotate, describeError } from "../../lib/src/annotate.ts";
+import { createGitHubClient } from "../../lib/src/github.ts";
 import { readPullRequestEvent } from "./event.ts";
-import { createGitHubClient } from "./github.ts";
 import { judgeApproval } from "./verdict.ts";
 
 /** The events the check reads a pull request from. */

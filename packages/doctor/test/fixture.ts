@@ -44,6 +44,7 @@ const RELEASED_NAMES = [
   "@jjloneman/jj-kit-vitest-config",
   "owner-approval",
   "pack-release",
+  "pr-title",
   "require-changeset",
   "scorecard",
   "setup",

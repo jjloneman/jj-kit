@@ -11,7 +11,12 @@ import { defineConfig, type UserConfig } from "tsdown";
  */
 const CONFIG: UserConfig = defineConfig({
   dts: { generator: "tsc", sourcemap: true },
-  entry: ["src/index.ts", "src/pre-commit.ts", "src/pre-push.ts"],
+  entry: [
+    "src/index.ts",
+    "src/commit-msg.ts",
+    "src/pre-commit.ts",
+    "src/pre-push.ts",
+  ],
 
   // `"type": "module"` already makes `.js` ESM, the name `bin` uses.
   fixedExtension: false,

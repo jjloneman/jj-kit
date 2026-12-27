@@ -1,0 +1,22 @@
+#!/bin/sh
+
+# Runs jj-kit-git-hooks' commit-msg command from its source, under Node's type
+# stripping, since its `dist/` isn't built in a fresh clone.
+#
+# - The source is found beside this hook, not in the current folder, so a
+#   worktree whose own branch predates the package can still use the hooks a
+#   shared `core.hooksPath` points at.
+#
+# - A copy or link of this hook elsewhere, such as in `.git/hooks/`, falls
+#   back to the main checkout's source, then the current worktree's.
+source="$(dirname "$0")/../packages/git-hooks/src/commit-msg.ts"
+
+if [ ! -f "$source" ]; then
+  source="$(git rev-parse --path-format=absolute --git-common-dir)/../packages/git-hooks/src/commit-msg.ts"
+fi
+
+if [ ! -f "$source" ]; then
+  source="$(git rev-parse --show-toplevel)/packages/git-hooks/src/commit-msg.ts"
+fi
+
+exec node "$source" "$@"

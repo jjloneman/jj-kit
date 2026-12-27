@@ -1,0 +1,46 @@
+name: 🏷️ PR title
+
+# A workflow of its own, so editing a title reruns this check alone, never the
+# whole CI; see docs/decisions/commit-message-check.md.
+#
+# - `edited` covers a new title, and `synchronize` gives each push's commit the
+#   required check it needs.
+on:
+  pull_request:
+    types: [edited, opened, reopened, synchronize]
+
+# Nothing by default; each job grants only what it uses.
+permissions: {}
+
+# The job's `name` is a required status check in `.github/rulesets/main.json`,
+# so renaming it means updating the ruleset in the same PR.
+#
+# - No `if:` on the job: GitHub sends `edited` for a description too, and
+#   skipping those would count as passing a title that had failed.
+#
+# - No `concurrency` group: the job reads the title live, so any run's verdict
+#   is current, and a cancel could leave a cancelled run as the newest check
+#   suite, the only one a required check reads.
+jobs:
+  pr-title:
+    name: 🏷️ PR title
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The action reads the repo's scopes and types from this one file.
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: package.json
+          sparse-checkout-cone-mode: false
+
+      - name: 🟢 Install Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: "26"
+          package-manager-cache: false
+
+      - uses: $/actions/pr-title

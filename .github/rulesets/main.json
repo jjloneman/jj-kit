@@ -36,6 +36,7 @@
           { "context": "📦 Package", "integration_id": 15368 },
           { "context": "🚀 Release install", "integration_id": 15368 },
           { "context": "🔏 Owner approval", "integration_id": 15368 },
+          { "context": "🏷️ PR title", "integration_id": 15368 },
           { "context": "🧪 Tests", "integration_id": 15368 },
           { "context": "🔷 Typecheck", "integration_id": 15368 },
           { "context": "🔖 Versions", "integration_id": 15368 }

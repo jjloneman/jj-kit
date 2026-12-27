@@ -1,8 +1,13 @@
 import { text } from "node:stream/consumers";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { runCommitMsg } from "./run-commit-msg.ts";
 import { runPreCommit } from "./run-pre-commit.ts";
 import { runPrePush } from "./run-pre-push.ts";
+
+vi.mock(import("./run-commit-msg.ts"), () => ({
+  runCommitMsg: vi.fn(() => 5),
+}));
 
 vi.mock(import("./run-pre-commit.ts"), () => ({
   runPreCommit: vi.fn(() => 3),
@@ -30,6 +35,24 @@ afterEach(() => {
   process.argv = SAVED_ARGV;
   process.exitCode = undefined;
   vi.clearAllMocks();
+});
+
+describe("jj-kit-commit-msg", () => {
+  test("runs the hook with the command's arguments and exits with its code", async () => {
+    // Given - a mocked runCommitMsg that returns 5
+
+    // When - the bin loads
+    await import("./commit-msg.ts");
+
+    // Then - it passed the arguments on and set the exit code
+    expect({
+      call: vi.mocked(runCommitMsg).mock.calls[0]?.[0],
+      exitCode: process.exitCode,
+    }).toEqual({
+      call: { argv: ["--flag"], cwd: process.cwd(), env: process.env },
+      exitCode: 5,
+    });
+  });
 });
 
 describe("jj-kit-pre-commit", () => {

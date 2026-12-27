@@ -216,7 +216,7 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
 | `sorted_constants`       | Neighboring `typeset -gr` constants in order                                                       |
 | `sorted_functions`       | Functions in order, with `main` last                                                               |
 | `sorted_source_lines`    | Neighboring `source` lines in order                                                                |
-| `unchecked_cd`           | A check on every `cd`                                                                              |
+| `unchecked_cd`           | A check on each `cd` that starts a statement                                                       |
 | `unclassified_file`      | A class for every zsh file                                                                         |
 | `zsh_syntax`             | A file `zsh -n` accepts                                                                            |
 
@@ -278,5 +278,9 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
   runs.** After one, it reports a `mktemp` that ends its line or substitution,
   even one that's only an argument, and misses one that a redirect or another
   command follows, as in `sudo mktemp -d > file`.
+- **`unchecked_cd` misses a `cd` that opens a group**, as in `(cd a; b)`,
+  `$(cd a; b)` or `{ cd a; b; }`.
+- **`no_echo` misses an `echo` with no space after it**, as in `echo;`,
+  `$(echo)` or `echo>&2`.
 - **A very long file is slow:** 20,000 lines took 18 seconds of processor time
   on an Apple silicon Mac on 2026-12-25.

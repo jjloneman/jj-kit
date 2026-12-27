@@ -73,6 +73,19 @@ test_git_failure() {
   expect_equal "status" "2" "${LINT_STATUS}"
   expect_contains "message" "--no-git skips it" "${LINT_OUTPUT}"
 
+  test_case "exits 2 when .git points at a folder that's gone"
+
+  # Given - a worktree's link to a git folder that was removed
+  rm -rf -- "${PROBE_ROOT:?}/.git"
+  write_probe_file .git "gitdir: /nonexistent/worktree"
+
+  # When - linting it
+  run_lint --root "${PROBE_ROOT}"
+
+  # Then - it stops, rather than walking past the ignore rules
+  expect_equal "status" "2" "${LINT_STATUS}"
+  expect_contains "message" "--no-git skips it" "${LINT_OUTPUT}"
+
   return 0
 }
 

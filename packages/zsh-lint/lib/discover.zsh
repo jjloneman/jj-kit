@@ -106,6 +106,10 @@ is_zsh_file() {
 #
 # - Git's own variables are cleared first, as a hook inherits a GIT_DIR that
 #   would list another repo's files.
+#
+# - Git says "not a git repository" for a broken `.git` link too, which stops
+#   the run. It adds "(or any" of the parents where it finds no repo, which
+#   includes a `.git` folder too damaged for it to count as one.
 list_files() {
   local git_message
 
@@ -119,7 +123,7 @@ list_files() {
   git_message="$(LC_ALL=C git rev-parse --is-inside-work-tree 2>&1)"
 
   case "${git_message}" in
-    *"not a git repository"*)
+    *"not a git repository (or any"*)
       walk_files
 
       return "$?"

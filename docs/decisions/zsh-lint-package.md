@@ -21,8 +21,8 @@ sources:
   - id: shellcheck-sc1071
     resource: https://github.com/koalaman/shellcheck/wiki/SC1071
     title: ShellCheck, SC1071
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T16:32:29Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:14:00Z" }
 verified: { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
 ---
 
@@ -80,6 +80,12 @@ verified: { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   did. The owner accepted that on 2026-12-26.
   - **Rejected: a list of such commands and their options.** Three review rounds
     each found forms it missed or reported wrongly.
+- **`unchecked_cd` misses a `cd` that opens a group, as in `(cd a; b)`, and
+  `no_echo` an `echo` with no space after it, as in `echo;`**, as the linter
+  they came from did. The owner accepted that on 2026-12-27.
+  - **Rejected: wider patterns for both.** The one review round over them found
+    checked code they reported, such as `{ cd a; } || exit 1`, and forms they
+    still missed.
 - **It runs on macOS only**, and exits 2 elsewhere: its rules are written for
   macOS's awk and grep, and others could give other findings.
   - **Rejected: `"os": ["darwin"]` in its `package.json`**, since a repo that

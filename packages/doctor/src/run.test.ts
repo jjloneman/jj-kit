@@ -160,7 +160,7 @@ Not applicable
 
 Ignore rules: 7 in place, 2 not applicable
 
-Check script: 1 to fix, 1 in place, 4 not applicable
+Check script: 1 to fix, 1 in place, 5 not applicable
   check/format  the check script isn't seen to run prettier
     add && pnpm run format to package.json's check script
 
@@ -327,7 +327,7 @@ Skipped
 
 Ignore rules: 6 in place, 3 not applicable
 
-Check script: 6 not applicable
+Check script: 7 not applicable
 
 Fails --check
   @jjloneman/jj-kit-git-hooks is missing; set it up, or list it in package.json's jj-kit.skip with a reason

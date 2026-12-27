@@ -25,11 +25,12 @@ const FULL_SCRIPTS = {
   badges: "jj-kit-readme-badges README.md",
   check:
     "pnpm lint:fix && pnpm format && pnpm badges && pnpm agents:size && " +
-    "pnpm typecheck && pnpm test:coverage",
+    "pnpm lint:zsh && pnpm typecheck && pnpm test:coverage",
   format: "prettier --write .",
   "format:check": "prettier --check .",
   lint: "eslint . --cache",
   "lint:fix": "eslint . --fix",
+  "lint:zsh": "jj-kit-zsh-lint",
   test: "vitest run",
   "test:coverage": "vitest run --coverage",
   typecheck: "tsc && tsc -p src/client",

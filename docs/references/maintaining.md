@@ -16,8 +16,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:53:27Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:51:28Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }

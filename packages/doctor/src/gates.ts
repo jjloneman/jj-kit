@@ -110,6 +110,13 @@ export const GATES: readonly Gate[] = [
     piece: "@jjloneman/jj-kit-readme-badges",
     runs: "jj-kit-readme-badges",
   },
+  {
+    command: "jj-kit-zsh-lint",
+    isRunBy: ([program]) => program === "jj-kit-zsh-lint",
+    name: "check/zsh-lint",
+    piece: "@jjloneman/jj-kit-zsh-lint",
+    runs: "jj-kit-zsh-lint",
+  },
 ];
 
 /**

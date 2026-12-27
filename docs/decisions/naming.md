@@ -11,11 +11,12 @@ tags:
   - npm-scope
   - packages
   - renovate
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:42:49Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
 ---
 
 # How the repo and its packages are named

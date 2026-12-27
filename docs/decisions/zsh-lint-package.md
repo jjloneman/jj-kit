@@ -21,8 +21,9 @@ sources:
   - id: shellcheck-sc1071
     resource: https://github.com/koalaman/shellcheck/wiki/SC1071
     title: ShellCheck, SC1071
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T16:32:29Z" }
+verified: { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
 ---
 
 # Why the zsh linter ships as a zsh package

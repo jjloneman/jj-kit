@@ -18,7 +18,7 @@ tags:
   - prettier
   - shell
   - type-stripping
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T08:50:00Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
@@ -27,6 +27,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-20T00:48:19Z" }
   - { by: "human:jjloneman", at: "2026-12-24T19:21:15Z" }
   - { by: "human:jjloneman", at: "2026-12-25T17:48:12Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
 ---
 
 # Why git hooks ship as a package

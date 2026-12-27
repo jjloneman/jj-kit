@@ -1,3 +1,4 @@
+import type { GateReport } from "./gates.ts";
 import type { IgnoreReport } from "./ignores.ts";
 import type { PieceReport } from "./inspect.ts";
 
@@ -8,7 +9,7 @@ export type Skips = {
   /** What's wrong with the list itself, each a reason `--check` fails. */
   failures: string[];
 
-  /** Each listed name's reason as written, a piece's or an ignore rule's. */
+  /** Each listed name's reason as written, for any piece, rule or gate. */
   reasons: ReadonlyMap<string, unknown>;
 };
 
@@ -35,17 +36,23 @@ export function hasReason(reason: unknown): reason is string {
 }
 
 /**
- * Lists why `--check` fails: each missing piece, each ignore rule to fix, and
- * each skip that isn't one of those with a reason.
+ * Lists why `--check` fails: each missing piece, each ignore rule to fix, each
+ * gate the `check` script isn't seen to run, and each skip that isn't one of
+ * those with a reason.
  *
- * @returns Each failure's message: the pieces', the rules', then the skips'.
+ * @returns Each failure's message: the pieces', the rules', the gates', then
+ *   the skips'.
  */
 export function listFailures({
+  gates,
   hasManifest,
   ignores,
   pieces,
   reasons,
 }: {
+  /** Every gate's report. */
+  gates: GateReport[];
+
   /** Whether the repo has a root `package.json`, where the list goes. */
   hasManifest: boolean;
 
@@ -58,7 +65,9 @@ export function listFailures({
   /** Each listed name's reason as written. */
   reasons: ReadonlyMap<string, unknown>;
 }): string[] {
-  const names = new Set([...pieces, ...ignores].map(({ name }) => name));
+  const names = new Set(
+    [...pieces, ...ignores, ...gates].map(({ name }) => name)
+  );
 
   return [
     ...pieces.flatMap(
@@ -67,18 +76,21 @@ export function listFailures({
     ...ignores.flatMap(
       (ignore) => judgeIgnore({ hasManifest, ignore, reasons }) ?? []
     ),
+    ...gates.flatMap((gate) => judgeGate({ gate, hasManifest, reasons }) ?? []),
     ...[...reasons.keys()]
       .filter((name) => !names.has(name))
       .map((name) => {
-        const full = [`${PACKAGE_PREFIX}${name}`, `${name}/`].find((known) =>
-          names.has(known)
-        );
+        const full = [
+          `${PACKAGE_PREFIX}${name}`,
+          `${name}/`,
+          `check/${name}`,
+        ].find((known) => names.has(known));
 
         const hint = full === undefined ? "" : `; did you mean "${full}"?`;
 
         return (
-          `${LIST} lists "${name}", which isn't a piece or ignore rule this ` +
-          `version knows${hint}`
+          `${LIST} lists "${name}", which isn't a piece, ignore rule or ` +
+          `gate this version knows${hint}`
         );
       }),
   ];
@@ -134,11 +146,19 @@ export function toReason(reason: string): string {
 /**
  * Says how to leave something out, where the repo has a list to put it in.
  *
- * @param hasManifest - Whether the repo has a root `package.json`.
  * @returns The end of a failure's message, empty with no list.
  */
-function describeSkip(hasManifest: boolean): string {
-  return hasManifest ? `, or list it in ${LIST} with a reason` : "";
+function describeSkip({
+  hasManifest,
+  name = "it",
+}: {
+  /** Whether the repo has a root `package.json`. */
+  hasManifest: boolean;
+
+  /** What to call it, when "it" could be read as something else. */
+  name?: string;
+}): string {
+  return hasManifest ? `, or list ${name} in ${LIST} with a reason` : "";
 }
 
 /**
@@ -163,6 +183,42 @@ function describeUnfit({
 }
 
 /**
+ * Says why one gate fails `--check`, if it does.
+ *
+ * @returns The failure's message, or nothing when the gate passes.
+ */
+function judgeGate({
+  gate: { name, next, reason, state },
+  hasManifest,
+  reasons,
+}: {
+  /** The gate's report. */
+  gate: GateReport;
+
+  /** Whether the repo has a root `package.json`, where the list goes. */
+  hasManifest: boolean;
+
+  /** Each listed name's reason as written. */
+  reasons: ReadonlyMap<string, unknown>;
+}): string | undefined {
+  if (!reasons.has(name)) {
+    return state === "to-fix"
+      ? `${name}: ${String(reason)}; ${next.join("; ")}` +
+          describeSkip({ hasManifest, name })
+      : undefined;
+  }
+
+  return {
+    "in-place":
+      `${LIST} lists ${name}, which the check script already runs; ` +
+      `remove the skip`,
+    "not-applicable": describeUnfit({ name, reason }),
+    skipped: undefined,
+    "to-fix": `${LIST} gives ${name} no reason; say why the repo leaves it out`,
+  }[state];
+}
+
+/**
  * Says why one ignore rule fails `--check`, if it does.
  *
  * @returns The failure's message, or nothing when the rule passes.
@@ -184,7 +240,7 @@ function judgeIgnore({
   if (!reasons.has(name)) {
     return state === "to-fix"
       ? `${name} is ${String(reason)}; take its steps` +
-          describeSkip(hasManifest)
+          describeSkip({ hasManifest })
       : undefined;
   }
 
@@ -220,7 +276,7 @@ function judgePiece({
 }): string | undefined {
   if (!reasons.has(name)) {
     // Each way out the repo really has: no list without a manifest to hold it.
-    const skip = describeSkip(hasManifest);
+    const skip = describeSkip({ hasManifest });
     const flag = publicOnly ? ", or pass --private if the repo is private" : "";
 
     return state === "missing"

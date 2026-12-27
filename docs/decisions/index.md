@@ -148,10 +148,11 @@ description:
   every kit piece as in use, outdated, missing, skipped or not applicable with
   its next step; it reads the latest versions from jj-kit's git tags at run
   time, asks git which default ignore rules the repo lacks and which matching
-  files it tracks, takes a `--private` flag, and exits 0 whatever it finds,
-  unless `--check` is passed, which exits 1 when a piece is missing or an ignore
-  rule needs something and the repo's `jj-kit.skip` list doesn't leave it out
-  with a reason.
+  files it tracks, reads whether the repo's `check` script runs each kit tool it
+  uses, takes a `--private` flag, and exits 0 whatever it finds, unless
+  `--check` is passed, which exits 1 when a piece is missing, an ignore rule
+  needs something or a tool isn't seen to run, and the repo's `jj-kit.skip` list
+  doesn't leave it out with a reason.
 - [Why a kit of packages and actions](why-a-kit.md) - Shared tooling ships as
   published `@jjloneman/jj-kit-*` npm packages plus composite GitHub Actions
   that each repo depends on and pins; not a template repo, whose copies drift,
@@ -298,6 +299,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `catalog`: pnpm's `catalog` of shared dependency versions.
 - `changelog`: Each package's `CHANGELOG.md`.
 - `changesets`: Changeset files, their config, and the `changeset` commands.
+- `check-script`: A repo's `check` script and the gates it runs.
 - `ci`: CI jobs and required checks.
 - `code-scanning`: GitHub code scanning, CodeQL and the SARIF it shows in the
   Security tab.

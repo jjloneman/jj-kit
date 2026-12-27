@@ -51,7 +51,8 @@ const EXIT_OK = 0;
 
 /**
  * The exit code under `--check` when a piece is missing, an ignore rule needs
- * something or can't be checked, or a skip is wrong.
+ * something or can't be checked, the `check` script isn't seen to run a gate,
+ * or a skip is wrong.
  */
 const EXIT_FAILED = 1;
 

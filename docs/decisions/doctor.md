@@ -6,12 +6,14 @@ description:
   every kit piece as in use, outdated, missing, skipped or not applicable with
   its next step; it reads the latest versions from jj-kit's git tags at run
   time, asks git which default ignore rules the repo lacks and which matching
-  files it tracks, takes a `--private` flag, and exits 0 whatever it finds,
-  unless `--check` is passed, which exits 1 when a piece is missing or an ignore
-  rule needs something and the repo's `jj-kit.skip` list doesn't leave it out
-  with a reason."
+  files it tracks, reads whether the repo's `check` script runs each kit tool it
+  uses, takes a `--private` flag, and exits 0 whatever it finds, unless
+  `--check` is passed, which exits 1 when a piece is missing, an ignore rule
+  needs something or a tool isn't seen to run, and the repo's `jj-kit.skip` list
+  doesn't leave it out with a reason."
 tags:
   - actions
+  - check-script
   - ci
   - consumers
   - drift
@@ -20,13 +22,13 @@ tags:
   - jj-kit-doctor
   - pinning
   - renovate
-  - reusable-workflows
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-26T17:30:31Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:08:11Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
   - { by: "human:jjloneman", at: "2026-12-27T08:42:04Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T14:23:22Z" }
 ---
 
 # Why a command reports what a repo uses from the kit
@@ -80,10 +82,8 @@ verified:
     and a first look shouldn't fail.
   - **Rejected: a second command or bin,** since the report and the check read
     the same facts.
-  - **Rejected: checking how well a piece is set up too,** such as whether
-    `check` runs lint, typecheck and coverage, or whether a rule is turned off
-    without a comment: script shapes differ per repo, so the test would guess,
-    and the second is a lint rule's job. Each needs its own design.
+  - **Left out at first, then settled on 2026-12-27: checking how well a piece
+    is set up too,** as the bullets on the `check` script below say.
 - **Only a missing piece fails, never an outdated one.**
   - **Rejected: failing on outdated,** which would fail every repo's check the
     moment any piece releases, until its bump merges, and would need the
@@ -281,6 +281,88 @@ verified:
 - **The step for a tracked settings file says to back it up first**:
   `git rm --cached` keeps the local copy, but checking out a commit that still
   tracks the file and coming back deletes it (checked by a run).
+- **As of 2026-12-27, it makes one kind of setup check: whether the repo's
+  `check` script runs each kit tool the repo uses** ([#296]), since a repo could
+  install the Vitest config, run plain `vitest` in `check`, and never fail on
+  coverage while the report called the piece in use.
+  - There are six gates, which the owner picked: `check/lint`,
+    `check/typecheck`, `check/coverage`, `check/format`, `check/agents-size` and
+    `check/badges`, by one rule: a repo that uses a kit tool runs it in `check`.
+  - Each belongs to a piece, and is asked for only where the repo uses that
+    piece, since a piece it lacks is already missing or skipped.
+  - **Rejected: only lint, typecheck and coverage,** the three the issue names,
+    fewer alarms, but a forgotten size check or badge row goes unnoticed.
+- **It follows a few exact shapes of script and refuses the rest**: commands
+  joined by `&&`, `pnpm <script>`, `pnpm run <script>` and
+  `pnpm exec <program>`. A gate counts only when a pass of `check` means it ran
+  and passed, and the report names each part it couldn't follow.
+  - A test runs each shape through `sh` with a gate that fails, and holds that
+    the reader never counts one whose failure `sh` lets through.
+  - On 2026-12-27 all nine of the owner's repos that use the kit passed every
+    gate they were asked for (checked by a run).
+  - **Rejected: matching the script's text,** such as "contains `lint`", which
+    passes `pnpm lint || true` and misses a script with another name.
+  - **Rejected: reading more of the shell,** such as `;`, `||`, brackets and
+    pipes: a first version did, and counted a gate that never runs, as in
+    `true || eslint .` (checked by a run). No repo of the owner's needs one.
+  - **Rejected: following `pnpm -r` and `--filter` into a workspace's
+    packages,** which first needs an answer to whether one package or all must
+    run the gate; none of the owner's repos that use the kit is a workspace (as
+    of 2026-12-27).
+  - **Rejected: following `concurrently`, `npx`, `npm run`, `yarn`, `run-p`,
+    Turborepo or Nx,** each with flags that change what fails; one of the
+    owner's repos uses `concurrently` in `check`, and none the others (as of
+    2026-12-27).
+  - **Rejected: running `check` with a stand-in for each tool,** which would
+    read any shape, but runs the repo's own commands, such as a build or
+    `rm -f`, from a command that promises to change nothing.
+  - **Rejected: a setting that maps each gate to its script,** six lines for
+    each repo that restate its scripts, where a wrong one passes.
+  - **Rejected: a setting for the script's name,** when `"check": "pnpm verify"`
+    does the same.
+  - **Rejected: reading the CI workflow's steps too,** a second reader with more
+    guessing, since a repo can run its gates there through a matrix or another
+    workflow.
+- **A gate it can't see fails**, which the owner picked, and the repo lists it
+  in the same `jj-kit.skip`, by its name, such as
+  `"check/lint": "scripts/lint.zsh runs it"`.
+  - **Rejected: passing it with a note,** which never gives a false alarm, but 8
+    of the owner's 18 `check` scripts run a script file for something (as of
+    2026-12-27), and there a gate that's really gone would pass.
+  - **Rejected: looking for the tool's name inside a script file,** which saves
+    the skip, but passes on a comment that mentions the tool.
+  - **Rejected: a skip list of its own,** a second one to learn, when no piece's
+    or rule's name opens with `check/`; a test holds that none is shared.
+- **The step names the repo's own script that runs the gate with the fewest
+  other commands**, or with none a command to add, so it can be pasted.
+  - It never names a script that may watch, which wouldn't end: one with a
+    `--watch` flag, `vitest` with no `run`, which watches in a terminal (checked
+    by a run on Vitest 5.1.2), or one with a part it can't follow.
+  - It says `pnpm run`, since `pnpm ci` runs pnpm's own command whatever scripts
+    the repo has (run on pnpm 12.30.1, as of 2026-12-27).
+  - **Rejected: always giving the gate's own command,** which never names a
+    watcher, but is wrong for a repo whose script has its own options, such as
+    `tsc -p app`.
+- **Every other setup check is left out:**
+  - **Rejected: a lint rule turned off with no comment,** which the owner gave
+    to ESLint, as [#312]: it already reads those comments, and marks the line.
+  - **Rejected: a config file that doesn't name the kit's package,** such as a
+    `tsconfig.json` with no `extends`: the one repo of the owner's it matched is
+    set up right, since that file only points at others that extend the kit
+    (checked by a run). The report already prints such a file as "may replace".
+  - **Rejected: the order in `check`,** such as the size check after the
+    formatter, since a wrong order shows itself on the next run.
+  - **Rejected: a `vitest` run with `--project` or a reporter flag,** which can
+    leave coverage incomplete: no repo of the owner's does it (as of
+    2026-12-27).
+  - **Rejected: whether the git hooks are wired,** since `core.hooksPath`
+    belongs to each clone, so one commit could pass on one machine and fail in
+    CI.
+  - **Rejected: whether `.changeset/config.json` names the kit's changelog
+    package,** since the report already prints a changelog script of the repo's
+    own as "may replace".
+  - **Rejected: whether `check` runs the doctor itself,** since a doctor nobody
+    runs can't say so.
 - **A crash exits 2**, caught in the bin, since Node exits 1 for an uncaught
   error (checked by a run on Node 26), the code a failed check now uses.
 - **One table in its source, `pieces.ts`, holds every piece**, and a test fails
@@ -311,15 +393,22 @@ verified:
   has: with no versions, an outdated piece reads as in use, unless it's
   installed under its old name, which needs no version to tell. What fails is
   the same either way, which a test holds.
-- A new default ignore rule does the same, in each repo that lacks it.
-- A repo with no `package.json` has no skip list, and can't hold a dev
-  dependency, so it runs the check through `pnpm dlx` and passes once it uses
-  each piece and keeps each ignore rule that applies.
+- A new default ignore rule does the same, in each repo that lacks it, and so
+  does a new gate, in each repo whose `check` isn't seen to run it.
+- A test fails when a kit package ships a command that is neither a gate's nor
+  listed with a reason, so a new tool's gate can't be forgotten.
+- It counts a tool that runs but checks nothing, such as `eslint --version` or
+  coverage with its thresholds lowered, and one in a script named like one of
+  pnpm's own commands, such as `audit`, though `pnpm audit` runs pnpm's.
+- It doesn't see a gate in a `pre` or `post` script.
+- A repo with no root `package.json` has no skip list, and can't hold a dev
+  dependency there, so it runs the check through `pnpm dlx` and passes once it
+  uses each piece, keeps each ignore rule and runs each gate that applies.
 - A job that runs `--check` needs a `git` that trusts the folder.
 - A build with `tsc` alone isn't asked for `dist/`, since where it writes
   depends on its config.
-- `"skipped"`, `failures`, `ignores` and `ignoresKnown` are new to a reader of
-  `--json`.
+- `"skipped"`, `failures`, `gates`, `ignores` and `ignoresKnown` are new to a
+  reader of `--json`.
 - `IGNORE_RULES` in `ignore-rules.ts` is plain data, so the starter command
   ([#282]) can write the same rules into a new repo.
 - It can't see the kit's Renovate presets, which may live in another repo's
@@ -342,9 +431,13 @@ verified:
 - [#282], the starter command.
 - [#283], which adds `--check` and the skip list.
 - [#285], which adds the default ignore rules.
+- [#296], which adds the gates.
+- [#312], the lint rule for a rule turned off with no comment.
 
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
 [#234]: https://github.com/jjloneman/jj-kit/issues/234
 [#282]: https://github.com/jjloneman/jj-kit/issues/282
 [#283]: https://github.com/jjloneman/jj-kit/issues/283
 [#285]: https://github.com/jjloneman/jj-kit/issues/285
+[#296]: https://github.com/jjloneman/jj-kit/issues/296
+[#312]: https://github.com/jjloneman/jj-kit/issues/312

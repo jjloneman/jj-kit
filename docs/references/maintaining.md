@@ -17,7 +17,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T11:54:29Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:53:27Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -35,6 +35,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
   - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
   - { by: "human:jjloneman", at: "2026-12-27T08:42:04Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T14:23:22Z" }
 ---
 
 # Maintaining jj-kit
@@ -179,6 +180,12 @@ verified:
     that lacks it on its doctor bump, and the changeset names it.
     - Its row in the doctor README's rules table and its line in jj-kit's own
       `.gitignore` come with it, which tests hold.
+  - A package that ships a command a repo's `check` script should run also adds
+    its gate to `GATES`, in the same package's `src/gates.ts`, with its row in
+    the doctor README's gates table; a command with no gate goes in
+    `gates.test.ts`'s `NOT_GATES`, with why.
+    - Tests fail until each command is in one of the two, and a new gate fails
+      each checking repo as a new piece does, so the changeset names it.
   - See
     [Why a command reports what a repo uses from the kit](../decisions/doctor.md).
 - **Each ESLint rule's docs page** is its own

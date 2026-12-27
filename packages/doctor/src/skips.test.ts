@@ -201,11 +201,11 @@ describe("the skip list", () => {
 
     // Then - each is unknown, and only the short name gets a suggestion
     expect(failures).toEqual([
-      `${LIST} lists "tsconfig", which isn't a piece or ignore rule this version knows; ` +
+      `${LIST} lists "tsconfig", which isn't a piece, ignore rule or gate this version knows; ` +
         'did you mean "@jjloneman/jj-kit-tsconfig"?',
       ...["Setup", "constructor", "__proto__"].map(
         (name) =>
-          `${LIST} lists "${name}", which isn't a piece or ignore rule this version knows`
+          `${LIST} lists "${name}", which isn't a piece, ignore rule or gate this version knows`
       ),
     ]);
   });

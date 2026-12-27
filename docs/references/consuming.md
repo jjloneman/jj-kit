@@ -18,7 +18,7 @@ tags:
   - setup-action
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T18:46:54Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:53:27Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -32,6 +32,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
   - { by: "human:jjloneman", at: "2026-12-25T17:48:12Z" }
   - { by: "human:jjloneman", at: "2026-12-27T08:42:04Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T14:23:22Z" }
 ---
 
 # Consuming the kit
@@ -186,8 +187,9 @@ verified:
 - **A missing piece may be a choice**, so without `--check` it exits 0 whatever
   it finds.
 - **To keep the repo from drifting, run `jj-kit-doctor --check` in its `check`
-  script**, which exits 1 when a piece the repo could use is missing or a
-  default ignore rule needs something (as of 2026-12-25, [#283] and [#285]):
+  script**, which exits 1 when a piece the repo could use is missing, a default
+  ignore rule needs something (as of 2026-12-25, [#283] and [#285]), or that
+  script isn't seen to run a kit tool the repo uses (as of 2026-12-27, [#296]):
 
   ```sh
   pnpm add --save-dev --save-exact @jjloneman/jj-kit-doctor
@@ -225,8 +227,18 @@ verified:
   - The doctor README's [table](../../packages/doctor/README.md#the-rules) has
     every rule and which repos it's asked for in.
 
-- **List each piece or ignore rule the repo leaves out on purpose in its root
-  `package.json`**, by the name the report prints, with the reason:
+- **Have the `check` script run each kit tool the repo uses**, joined by `&&`,
+  directly or through `pnpm <script>`, such as `eslint`, `tsc`, `prettier` and
+  `vitest --coverage` (as of 2026-12-27, [#296]).
+  - The doctor README's [table](../../packages/doctor/README.md#the-gates) has
+    every gate, and
+    [How the script is read](../../packages/doctor/README.md#how-the-script-is-read)
+    what it can follow.
+  - Skip a gate that runs where the doctor can't see, such as inside a script
+    file, with that as the reason.
+
+- **List each piece, ignore rule or gate the repo leaves out on purpose in its
+  root `package.json`**, by the name the report prints, with the reason:
 
   ```json
   {
@@ -234,6 +246,7 @@ verified:
       "skip": {
         ".vscode/settings.json": "this fork shares its settings",
         "@jjloneman/jj-kit-git-hooks": "this repo uses lefthook",
+        "check/lint": "scripts/lint.zsh runs it",
         "scorecard": "nothing to score yet"
       }
     }
@@ -242,8 +255,8 @@ verified:
 
   - A skip with no reason fails the check, and so does one that no longer
     applies: of a piece the repo now uses, of an ignore rule with nothing to
-    fix, of either that's already not applicable, or of a name the doctor
-    doesn't know.
+    fix, of a gate `check` already runs, of any that's already not applicable,
+    or of a name the doctor doesn't know.
 
 - Its [README](../../packages/doctor/README.md) has each state, what it checks,
   what fails the check, the JSON's shape and the exit codes.
@@ -1044,3 +1057,4 @@ verified:
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
 [#283]: https://github.com/jjloneman/jj-kit/issues/283
 [#285]: https://github.com/jjloneman/jj-kit/issues/285
+[#296]: https://github.com/jjloneman/jj-kit/issues/296

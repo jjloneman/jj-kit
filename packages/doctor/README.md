@@ -24,9 +24,12 @@
   `.vscode/settings.json`, and the files that match one and are tracked anyway.
 - It only reads: it changes no file of the repo's, and its one network call
   lists jj-kit's public git tags.
-- With `--check` it fails when a piece the repo could use is missing or an
-  ignore rule needs something, unless the repo lists it as left out on purpose,
-  for a repo's own `check` script and CI.
+- It also says whether the repo's `check` script runs each kit tool the repo
+  uses, such as `eslint`, or `vitest` with coverage.
+- With `--check` it fails when a piece the repo could use is missing, an ignore
+  rule needs something or the `check` script isn't seen to run a tool, unless
+  the repo lists it as left out on purpose, for a repo's own `check` script and
+  CI.
 
 ## 📖 Table of contents
 
@@ -38,6 +41,9 @@
   - [The rules](#the-rules)
   - [How a rule is judged](#how-a-rule-is-judged)
   - [A tracked file](#a-tracked-file)
+- [🚦 Check script](#-check-script)
+  - [The gates](#the-gates)
+  - [How the script is read](#how-the-script-is-read)
 - [✅ --check](#---check)
   - [The skip list](#the-skip-list)
   - [What fails](#what-fails)
@@ -57,8 +63,9 @@
 - **`--private`** marks the pieces that work in public repos only as not
   applicable; without it, they're marked "public repos only".
 - **`--json`** prints the report as JSON.
-- **`--check`** exits 1 when a piece is missing or an ignore rule needs
-  something, as [--check](#---check) says; it makes no network call.
+- **`--check`** exits 1 when a piece is missing, an ignore rule needs something
+  or the `check` script isn't seen to run a gate, as [--check](#---check) says;
+  it makes no network call.
 - **A repo whose `pnpm-workspace.yaml` sets `minimumReleaseAge`** refuses a kit
   release for its first days, this command's included, until it
   [excludes `@jjloneman/*`](https://github.com/jjloneman/jj-kit/blob/main/docs/references/consuming.md#dependency-moratorium).
@@ -122,8 +129,9 @@
   - Without `git` or a network it says so after at most 10 seconds, and reports
     the rest.
   - `--check` skips this lookup.
-- **Not whether a piece is set up well**, nor GitHub settings, nor the kit's
-  Renovate presets, which may live in another repo's config.
+- **Of a piece's setup, only whether the `check` script runs it**, as
+  [Check script](#-check-script) says; not its config, nor GitHub settings, nor
+  the kit's Renovate presets, which may live in another repo's config.
 
 ## 🙈 Ignore rules
 
@@ -227,6 +235,60 @@
     folder, the steps put lines like these in its place; below a line they keep,
     they go after the rule.
 
+## 🚦 Check script
+
+- **A part of the report's own says whether the root `package.json`'s `check`
+  script runs each gate**, a kit tool the repo uses, lists each one that needs
+  something or is skipped, and counts the rest:
+
+  ```text
+  Check script: 1 to fix, 1 skipped, 3 in place, 1 not applicable
+    check/coverage  the check script isn't seen to run vitest --coverage
+      add && pnpm run test:coverage to package.json's check script
+    check/lint      skipped: scripts/lint.zsh runs it
+  ```
+
+### The gates
+
+| Gate                | Asked for when the repo uses        | In place when `check` runs |
+| ------------------- | ----------------------------------- | -------------------------- |
+| `check/lint`        | `@jjloneman/jj-kit-eslint-config`   | `eslint`                   |
+| `check/typecheck`   | `@jjloneman/jj-kit-tsconfig`        | `tsc`                      |
+| `check/coverage`    | `@jjloneman/jj-kit-vitest-config`   | `vitest --coverage`        |
+| `check/format`      | `@jjloneman/jj-kit-prettier-config` | `prettier`                 |
+| `check/agents-size` | `@jjloneman/jj-kit-agents-size`     | `jj-kit-agents-size`       |
+| `check/badges`      | `@jjloneman/jj-kit-readme-badges`   | `jj-kit-readme-badges`     |
+
+- **A piece the repo lacks has no gate**: it's already missing, or skipped with
+  its own reason.
+- **The step names the repo's own script that runs the gate**, the one with the
+  fewest other commands, or with none a command to add. It never names a script
+  that may watch, such as `vitest` with no `run`, or one with a part it can't
+  follow.
+- **With no `check` script**, each gate that applies needs one. A repo that
+  calls it something else adds `"check": "pnpm verify"`.
+
+### How the script is read
+
+- **It reads the script and never runs it**, and counts a gate only when it can
+  tell that the gate runs and that its failure fails `check`.
+- **It follows:**
+  - commands joined by `&&` alone, with quotes, escapes and `NAME=value` in
+    front;
+  - `pnpm <script>` and `pnpm run <script>`, into that script;
+  - `pnpm exec <program>`, and `pnpm <program>` where no script has that name.
+- **It counts nothing from what it can't follow, and the report names it:**
+  - a script that holds anything else, such as `;`, `|`, `||`, brackets, a
+    redirect or an unquoted `$`;
+  - a script that runs one of the shell's own commands that change the rest of
+    it, such as `cd`, `exit` or `eval`, or whose program isn't a plain name,
+    such as `!`;
+  - a `pnpm` call with a flag before the name, such as `pnpm -r lint`.
+- **It doesn't look inside a script file**, such as `zsh scripts/lint.zsh`, or a
+  runner, such as `concurrently`: skip the gate, with that as its reason.
+- **It counts a tool that runs but checks nothing**, such as `eslint --version`.
+- **It doesn't see a gate in a `pre` or `post` script.**
+
 ## ✅ --check
 
 - **`jj-kit-doctor --check` prints the report and exits 1 when anything fails
@@ -258,7 +320,7 @@
   - A repo that groups its npm updates gets that bump inside the group's PR,
     which a new piece then holds back; a Renovate rule of its own for
     `@jjloneman/jj-kit-doctor` keeps it apart.
-  - A new default ignore rule does the same as a new piece.
+  - A new default ignore rule or gate does the same as a new piece.
 
 - **It needs `git`**, to ask what the repo ignores and tracks.
 - **It looks up no versions**, so the same commit always gives the same result,
@@ -271,9 +333,9 @@
 
 ### The skip list
 
-- **A repo lists each piece and ignore rule it leaves out on purpose in its root
-  `package.json`**, under `jj-kit.skip`, by the name the report prints, with the
-  reason:
+- **A repo lists each piece, ignore rule and gate it leaves out on purpose in
+  its root `package.json`**, under `jj-kit.skip`, by the name the report prints,
+  with the reason:
 
   ```json
   {
@@ -281,6 +343,7 @@
       "skip": {
         ".vscode/settings.json": "this fork shares its settings",
         "@jjloneman/jj-kit-git-hooks": "this repo uses lefthook",
+        "check/lint": "scripts/lint.zsh runs it",
         "scorecard": "nothing to score yet"
       }
     }
@@ -291,9 +354,11 @@
   with its reason, with or without `--check`.
 - **A skipped ignore rule passes too**, whether the rule is missing, a file is
   tracked, or both.
-- **Only the root's list is read**, so a repo with no `package.json` has none:
-  it passes the check once it uses each piece and keeps each rule that applies
-  to it.
+- **A skipped gate passes too**, whether `check` doesn't run it or runs it where
+  the command can't see.
+- **Only the root's list is read**, so a repo with no root `package.json` has
+  none: it passes the check once it uses each piece, keeps each rule and runs
+  each gate that applies to it.
 - **A private repo passes `--private`** for the pieces that work in public repos
   only, never a skip.
 
@@ -303,11 +368,14 @@
 - **An ignore rule the repo lacks, or a tracked file that matches one**, when
   the rule isn't skipped.
 - **Git not answering about the ignore rules** in a git repo.
+- **A gate the `check` script isn't seen to run**, when the repo uses its piece
+  and doesn't skip the gate.
 - **A skip with no reason:** a value that isn't text, or is empty or only
   whitespace.
 - **A skip that doesn't apply**, so the list stays true:
-  - of a piece the repo uses, or an ignore rule with nothing to fix;
-  - of a piece or rule that's already not applicable, such as
+  - of a piece the repo uses, an ignore rule with nothing to fix, or a gate
+    `check` already runs;
+  - of a piece, rule or gate that's already not applicable, such as
     `@jjloneman/jj-kit-tsconfig` in a repo with no TypeScript;
   - of a name this version doesn't know, such as a typo or a package's short
     name.
@@ -320,13 +388,22 @@
 
 ## 🤖 --json
 
-- **The shape**, with one piece and one ignore rule shown:
+- **The shape**, with one piece, one ignore rule and one gate shown:
 
   ```json
   {
     "doctor": { "latest": "0.1.0", "version": "0.1.0" },
     "failures": [
-      ".vscode/settings.json is not ignored; take its steps, or list it in package.json's jj-kit.skip with a reason"
+      ".vscode/settings.json is not ignored; take its steps, or list it in package.json's jj-kit.skip with a reason",
+      "check/lint: the check script isn't seen to run eslint; add && pnpm run lint to package.json's check script, or list check/lint in package.json's jj-kit.skip with a reason"
+    ],
+    "gates": [
+      {
+        "name": "check/lint",
+        "next": ["add && pnpm run lint to package.json's check script"],
+        "reason": "the check script isn't seen to run eslint",
+        "state": "to-fix"
+      }
     ],
     "ignores": [
       {
@@ -372,6 +449,8 @@
 
 - `kind` is `package`, `action` or `workflow`, and a piece's `state` is
   `outdated`, `missing`, `in-use`, `skipped` or `not-applicable`.
+- `gates` has one entry for each gate, whose `state` is `to-fix`, `skipped`,
+  `in-place` or `not-applicable`; `next` is what to change.
 - `ignores` has one entry for each default rule, whose `state` is `to-fix`,
   `skipped`, `in-place`, `not-applicable` or `unknown`; `next` is its steps in
   order, and `tracked` the tracked files that match it.
@@ -387,11 +466,11 @@
 
 ## 🔢 Exit codes
 
-| Code | Means                                                                                                                                                    |
-| ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | The report was printed: whatever it found without `--check`, and with nothing failing under it                                                           |
-| 1    | Under `--check` only: a piece is missing, an ignore rule needs something or can't be checked, or a skip is wrong, as [What fails](#what-fails) says      |
-| 2    | A bad argument, no repo here, a `package.json` or `pnpm-workspace.yaml` that can't be read, jj-kit itself, which runs its pieces from source, or a crash |
+| Code | Means                                                                                                                                                                                 |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | The report was printed: whatever it found without `--check`, and with nothing failing under it                                                                                        |
+| 1    | Under `--check` only: a piece is missing, an ignore rule needs something or can't be checked, `check` isn't seen to run a gate, or a skip is wrong, as [What fails](#what-fails) says |
+| 2    | A bad argument, no repo here, a `package.json` or `pnpm-workspace.yaml` that can't be read, jj-kit itself, which runs its pieces from source, or a crash                              |
 
 ## 🧩 API
 

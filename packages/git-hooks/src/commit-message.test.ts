@@ -97,6 +97,11 @@ describe("checkSubject", () => {
       subject: "Initial commit",
     },
     {
+      description: "a space before the type",
+      expected: [SHAPE],
+      subject: " feat(api): ✨ add a route",
+    },
+    {
       description: "a space before the scope",
       expected: [SHAPE],
       subject: "feat (api): ✨ add a route",
@@ -409,6 +414,7 @@ describe("isGitSubject", () => {
     "Merge commit '0a1b2c3'",
     "Merge pull request #12 from ada/x",
     "Merge remote-tracking branch 'origin/main'",
+    "Merge remote-tracking branches 'origin/a' and 'origin/b'",
     "Merge tag 'v1.0.0'",
     'Reapply "feat(api): ✨ add a route"',
     'Revert "feat(api): ✨ add a route"',
@@ -426,6 +432,9 @@ describe("isGitSubject", () => {
   });
 
   test.each([
+    "Merge branching logic into the api",
+    "Merge commits view into history",
+    "Merge tagging and release code",
     "Merge the two routes",
     "Revert the route",
     "Squashed commit of the following:",

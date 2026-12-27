@@ -108,7 +108,9 @@ const GIT_SUBJECT = new RegExp(
   [
     String.raw`^(?:amend|fixup|squash)! `,
     String.raw`^(?:Reapply|Revert) "`,
-    String.raw`^Merge (?:branch|commit|pull request|remote-tracking|tag)`,
+    String.raw`^Merge (?:branch(?:es)?|commits?|tags?) '`,
+    String.raw`^Merge pull request #\d`,
+    String.raw`^Merge remote-tracking branch(?:es)? '`,
   ].join("|"),
   "u"
 );
@@ -182,7 +184,8 @@ export function checkSubject({
   /** The line to check. @example "feat(api): ✨ add a route (#12)" */
   subject: string;
 }): string[] {
-  const line = subject.trim().replace(SUFFIXES, "");
+  // Only the end, since git keeps the spaces a subject starts with.
+  const line = subject.trimEnd().replace(SUFFIXES, "");
 
   if (OKF_SIGN_OFF.test(line)) {
     return [];

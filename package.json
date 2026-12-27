@@ -36,6 +36,38 @@
     "node": ">=26"
   },
   "homepage": "https://github.com/jjloneman/jj-kit#readme",
+  "jj-kit": {
+    "commits": {
+      "scopes": [
+        "actions-lib",
+        "agents",
+        "agents-size",
+        "changesets-changelog",
+        "ci",
+        "decisions",
+        "doctor",
+        "eslint",
+        "eslint-config",
+        "eslint-plugin",
+        "git-hooks",
+        "owner-approval",
+        "pack-release",
+        "pr-title",
+        "prettier-config",
+        "readme-badges",
+        "references",
+        "renovate",
+        "repo",
+        "require-changeset",
+        "scorecard",
+        "setup",
+        "tsconfig",
+        "version-or-release",
+        "vitest-config",
+        "zsh-lint"
+      ]
+    }
+  },
   "license": "MIT",
   "packageManager": "pnpm@12.30.1",
   "private": true,

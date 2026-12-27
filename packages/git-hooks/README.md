@@ -19,14 +19,15 @@
 
 <!-- jj-kit-badges:end -->
 
-- The `jj-kit-pre-commit` and `jj-kit-pre-push` commands, so each repo's git
-  hook is one line.
+- The `jj-kit-commit-msg`, `jj-kit-pre-commit` and `jj-kit-pre-push` commands,
+  so each repo's git hook is one line.
 - Part of [jj-kit](https://github.com/jjloneman/jj-kit), my shared repo kit.
 
 ## 📖 Table of contents
 
 - [📦 Install](#-install)
 - [🔌 Setup](#-setup)
+- [💬 jj-kit-commit-msg](#-jj-kit-commit-msg)
 - [🪝 jj-kit-pre-commit](#-jj-kit-pre-commit)
 - [🚀 jj-kit-pre-push](#-jj-kit-pre-push)
 - [🧩 API](#-api)
@@ -56,6 +57,15 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
   { "scripts": { "prepare": "git config core.hooksPath .githooks || true" } }
   ```
 
+- **`.githooks/commit-msg`**, executable:
+
+  ```sh
+  #!/bin/sh
+  exec pnpm exec jj-kit-commit-msg "$@"
+  ```
+
+  - `"$@"` passes on the message file git names, which the command needs.
+
 - **`.githooks/pre-commit`**, executable:
 
   ```sh
@@ -72,6 +82,77 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
 
   - `"$@"` passes on git's `<remote> <url>`, which is how the command knows git
     ran it and reads the pushed refs.
+
+## 💬 jj-kit-commit-msg
+
+- **Stops a commit whose message doesn't follow
+  `<type>(<scope>): <emoji> <subject>`**, such as `feat(api): ✨ add a route`,
+  and prints everything to change at once:
+  - the type is one of those below, with one of its own emojis;
+  - the scope is there, lowercase, and one of the repo's own when it lists them;
+  - the subject is fully lowercase, with no period at the end;
+  - one space follows the colon and one the emoji, and a breaking change puts a
+    `!` before the colon;
+  - the body is `-` bullets, their other lines indented, after a blank line, and
+    may end with trailers such as `Refs: #12`.
+
+  | Type       | Emojis     |
+  | ---------- | ---------- |
+  | `build`    | 🛠️         |
+  | `chore`    | 🔧, 🧹, ⬆️ |
+  | `ci`       | ☁️         |
+  | `docs`     | 📝         |
+  | `feat`     | ✨         |
+  | `fix`      | 🔧         |
+  | `perf`     | ⚡️         |
+  | `refactor` | 🏗️         |
+  | `revert`   | ⏪️         |
+  | `style`    | 🎨         |
+  | `test`     | 🧪         |
+
+- **A repo's own scopes and types** go in its root `package.json`:
+
+  ```json
+  {
+    "jj-kit": {
+      "commits": {
+        "scopes": ["api", "repo"],
+        "types": { "ci": ["🤖"], "config": ["🔧"], "style": [] }
+      }
+    }
+  }
+  ```
+
+  - `scopes` lists every scope the repo takes; without it, any lowercase one
+    passes.
+  - `types` changes a type's emojis, adds a type or, with an empty list, drops
+    one; the others keep theirs.
+  - A setting of the wrong shape stops the commit and is named.
+
+- **Some of what tools write always passes:** the scopes `actions`, `deps`,
+  `deps-dev`, `okf` and `release`, 🚀 for `chore(release)`, okf-tools' sign-off
+  commits, and a ` (#12)` or ` [SECURITY]` at the subject's end.
+  - Renovate's ⬆️ isn't among them: a repo that sets `chore` in `types` keeps ⬆️
+    in its list, or every `chore(deps): ⬆️ …` title fails.
+- **An emoji must show in color.** Some, such as 🏗️ and ☁️, need an invisible
+  character, U+FE0F, after them; the message says when it's missing and prints
+  the emoji to copy.
+- **These skip the check:**
+  - `fixup!`, `squash!` and `amend!` commits, which a rebase folds away;
+  - git's own `Merge …`, `Revert "…"` and `Reapply "…"` subjects;
+  - a merge, a cherry-pick or a revert being finished, such as after a conflict.
+- **A stopped commit's message is saved**, and the command prints how to reopen
+  it.
+- **Known limits:**
+  - git runs no `commit-msg` hook for a plain `git revert`, `git cherry-pick` or
+    `git rebase`;
+  - a line starting with `#` isn't checked, since git usually drops it, though
+    `git commit -m` keeps it;
+  - a closing paragraph whose every line reads `Word: text`, such as `Note: …`,
+    passes as trailers.
+- **A squash merge's commit is made on GitHub**, where no hook runs: the
+  [pr-title](https://github.com/jjloneman/jj-kit#pr-title) action checks the PR
+  title it's made from, by the same rules.
 
 ## 🪝 jj-kit-pre-commit
 
@@ -193,7 +274,7 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
 
 ## 🧩 API
 
-- `runPreCommit({ argv, cwd, env })` and
+- `runCommitMsg({ argv, cwd, env })`, `runPreCommit({ argv, cwd, env })` and
   `runPrePush({ argv, cwd, env, readRefs })` run the commands in-process and
   return their exit code, `runPrePush` as a promise: `0` to go ahead, `1` when a
   check failed and `2` for bad arguments.

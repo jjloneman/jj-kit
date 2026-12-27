@@ -12,10 +12,11 @@ import {
 /** The skip list, as the messages name it. */
 const LIST = "package.json's jj-kit.skip";
 
-/** The three pieces a private repo with an empty manifest is missing. */
+/** The four pieces a private repo with an empty manifest is missing. */
 const MISSING = [
   "@jjloneman/jj-kit-git-hooks",
   "@jjloneman/jj-kit-prettier-config",
+  "pr-title",
   "setup",
 ];
 
@@ -60,7 +61,7 @@ function missing(name: string): string {
 }
 
 /**
- * Lists each of the three missing pieces with one reason.
+ * Lists each of the four missing pieces with one reason.
  *
  * @param reason - The reason, as written.
  * @returns The skip list.
@@ -186,6 +187,7 @@ describe("the skip list", () => {
     const manifest = `{ "jj-kit": { "skip": {
       "@jjloneman/jj-kit-git-hooks": "why",
       "@jjloneman/jj-kit-prettier-config": "why",
+      "pr-title": "why",
       "setup": "why",
       "tsconfig": "why",
       "Setup": "why",

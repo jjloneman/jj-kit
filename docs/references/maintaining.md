@@ -16,8 +16,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:53:27Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:27:32Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -62,14 +62,19 @@ verified:
 - **`actions/`:**
   - `version-or-release`'s one file of its own is `resolve-changesets-cli.sh`,
     its check that the Changesets CLI resolves, which `ci.yml` runs too.
-  - `lib/` holds code the three TypeScript actions share, such as annotations,
+  - `lib/` holds code the four TypeScript actions share, such as annotations,
     reading the release plan and the Node check; it isn't an action.
     - The actions import it by relative path (`../../lib/src/…`), since a
       consumer's runner has the whole repo at the pinned SHA but no
       `node_modules`.
-    - `owner-approval`, `pack-release` and `require-changeset` each depend on it
-      as `workspace:*`, so a release of `lib` also releases all three; `setup`
-      and `version-or-release` don't use it.
+    - `owner-approval`, `pack-release`, `pr-title` and `require-changeset` each
+      depend on it as `workspace:*`, so a release of `lib` also releases all
+      four; `setup` and `version-or-release` don't use it.
+  - `pr-title` imports the commit message checker from `packages/git-hooks/src/`
+    the same way, and depends on `jj-kit-git-hooks`, so a release of that
+    package also releases it.
+    - What it imports there uses only Node's built-ins; a test in `git-hooks`
+      follows the imports.
   - An action with logic of its own keeps it as zero-dependency TypeScript in
     its `src/`, with its own `tsconfig.json`, which Node runs unbuilt under type
     stripping, so it keeps `.ts` import specifiers.
@@ -104,8 +109,8 @@ verified:
     `git-hooks`', `prettier-config`'s, `readme-badges`' and `vitest-config`'s
     source unbuilt, and the root's `.ts` configs load from source too.
 - **`.github/`:**
-  - `workflows/` holds `ci.yml`, `owner-approval.yml`, `release.yml`,
-    `scorecard.yml`, the reusable workflow consumers call,
+  - `workflows/` holds `ci.yml`, `owner-approval.yml`, `pr-title.yml`,
+    `release.yml`, `scorecard.yml`, the reusable workflow consumers call,
     `scorecard-caller.yml`, jj-kit's own caller of it, the three
     `okf-*-caller.yml` files `okf init` writes, which call okf-tools' workflows
     (see [Records](#records)), and `actions.lock`, the workflow lockfile
@@ -126,6 +131,9 @@ verified:
 - **`.githooks/`:** each hook ends in one `exec node` line that runs
   `jj-kit-git-hooks`' command from `packages/git-hooks/src/`, found beside the
   hook, or at the repo root for a copy of the hook elsewhere.
+- **The root `package.json`** lists the scopes a commit or a PR title may use,
+  in `jj-kit.commits.scopes`: add each new package's, action's or workflow's
+  name, or `commit-message.agreement.test.ts` fails.
 - **Root configs:**
   - `eslint.config.ts` is a `createConfig` call on `jj-kit-eslint-config`, which
     also stamps a hash of `jj-kit-eslint-plugin`'s `src/` on its version, so a
@@ -233,8 +241,8 @@ verified:
 - **Reapply it after editing** `.github/rulesets/main.json`:
   `gh api --method PUT repos/jjloneman/jj-kit/rulesets/28043220 --input .github/rulesets/main.json`.
   - A `PUT` replaces the whole ruleset, so the file keeps every field.
-- **Every `ci.yml` and `owner-approval.yml` job is a required check, by its
-  display name,** so renaming or adding one means updating
+- **Every `ci.yml`, `owner-approval.yml` and `pr-title.yml` job is a required
+  check, by its display name,** so renaming or adding one means updating
   `required_status_checks` there and reapplying it.
   - **So are two checks okf-tools' workflow posts:**
     `📚 OKF records / 🩺 OKF check`, the caller's job name and the called
@@ -257,8 +265,9 @@ verified:
     job has reported there under its exact name.
     - Any sooner, every other PR waits on a check that never runs on it.
     - A PR opened before then needs `main` merged in before it can merge.
-    - **A workflow that runs only on PRs, such as `owner-approval.yml`, never
-      reports on `main`,** so its added job is reapplied right after the merge.
+    - **A workflow that runs only on PRs, such as `owner-approval.yml` or
+      `pr-title.yml`, never reports on `main`,** so its added job is reapplied
+      right after the merge.
   - **A PR that renames or removes a job reapplies from its branch right before
     it merges**, since its old name never reports on it.
 
@@ -397,6 +406,8 @@ verified:
   changesets are pending, labeled `🚀 release` and assigned to `jjloneman`.
   - Its CI runs are started by `github-actions[bot]`, so they wait for approval:
     approve them on the PR before merging, since `main` requires every check.
+    - Approve every waiting run: `pr-title.yml` also runs when the description
+      changes, so one update of the PR may start two of its runs.
   - **It merges only once the owner's account approves its head with a review**,
     which `🔏 Owner approval` checks on each push and each review; approving its
     runs alone never satisfies it (see

@@ -5,8 +5,9 @@ description:
   "The kit's actions run on a Linux or macOS runner after the consumer's own
   setup step, with Node 26, pnpm, `@changesets/cli` 3 or later and, for a
   Renovate PR, pnpm 10.26 or later and `yq` v4, except `owner-approval`, which
-  needs only Node 26; they fail clearly when Node or the Changesets CLI is too
-  old or missing, rather than bringing their own."
+  needs only Node 26, and `pr-title`, which needs a checkout too; they fail
+  clearly when Node or the Changesets CLI is too old or missing, rather than
+  bringing their own."
 tags:
   - actions
   - changesets
@@ -21,8 +22,8 @@ sources:
   - id: node-matches-glob
     resource: https://nodejs.org/api/path.html#pathmatchesglobpath-pattern
     title: Node.js, path.matchesGlob
-status: stable
-generated: { by: "claude-code/claude-fable-5-2", at: "2026-12-25T06:43:49Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:08:35Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T03:30:08Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
@@ -35,6 +36,8 @@ verified:
   so they depend on what the runner and the consumer's checkout already have.
 - `owner-approval` runs TypeScript too, but reads the PR and its reviews from
   the API, so it needs no checkout, pnpm or install.
+- `pr-title` reads the PR's title from the API too, and the repo's settings from
+  its `package.json`.
 - A missing or wrong tool otherwise shows up as a confusing failure, or worse, a
   check that passes when it shouldn't.
 
@@ -43,7 +46,7 @@ verified:
 - **As of 2026-11-27,** from `actions/*/action.yml`, `actions/lib/`,
   `actions/pack-release/src/`, and `main.ts` and `readers.ts` in
   `actions/require-changeset/src/`; as of 2026-12-14, also from
-  `actions/owner-approval/`.
+  `actions/owner-approval/`, and as of 2026-12-27, from `actions/pr-title/`.
 - **Each action runs after the consumer's own setup step**: a checkout, Node 26
   on `PATH`, pnpm, and the workspace installed.
   - The kit's `setup` action is that step, run right after the checkout; a
@@ -53,6 +56,10 @@ verified:
     `owner-approval.yml` does, or the kit's `setup` after a checkout.
     - It still brings no Node of its own, and fails through `check-node.sh` like
       the others.
+  - **`pr-title` needs Node 26 on `PATH` and a checkout** ([#279]), of
+    `package.json` alone if the job likes, and no install.
+    - It fails when that file isn't there, rather than judge a title without the
+      repo's own scopes and types.
   - **`version-or-release` needs only the root's `dependencies` installed**: the
     Changesets CLI, what `.changeset/config.json` loads, and, unless `format` is
     false, its formatter; so its job can pass `setup`'s `install: root` ([#31]).
@@ -132,6 +139,7 @@ verified:
 - [#27], which added the pnpm floor for Renovate PRs.
 - [#31], which narrows what `version-or-release` needs installed.
 - [#147], which added `owner-approval`, needing Node alone.
+- [#279], which added `pr-title`, needing Node and a checkout.
 
 [^node-matches-glob]:
     `path.posix.matchesGlob` matches case-sensitively; on macOS,
@@ -144,4 +152,5 @@ verified:
 [#31]: https://github.com/jjloneman/jj-kit/issues/31
 [#35]: https://github.com/jjloneman/jj-kit/issues/35
 [#147]: https://github.com/jjloneman/jj-kit/issues/147
+[#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#291]: https://github.com/jjloneman/jj-kit/issues/291

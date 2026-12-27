@@ -1,0 +1,48 @@
+name: 🏷️ Check the PR title
+description: >-
+  Fails a pull request whose title doesn't follow the commit convention,
+  `<type>(<scope>): <emoji> <subject>`, since a squash merge makes the title
+  the commit.
+
+# The rules are `jj-kit-commit-msg`'s own, from `packages/git-hooks/src/`, and
+# a repo's scopes and types come from `jj-kit.commits` in its `package.json`.
+#
+# Needs, from the caller:
+#
+# - a `pull_request` event, with `edited` among its types so a new title is
+#   checked, and `pull-requests: read`;
+#
+# - a checkout, with `contents: read`; `package.json` alone is enough;
+#
+# - Node 26 on `PATH`, such as from `actions/setup-node`; it needs no install;
+#
+# - a Linux or macOS runner, since its steps run in `bash`.
+inputs:
+  skip-authors:
+    default: ""
+    description: >-
+      Newline-separated logins whose PRs skip the check, for a bot whose
+      titles can't follow the convention.
+  token:
+    default: ${{ github.token }}
+    description: >-
+      The token that reads the PR, with `pull-requests: read`.
+
+runs:
+  using: composite
+  steps:
+    # The script is TypeScript that Node runs under type stripping, so an
+    # older default Node on the runner fails with a clear message instead.
+    - name: 🔍 Check Node
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/../lib/check-node.sh" pr-title
+
+    # The title is read from the API, never passed in, so a rerun of an old
+    # run judges the title as it is now, and it can't inject shell.
+    - name: 🏷️ Check the title
+      env:
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        SKIP_AUTHORS: ${{ inputs.skip-authors }}
+        TOKEN: ${{ inputs.token }}
+      shell: bash
+      run: node "$GITHUB_ACTION_PATH/src/index.ts"

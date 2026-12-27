@@ -16,8 +16,8 @@ tags:
   - reusable-workflows
   - version-pr
   - workspace
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:47:34Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:54:26Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -43,6 +43,7 @@ verified:
   ([#160]) are built too.
 - **As of 2026-12-15,** `jj-kit-doctor` ([#233]) is built too.
 - **As of 2026-12-25,** `jj-kit-vitest-config` ([#280]) is built too.
+- **As of 2026-12-27,** the `pr-title` action ([#279]) is built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
@@ -61,9 +62,11 @@ verified:
     package's.
   - `setup` and `version-or-release` have none: their `action.yml` runs other
     actions, `pnpm install` and `gh`.
-  - `actions/lib/` holds the code `owner-approval`, `pack-release` and
-    `require-changeset` share, imported by relative path; it's a private
+  - `actions/lib/` holds the code `owner-approval`, `pack-release`, `pr-title`
+    and `require-changeset` share, imported by relative path; it's a private
     package, but not an action.
+  - `pr-title` also imports the commit message checker from
+    `packages/git-hooks/src/`.
 - `workflows/<name>/`: one private, code-less package per reusable workflow,
   which versions, changelogs and tags `.github/workflows/<name>.yml` as
   `<name>@<version>`, claiming the file in its manifest's `jj-kit.ships`, since
@@ -75,10 +78,10 @@ verified:
 - `docs/decisions/` and `docs/references/`: the two OKF bundles.
 - `.changeset/`: pending changesets and the Changesets config.
 - `.github/`: `workflows/ci.yml`, `workflows/owner-approval.yml`,
-  `workflows/release.yml`, `workflows/scorecard.yml`, the reusable workflow,
-  `workflows/scorecard-caller.yml`, jj-kit's caller of it, the three
-  `workflows/okf-*-caller.yml` files, which call okf-tools' reusable workflows,
-  and the ruleset protecting `main`.
+  `workflows/pr-title.yml`, `workflows/release.yml`, `workflows/scorecard.yml`,
+  the reusable workflow, `workflows/scorecard-caller.yml`, jj-kit's caller of
+  it, the three `workflows/okf-*-caller.yml` files, which call okf-tools'
+  reusable workflows, and the ruleset protecting `main`.
 - Root configs:
   - ESLint, a `createConfig` call on `jj-kit-eslint-config`, which loads it and
     `jj-kit-eslint-plugin` from source through their workspace `exports`;
@@ -94,18 +97,18 @@ verified:
 
 ## Packages
 
-| Package                       | What it ships                                                              | Issue  |
-| ----------------------------- | -------------------------------------------------------------------------- | ------ |
-| `jj-kit-agents-size`          | The `jj-kit-agents-size` command, which fails AGENTS.md at its byte budget | [#170] |
-| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope      | [#4]   |
-| `jj-kit-doctor`               | The `jj-kit-doctor` command, which reports what a repo uses from the kit   | [#233] |
-| `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                     | [#10]  |
-| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`         | [#9]   |
-| `jj-kit-git-hooks`            | The `jj-kit-pre-commit` and `jj-kit-pre-push` commands                     | [#11]  |
-| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                      | [#7]   |
-| `jj-kit-readme-badges`        | The `jj-kit-readme-badges` command, which writes each README's badge row   | [#160] |
-| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs  | [#8]   |
-| `jj-kit-vitest-config`        | A typed `createConfig(options)` for Vitest, with the 100% coverage gate    | [#280] |
+| Package                       | What it ships                                                               | Issue         |
+| ----------------------------- | --------------------------------------------------------------------------- | ------------- |
+| `jj-kit-agents-size`          | The `jj-kit-agents-size` command, which fails AGENTS.md at its byte budget  | [#170]        |
+| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope       | [#4]          |
+| `jj-kit-doctor`               | The `jj-kit-doctor` command, which reports what a repo uses from the kit    | [#233]        |
+| `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                      | [#10]         |
+| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`          | [#9]          |
+| `jj-kit-git-hooks`            | The `jj-kit-commit-msg`, `jj-kit-pre-commit` and `jj-kit-pre-push` commands | [#11], [#279] |
+| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                       | [#7]          |
+| `jj-kit-readme-badges`        | The `jj-kit-readme-badges` command, which writes each README's badge row    | [#160]        |
+| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs   | [#8]          |
+| `jj-kit-vitest-config`        | A typed `createConfig(options)` for Vitest, with the 100% coverage gate     | [#280]        |
 
 - Every package is ESM-only, declares `engines.node: ">=26"`, and builds into
   `dist/` with tsdown, except `jj-kit-tsconfig`, which ships JSON only.
@@ -139,6 +142,7 @@ graph LR
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
 | `owner-approval`     | Fails the version PR until a named approver approves its head commit with a review                                                               | [#147]       |
 | `pack-release`       | Decides whether a release run versions, publishes or does nothing, and builds and packs it without write access                                  | [#23]        |
+| `pr-title`           | Fails a PR whose title doesn't follow the commit convention, by `jj-kit-commit-msg`'s rules                                                      | [#279]       |
 | `require-changeset`  | Fails a PR that adds no changeset, or one whose summary opens with a hand-written label; skips the version PR and Renovate PRs that ship nothing | [#5], [#291] |
 | `setup`              | Installs pnpm, Node and the frozen-lockfile dependency tree                                                                                      | [#6]         |
 | `version-or-release` | Opens the rolling version PR, labeling and assigning it, or publishes what `pack-release` packed                                                 | [#5], [#23]  |
@@ -181,6 +185,10 @@ graph LR
   which fails the version PR until the owner approves its head commit; it skips
   every other PR (see
   [Why the version PR waits for the owner's approval](../decisions/version-pr-owner-approval.md)).
+- `pr-title.yml` runs on every PR, push to one and edit of its title: its one
+  job, `🏷️ PR title`, checks out `package.json`, installs Node 26 and runs
+  `$/actions/pr-title` (see
+  [How commit messages are checked](../decisions/commit-message-check.md)).
 - `release.yml` runs on every push to `main`, in two jobs:
   - `📦 Plan and pack`, with `contents: read` alone, runs
     `$/actions/pack-release`;
@@ -205,8 +213,8 @@ graph LR
 - The workflows' third-party actions are exact tags that
   `.github/workflows/actions.lock` pins, and the actions' own are SHA pins (see
   [How the actions' own dependencies are pinned](../decisions/action-pins.md)).
-- Every `ci.yml` and `owner-approval.yml` job is a required check on `main`,
-  through `.github/rulesets/main.json`, and so are
+- Every `ci.yml`, `owner-approval.yml` and `pr-title.yml` job is a required
+  check on `main`, through `.github/rulesets/main.json`, and so are
   `📚 OKF records / 🩺 OKF check` and `⏳ OKF drafts`; `release.yml`'s,
   `scorecard-caller.yml`'s and `okf-dashboard-caller.yml`'s never run on a PR,
   so they aren't, and CodeQL's check isn't either (see
@@ -264,5 +272,6 @@ graph TD
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
+[#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#280]: https://github.com/jjloneman/jj-kit/issues/280
 [#291]: https://github.com/jjloneman/jj-kit/issues/291

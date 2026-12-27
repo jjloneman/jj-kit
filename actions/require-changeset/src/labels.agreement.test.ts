@@ -1,8 +1,8 @@
 /*
  * Holds the label check to the changelog formatter it guards.
  *
- * - `labels.ts` copies the formatter's gitmoji pattern, since an action
- *   imports no package's code, so the two could drift apart unnoticed.
+ * - `labels.ts` copies the formatter's gitmoji pattern rather than import it,
+ *   so the two could drift apart unnoticed.
  *
  * - Each test runs one corpus through both and fails where they disagree.
  */

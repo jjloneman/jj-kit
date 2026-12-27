@@ -31,8 +31,8 @@
 - `actions/<name>/` — one composite GitHub Action each, with its `action.yml`
   and a private `package.json`, so Changesets versions, changelogs and tags it
   (see [How the actions are versioned](docs/decisions/action-versions.md)):
-  `owner-approval/`, `pack-release/`, `require-changeset/`, `setup/` and
-  `version-or-release/`.
+  `owner-approval/`, `pack-release/`, `pr-title/`, `require-changeset/`,
+  `setup/` and `version-or-release/`.
   - `lib/` is code the TypeScript actions share, imported by relative path
     (`../../lib/src/…`); it isn't an action.
   - An action's own logic is zero-dependency TypeScript in its `src/`, which
@@ -197,20 +197,18 @@
 | `test`     | 🧪      | tests                                |
 
 - **The scope names a package without its prefix**
-  (`feat(eslint-config): ✨ …`), or the area touched (`repo`, `ci`, `deps`).
+  (`feat(eslint-config): ✨ …`), or the area touched, as `package.json` lists.
+- **The `commit-msg` hook and `🏷️ PR title` check all this.**
 - **Dependency bumps:** `chore(deps): ⬆️ bump <package> from <x> to <y>`, or
   `chore(deps-dev): ⬆️ …` for dev dependencies.
-- **Branches** are `<prefix>/gh-<n>-<slug>`, such as
-  `chore/gh-12-changesets-release-okf-agent-docs`: the prefix is `feature/`,
-  `bugfix/`, `release/`, or `chore/` for everything else; `<n>` is the issue,
-  and the slug is kebab-case.
-- **PRs are squash-merged**, so the PR title becomes the commit on `main`; it
-  matches the issue's title.
+- **Branches** are `<prefix>/gh-<n>-<slug>`, such as `chore/gh-12-agent-docs`:
+  the prefix is `feature/`, `bugfix/`, `release/`, or `chore/` for everything
+  else; `<n>` is the issue, and the slug is kebab-case.
+- **PRs are squash-merged**, so the PR title, the issue's, becomes the commit.
 - **`main` is protected** by
   [.github/rulesets/main.json](.github/rulesets/main.json): a squash-merged PR,
   resolved review threads and every CI job passing, with no force pushes or
-  deletion; after editing it, reapply it, as
-  [The ruleset](docs/references/maintaining.md#the-ruleset) says.
+  deletion; reapply it after any edit, as [CI](#-ci) says.
 
 ## 🏷️ Labels and the AI banner
 
@@ -311,8 +309,8 @@
   the emoji, a fully-qualified one, so `☁` needs U+FE0F after it, as `☁️`.
 - **Every job declares its own `permissions`**, under a top-level
   `permissions: {}`.
-- **Every `ci.yml` and `owner-approval.yml` job is a required check**, as are
-  okf-tools' check and `⏳ OKF drafts`, in
+- **Every `ci.yml`, `owner-approval.yml` and `pr-title.yml` job is a required
+  check**, as are okf-tools' check and `⏳ OKF drafts`, in
   [.github/rulesets/main.json](.github/rulesets/main.json), by display name;
   never require a job no PR runs.
   - Changing one updates `required_status_checks` and reapplies the ruleset,

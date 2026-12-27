@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:53:27Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:27:32Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -54,6 +54,7 @@ verified:
   workflow are built too.
 - **As of 2026-12-15,** `jj-kit-doctor` is built too.
 - **As of 2026-12-25,** `jj-kit-vitest-config` is built too.
+- **As of 2026-12-27,** the `pr-title` action is built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -383,12 +384,34 @@ verified:
 - **Install it**, and keep `prepare` pointing git at `.githooks/`:
   `git config core.hooksPath .githooks || true`.
 - **Replace each copied hook with one line**, keeping the file executable:
+  - `.githooks/commit-msg`: `exec pnpm exec jj-kit-commit-msg "$@"`, new to most
+    repos; `"$@"` passes on the message file;
   - `.githooks/pre-commit`: `exec pnpm exec jj-kit-pre-commit`, with
     `--no-eslint` in a repo without ESLint;
   - `.githooks/pre-push`: `exec pnpm exec jj-kit-pre-push "$@"`, with `--test`
     in a repo that also tested before each push; `"$@"` passes on git's
     arguments, without which it can't skip a push that only deletes.
   - Each file keeps its `#!/bin/sh` line.
+- **Set the repo's commit scopes and types** in its root `package.json`, which
+  `jj-kit-commit-msg` and the [pr-title](#pr-title) action both read:
+
+  ```json
+  {
+    "jj-kit": {
+      "commits": {
+        "scopes": ["api", "repo"],
+        "types": { "ci": ["🤖"], "config": ["🔧"] }
+      }
+    }
+  }
+  ```
+
+  - With no `scopes`, any lowercase one passes; the scopes Renovate, Changesets
+    and okf-tools write pass either way.
+  - `types` is only for what differs from the default table in the
+    [README](../../packages/git-hooks/README.md#-jj-kit-commit-msg); an empty
+    list drops a type.
+
 - **A repo that keeps OKF records** needs okf-tools 0.7 or later, and
   `okf.bundles` and `okf.rules` in its `package.json`, or `bundles` and `rules`
   in an `okf.config.json`: the pre-commit hook then runs `okf check --fix` on
@@ -952,7 +975,7 @@ verified:
       runs-on: ubuntu-latest
       timeout-minutes: 5
       steps:
-        - uses: actions/setup-node@<sha> # v7.1.0
+        - uses: actions/setup-node@<sha> # v7.2.0
           with:
             node-version: "26"
             package-manager-cache: false
@@ -987,6 +1010,62 @@ verified:
   review, again after every push to it.
 - **A private repo's job needs `pull-requests: read`**, or the version PR's
   check fails on a `403` or `404`; other PRs make no request.
+
+### pr-title
+
+- **Add a workflow of its own**, such as `.github/workflows/pr-title.yml`, so a
+  new title reruns only this check (see
+  [How commit messages are checked](../decisions/commit-message-check.md)):
+
+  ```yaml
+  name: 🏷️ PR title
+
+  on:
+    pull_request:
+      types: [edited, opened, reopened, synchronize]
+
+  permissions: {}
+
+  jobs:
+    pr-title:
+      name: 🏷️ PR title
+      permissions:
+        contents: read
+        pull-requests: read
+      runs-on: ubuntu-latest
+      timeout-minutes: 5
+      steps:
+        - uses: actions/checkout@<sha> # v7.0.1
+          with:
+            persist-credentials: false
+            sparse-checkout: package.json
+            sparse-checkout-cone-mode: false
+
+        - uses: actions/setup-node@<sha> # v7.2.0
+          with:
+            node-version: "26"
+            package-manager-cache: false
+
+        - uses: jjloneman/jj-kit/actions/pr-title@<sha> # pr-title@<version>
+  ```
+
+- **Keep all four event types:** `edited` checks a new title, and `synchronize`
+  gives each push the result a required check needs.
+- **Give the job no `if:` and no `concurrency` group.** GitHub sends `edited`
+  for a description too, and a job skipped then counts as passing a title that
+  had failed.
+- **It reads the same settings as the hook**, from
+  [the root `package.json`](#jj-kit-git-hooks), and needs no install; it fails
+  when the checkout leaves that file out.
+- **Renovate's titles pass** when its config gives them the repo's own shape,
+  such as `chore(deps): ⬆️ …`, and the repo's `types`, if they set `chore`, keep
+  ⬆️; for a bot whose titles can't, name its login in `skip-authors`.
+- **Set the repo to squash with the PR's title**, in Settings → General → Pull
+  Requests, "Pull request title"; by default a PR with one commit takes that
+  commit's subject, which this doesn't check.
+- **Make the job's name a required check** in the ruleset that protects the
+  default branch, once the workflow is there; a PR opened before then has no run
+  of it until its next push or edit.
 
 ## Reusable workflows
 

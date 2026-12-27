@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:50:41Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T19:17:02Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -386,8 +386,24 @@ verified:
 
 ### jj-kit-git-hooks
 
-- **Install it**, and keep `prepare` pointing git at `.githooks/`:
-  `git config core.hooksPath .githooks || true`.
+- **Install it**, and have `prepare` point git at `.githooks/`, in each worktree
+  too:
+
+  ```json
+  {
+    "scripts": {
+      "prepare": "git config core.hooksPath .githooks; git config extensions.worktreeConfig > /dev/null && git config --worktree core.hooksPath .githooks || true"
+    }
+  }
+  ```
+
+  - A repo whose `prepare` is only `git config core.hooksPath .githooks || true`
+    replaces it, or a worktree the Claude desktop app makes runs the main
+    checkout's hooks.
+  - Run `pnpm run prepare` once in each worktree that's already installed; the
+    package's [README](../../packages/git-hooks/README.md#-setup) says when it's
+    needed again.
+
 - **Replace each copied hook with one line**, keeping the file executable:
   - `.githooks/commit-msg`: `exec pnpm exec jj-kit-commit-msg "$@"`, new to most
     repos; `"$@"` passes on the message file;

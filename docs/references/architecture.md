@@ -17,7 +17,7 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T12:54:26Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:50:41Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -27,7 +27,9 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-25T08:08:06Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
   - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
 ---
 
 # Architecture
@@ -44,6 +46,7 @@ verified:
   ([#160]) are built too.
 - **As of 2026-12-15,** `jj-kit-doctor` ([#233]) is built too.
 - **As of 2026-12-25,** `jj-kit-vitest-config` ([#280]) is built too.
+- **As of 2026-12-25,** `jj-kit-zsh-lint` ([#293]) is built too.
 - **As of 2026-12-27,** the `pr-title` action ([#279]) is built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
@@ -53,6 +56,8 @@ verified:
 - `packages/<name>/`: one npm package each, `@jjloneman/jj-kit-<name>`, with its
   own `package.json`, `tsconfig.json` and `CHANGELOG.md`, and a
   `tsdown.config.ts` unless it ships JSON only, as `jj-kit-tsconfig` does.
+  - `jj-kit-zsh-lint` is zsh alone, so it has neither config: its command is in
+    `bin/`, the files that loads in `lib/`, and its tests in `test/`.
 - `actions/<name>/`: one composite GitHub Action each, referenced as
   `jjloneman/jj-kit/actions/<name>`.
   - Each has a private `package.json` in the workspace, so Changesets versions,
@@ -110,9 +115,11 @@ verified:
 | `jj-kit-readme-badges`        | The `jj-kit-readme-badges` command, which writes each README's badge row    | [#160]        |
 | `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs   | [#8]          |
 | `jj-kit-vitest-config`        | A typed `createConfig(options)` for Vitest, with the 100% coverage gate     | [#280]        |
+| `jj-kit-zsh-lint`             | The `jj-kit-zsh-lint` command, which checks a repo's zsh on macOS           | [#293]        |
 
 - Every package is ESM-only, declares `engines.node: ">=26"`, and builds into
-  `dist/` with tsdown, except `jj-kit-tsconfig`, which ships JSON only.
+  `dist/` with tsdown, except `jj-kit-tsconfig`, which ships JSON only, and
+  `jj-kit-zsh-lint`, which ships zsh and runs no Node.
 - Tools a package configures, such as ESLint, Prettier and TypeScript, are peer
   dependencies, so the consumer picks the version within the range.
 
@@ -170,7 +177,9 @@ graph LR
   - `🔖 Versions`, on PRs only, which fails a PR other than the version PR that
     changes what a workspace package publishes or tags on merge, through
     `.github/scripts/check-versions.sh` (see
-    [Why a PR can't change a published version](../decisions/version-change-check.md)).
+    [Why a PR can't change a published version](../decisions/version-change-check.md));
+  - `🐚 Zsh`, on macOS, which runs `jj-kit-zsh-lint`'s own tests, a lint of
+    itself included.
 - Three callers `okf init` writes run okf-tools' reusable workflows, by SHA (see
   [Why decisions and references are two OKF bundles](../decisions/okf-bundles.md)):
   - `okf-check-caller.yml`, on every PR and every push to `main`, runs
@@ -276,3 +285,4 @@ graph TD
 [#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#280]: https://github.com/jjloneman/jj-kit/issues/280
 [#291]: https://github.com/jjloneman/jj-kit/issues/291
+[#293]: https://github.com/jjloneman/jj-kit/issues/293

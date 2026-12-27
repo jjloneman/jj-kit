@@ -258,6 +258,7 @@
 | `check/format`      | `@jjloneman/jj-kit-prettier-config` | `prettier`                 |
 | `check/agents-size` | `@jjloneman/jj-kit-agents-size`     | `jj-kit-agents-size`       |
 | `check/badges`      | `@jjloneman/jj-kit-readme-badges`   | `jj-kit-readme-badges`     |
+| `check/zsh-lint`    | `@jjloneman/jj-kit-zsh-lint`        | `jj-kit-zsh-lint`          |
 
 - **A piece the repo lacks has no gate**: it's already missing, or skipped with
   its own reason.
@@ -286,6 +287,8 @@
   - a `pnpm` call with a flag before the name, such as `pnpm -r lint`.
 - **It doesn't look inside a script file**, such as `zsh scripts/lint.zsh`, or a
   runner, such as `concurrently`: skip the gate, with that as its reason.
+- **It can't follow a test for macOS around `jj-kit-zsh-lint`**, such as
+  `if [ "$(uname)" = Darwin ]`: skip `check/zsh-lint`, with that as its reason.
 - **It counts a tool that runs but checks nothing**, such as `eslint --version`.
 - **It doesn't see a gate in a `pre` or `post` script.**
 

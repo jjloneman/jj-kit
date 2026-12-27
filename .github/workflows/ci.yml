@@ -256,3 +256,29 @@ jobs:
           fi
 
           bash .github/scripts/check-versions.sh 'HEAD^1' HEAD
+
+  # `jj-kit-zsh-lint`'s own tests and its lint of itself, which need macOS's
+  # zsh, awk and grep; see docs/decisions/zsh-lint-package.md.
+  #
+  # - The image is named, not `macos-latest`, so a new macOS can't change what a
+  #   required check finds without a PR.
+  zsh:
+    name: 🐚 Zsh
+    permissions:
+      contents: read
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/actions/setup
+
+      - name: 🔎 Print the tools' versions
+        run: |
+          sw_vers
+          /bin/zsh --version
+          /usr/bin/awk --version
+          /usr/bin/grep --version
+
+      - run: pnpm test:zsh

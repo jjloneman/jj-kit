@@ -22,11 +22,13 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-12-17T05:48:03Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:26:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
   - { by: "human:jjloneman", at: "2026-12-17T06:06:44Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
 ---
 
 # How the monorepo is built
@@ -64,13 +66,15 @@ verified:
 - **Versions are exact** (`saveExact: true`), so the lockfile is the only thing
   that moves a dependency.
 - **Each package that builds code builds with its own `tsdown.config.ts`**, into
-  `dist/`; a JSON-only package such as `jj-kit-tsconfig` has none.
+  `dist/`; a JSON-only package such as `jj-kit-tsconfig` has none, and neither
+  does `jj-kit-zsh-lint`, which ships its zsh as written ([#293]).
   - As of 2026-11-25, `jj-kit-changesets-changelog` ([#4]) is the first.
 - **Each package checks what it publishes** with a `lint:package` script,
   `pnpm build && publint && attw --pack --profile esm-only`, which CI's
   `📦 Package` job runs wherever it's defined.
   - A package that ships only JSON, such as `jj-kit-tsconfig`, skips attw
-    ([#8]).
+    ([#8]), and so does `jj-kit-zsh-lint`; with no build either, each runs
+    publint alone.
 - **Root scripts run across the workspace** with `pnpm -r --if-present`, and
   `pnpm check` runs lint, format, typecheck, tests with coverage,
   `check-versions.test.sh`, the package checks and `okf check`; only
@@ -80,6 +84,8 @@ verified:
   - As of 2026-12-16 it also runs `pnpm okf:callers`, since [#112].
   - As of 2026-12-11 it also runs `pnpm agents:size` right after the format,
     which fails once `AGENTS.md` reaches its 24 KiB budget, since [#140].
+  - As of 2026-12-25 it also runs `pnpm test:zsh`, `jj-kit-zsh-lint`'s tests,
+    which it skips with a message off macOS, since [#293].
 
 ## Why
 
@@ -117,3 +123,4 @@ verified:
 [#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#140]: https://github.com/jjloneman/jj-kit/issues/140
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
+[#293]: https://github.com/jjloneman/jj-kit/issues/293

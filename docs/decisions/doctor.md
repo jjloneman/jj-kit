@@ -23,12 +23,13 @@ tags:
   - pinning
   - renovate
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:08:11Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:47:25Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
   - { by: "human:jjloneman", at: "2026-12-27T08:42:04Z" }
   - { by: "human:jjloneman", at: "2026-12-27T14:23:22Z" }
+  - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
 ---
 
 # Why a command reports what a repo uses from the kit
@@ -288,6 +289,10 @@ verified:
   - There are six gates, which the owner picked: `check/lint`,
     `check/typecheck`, `check/coverage`, `check/format`, `check/agents-size` and
     `check/badges`, by one rule: a repo that uses a kit tool runs it in `check`.
+  - A seventh, `check/zsh-lint`, came with `jj-kit-zsh-lint` on 2026-12-27
+    ([#293]), by that same rule.
+    - A `check` that runs it only on macOS, behind a test of `uname`, can't be
+      followed, so such a repo skips the gate.
   - Each belongs to a piece, and is asked for only where the repo uses that
     piece, since a piece it lacks is already missing or skipped.
   - **Rejected: only lint, typecheck and coverage,** the three the issue names,
@@ -431,6 +436,7 @@ verified:
 - [#282], the starter command.
 - [#283], which adds `--check` and the skip list.
 - [#285], which adds the default ignore rules.
+- [#293], which adds the zsh linter and its gate.
 - [#296], which adds the gates.
 - [#312], the lint rule for a rule turned off with no comment.
 
@@ -439,5 +445,6 @@ verified:
 [#282]: https://github.com/jjloneman/jj-kit/issues/282
 [#283]: https://github.com/jjloneman/jj-kit/issues/283
 [#285]: https://github.com/jjloneman/jj-kit/issues/285
+[#293]: https://github.com/jjloneman/jj-kit/issues/293
 [#296]: https://github.com/jjloneman/jj-kit/issues/296
 [#312]: https://github.com/jjloneman/jj-kit/issues/312

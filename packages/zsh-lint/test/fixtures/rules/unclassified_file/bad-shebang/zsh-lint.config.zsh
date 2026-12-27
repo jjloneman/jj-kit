@@ -1,0 +1,2 @@
+SOURCED_FILES=(lib/*)
+

@@ -109,7 +109,7 @@ describe("runDoctor", () => {
     expect(stdout).toBe(
       `jj-kit-doctor ${VERSION} (0.2.0 is out, and may know more pieces)
 
-${path.basename(root)}: 2 outdated, 2 missing, 4 in use, 1 skipped, 7 not applicable
+${path.basename(root)}: 2 outdated, 2 missing, 4 in use, 1 skipped, 8 not applicable
 
 Outdated
   @jjloneman/jj-kit-prettier-config       0.1.0 -> 0.2.0
@@ -152,6 +152,8 @@ Not applicable
     ${DOCS}#jj-kit-tsconfig
   @jjloneman/jj-kit-vitest-config         no Vitest
     ${DOCS}#jj-kit-vitest-config
+  @jjloneman/jj-kit-zsh-lint              no zsh files outside dot folders
+    ${DOCS}#jj-kit-zsh-lint
   owner-approval                          needs Changesets: no .changeset/config.json
     ${DOCS}#owner-approval
   version-or-release                      needs Changesets: no .changeset/config.json
@@ -161,7 +163,7 @@ Not applicable
 
 Ignore rules: 7 in place, 2 not applicable
 
-Check script: 1 to fix, 1 in place, 4 not applicable
+Check script: 1 to fix, 1 in place, 5 not applicable
   check/format  the check script isn't seen to run prettier
     add && pnpm run format to package.json's check script
 
@@ -312,7 +314,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
     expect(stdout.replace(/Not applicable\n.*?\n\n/su, "")).toBe(
       `jj-kit-doctor ${VERSION}
 
-${path.basename(root)}: 0 outdated, 2 missing, 0 in use, 2 skipped, 12 not applicable
+${path.basename(root)}: 0 outdated, 2 missing, 0 in use, 2 skipped, 13 not applicable
 
 Missing
   @jjloneman/jj-kit-git-hooks             version unknown
@@ -330,7 +332,7 @@ Skipped
 
 Ignore rules: 6 in place, 3 not applicable
 
-Check script: 6 not applicable
+Check script: 7 not applicable
 
 Fails --check
   @jjloneman/jj-kit-git-hooks is missing; set it up, or list it in package.json's jj-kit.skip with a reason

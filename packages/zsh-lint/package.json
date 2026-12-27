@@ -1,0 +1,50 @@
+{
+  "name": "@jjloneman/jj-kit-zsh-lint",
+  "version": "0.0.0",
+  "description": "🐚 A linter for zsh scripts on macOS, with its config, file discovery, exemptions and a repo's own rules in plain zsh.",
+  "author": {
+    "name": "JJ Loneman",
+    "url": "https://github.com/jjloneman"
+  },
+  "bin": {
+    "jj-kit-zsh-lint": "./bin/jj-kit-zsh-lint"
+  },
+  "bugs": {
+    "url": "https://github.com/jjloneman/jj-kit/issues"
+  },
+  "devDependencies": {
+    "publint": "catalog:"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "bin",
+    "lib"
+  ],
+  "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/zsh-lint#readme",
+  "jj-kit": {
+    "badges": {
+      "okf": "docs/decisions/zsh-lint-package.md"
+    }
+  },
+  "keywords": [
+    "cli",
+    "lint",
+    "linter",
+    "macos",
+    "zsh"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "directory": "packages/zsh-lint",
+    "type": "git",
+    "url": "git+https://github.com/jjloneman/jj-kit.git"
+  },
+  "scripts": {
+    "lint:package": "publint"
+  },
+  "type": "module"
+}

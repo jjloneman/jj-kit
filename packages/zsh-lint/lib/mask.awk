@@ -33,6 +33,30 @@ function copy_text(text) {
   return
 }
 
+# Reports whether the text ends inside quotes that opened in an expansion.
+#
+# - Each `${` starts quotes of its own, and only a `}` outside them closes it,
+#   so `"${map["${key}"]//"` does, and `"${name}"` and `${name%"/"` don't.
+function ends_in_nested_quote(text,    character, level, position, quoted) {
+  level = 0
+  for (position = 1; position <= length(text); position++) {
+    character = substr(text, position, 1)
+    if (character == "\\") {
+      position++
+    } else if (character == "\"") {
+      quoted[level] = !quoted[level]
+    } else if (substr(text, position, 2) == "${") {
+      level++
+      quoted[level] = 0
+      position++
+    } else if (character == "}" && level > 0 && !quoted[level]) {
+      level--
+    }
+  }
+
+  return level > 0 && quoted[level]
+}
+
 # Reports whether a `#` right after a `(` starts a flag, not a comment.
 #
 # - After a pattern or a `{`, as in `*(#qN)`, `[0-9](#c${n})` or `${(#X)name}`,
@@ -52,6 +76,20 @@ function is_glob_flag(text, before,    count) {
 
   return text ~ /^#q[^[:space:]]*\)/ ||
     text ~ ("^#([bBeiIlmMsuU]|[ac]" count ")+\\)")
+}
+
+# Reports whether the brace at the cursor is only text, not code.
+#
+# - That's one alone in quotes nested in an expansion's, as in
+#   `"${name//"{"/}"`, read the way is_quoted_paren says.
+#
+# - The quote just before it must open inside the expansion, as the `}` in
+#   `${name%"/"}"/b"` or `{"a/","b/"}"*"` really closes something.
+function is_quoted_brace(character) {
+  return character ~ /[{}]/ && cursor > 2 &&
+    substr($0, cursor - 2, 4) ~ /^[\/%#*]"[{}]"$/ &&
+    substr($0, cursor + 2, 1) ~ /[\/*}]/ &&
+    ends_in_nested_quote(substr($0, 1, cursor - 1))
 }
 
 # Reports whether the parenthesis at the cursor is only text, not code.
@@ -184,7 +222,7 @@ function scan_code(character,    is_flag, is_word_start, next_one, rest) {
   } else if (character == "$" && next_one == "(") {
     push_state("subst")
     copy_text("$(")
-  } else if (is_quoted_quote(character)) {
+  } else if (is_quoted_brace(character) || is_quoted_quote(character)) {
     out = out (view == "expand" ? character : " ")
     cursor++
   } else if (character == "'") {

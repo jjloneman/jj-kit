@@ -178,7 +178,8 @@ export const PIECES: readonly Piece[] = [
   },
   {
     anchor: "jj-kit-zsh-lint",
-    findReason: (repo) => (usesZsh(repo) ? undefined : "no zsh files"),
+    findReason: (repo) =>
+      usesZsh(repo) ? undefined : "no zsh files outside dot folders",
     findReplaceable: ({ dir }) =>
       findFiles({ dir, patterns: ["scripts/lint.zsh"] }),
     kind: "package",
@@ -370,6 +371,9 @@ function usesTypeScript(repo: Repo): boolean {
  *
  * - The linter also finds a script by its first line, which this doesn't read,
  *   so a repo whose only zsh has no extension reads as holding none.
+ *
+ * - {@link findFiles} skips a folder whose name starts with a dot, so zsh only
+ *   in one, such as `.githooks/`, isn't seen, and the reason says so.
  *
  * @param repo - The repo.
  * @returns Whether it has a `.zsh` file, a theme or a startup file.

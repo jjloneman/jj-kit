@@ -148,7 +148,7 @@ Not applicable
     ${DOCS}#jj-kit-tsconfig
   @jjloneman/jj-kit-vitest-config         no Vitest
     ${DOCS}#jj-kit-vitest-config
-  @jjloneman/jj-kit-zsh-lint              no zsh files
+  @jjloneman/jj-kit-zsh-lint              no zsh files outside dot folders
     ${DOCS}#jj-kit-zsh-lint
   owner-approval                          needs Changesets: no .changeset/config.json
     ${DOCS}#owner-approval

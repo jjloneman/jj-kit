@@ -141,7 +141,7 @@ describe("inspect", () => {
       ["@jjloneman/jj-kit-readme-badges", "no README.md"],
       ["@jjloneman/jj-kit-tsconfig", "no TypeScript"],
       ["@jjloneman/jj-kit-vitest-config", "no Vitest"],
-      ["@jjloneman/jj-kit-zsh-lint", "no zsh files"],
+      ["@jjloneman/jj-kit-zsh-lint", "no zsh files outside dot folders"],
     ]);
   });
 

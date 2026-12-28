@@ -9,18 +9,18 @@ vi.mock(import("./run-agents-size.ts"), () => ({
 /** The arguments the bin reads, saved to restore after each test. */
 const SAVED_ARGV: string[] = process.argv;
 
-beforeEach(() => {
-  vi.resetModules();
-  process.argv = ["node", "jj-kit-agents-size", "--budget", "10"];
-});
-
-afterEach(() => {
-  process.argv = SAVED_ARGV;
-  process.exitCode = undefined;
-  vi.restoreAllMocks();
-});
-
 describe("cli", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    process.argv = ["node", "jj-kit-agents-size", "--budget", "10"];
+  });
+
+  afterEach(() => {
+    process.argv = SAVED_ARGV;
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+  });
+
   test("runs the check with the process's arguments and exits with its code", async () => {
     // Given - stdout and stderr that record what they're given
     const stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);

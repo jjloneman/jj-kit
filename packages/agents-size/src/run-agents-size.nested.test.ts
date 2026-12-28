@@ -122,16 +122,16 @@ function writeBytes(name: string, size: number): void {
   writeFileSync(path.join(folder, name), "a".repeat(size));
 }
 
-beforeEach(() => {
-  folder = mkdtempSync(path.join(tmpdir(), "agents-size-nested-"));
-  git("init", "-q");
-});
-
-afterEach(() => {
-  rmSync(folder, { force: true, recursive: true });
-});
-
 describe("runAgentsSize --nested", () => {
+  beforeEach(() => {
+    folder = mkdtempSync(path.join(tmpdir(), "agents-size-nested-"));
+    git("init", "-q");
+  });
+
+  afterEach(() => {
+    rmSync(folder, { force: true, recursive: true });
+  });
+
   test("passes a repo with no nested files, naming the top", () => {
     // Given - a repo whose only AGENTS.md is at its top
     writeBytes("AGENTS.md", 100);

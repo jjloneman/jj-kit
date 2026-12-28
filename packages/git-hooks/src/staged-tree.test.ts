@@ -8,16 +8,16 @@ import { createStagedTree } from "./staged-tree.ts";
 
 let repo: Repo;
 
-beforeEach(() => {
-  repo = createRepo();
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-  repo.remove();
-});
-
 describe("createStagedTree", () => {
+  beforeEach(() => {
+    repo = createRepo();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    repo.remove();
+  });
+
   test("holds the staged copies, and leaves the repo as it was", () => {
     // Given - a file staged, changed again on disk, and one untracked
     repo.write({ filePath: "a.md", text: "staged\n" });

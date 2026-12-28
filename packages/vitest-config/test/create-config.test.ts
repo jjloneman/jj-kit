@@ -10,9 +10,9 @@ import { makeRepo, removeRepos } from "./fixture.ts";
 /** What opens every error about the globs. */
 const PREFIX = "jj-kit-vitest-config: fix the coverage globs:\n- ";
 
-afterEach(removeRepos);
-
 describe("createConfig", () => {
+  afterEach(removeRepos);
+
   test("gates every source file at 100%", () => {
     // Given - a repo with a module, its test and an entry file
     const root = makeRepo({
@@ -221,9 +221,9 @@ describe("createConfig", () => {
 });
 
 describe("package.json", () => {
-  test.each(["picomatch", "tinyglobby"])(
-    "takes the installed Vitest's own range for %s",
-    (name) => {
+  test.each([{ description: "picomatch" }, { description: "tinyglobby" }])(
+    "takes the installed Vitest's own range for $description",
+    ({ description: name }) => {
       // Given - this package's manifest and the installed Vitest's
       const [own, vitest] = [
         path.resolve(import.meta.dirname, "../package.json"),

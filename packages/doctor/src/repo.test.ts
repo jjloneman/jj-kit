@@ -8,10 +8,6 @@ import { findRoot, loadRepo } from "./repo.ts";
 /** A kit package the tests depend on. */
 const NAME = "@jjloneman/jj-kit-tsconfig";
 
-afterEach(() => {
-  removeRepos();
-});
-
 /**
  * Writes a `package.json` that depends on the kit package.
  *
@@ -23,6 +19,8 @@ function dependsOn(spec: string): string {
 }
 
 describe("findRoot", () => {
+  afterEach(removeRepos);
+
   test("goes up to the folder with .git, past a nested workspace", () => {
     // Given - a workspace of its own inside a repo
     const root = makeRepo({ "tools/a/pnpm-workspace.yaml": "" });
@@ -58,6 +56,8 @@ describe("findRoot", () => {
 });
 
 describe("loadRepo", () => {
+  afterEach(removeRepos);
+
   test("reads each workspace package, through catalogs and an alias", () => {
     // Given - a workspace with one package left out
     const root = makeRepo({

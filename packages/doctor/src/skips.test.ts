@@ -20,10 +20,6 @@ const MISSING = [
   "setup",
 ];
 
-afterEach(() => {
-  removeRepos();
-});
-
 /**
  * Reports on a private repo whose root manifest holds a `jj-kit` value.
  *
@@ -71,6 +67,8 @@ function skipAll(reason: unknown): Record<string, unknown> {
 }
 
 describe("the skip list", () => {
+  afterEach(removeRepos);
+
   test("fails each missing piece that nothing skips", () => {
     // Given - a repo with no list
 

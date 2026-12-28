@@ -11,10 +11,6 @@ import {
   readText,
 } from "./manifest.ts";
 
-afterEach(() => {
-  removeRepos();
-});
-
 describe("overlayPublishConfig", () => {
   test("lays the entry-point fields over the manifest's, and nothing else", () => {
     // Given - a manifest that points exports at its source
@@ -132,6 +128,8 @@ describe("parseManifest", () => {
 });
 
 describe("readManifest", () => {
+  afterEach(removeRepos);
+
   test("reads and parses a package.json", () => {
     // Given - a repo with a package's manifest
     const root = makeRepo();
@@ -148,6 +146,8 @@ describe("readManifest", () => {
 });
 
 describe("readText", () => {
+  afterEach(removeRepos);
+
   test.each([
     { description: "named", file: "README.md", prefix: "README.md: " },
     { description: "unnamed", file: undefined, prefix: "" },

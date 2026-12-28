@@ -64,51 +64,56 @@ describe("the label check and the changelog formatter", () => {
     expect(count).toBeGreaterThanOrEqual(COMMIT_TABLE_ROWS);
   });
 
-  test.each([...TABLE_GITMOJI, ...OTHER_GITMOJI])(
-    "both read %s as a gitmoji",
-    (gitmoji) => {
-      // Given - a subject and a summary that open with the same gitmoji.
-      const subject = `feat(widgets): ${gitmoji} add a flag`;
-      const summary = `${gitmoji} Adds a flag.`;
+  test.each(
+    [...TABLE_GITMOJI, ...OTHER_GITMOJI].map((gitmoji) => ({
+      description: gitmoji,
+    }))
+  )("both read $description as a gitmoji", ({ description: gitmoji }) => {
+    // Given - a subject and a summary that open with the same gitmoji.
+    const subject = `feat(widgets): ${gitmoji} add a flag`;
+    const summary = `${gitmoji} Adds a flag.`;
 
-      // When - the formatter reads the subject and the check the summary.
-      const { gitmoji: read } = parseConventionalSubject(subject);
-      const label = findLabel(summary);
+    // When - the formatter reads the subject and the check the summary.
+    const { gitmoji: read } = parseConventionalSubject(subject);
+    const label = findLabel(summary);
 
-      // Then - both find the whole gitmoji.
-      expect(read).toBe(gitmoji);
-      expect(label).toBe(gitmoji);
-    }
-  );
+    // Then - both find the whole gitmoji.
+    expect(read).toBe(gitmoji);
+    expect(label).toBe(gitmoji);
+  });
 
-  test.each(["add", "a", "1", "#", "*", "🇳🇱", "1️⃣"])(
-    "neither reads %s as a gitmoji",
-    (word) => {
-      // Given - a subject and a summary that open with the same word.
-      const subject = `feat(widgets): ${word} add a flag`;
-      const summary = `${word} Adds a flag.`;
+  test.each(
+    ["add", "a", "1", "#", "*", "🇳🇱", "1️⃣"].map((word) => ({
+      description: word,
+    }))
+  )("neither reads $description as a gitmoji", ({ description: word }) => {
+    // Given - a subject and a summary that open with the same word.
+    const subject = `feat(widgets): ${word} add a flag`;
+    const summary = `${word} Adds a flag.`;
 
-      // When - the formatter reads the subject and the check the summary.
-      const { gitmoji } = parseConventionalSubject(subject);
-      const label = findLabel(summary);
+    // When - the formatter reads the subject and the check the summary.
+    const { gitmoji } = parseConventionalSubject(subject);
+    const label = findLabel(summary);
 
-      // Then - neither finds one.
-      expect(gitmoji).toBeUndefined();
-      expect(label).toBeUndefined();
-    }
-  );
+    // Then - neither finds one.
+    expect(gitmoji).toBeUndefined();
+    expect(label).toBeUndefined();
+  });
 
   test.each(
     [...TABLE_GITMOJI, ""].flatMap((gitmoji) =>
       PREFIXES.map(({ label, subject }) => ({
+        description: subject.replace(
+          ": ",
+          gitmoji === "" ? ": " : `: ${gitmoji} `
+        ),
         gitmoji,
         label,
-        subject: subject.replace(": ", gitmoji === "" ? ": " : `: ${gitmoji} `),
       }))
     )
   )(
-    "the check fails what the formatter writes for $subject",
-    ({ gitmoji, label, subject }) => {
+    "the check fails what the formatter writes for $description",
+    ({ description: subject, gitmoji, label }) => {
       // Given - the line the formatter builds for a plain summary.
       const line = formatReleaseLine({
         changeset: { summary: "Adds a flag." },
@@ -124,25 +129,28 @@ describe("the label check and the changelog formatter", () => {
     }
   );
 
-  test.each(PLAIN_SUMMARIES)("the check passes %s", (summary) => {
-    // Given - a summary with no label, and a subject with every part.
-    const subject = "feat(widgets)!: ✨ add a flag";
+  test.each(PLAIN_SUMMARIES.map((summary) => ({ description: summary })))(
+    "the check passes $description",
+    ({ description: summary }) => {
+      // Given - a summary with no label, and a subject with every part.
+      const subject = "feat(widgets)!: ✨ add a flag";
 
-    // When - the check reads it and the formatter builds its line.
-    const label = findLabel(summary);
+      // When - the check reads it and the formatter builds its line.
+      const label = findLabel(summary);
 
-    const line = formatReleaseLine({
-      changeset: { summary },
-      lookup: { status: "found", subject },
-    });
+      const line = formatReleaseLine({
+        changeset: { summary },
+        lookup: { status: "found", subject },
+      });
 
-    // Then - it passes, and the line holds each part once.
-    expect(label).toBeUndefined();
-    expect(line.match(/✨/gu)).toStrictEqual(["✨"]);
+      // Then - it passes, and the line holds each part once.
+      expect(label).toBeUndefined();
+      expect(line.match(/✨/gu)).toStrictEqual(["✨"]);
 
-    expect(line.match(BOLD_LABEL)).toStrictEqual([
-      "**widgets:**",
-      "**Breaking:**",
-    ]);
-  });
+      expect(line.match(BOLD_LABEL)).toStrictEqual([
+        "**widgets:**",
+        "**Breaking:**",
+      ]);
+    }
+  );
 });

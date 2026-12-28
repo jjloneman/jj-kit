@@ -65,10 +65,6 @@ const OPT_IN_MANIFEST = {
   repository: REPOSITORY,
 };
 
-afterEach(() => {
-  removeRepos();
-});
-
 /**
  * Builds a row's labels, in the row's order.
  *
@@ -88,6 +84,8 @@ function labelsOf({
 }
 
 describe("buildRow", () => {
+  afterEach(removeRepos);
+
   test("writes every package badge, sorted by label, with escaped URLs", () => {
     // Given - a published package with every setting on
     const context = contextFor({
@@ -978,9 +976,13 @@ describe("buildRow", () => {
   });
 
   test.each([
-    { directory: "packages/my app", encoded: "packages/my%20app" },
-    { directory: "C#/app", encoded: "C%23/app" },
-  ])("encodes the folder $directory in every URL", ({ directory, encoded }) => {
+    {
+      description: "with a space",
+      directory: "packages/my app",
+      encoded: "packages/my%20app",
+    },
+    { description: "with a #", directory: "C#/app", encoded: "C%23/app" },
+  ])("encodes a folder $description in every URL", ({ directory, encoded }) => {
     // Given - a README's folder and a bundle's whose names a URL can't hold
     const context = contextFor({
       config: {
@@ -1050,9 +1052,9 @@ describe("buildRow", () => {
     });
   });
 
-  test.each(["package", "repo"] as const)(
-    "fails in the %s row on a last commit badge in a folder shields.io refuses",
-    (set) => {
+  test.each([{ description: "package" }, { description: "repo" }] as const)(
+    "fails in the $description row on a last commit badge in a folder shields.io refuses",
+    ({ description: set }) => {
       // Given - a README in a folder whose name holds a space
       const context = contextFor({
         config: { lastCommit: true },
@@ -1090,9 +1092,9 @@ describe("buildRow", () => {
     });
   });
 
-  test.each(["package", "repo"] as const)(
-    "fails in the %s row on a last commit badge on a branch shields.io refuses",
-    (set) => {
+  test.each([{ description: "package" }, { description: "repo" }] as const)(
+    "fails in the $description row on a last commit badge on a branch shields.io refuses",
+    ({ description: set }) => {
       // Given - a branch whose name holds a #
       const context = {
         ...contextFor({ config: { lastCommit: true } }),

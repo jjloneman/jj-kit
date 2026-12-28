@@ -30,12 +30,12 @@ vi.mock(import("node:child_process"), () => ({
   }),
 }));
 
-afterEach(() => {
-  outcomes.length = 0;
-  vi.restoreAllMocks();
-});
-
 describe("readCommitSubject when git misbehaves", () => {
+  afterEach(() => {
+    outcomes.length = 0;
+    vi.restoreAllMocks();
+  });
+
   test.each([
     {
       cwd: "/no-git-binary",

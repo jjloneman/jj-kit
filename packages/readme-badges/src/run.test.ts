@@ -25,10 +25,6 @@ import {
 import { START_MARKER } from "./markers.ts";
 import { runReadmeBadges } from "./run.ts";
 
-afterEach(() => {
-  removeRepos();
-});
-
 /** What a run printed and returned. */
 type Outcome = {
   /** The exit code. */
@@ -92,6 +88,8 @@ function run({
 }
 
 describe("runReadmeBadges", () => {
+  afterEach(removeRepos);
+
   test("writes each README's row, then --check passes", () => {
     // Given - a repo whose root and package READMEs have no rows yet
     const root = makeRepo({ "README.md": "# widget_kit\n\n- A kit.\n" });
@@ -318,15 +316,15 @@ describe("runReadmeBadges", () => {
   });
 
   test.each([
-    "main",
-    "HEAD",
-    "release/v1#2",
-    "100%",
-    "deploy@1",
-    "a+b|c",
-    'it\'s-"ok"!',
-    "caf\u00E9",
-  ])("takes the branch %j", (branch) => {
+    { description: "main" },
+    { description: "HEAD" },
+    { description: "release/v1#2" },
+    { description: "100%" },
+    { description: "deploy@1" },
+    { description: "a+b|c" },
+    { description: 'it\'s-"ok"!' },
+    { description: "caf\u00E9" },
+  ])("takes the branch $description", ({ description: branch }) => {
     // Given - a repo
 
     // When - its row is written for a branch git allows

@@ -8,14 +8,6 @@ import { readCommitSettings } from "./commit-settings.ts";
 
 let root: string;
 
-beforeEach(() => {
-  root = mkdtempSync(path.join(tmpdir(), "jj-kit-settings-"));
-});
-
-afterEach(() => {
-  rmSync(root, { force: true, recursive: true });
-});
-
 /**
  * Writes the repo's `package.json`.
  *
@@ -26,6 +18,14 @@ function writeManifest(manifest: unknown): void {
 }
 
 describe("readCommitSettings", () => {
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), "jj-kit-settings-"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { force: true, recursive: true });
+  });
+
   test("gives the defaults to a repo with no package.json", () => {
     // Given - an empty folder
 
@@ -87,53 +87,72 @@ describe("readCommitSettings", () => {
   });
 
   test.each([
-    { expected: "jj-kit must be an object", kit: [] },
-    { expected: "jj-kit.commits must be an object", kit: { commits: "api" } },
     {
+      description: "a jj-kit key that's a list",
+      expected: "jj-kit must be an object",
+      kit: [],
+    },
+    {
+      description: "commits that are a string",
+      expected: "jj-kit.commits must be an object",
+      kit: { commits: "api" },
+    },
+    {
+      description: "an unknown setting",
       expected: "jj-kit.commits.scope isn't a setting; use scopes or types",
       kit: { commits: { scope: ["api"] } },
     },
     {
+      description: "scopes that are a string",
       expected: "jj-kit.commits.scopes must list",
       kit: { commits: { scopes: "api" } },
     },
     {
+      description: "an empty list of scopes",
       expected: "jj-kit.commits.scopes must list",
       kit: { commits: { scopes: [] } },
     },
     {
+      description: "an uppercase scope",
       expected: "jj-kit.commits.scopes must list",
       kit: { commits: { scopes: ["API"] } },
     },
     {
+      description: "a scope that's a number",
       expected: "jj-kit.commits.scopes must list",
       kit: { commits: { scopes: [12] } },
     },
     {
+      description: "types that are a list",
       expected: "jj-kit.commits.types must be an object",
       kit: { commits: { types: ["ci"] } },
     },
     {
+      description: "a type with a hyphen",
       expected: '"my-type" must be one lowercase word',
       kit: { commits: { types: { "my-type": ["🤖"] } } },
     },
     {
+      description: "a type in camelCase",
       expected: '"fooBar" must be one lowercase word',
       kit: { commits: { types: { fooBar: ["🤖"] } } },
     },
     {
+      description: "an emoji outside a list",
       expected: "jj-kit.commits.types.ci must be a list of emojis",
       kit: { commits: { types: { ci: "🤖" } } },
     },
     {
+      description: "two emojis in one string",
       expected: "jj-kit.commits.types.ci must be a list of emojis",
       kit: { commits: { types: { ci: ["🤖🚀"] } } },
     },
     {
+      description: "an emoji with no U+FE0F",
       expected: "jj-kit.commits.types.ci must be a list of emojis",
       kit: { commits: { types: { ci: ["\u{2601}"] } } },
     },
-  ])("refuses $kit", ({ expected, kit }) => {
+  ])("refuses $description", ({ expected, kit }) => {
     // Given - a setting of the wrong shape
     writeManifest({ "jj-kit": kit });
 
@@ -142,9 +161,9 @@ describe("readCommitSettings", () => {
   });
 
   test.each([
-    { expected: "couldn't read", text: "{" },
-    { expected: "must hold a JSON object", text: "[]" },
-  ])("refuses a package.json that holds $text", ({ expected, text }) => {
+    { description: "broken JSON", expected: "couldn't read", text: "{" },
+    { description: "a list", expected: "must hold a JSON object", text: "[]" },
+  ])("refuses a package.json that holds $description", ({ expected, text }) => {
     // Given - that file
     writeFileSync(path.join(root, "package.json"), text);
 

@@ -29,14 +29,6 @@ const FAKE_BIN = "bin/eslint.js";
 
 let scratch: string;
 
-beforeEach(() => {
-  scratch = mkdtempSync(path.join(tmpdir(), "jj-kit-hooks-tools-"));
-});
-
-afterEach(() => {
-  rmSync(scratch, { force: true, recursive: true });
-});
-
 /**
  * Writes a fake `eslint` package into a `node_modules` folder.
  *
@@ -61,6 +53,14 @@ function writeFakeEslint({
 }
 
 describe("resolveToolBin", () => {
+  beforeEach(() => {
+    scratch = mkdtempSync(path.join(tmpdir(), "jj-kit-hooks-tools-"));
+  });
+
+  afterEach(() => {
+    rmSync(scratch, { force: true, recursive: true });
+  });
+
   test.each([
     { description: "ESLint's map", expected: "bin/eslint.js", name: "eslint" },
     {

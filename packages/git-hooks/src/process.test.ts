@@ -73,9 +73,13 @@ describe("runCommand", () => {
   });
 
   test.each([
-    { expected: "oops", stderr: "pipe" },
-    { expected: "", stderr: "ignore" },
-  ] as const)("returns stderr only when it's piped: $stderr", (row) => {
+    {
+      description: "in full when it's piped",
+      expected: "oops",
+      stderr: "pipe",
+    },
+    { description: "empty when it's ignored", expected: "", stderr: "ignore" },
+  ] as const)("returns stderr $description", (row) => {
     // Given - a command that writes to stderr
 
     // When - it runs

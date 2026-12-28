@@ -22,27 +22,6 @@ let env: Environment;
 let log: Mock<typeof console.log>;
 let root: string;
 
-beforeEach(() => {
-  root = mkdtempSync(path.join(tmpdir(), "jj-kit-pr-title-"));
-  writeFileSync(path.join(root, "package.json"), "{}");
-  log = vi.spyOn(console, "log").mockReturnValue();
-
-  env = {
-    GITHUB_API_URL: "https://api.example",
-    GITHUB_REPOSITORY: "acme/widgets",
-    GITHUB_WORKSPACE: root,
-    PR_NUMBER: "12",
-    SKIP_AUTHORS: "",
-    TOKEN: "secret",
-  };
-});
-
-afterEach(() => {
-  rmSync(root, { force: true, recursive: true });
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 /**
  * Stubs `fetch` with one answer.
  *
@@ -68,6 +47,27 @@ function stubApi({
 }
 
 describe("main", () => {
+  beforeEach(() => {
+    root = mkdtempSync(path.join(tmpdir(), "jj-kit-pr-title-"));
+    writeFileSync(path.join(root, "package.json"), "{}");
+    log = vi.spyOn(console, "log").mockReturnValue();
+
+    env = {
+      GITHUB_API_URL: "https://api.example",
+      GITHUB_REPOSITORY: "acme/widgets",
+      GITHUB_WORKSPACE: root,
+      PR_NUMBER: "12",
+      SKIP_AUTHORS: "",
+      TOKEN: "secret",
+    };
+  });
+
+  afterEach(() => {
+    rmSync(root, { force: true, recursive: true });
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   test("passes a title that follows the convention", async () => {
     // Given - a PR with that title
     const stub = stubApi({ pr: { title: GOOD, user: { login: "ada" } } });
@@ -197,11 +197,23 @@ describe("main", () => {
   });
 
   test.each([
-    { expected: "pull_request events only", name: "PR_NUMBER" },
-    { expected: "must be set", name: "GITHUB_REPOSITORY" },
-    { expected: "must be set", name: "GITHUB_WORKSPACE" },
-    { expected: "must be set", name: "TOKEN" },
-  ])("fails without $name", async ({ expected, name }) => {
+    {
+      description: "a PR number",
+      expected: "pull_request events only",
+      name: "PR_NUMBER",
+    },
+    {
+      description: "a repository",
+      expected: "must be set",
+      name: "GITHUB_REPOSITORY",
+    },
+    {
+      description: "a workspace",
+      expected: "must be set",
+      name: "GITHUB_WORKSPACE",
+    },
+    { description: "a token", expected: "must be set", name: "TOKEN" },
+  ])("fails without $description", async ({ expected, name }) => {
     // Given - a step that doesn't set it
     const stub = stubApi({ pr: {} });
 

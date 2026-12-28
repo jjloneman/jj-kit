@@ -95,6 +95,24 @@ function commitAll(message: string): void {
   repo.git("commit", "--quiet", `--message=${message}`);
 }
 
+/** Creates a repo that holds a bundle of two records, all committed. */
+function createBundle(): void {
+  repo = createRepo();
+  stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+
+  writeConfig();
+  repo.write({ filePath: "docs/a.md", text: record({ title: "A" }) });
+  repo.write({ filePath: "docs/b.md", text: record({ title: "B" }) });
+
+  repo.write({
+    filePath: INDEX,
+    text: '---\nokf_version: "0.3"\ntitle: "D"\ndescription: "D."\n---\n\n# D\n',
+  });
+
+  writeIndex();
+  commitAll("records");
+}
+
 /**
  * Installs an okf-tools whose command is a script of the test's own.
  *
@@ -183,6 +201,12 @@ generated: { by: "x/y", at: "2026-01-01T00:00:00Z" }
 `;
 }
 
+/** Restores the spies and removes the repo. */
+function removeBundle(): void {
+  vi.restoreAllMocks();
+  repo.remove();
+}
+
 /** Writes `package.json` with okf-tools' config. */
 function writeConfig({
   bundles = ["docs"],
@@ -216,29 +240,10 @@ function writeIndex(): void {
   });
 }
 
-beforeEach(() => {
-  repo = createRepo();
-  stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-
-  writeConfig();
-  repo.write({ filePath: "docs/a.md", text: record({ title: "A" }) });
-  repo.write({ filePath: "docs/b.md", text: record({ title: "B" }) });
-
-  repo.write({
-    filePath: INDEX,
-    text: '---\nokf_version: "0.3"\ntitle: "D"\ndescription: "D."\n---\n\n# D\n',
-  });
-
-  writeIndex();
-  commitAll("records");
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  repo.remove();
-});
-
 describe("the okf step", () => {
+  beforeEach(createBundle);
+  afterEach(removeBundle);
+
   test("fixes and re-stages a fully staged record", () => {
     // Given - a record with its tags out of order, staged whole
     repo.write({
@@ -1189,6 +1194,9 @@ console.log('{"findings":[],"skipped":[]}');`
 });
 
 describe("readBundles", () => {
+  beforeEach(createBundle);
+  afterEach(removeBundle);
+
   test.each([
     { description: "no package.json", expected: undefined, text: undefined },
     { description: "broken JSON", expected: undefined, text: "{" },

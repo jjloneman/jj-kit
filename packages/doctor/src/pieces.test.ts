@@ -4,6 +4,7 @@ import { describe, expect, test } from "vitest";
 import { parse } from "yaml";
 
 import { GATES } from "./gates.ts";
+import { HOOKS } from "./hooks.ts";
 import { IGNORE_RULES } from "./ignore-rules.ts";
 import { DOCS_URL, PIECES } from "./pieces.ts";
 
@@ -96,7 +97,7 @@ describe("PIECES", () => {
     { description: "docs/references/consuming.md" },
     { description: "packages/doctor/README.md" },
   ])(
-    "names real pieces, rules and gates in the skip list $description shows",
+    "names real pieces, rules, gates and hooks in the skip list $description shows",
     ({ description: file }) => {
       // Given - each JSON example in the doc that holds a skip list
       const lists = [
@@ -112,9 +113,9 @@ describe("PIECES", () => {
       // When - their keys are listed
       const keys = lists.flatMap((list) => Object.keys(list));
 
-      // Then - the doc has one, and each key is a piece's name, a rule or a
-      // gate
-      const names = [...PIECES, ...IGNORE_RULES, ...GATES].map(
+      // Then - the doc has one, and each key is a piece's name, a rule, a gate
+      // or a hook
+      const names = [...PIECES, ...IGNORE_RULES, ...GATES, ...HOOKS].map(
         ({ name }) => name
       );
 

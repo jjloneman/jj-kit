@@ -1,4 +1,5 @@
 import type { GateReport } from "./gates.ts";
+import type { HookReport } from "./hooks.ts";
 import type { IgnoreReport, IgnoreState } from "./ignores.ts";
 import type { PieceReport, Report, State } from "./inspect.ts";
 import type { Place } from "./pins.ts";
@@ -13,9 +14,9 @@ const SECTIONS: readonly [State, string][] = [
 ];
 
 /**
- * Each state of an ignore rule or a gate, in the order it's printed, and its
- * name, but for unknown, since either every rule is and a note says why, or
- * none is.
+ * Each state of an ignore rule, a gate or a git hook, in the order it's
+ * printed, and its name, but for unknown, since either every rule is and a
+ * note says why, or none is.
  */
 const RULE_STATES: readonly [IgnoreState, string][] = [
   ["to-fix", "to fix"],
@@ -24,11 +25,14 @@ const RULE_STATES: readonly [IgnoreState, string][] = [
   ["not-applicable", "not applicable"],
 ];
 
-/** The states whose rules and gates are counted, but not listed. */
+/** The states whose rules, gates and hooks are counted, but not listed. */
 const COUNTED_ONLY: readonly IgnoreState[] = ["in-place", "not-applicable"];
 
 /** The heading over what fails the check, printed under `--check` only. */
 const FAILURES_HEADING = "Fails --check";
+
+/** Where to run steps that name files, after a count of what needs them. */
+const ROOT_HINT = "; take each step from the repo's root";
 
 /** The space before each piece. */
 const INDENT = "  ";
@@ -43,7 +47,7 @@ const GAP = 2;
  */
 export function formatReport({
   isCheck,
-  report: { failures, gates, ignores, ignoresKnown, notes, pieces },
+  report: { failures, gates, hooks, ignores, ignoresKnown, notes, pieces },
   title,
 }: {
   /** Whether to list what fails the check, as `--check` does. */
@@ -85,12 +89,13 @@ export function formatReport({
       ? [
           formatRules({
             heading: "Ignore rules",
-            hint: "; take each step from the repo's root",
+            hint: ROOT_HINT,
             rules: ignores,
           }),
         ]
       : []),
     formatRules({ heading: "Check script", rules: gates }),
+    formatRules({ heading: "Git hooks", hint: ROOT_HINT, rules: hooks }),
     ...(isCheck && failures.length > 0
       ? [
           [
@@ -179,8 +184,8 @@ function formatPiece({
 }
 
 /**
- * Prints the ignore rules or the gates: a count of each state, then each one
- * that needs something or is left out.
+ * Prints the ignore rules, the gates or the git hooks: a count of each state,
+ * then each one that needs something or is left out.
  *
  * @returns The part of the report.
  */
@@ -195,8 +200,8 @@ function formatRules({
   /** What to say after the count when there are steps to take. */
   hint?: string;
 
-  /** Every rule's or gate's report. */
-  rules: (GateReport | IgnoreReport)[];
+  /** Every rule's, gate's or hook's report. */
+  rules: (GateReport | HookReport | IgnoreReport)[];
 }): string {
   const groups = RULE_STATES.map(([state, label]) => ({
     label,

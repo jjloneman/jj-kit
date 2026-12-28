@@ -497,7 +497,8 @@ describe("the gates", () => {
       description: "under a gate's short name",
       expected:
         `package.json's jj-kit.skip lists "lint", which isn't a piece, ` +
-        `ignore rule or gate this version knows; did you mean "check/lint"?`,
+        `ignore rule, gate or hook this version knows; did you mean ` +
+        `"check/lint"?`,
       skip: { lint: "why" },
     },
   ])("fail a skip $description", ({ check = "true", expected, skip }) => {

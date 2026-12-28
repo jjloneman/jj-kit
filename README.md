@@ -292,11 +292,12 @@ repo inherits
 - It also lists the default ignore rules the repo's `.gitignore` lacks, such as
   `.vscode/settings.json`, and the files that match one and are tracked anyway.
 - It says whether the repo's `check` script runs each kit tool the repo uses,
-  such as `eslint`, or `vitest` with coverage.
+  such as `eslint`, or `vitest` with coverage, and whether a repo that uses the
+  kit's git hooks has a file for each, such as `.githooks/commit-msg`.
 - `--check` fails when a piece the repo could use is missing, an ignore rule
-  needs something or the `check` script isn't seen to run a tool, unless the
-  repo's `package.json` lists it under `jj-kit.skip` with a reason, for a repo's
-  own `check` script and CI.
+  needs something, the `check` script isn't seen to run a tool or a git hook's
+  file is missing, unless the repo's `package.json` lists it under `jj-kit.skip`
+  with a reason, for a repo's own `check` script and CI.
 - Its [README](packages/doctor/README.md) has the states, what it checks, the
   check and the exit codes.
 

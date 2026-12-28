@@ -16,8 +16,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:50:41Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:50:09Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -203,6 +203,9 @@ verified:
     `gates.test.ts`'s `NOT_GATES`, with why.
     - Tests fail until each command is in one of the two, and a new gate fails
       each checking repo as a new piece does, so the changeset names it.
+    - A command of `jj-kit-git-hooks` also goes in `HOOKS`, in the same
+      package's `src/hooks.ts`, with its row in the doctor README's hooks table;
+      a new hook fails each checking repo the same way.
   - See
     [Why a command reports what a repo uses from the kit](../decisions/doctor.md).
 - **Each ESLint rule's docs page** is its own

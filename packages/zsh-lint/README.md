@@ -232,7 +232,8 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
   and an action that calls one of the file's own functions that exits. A plain
   one is `trap 'exit 130' INT`, with 129 for `HUP` and 143 for `TERM`.
 - **`mktemp_is_checked` accepts** an `if ! folder="$(mktemp -d …)"`, a `||`, or
-  a next command that reads the status or tests the variable.
+  a next command that reads the status or tests the variable. It passes a file
+  that turns on `err_exit`.
 - **`no_nested_substitution` passes one with flags**, as `${(f)"$(cmd)"}`, which
   is how zsh splits lines.
 - **To color a value**, print it with `print -r --`, and expand only the color,
@@ -304,6 +305,8 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
 - **The rules on `git`, `print -P` and `mktemp -d` miss a command in a
   heredoc**, and `mktemp_is_checked` misses one on a line of its own inside
   `$( … )`.
+- **`mktemp_is_checked` reads only the next command**, so it reports a folder
+  that a later one checks, or that is checked through a copy of the variable.
 - **`no_prompt_data` can't tell a safe value**, so it reports a count, as
   `${#files}`, and one whose `%` is doubled, as `${name//\%/%%}`.
 - **`no_negated_pipeline` can't tell a search from other work**, so it reports

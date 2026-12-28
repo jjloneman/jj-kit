@@ -282,3 +282,60 @@ describe("the calls test-phase-comments reads as tests", () => {
     }
   );
 });
+
+/*
+ * Runs `table-test-description` over tables of `describe` blocks, each around
+ * a test, which `@vitest/eslint-plugin` reports only when it doesn't read the
+ * call around it as a `describe`.
+ */
+describe("the describe tables table-test-description reads", () => {
+  test.each([
+    { description: "describe.each([1])" },
+    { description: "describe.for([1])" },
+    { description: "describe.only.each([1])" },
+    { description: "describe.concurrent.for([1])" },
+    { description: "describe.shuffle.each([1])" },
+    { description: "describe.skipIf(true).each([1])" },
+    { description: "describe.runIf(true).each([1])" },
+    { description: "describe.each`a\n${1}`" },
+    { description: "renamed.each([1])" },
+    { description: "run.each([1])" },
+    {
+      description: "suite.each([1])",
+      isKitOnly: true,
+      why: "Vitest's rule doesn't know suite",
+    },
+    {
+      description: "test.describe.each([1])",
+      isKitOnly: true,
+      why: "Vitest's rule doesn't know test.describe",
+    },
+  ])(
+    "match Vitest's own plugin on $description",
+    ({ description: table, isKitOnly = false }) => {
+      // Given - a test inside the table, in a file that imports Vitest's names
+      const code = [
+        'import { describe as renamed, describe, suite, test } from "vitest";',
+        `${table}("a", () => { test("b", run); });`,
+      ].join("\n");
+
+      // When - both rules read it
+      const ruleIds = new Linter({ configType: "flat" })
+        .verify(code, {
+          plugins: { "jj-kit": kitPlugin, vitest: vitestPlugin },
+          rules: {
+            "jj-kit/table-test-description": "error",
+            "vitest/require-top-level-describe": "error",
+          },
+        })
+        .map(({ ruleId }) => ruleId);
+
+      const isKit = ruleIds.includes("jj-kit/table-test-description");
+      const isVitest = !ruleIds.includes("vitest/require-top-level-describe");
+
+      // Then - they agree, unless the row says only the kit reads it
+      expect(isKit).toBe(isVitest || isKitOnly);
+      expect(isVitest && isKitOnly).toBe(false);
+    }
+  );
+});

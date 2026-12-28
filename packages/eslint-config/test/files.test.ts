@@ -147,9 +147,41 @@ describe("createConfig's Vitest", { timeout: TIMEOUT }, () => {
         .filter(
           (ruleId) =>
             ruleId?.startsWith("vitest/") === true ||
+            ruleId === "jj-kit/table-test-description" ||
             ruleId === "jj-kit/test-phase-comments"
         )
     ).toStrictEqual(expected);
+  });
+
+  test("asks for hooks in a describe and $description in a table", async () => {
+    // Given - a hook outside any `describe`, and a table named by its values
+    const files = {
+      "src/a.test.ts": source(
+        'import { beforeEach, describe, expect, test } from "vitest";',
+        "",
+        "beforeEach(() => {});",
+        "",
+        'describe("x", () => {',
+        '  test.each([1, 2])("reads %s", (value) => {',
+        "    // Then - it's positive",
+        "    expect(value).toBeGreaterThan(0);",
+        "  });",
+        "});"
+      ),
+    };
+
+    // When - it's linted with vitest on
+    const reports = await lintProject({ files, options: { vitest: true } });
+
+    // Then - each is reported once
+    expect(
+      reports
+        .filter(({ ruleId }) => /describe|description/u.test(ruleId ?? ""))
+        .map(({ line, ruleId }) => ({ line, ruleId }))
+    ).toStrictEqual([
+      { line: 3, ruleId: "vitest/require-top-level-describe" },
+      { line: 6, ruleId: "jj-kit/table-test-description" },
+    ]);
   });
 
   test("lints *.test.tsx with vitest and tsx on", async () => {

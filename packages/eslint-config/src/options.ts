@@ -125,9 +125,10 @@ export type KitEslintOptions = {
   tsx?: boolean | undefined;
 
   /**
-   * Turns on `@vitest/eslint-plugin` and `jj-kit/test-phase-comments` for test
-   * files: `true` for every `*.test.ts` and `*.test.mts` file (and
-   * `*.test.tsx` with `tsx`), or the test files' globs; off by default.
+   * Turns on `@vitest/eslint-plugin`, `jj-kit/table-test-description` and
+   * `jj-kit/test-phase-comments` for test files: `true` for every `*.test.ts`
+   * and `*.test.mts` file (and `*.test.tsx` with `tsx`), or the test files'
+   * globs; off by default.
    *
    * @example `true`
    */

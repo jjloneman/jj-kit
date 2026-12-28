@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T19:17:02Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T00:59:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -352,6 +352,23 @@ verified:
     each form.
   - To upgrade first and write them later, turn the rule off, as above for
     `jj-kit/max-comment-length`.
+
+- **With `vitest` on, expect table tests and hooks to be reported when upgrading
+  to 0.7.0**, with no autofix for either:
+  - `jj-kit/table-test-description` reports a `test.each` or `describe.each`
+    title with no `$description`, and a row with no `description`; in jj-kit
+    that was 32 of 252 tables (run on 2026-12-27);
+  - `vitest/require-top-level-describe` reports a test or a hook, such as a
+    file's `afterEach`, outside any `describe`; in jj-kit that was 56 in 36
+    files (run on 2026-12-27);
+    - move a hook into each `describe` that needs it, sharing a named function,
+      as `afterEach(removeRepos)`, where several do;
+    - it doesn't read `suite` or `test.describe`, so use `describe` for the
+      outermost block;
+  - the rule's
+    [page](../../packages/eslint-plugin/docs/rules/table-test-description.md)
+    shows how to name a table; to upgrade first and rewrite later, turn either
+    rule off the same way.
 
 ### jj-kit-eslint-plugin
 

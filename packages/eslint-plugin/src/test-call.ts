@@ -6,14 +6,41 @@ export type InlineFunction = Extract<
   { type: "ArrowFunctionExpression" | "FunctionExpression" }
 >;
 
-/** A call, as ESLint hands one to a rule's `CallExpression` listener. */
-export type TestCall = Extract<Node, { type: "CallExpression" }>;
-
 /**
  * Any syntax node, named through `SourceCode` so the plugin needs no
  * `@types/estree` of its own.
  */
-type Node = Parameters<SourceCode["getScope"]>[0];
+export type Node = Parameters<SourceCode["getScope"]>[0];
+
+/** A table of tests or of `describe` blocks, such as `test.each(rows)(…)`. */
+export type Table = {
+  /** The call's arguments, the title first. */
+  args: TestCall["arguments"];
+
+  /** The rows' list, or the template that holds them. */
+  rows: Node | undefined;
+};
+
+/** A call, as ESLint hands one to a rule's `CallExpression` listener. */
+export type TestCall = Extract<Node, { type: "CallExpression" }>;
+
+/** How a file calls one of Vitest's functions that take a name and a body. */
+type Runner = {
+  /**
+   * The members that are called first, and return the function that takes the
+   * name and body, such as `each` in `test.each(rows)`.
+   */
+  builders: ReadonlySet<string>;
+
+  /** Whether it's a member of `test` too, as in `test.describe`. */
+  isOnTest: boolean;
+
+  /** The members that are the function themselves, such as `only`. */
+  modifiers: ReadonlySet<string>;
+
+  /** The names it goes by, unless a file renames it. */
+  names: ReadonlySet<string>;
+};
 
 /** One of TypeScript's type-only nodes, which ESLint's own types leave out. */
 type TypeWrapper = {
@@ -26,38 +53,52 @@ type Variable = NonNullable<
   ReturnType<ReturnType<SourceCode["getScope"]>["set"]["get"]>
 >;
 
+/** `describe`'s chain, with the keys Vitest 5.1.2 has, plus `sequential`. */
+const DESCRIBE: Runner = {
+  builders: new Set(["each", "for", "runIf", "skipIf"]),
+  isOnTest: true,
+  modifiers: new Set([
+    "concurrent",
+    "only",
+    "sequential",
+    "shuffle",
+    "skip",
+    "todo",
+  ]),
+  names: new Set(["describe", "suite"]),
+};
+
 /**
- * The members of `test` that are called first, and return the function that
- * takes a test's name and body, such as `test.each(rows)`.
+ * `test`'s chain: the keys Vitest 5.1.2 has, plus `sequential`, which earlier
+ * versions have.
  *
- * - `extend` and `override` return a whole `test`; the others are Vitest's
- *   table and conditional forms.
+ * - `extend`, `override` and `scoped`, `override`'s deprecated name, return a
+ *   whole `test`; the other builders are Vitest's table and conditional forms.
  */
-const BUILDERS: ReadonlySet<string> = new Set([
-  "each",
-  "extend",
-  "for",
-  "override",
-  "runIf",
-  "skipIf",
-]);
+const TEST: Runner = {
+  builders: new Set([
+    "each",
+    "extend",
+    "for",
+    "override",
+    "runIf",
+    "scoped",
+    "skipIf",
+  ]),
+  isOnTest: false,
+  modifiers: new Set([
+    "concurrent",
+    "fails",
+    "only",
+    "sequential",
+    "skip",
+    "todo",
+  ]),
+  names: new Set(["it", "test"]),
+};
 
-/**
- * The members of `test` that are a `test` themselves, such as `test.only`:
- * the keys Vitest 5.1.2 chains, plus `sequential`, which earlier versions
- * have.
- */
-const MODIFIERS: ReadonlySet<string> = new Set([
-  "concurrent",
-  "fails",
-  "only",
-  "sequential",
-  "skip",
-  "todo",
-]);
-
-/** The names a test function goes by, unless a file renames it. */
-const TEST_NAMES: ReadonlySet<string> = new Set(["it", "test"]);
+/** The members that take a table's rows. */
+const TABLE_MEMBERS: ReadonlySet<string> = new Set(["each", "for"]);
 
 /**
  * TypeScript's nodes that change only an expression's type, such as
@@ -69,6 +110,55 @@ const TYPE_WRAPPERS: ReadonlySet<string> = new Set([
   "TSSatisfiesExpression",
   "TSTypeAssertion",
 ]);
+
+/**
+ * Reads a call as a table of tests or of `describe` blocks, such as
+ * `test.each(rows)("…", …)` or its template form.
+ *
+ * - It finds `test`, `it`, `describe` and `suite` by name, as
+ *   {@link findTestFunction} does, and `describe` and `suite` as members of a
+ *   `test` too.
+ *
+ * @returns the table, or `undefined` for any other call.
+ */
+export function findTable({
+  call,
+  sourceCode,
+}: {
+  /** The call to read. */
+  call: TestCall;
+
+  /** The file's source. */
+  sourceCode: SourceCode;
+}): Table | undefined {
+  const { callee } = call;
+
+  if (
+    callee.type !== "CallExpression" &&
+    callee.type !== "TaggedTemplateExpression"
+  ) {
+    return undefined;
+  }
+
+  const isTemplate = callee.type === "TaggedTemplateExpression";
+
+  const isTable = [DESCRIBE, TEST].some((runner) =>
+    isRunnerMember({
+      members: TABLE_MEMBERS,
+      node: isTemplate ? callee.tag : callee.callee,
+      runner,
+      seen: new Set(),
+      sourceCode,
+    })
+  );
+
+  return isTable
+    ? {
+        args: call.arguments,
+        rows: isTemplate ? callee.quasi : callee.arguments[0],
+      }
+    : undefined;
+}
 
 /**
  * Finds the function that holds a test's body, when a call is a test and
@@ -95,13 +185,31 @@ export function findTestFunction({
   /** The file's source. */
   sourceCode: SourceCode;
 }): InlineFunction | undefined {
-  return isTest({ node: call.callee, seen: new Set(), sourceCode })
+  return isRunner({
+    node: call.callee,
+    runner: TEST,
+    seen: new Set(),
+    sourceCode,
+  })
     ? call.arguments.findLast(
         (argument) =>
           argument.type === "ArrowFunctionExpression" ||
           argument.type === "FunctionExpression"
       )
     : undefined;
+}
+
+/**
+ * Reads through TypeScript's casts, `satisfies` and `!` to the value they
+ * change only the type of.
+ *
+ * @param node - the expression.
+ * @returns the value inside, or the expression itself.
+ */
+export function unwrapType(node: Node): Node {
+  return TYPE_WRAPPERS.has(node.type)
+    ? unwrapType((node as unknown as TypeWrapper).expression)
+    : node;
 }
 
 /**
@@ -136,18 +244,22 @@ function findVariable({
 }
 
 /**
- * Tells whether an expression is a test function, one that takes a test's name
- * and body.
+ * Tells whether an expression is one of Vitest's functions that take a name and
+ * a body, such as `test.only`.
  *
  * @returns whether it is.
  */
-function isTest({
+function isRunner({
   node,
+  runner,
   seen,
   sourceCode,
 }: {
   /** The expression, such as a call's callee. */
   node: Node;
+
+  /** The function to look for. */
+  runner: Runner;
 
   /**
    * The variables already followed, so two that are set from each other end
@@ -160,16 +272,17 @@ function isTest({
 }): boolean {
   switch (node.type) {
     case "CallExpression": {
-      return isTestMember({
-        members: BUILDERS,
+      return isRunnerMember({
+        members: runner.builders,
         node: node.callee,
+        runner,
         seen,
         sourceCode,
       });
     }
 
     case "Identifier": {
-      if (TEST_NAMES.has(node.name)) {
+      if (runner.names.has(node.name)) {
         return true;
       }
 
@@ -187,7 +300,7 @@ function isTest({
         if (source.type === "ImportSpecifier") {
           return (
             source.imported.type === "Identifier" &&
-            TEST_NAMES.has(source.imported.name)
+            runner.names.has(source.imported.name)
           );
         }
 
@@ -196,20 +309,37 @@ function isTest({
           source.id.type === "Identifier" &&
           source.init !== null &&
           source.init !== undefined &&
-          isTest({ node: source.init, seen, sourceCode })
+          isRunner({ node: source.init, runner, seen, sourceCode })
         );
       });
     }
 
     case "MemberExpression": {
-      return isTestMember({ members: MODIFIERS, node, seen, sourceCode });
+      return (
+        isRunnerMember({
+          members: runner.modifiers,
+          node,
+          runner,
+          seen,
+          sourceCode,
+        }) ||
+        (runner.isOnTest &&
+          isRunnerMember({
+            members: runner.names,
+            node,
+            runner: TEST,
+            seen,
+            sourceCode,
+          }))
+      );
     }
 
     // The table form, as in `test.each` followed by a template.
     case "TaggedTemplateExpression": {
-      return isTestMember({
-        members: BUILDERS,
+      return isRunnerMember({
+        members: runner.builders,
         node: node.tag,
+        runner,
         seen,
         sourceCode,
       });
@@ -218,8 +348,9 @@ function isTest({
     default: {
       return (
         TYPE_WRAPPERS.has(node.type) &&
-        isTest({
-          node: (node as unknown as TypeWrapper).expression,
+        isRunner({
+          node: unwrapType(node),
+          runner,
           seen,
           sourceCode,
         })
@@ -229,13 +360,14 @@ function isTest({
 }
 
 /**
- * Tells whether an expression is one of the given members of a test function.
+ * Tells whether an expression is one of the given members of such a function.
  *
  * @returns whether it is.
  */
-function isTestMember({
+function isRunnerMember({
   members,
   node,
+  runner,
   seen,
   sourceCode,
 }: {
@@ -244,6 +376,9 @@ function isTestMember({
 
   /** The expression. */
   node: Node;
+
+  /** The function to look for. */
+  runner: Runner;
 
   /** The variables already followed. */
   seen: Set<Variable>;
@@ -256,6 +391,6 @@ function isTestMember({
     node.property.type === "Identifier" &&
     !node.computed &&
     members.has(node.property.name) &&
-    isTest({ node: node.object, seen, sourceCode })
+    isRunner({ node: node.object, runner, seen, sourceCode })
   );
 }

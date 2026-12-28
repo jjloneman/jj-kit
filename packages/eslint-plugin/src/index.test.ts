@@ -14,6 +14,7 @@ import KIT_PLUGIN, {
   NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
   PINNED_USES,
+  TABLE_TEST_DESCRIPTION,
   TEST_PHASE_COMMENTS,
 } from "./index.ts";
 
@@ -230,18 +231,24 @@ describe("jj-kit-eslint-plugin", () => {
     );
   });
 
-  test("exports test-phase-comments by name, off in recommended", () => {
-    // Given - the named export
+  test.each([
+    { description: "table-test-description", rule: TABLE_TEST_DESCRIPTION },
+    { description: "test-phase-comments", rule: TEST_PHASE_COMMENTS },
+  ] as const)(
+    "exports $description by name, off in recommended",
+    ({ description: name, rule }) => {
+      // Given - the named export
 
-    // When - it's compared with the plugin's rule and recommended is read
-    const { rules } = KIT_PLUGIN.configs.recommended;
+      // When - it's compared with the plugin's rule and recommended is read
+      const { rules } = KIT_PLUGIN.configs.recommended;
 
-    // Then - it's the plugin's object, reads JavaScript only, and recommended
-    // leaves it out, since it can't tell which files are tests
-    expect(TEST_PHASE_COMMENTS).toBe(KIT_PLUGIN.rules["test-phase-comments"]);
-    expect(TEST_PHASE_COMMENTS.meta.languages).toEqual(["js/js"]);
-    expect(rules).not.toHaveProperty("jj-kit/test-phase-comments");
-  });
+      // Then - it's the plugin's object, reads JavaScript only, and recommended
+      // leaves it out, since it can't tell which files are tests
+      expect(rule).toBe(KIT_PLUGIN.rules[name]);
+      expect(rule.meta.languages).toEqual(["js/js"]);
+      expect(rules).not.toHaveProperty(`jj-kit/${name}`);
+    }
+  );
 
   test("lints whatever files the repo extends recommended for", () => {
     // Given - a repo that extends recommended for `.vue` files only

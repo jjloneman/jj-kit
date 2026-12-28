@@ -321,6 +321,10 @@ const GITHUB_YAML: Linter.Config = {
   `expect(value, message)`.
   - Each test marks its phases with comments, such as
     `// Given - a failed entry`, through `jj-kit/test-phase-comments`.
+  - A table's title holds `$description`, and each row a `description`, through
+    `jj-kit/table-test-description`.
+  - Every test and hook sits inside a `describe`, through
+    `vitest/require-top-level-describe`.
 - **JSON**: keys alphabetized at every level, with comments allowed in
   `tsconfig.json`, `tsconfig.*.json`, `*.jsonc`, `.vscode/*.json`, the root's
   `okf.config.json` and `jsoncFiles`, each ending within 80 columns, through

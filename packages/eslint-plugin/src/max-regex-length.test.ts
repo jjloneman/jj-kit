@@ -1014,21 +1014,20 @@ RULE_TESTER.run("max-regex-length", MAX_REGEX_LENGTH, {
 });
 
 describe("max-regex-length's fix", () => {
-  test.each(FIXED_ROWS)(
-    "keeps the source and flags of $name",
-    ({ code, output }) => {
-      // Given - the code before and after the fix, each binding `X`
+  test.each(
+    FIXED_ROWS.map(({ name, ...row }) => ({ ...row, description: name }))
+  )("keeps the source and flags of $description", ({ code, output }) => {
+    // Given - the code before and after the fix, each binding `X`
 
-      // When - both are run, each in a context of its own
-      const original = runInNewContext(`${code}\nX;`) as RegExp;
-      const fixed = runInNewContext(`${output}\nX;`) as RegExp;
+    // When - both are run, each in a context of its own
+    const original = runInNewContext(`${code}\nX;`) as RegExp;
+    const fixed = runInNewContext(`${output}\nX;`) as RegExp;
 
-      // Then - the fixed regex is the same pattern with the same flags
-      expect(original.source).not.toBe("");
-      expect(fixed.source).toBe(original.source);
-      expect(fixed.flags).toBe(original.flags);
-    }
-  );
+    // Then - the fixed regex is the same pattern with the same flags
+    expect(original.source).not.toBe("");
+    expect(fixed.source).toBe(original.source);
+    expect(fixed.flags).toBe(original.flags);
+  });
 });
 
 describe("max-regex-length's meta", () => {

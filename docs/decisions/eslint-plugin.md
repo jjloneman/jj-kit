@@ -17,9 +17,11 @@ description:
   would move with the file's first statement, fixing it ahead of the sorter; the
   plugin's YAML rules, `pinned-uses`, `multi-key-item-spacing` and
   `emoji-job-step-names`, `lines-around-comment`,
-  `no-blank-line-in-import-group` and `test-phase-comments` stay out of
-  `recommended`; `test-phase-comments` reports a test that marks none of its
-  phases, a malformed phase and two stacked ones; each rule's docs are their own
+  `no-blank-line-in-import-group`, `table-test-description` and
+  `test-phase-comments` stay out of `recommended`; `table-test-description`
+  reports a table test not named by its rows' `description`;
+  `test-phase-comments` reports a test that marks none of its phases, a
+  malformed phase and two stacked ones; each rule's docs are their own
   `docs/rules/<rule>.md`, which its `meta.docs.url` names; `max-regex-length`
   parses with `@eslint-community/regexpp`, its one runtime dependency, at
   ESLint's own range; `max-comment-length`, in `recommended`, reports a comment
@@ -74,8 +76,8 @@ sources:
   - id: yaml-chomping
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T09:18:27Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T00:49:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
@@ -804,6 +806,37 @@ verified:
     only within one file; none of those tests has one.
   - It's out of `recommended`, since a config that lints every source file can't
     tell which are tests.
+- **`table-test-description` asks each table's title for `$description`, and
+  each row for a `description`** ([#275]), since five new tables in a personal
+  project named their rows from raw values, in the same PR that wrote the rule
+  down.
+  - **As of 2026-12-27,** checked with Vitest 5.1.2 and `@vitest/eslint-plugin`
+    1.6.28; 32 of jj-kit's 252 tables had no `$description`.
+  - **A table of plain values, as `test.each(["a", "b"])("reads %s", …)`, is
+    reported too,** since AGENTS.md's rule makes no exception for one, and a
+    list held in a variable can't be told from a table of objects.
+    - Vitest cuts a `$description` past 40 characters and never a `%s`, so a
+      long value needs a short description beside it; [#319] is to lift the cut.
+    - **Rejected: allowing `%s` over plain values,** which keeps 16 of jj-kit's
+      tables shorter but leaves the rule guessing at any list it can't see.
+  - **A row with no `description` is reported, when the table is written in
+    place,** since TypeScript passes it where the test never reads the field,
+    and Vitest names it `undefined`.
+    - The title is reported first, and the rows only once it's right, so one
+      mistake isn't reported twice.
+    - Rows in a variable aren't followed.
+  - **It reads a key as Vitest's formatter does,** so `$description.` with a
+    full stop isn't one, since Vitest prints `undefined` for it, and neither is
+    the one in `%$description`, since `%$` prints the row's number. A test runs
+    one list of titles through both.
+  - **It finds a table with `test-phase-comments`' finder,** which takes the
+    names, modifiers and builders to look for, so `shuffle` counts for
+    `describe` and not for `test`.
+    - `suite` and `test.describe` count, which `@vitest/eslint-plugin` doesn't
+      read; a test in `jj-kit-eslint-config` runs the two over one list of
+      `describe` tables.
+  - It has no fix, since only the author can describe a row.
+  - It's out of `recommended`, as `test-phase-comments` is.
 - **`max-regex-length` reports a regex that ends past column 80, its `max`
   option's default, and fixes a long alternation** ([#71]), since Prettier never
   wraps a regex literal or a string, and a 300-column regex reached review in
@@ -1131,8 +1164,8 @@ verified:
   phases stay apart, `no-blank-line-in-import-group` on with its `sort-imports`
   options, `lines-around-comment` on in place of stylistic's,
   `multi-key-item-spacing` on for every YAML file, `emoji-job-step-names` and
-  `pinned-uses` on for GitHub's YAML, and `test-phase-comments` on for the files
-  its `vitest` option names.
+  `pinned-uses` on for GitHub's YAML, and `table-test-description` and
+  `test-phase-comments` on for the files its `vitest` option names.
 - A repo already on `recommended` gets `header-comment-spacing`'s new reports,
   which `--fix` clears.
 
@@ -1159,6 +1192,7 @@ verified:
 - [#217], which extended it to re-exports, declarations and `//` pragmas.
 - [#221], which gave `max-comment-length` its fix.
 - [#274], which added `test-phase-comments`.
+- [#275], which added `table-test-description`.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -1250,3 +1284,5 @@ verified:
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
 [#221]: https://github.com/jjloneman/jj-kit/issues/221
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
+[#275]: https://github.com/jjloneman/jj-kit/issues/275
+[#319]: https://github.com/jjloneman/jj-kit/issues/319

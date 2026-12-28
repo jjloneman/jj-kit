@@ -54,8 +54,25 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks
   `pnpm install` runs:
 
   ```json
-  { "scripts": { "prepare": "git config core.hooksPath .githooks || true" } }
+  {
+    "scripts": {
+      "prepare": "git config core.hooksPath .githooks; git config extensions.worktreeConfig > /dev/null && git config --worktree core.hooksPath .githooks || true"
+    }
+  }
   ```
+
+  - The first command covers every checkout of the clone, each with its own
+    `.githooks/`.
+  - The rest is for a worktree whose own config names another folder, as the
+    Claude desktop app's does: it names the main checkout's, so a branch that
+    changes a hook would run the old one.
+  - **Run `pnpm run prepare` once in a worktree that's already installed**,
+    since a `pnpm install` with nothing to install skips it. That includes one
+    the app has just reused for a new session, since it writes its value again.
+  - `git config core.hooksPath` prints `.githooks` in a checkout that uses its
+    own.
+  - To use another folder, change it in both commands and run `pnpm run prepare`
+    in each checkout, since a checkout's own value overrides the clone's.
 
 - **`.githooks/commit-msg`**, executable:
 

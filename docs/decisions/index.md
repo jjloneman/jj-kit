@@ -394,5 +394,6 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `workflow-lockfile`: GitHub's workflow dependency lockfile,
   `.github/workflows/actions.lock`.
 - `workspace`: The pnpm workspace and `workspace:*` dependencies.
+- `worktrees`: Git worktrees and the settings each one has.
 - `yaml`: YAML layout and parsing.
 - `zsh`: zsh scripts and how the kit checks them.

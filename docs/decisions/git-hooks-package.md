@@ -10,7 +10,6 @@ description:
   commands from source."
 tags:
   - eslint
-  - git
   - git-hooks
   - jj-kit-git-hooks
   - okf-tools
@@ -19,8 +18,9 @@ tags:
   - prettier
   - shell
   - type-stripping
+  - worktrees
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:50:41Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T20:23:19Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -31,6 +31,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T00:30:19Z" }
 ---
 
 # Why git hooks ship as a package
@@ -72,6 +73,30 @@ verified:
 
   - **Rejected: a shared shell script,** which would still be copied, and can't
     be unit-tested to the kit's coverage gate.
+
+- **`prepare` sets `core.hooksPath` for the clone, then for the worktree it runs
+  in when `extensions.worktreeConfig` is on** ([#305], the owner's pick on
+  2026-12-27), so each worktree runs its own hooks.
+  - The Claude desktop app writes the main checkout's `.githooks/`, as a full
+    path, to the config of each worktree it makes, which overrides the clone's
+    value.
+  - The clone's value stays, or a clone whose first install runs in a linked
+    worktree has no hooks in its other checkouts.
+  - A `;`, not `&&`, follows the first command, so a locked `.git/config`, such
+    as from two installs at once, doesn't skip the worktree's value.
+  - jj-kit's own `prepare` is the same line, the owner's pick too, so a branch
+    that edits a hook runs it on its own commits, and a hook it breaks stops
+    them.
+    - **Rejected: leaving jj-kit's as it was,** which keeps a branch's broken
+      hook out of the app's worktrees, but leaves its hook changes unrun there.
+  - **Rejected: turning `extensions.worktreeConfig` on,** as [#305] first asked:
+    on git 2.98.0 and 2.54.0, a linked worktree of a bare clone then fails with
+    "this operation must be run in a work tree", and a submodule's resolves to
+    the wrong folder. A worktree can only override the clone's value where it's
+    already on.
+  - **Rejected: also having each hook file run the current worktree's copy,**
+    which survives the app writing its value again, but copies shared logic back
+    into every repo's hook files.
 
 - **The logic is TypeScript**, running git and each tool through `child_process`
   with argument arrays, never a shell string.
@@ -296,8 +321,9 @@ verified:
   or link of the hook lives elsewhere, such as in `.git/hooks/`, in the main
   checkout, then the current worktree.
   - Not from the current folder, since the Claude desktop app points each
-    worktree's `core.hooksPath` at the main checkout's `.githooks/`, and a
-    worktree whose branch predates the package has no source of its own.
+    worktree's `core.hooksPath` at the main checkout's `.githooks/` until
+    `prepare` runs there, and a worktree whose branch predates the package has
+    no source of its own.
   - **Rejected: the workspace bins through `pnpm exec`,** which point at
     `dist/`, so a fresh clone's hooks would fail until `pnpm build`.
 - **Pre-push checks the working tree**, and warns when tracked files have
@@ -345,6 +371,14 @@ verified:
   since git sees no change to stage, as with the copied hook.
 - A worktree or submodule without its own install doesn't use the outer
   checkout's tools, so it needs its own `pnpm install` before a commit.
+- A worktree the Claude desktop app reuses for a new session runs the main
+  checkout's hooks again until `pnpm run prepare`, since the app writes its
+  value again and a `pnpm install` with nothing to install skips `prepare` (read
+  in the app's 20.3155.1 code and logs, and probed with pnpm 12.30.1, on
+  2026-12-27).
+- A worktree on a branch that lacks a hook file, such as one cut before the repo
+  added `commit-msg`, commits without that check once `prepare` runs there,
+  since git skips a missing hook.
 - A tool installed only in a workspace sub-package isn't found, since pnpm
   doesn't hoist it to the root's `node_modules` by default (probed on 2026-11-30
   with pnpm 12.22.0).
@@ -362,6 +396,7 @@ verified:
 - [#262], which adds `--okf` and stops a commit of records with no okf.
 - [#279], which adds `jj-kit-commit-msg`.
 - [#300], which adds the second round.
+- [#305], which has each worktree run its own hooks.
 
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -374,3 +409,4 @@ verified:
 [#262]: https://github.com/jjloneman/jj-kit/issues/262
 [#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#300]: https://github.com/jjloneman/jj-kit/issues/300
+[#305]: https://github.com/jjloneman/jj-kit/issues/305

@@ -90,7 +90,7 @@
     "okf:callers": "okf init --check",
     "okf:check": "okf check --strict",
     "okf:verify": "okf-verify",
-    "prepare": "git config core.hooksPath .githooks || true",
+    "prepare": "git config core.hooksPath .githooks; git config extensions.worktreeConfig > /dev/null && git config --worktree core.hooksPath .githooks || true",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:zsh": "if [ \"$(uname)\" = Darwin ]; then /bin/zsh -f packages/zsh-lint/test/run.zsh; else echo 'test:zsh: skipped, since jj-kit-zsh-lint runs on macOS only'; fi",

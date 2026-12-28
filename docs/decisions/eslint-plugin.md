@@ -27,7 +27,10 @@ description:
   ESLint's own range; `max-comment-length`, in `recommended`, reports a comment
   past column 80, line by line, in JavaScript, YAML and JSONC, unless no wrap
   could bring its line there, it's a directive, or it's a YAML pin's tag, and
-  fixes only a one-line JavaScript comment that wraps without judgment."
+  fixes only a one-line JavaScript comment that wraps without judgment;
+  `no-first-only-replace`, in `recommended`, reports a `.replace` that changes
+  only the first match of the string patterns CodeQL's
+  `js/incomplete-sanitization` reports, and suggests `replaceAll`."
 tags:
   - comments
   - eslint
@@ -43,6 +46,9 @@ sources:
   - id: biome-suppressions
     resource: https://biomejs.dev/analyzer/suppressions/#write-a-suppression-comment
     title: "Biome docs, Suppressions: Write a suppression comment"
+  - id: codeql-incomplete-sanitization
+    resource: https://github.com/github/codeql/blob/main/javascript/ql/src/Security/CWE-116/IncompleteSanitization.ql
+    title: "CodeQL source, IncompleteSanitization.ql"
   - id: deno-graph-jsx-pragmas
     resource: https://github.com/denoland/deno_graph/blob/c8786dc541753ffd12222890d3be24c4113a0102/src/ast/mod.rs
     title: deno_graph 0.111.1 source, ast/mod.rs
@@ -76,8 +82,8 @@ sources:
   - id: yaml-chomping
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T00:49:29Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:49:30Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
@@ -564,6 +570,46 @@ verified:
 - **`no-dotted-jsdoc-param` is not fixable**, as every copy before it was:
   moving the text means finding the matching property, deleting rather than
   moving it when the type is imported, and re-wrapping prose.
+- **`no-first-only-replace` reports a `.replace` whose string pattern is one
+  that code nearly always means to replace everywhere** ([#256]), since a string
+  pattern changes only the first match, and CodeQL found two such calls in
+  [#216]'s pull request that lint, probes and review had all missed.
+  - **It reports the patterns CodeQL's `js/incomplete-sanitization`
+    does,**[^codeql-incomplete-sanitization] plus `\r\n`: one character text is
+    escaped or cleaned of, a step up a path, and a URL escape on either side.
+    - **As of 2026-12-28,** that reported none of jj-kit's 68 calls with a
+      string pattern, nearly all of which mean the first match.
+    - **Rejected: reporting every string pattern,** which would catch a missed
+      match of any text. It would report all 68 of those calls, and each would
+      need a comment turning the rule off.
+  - **It leaves alone what CodeQL does:** a lone removal of a `\n`, `%` or `$`,
+    a pair of marks taken off a value, and a call in a loop that assigns back to
+    what it reads. The kit adds a lone removal of `\r\n` and an empty pattern.
+    - The loop matters most: `*-*` filled in from two values, one each round,
+      gives `1-2`, while `replaceAll` gives `1-1` (run on 2026-12-28), so the
+      suggestion would break working code.
+    - A call that reads what the loop declares, such as `row.name` over rows, or
+      an item by the loop's own index, such as `lines[i]`, is still reported,
+      since nothing carries over; any other index, such as `lines[i + 1]`,
+      isn't.
+    - Unlike CodeQL, it follows no value from one statement to the next or
+      through a condition, so a chain split that way can be reported here only.
+  - **A call that means the first match takes an `eslint-disable-next-line`**
+    with its reason, since nothing in the code tells the two apart.
+  - It suggests `replaceAll` and has no fix, since that changes what the code
+    does.
+  - It's in `recommended`, since it reads only the file's syntax; it reads no
+    types, so it can't tell a string from another object with a two-argument
+    `replace`.
+  - A regex with no `g` flag, which CodeQL reports too, is left to [#328].
+  - **Rejected: eslint-plugin-unicorn's `prefer-string-replace-all`**, an
+    existing rule the kit would only have to turn on. It asks for `replaceAll`
+    only where the pattern is a regex with the `g` flag, and its docs list a
+    string pattern as correct (read on 2026-12-28).
+  - **Rejected: ESLint's own `no-restricted-syntax`**, a rule that bans whatever
+    code a selector matches, which would need no new code. It can't suggest a
+    change or see the loop, and a repo that sets it for its own bans would
+    replace the kit's list.
 - **`long-comment-block` wants a comment of three lines or more to be a starred
   `/* … */` block, not stacked `//` lines**, as AGENTS.md's code style states
   ([#62], decided in its run, which the owner delegated).
@@ -1168,7 +1214,7 @@ verified:
   `pinned-uses` on for GitHub's YAML, and `table-test-description` and
   `test-phase-comments` on for the files its `vitest` option names.
 - A repo already on `recommended` gets `header-comment-spacing`'s new reports,
-  which `--fix` clears.
+  which `--fix` clears, and any from `no-first-only-replace`, changed by hand.
 
 ## Links
 
@@ -1192,6 +1238,7 @@ verified:
 - [#216], which added `header-comment-spacing`.
 - [#217], which extended it to re-exports, declarations and `//` pragmas.
 - [#221], which gave `max-comment-length` its fix.
+- [#256], which added `no-first-only-replace`.
 - [#274], which added `test-phase-comments`.
 - [#275], which added `table-test-description`.
 - [#1], the roadmap.
@@ -1206,6 +1253,11 @@ verified:
     The docs' example `recommended` config sets `plugins`, `rules` and
     `languageOptions` but no `files`, and its user-side example puts `files`
     beside `extends` in the user's own config.
+
+[^codeql-incomplete-sanitization]:
+    Read in the query's source on `main` on 2026-12-28: `metachar()` lists the
+    17 characters, and the same clause names the path steps, the URL escapes and
+    what it leaves alone.
 
 [^unicode-emoji]:
     UTS 51 defines `RGI_Emoji` as the emoji, and emoji sequences, recommended
@@ -1284,6 +1336,8 @@ verified:
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
 [#221]: https://github.com/jjloneman/jj-kit/issues/221
+[#256]: https://github.com/jjloneman/jj-kit/issues/256
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
 [#275]: https://github.com/jjloneman/jj-kit/issues/275
 [#319]: https://github.com/jjloneman/jj-kit/issues/319
+[#328]: https://github.com/jjloneman/jj-kit/issues/328

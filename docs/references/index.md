@@ -19,8 +19,8 @@ description:
   dependency moratorium.
 - [Maintaining jj-kit](maintaining.md) - The procedures and details behind
   AGENTS.md's rules for working on jj-kit itself, from the layout's finer
-  points, package exports, action pins, the `main` ruleset, dependencies,
-  releases and the OKF records.
+  points, what enforces the code style, package exports, action pins, the `main`
+  ruleset, dependencies, releases and the OKF records.
 - [The tsconfig bases, option by option](tsconfig-options.md) - Every option
   `jj-kit-tsconfig`'s four bases set, in the order each file sets it, with why
   it's there, and what each base leaves out on purpose.

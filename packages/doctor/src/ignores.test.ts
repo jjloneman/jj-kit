@@ -30,11 +30,6 @@ import { loadRepo } from "./repo.ts";
 /** The skip list, as the failures name it. */
 const LIST = "package.json's jj-kit.skip";
 
-afterEach(() => {
-  removeRepos();
-  vi.restoreAllMocks();
-});
-
 /** Takes the steps that change a `.gitignore`. */
 function follow({
   dir,
@@ -159,6 +154,8 @@ describe("the default ignore rules", () => {
 });
 
 describe("whether a rule is in place", () => {
+  afterEach(removeRepos);
+
   test.each([
     {
       description: "the rule itself",
@@ -744,6 +741,8 @@ describe("whether a rule is in place", () => {
 });
 
 describe("a tracked file", () => {
+  afterEach(removeRepos);
+
   test("is reported though the rule is in place", () => {
     // Given - a repo that ignores its settings and still tracks them
     const dir = makeTracked({ ".vscode/settings.json": "{}" });
@@ -1314,6 +1313,11 @@ describe("a tracked file", () => {
 });
 
 describe("a repo git can't answer about", () => {
+  afterEach(() => {
+    removeRepos();
+    vi.restoreAllMocks();
+  });
+
   test("fails when git is missing or refuses", () => {
     // Given - a folder with no git, and a repo whose .git is broken
     const bin = mkdtempSync(path.join(tmpdir(), "jj-kit-doctor-bin-"));
@@ -1427,6 +1431,8 @@ describe("a repo git can't answer about", () => {
 });
 
 describe("the skip list", () => {
+  afterEach(removeRepos);
+
   test.each([
     {
       description: "leaves out a rule with a reason",

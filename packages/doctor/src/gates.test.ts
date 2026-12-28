@@ -37,10 +37,6 @@ const FULL_SCRIPTS = {
   typecheck: "tsc && tsc -p src/client",
 };
 
-afterEach(() => {
-  removeRepos();
-});
-
 /**
  * Picks the failures that name a gate.
  *
@@ -161,6 +157,8 @@ describe("GATES", () => {
 });
 
 describe("the gates", () => {
+  afterEach(removeRepos);
+
   test("are in place when check runs each through its scripts", () => {
     // Given - a repo whose check calls one script for each
     const report = reportGatesOf({ scripts: FULL_SCRIPTS });
@@ -268,17 +266,38 @@ describe("the gates", () => {
   });
 
   test.each([
-    { isNamed: true, script: "vitest run --coverage" },
-    { isNamed: true, script: "vitest --coverage --run" },
-    { isNamed: false, script: "vitest --coverage" },
-    { isNamed: false, script: "vitest watch --coverage" },
-    { isNamed: false, script: "vitest dev --coverage" },
-    { isNamed: false, script: "vitest run --coverage --watch=true" },
+    { description: "one run", isNamed: true, script: "vitest run --coverage" },
     {
+      description: "--run after the flag",
+      isNamed: true,
+      script: "vitest --coverage --run",
+    },
+    {
+      description: "neither run nor --run",
+      isNamed: false,
+      script: "vitest --coverage",
+    },
+    {
+      description: "a watch",
+      isNamed: false,
+      script: "vitest watch --coverage",
+    },
+    {
+      description: "vitest dev",
+      isNamed: false,
+      script: "vitest dev --coverage",
+    },
+    {
+      description: "a run with --watch",
+      isNamed: false,
+      script: "vitest run --coverage --watch=true",
+    },
+    {
+      description: "a run, then a watch",
       isNamed: false,
       script: "vitest run --coverage && pnpm --filter web dev --watch",
     },
-  ])("name a script of $script: $isNamed", ({ isNamed, script }) => {
+  ])("name a script with $description: $isNamed", ({ isNamed, script }) => {
     // Given - a repo whose only coverage script may not end
     const report = reportGatesOf({ scripts: { check: "true", cover: script } });
 
@@ -366,17 +385,57 @@ describe("the gates", () => {
   });
 
   test.each([
-    { command: "vitest run", isInPlace: false },
-    { command: "vitest run --coverage", isInPlace: true },
-    { command: "vitest --coverage.enabled --run", isInPlace: true },
-    { command: "vitest run --coverage=false", isInPlace: false },
-    { command: "vitest run --coverage --no-coverage", isInPlace: false },
-    { command: "vitest run --coverage false", isInPlace: false },
-    { command: "vitest run --coverage.enabled false", isInPlace: false },
-    { command: "vitest run --coverage -- src", isInPlace: true },
-    { command: "vitest run -- --coverage", isInPlace: false },
-    { command: "echo vitest --coverage", isInPlace: false },
-  ])("take $command as the coverage gate: $isInPlace", (row) => {
+    {
+      command: "vitest run",
+      description: "no coverage flag",
+      isInPlace: false,
+    },
+    {
+      command: "vitest run --coverage",
+      description: "the flag",
+      isInPlace: true,
+    },
+    {
+      command: "vitest --coverage.enabled --run",
+      description: "--coverage.enabled",
+      isInPlace: true,
+    },
+    {
+      command: "vitest run --coverage=false",
+      description: "--coverage=false",
+      isInPlace: false,
+    },
+    {
+      command: "vitest run --coverage --no-coverage",
+      description: "--no-coverage last",
+      isInPlace: false,
+    },
+    {
+      command: "vitest run --coverage false",
+      description: "--coverage false",
+      isInPlace: false,
+    },
+    {
+      command: "vitest run --coverage.enabled false",
+      description: "--coverage.enabled false",
+      isInPlace: false,
+    },
+    {
+      command: "vitest run --coverage -- src",
+      description: "the flag before --",
+      isInPlace: true,
+    },
+    {
+      command: "vitest run -- --coverage",
+      description: "the flag after --",
+      isInPlace: false,
+    },
+    {
+      command: "echo vitest --coverage",
+      description: "another program's argument",
+      isInPlace: false,
+    },
+  ])("take $description as the coverage gate: $isInPlace", (row) => {
     // Given - a check that runs only the command
     const report = reportGatesOf({ scripts: { check: row.command } });
 

@@ -25,19 +25,24 @@ vi.mock(import("node:stream/consumers"), async (importOriginal) => ({
 /** The arguments the bins read, saved to restore after each test. */
 const SAVED_ARGV: string[] = process.argv;
 
-beforeEach(() => {
+/** Reloads the bins, with an argument and git's input to pass on. */
+function mockProcess(): void {
   vi.resetModules();
   process.argv = ["node", "bin", "--flag"];
   vi.mocked(text).mockResolvedValue("refs from git\n");
-});
+}
 
-afterEach(() => {
+/** Puts the process back and clears the mocked hooks. */
+function restoreProcess(): void {
   process.argv = SAVED_ARGV;
   process.exitCode = undefined;
   vi.clearAllMocks();
-});
+}
 
 describe("jj-kit-commit-msg", () => {
+  beforeEach(mockProcess);
+  afterEach(restoreProcess);
+
   test("runs the hook with the command's arguments and exits with its code", async () => {
     // Given - a mocked runCommitMsg that returns 5
 
@@ -56,6 +61,9 @@ describe("jj-kit-commit-msg", () => {
 });
 
 describe("jj-kit-pre-commit", () => {
+  beforeEach(mockProcess);
+  afterEach(restoreProcess);
+
   test("runs the hook with the command's arguments and exits with its code", async () => {
     // Given - a mocked runPreCommit that returns 3
 
@@ -74,6 +82,9 @@ describe("jj-kit-pre-commit", () => {
 });
 
 describe("jj-kit-pre-push", () => {
+  beforeEach(mockProcess);
+  afterEach(restoreProcess);
+
   test("runs the hook, reading the refs from stdin, and exits with its code", async () => {
     // Given - a mocked runPrePush that returns 4
 

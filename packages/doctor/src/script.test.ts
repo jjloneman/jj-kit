@@ -109,18 +109,18 @@ describe("readScript", () => {
   });
 
   test.each([
-    "GATE",
-    "GATE && x",
-    "x && GATE",
-    "A=1 B='2 3' GATE",
-    "A=1 && GATE",
-    "GATE a 'b && c'",
-    "GATE src/**/*.{ts,js}",
-    "x a#b && GATE",
-    "x && 'GATE'",
-    'A="$(x)" GATE',
-    "[ -d src ] && GATE",
-  ])("counts the gate in %s", (text) => {
+    { description: "GATE" },
+    { description: "GATE && x" },
+    { description: "x && GATE" },
+    { description: "A=1 B='2 3' GATE" },
+    { description: "A=1 && GATE" },
+    { description: "GATE a 'b && c'" },
+    { description: "GATE src/**/*.{ts,js}" },
+    { description: "x a#b && GATE" },
+    { description: "x && 'GATE'" },
+    { description: 'A="$(x)" GATE' },
+    { description: "[ -d src ] && GATE" },
+  ])("counts the gate in $description", ({ description: text }) => {
     // Given - a plain chain
 
     // When/Then - it's read
@@ -227,11 +227,23 @@ describe("readScript", () => {
 
 describe("splitChain", () => {
   test.each([
-    { expected: [["a", "b c", "d e"]], text: `a 'b c' "d e"` },
-    { expected: [["ab"], ["c d"]], text: `a"b" && c\\ d` },
-    { expected: [["a", 'b"c', "d\\e", "$f"]], text: `a "b\\"c" "d\\e" "$f"` },
-    { expected: [["a", ""]], text: "  a\t'' " },
-  ])("takes the quotes and escapes off $text", ({ expected, text }) => {
+    {
+      description: "both quotes",
+      expected: [["a", "b c", "d e"]],
+      text: `a 'b c' "d e"`,
+    },
+    {
+      description: "a quote inside a word and an escape",
+      expected: [["ab"], ["c d"]],
+      text: `a"b" && c\\ d`,
+    },
+    {
+      description: "escapes in double quotes",
+      expected: [["a", 'b"c', "d\\e", "$f"]],
+      text: `a "b\\"c" "d\\e" "$f"`,
+    },
+    { description: "an empty word", expected: [["a", ""]], text: "  a\t'' " },
+  ])("reads $description as the shell does", ({ expected, text }) => {
     // Given - a script with quotes or escapes
 
     // When/Then - its words are what the shell passes on

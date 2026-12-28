@@ -168,17 +168,17 @@ describe("isIgnored", () => {
     // Then - only the ignored names match.
     expect(isMatch).toBe(shouldMatch);
   });
-});
 
-test("a later entry ignores a name again", () => {
-  // Given - a negation before the glob that covers it.
-  const config = readChangesetConfig('{"ignore":["!@acme/new","@acme/*"]}');
+  test("a later entry ignores a name again", () => {
+    // Given - a negation before the glob that covers it.
+    const config = readChangesetConfig('{"ignore":["!@acme/new","@acme/*"]}');
 
-  // When - the negated name is checked.
-  const isMatch = isIgnored({ config, name: "@acme/new" });
+    // When - the negated name is checked.
+    const isMatch = isIgnored({ config, name: "@acme/new" });
 
-  // Then - the later glob wins, as in Changesets.
-  expect(isMatch).toBe(true);
+    // Then - the later glob wins, as in Changesets.
+    expect(isMatch).toBe(true);
+  });
 });
 
 describe("isReleased", () => {

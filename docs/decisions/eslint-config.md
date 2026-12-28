@@ -11,9 +11,10 @@ description:
   `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML, and
-  `jj-kit/test-phase-comments` for test files; jj-kit lints with its source and
-  the plugin's through workspace `exports` that `publishConfig` swaps for
-  `dist/`."
+  `jj-kit/table-test-description`, `jj-kit/test-phase-comments` and
+  `vitest/require-top-level-describe` for test files; jj-kit lints with its
+  source and the plugin's through workspace `exports` that `publishConfig` swaps
+  for `dist/`."
 tags:
   - comments
   - eslint
@@ -48,12 +49,13 @@ sources:
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T10:46:56Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T00:38:35Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
   - { by: "human:jjloneman", at: "2026-12-25T17:48:12Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T01:36:33Z" }
 ---
 
 # What the shared ESLint config holds
@@ -518,6 +520,23 @@ verified:
     `recommended`, `test` over `it`, `prefer-import-in-mock` and `valid-expect`
     allowing Vitest's `expect(value, message)`, and `jj-kit/test-phase-comments`
     ([#274]), since only the option says which files are tests;
+    - **`jj-kit/table-test-description` and `vitest/require-top-level-describe`
+      are on too** ([#275]), the two halves of the owner's test shape: a table
+      named by `$description`, and every test and hook inside a `describe`.
+      - Vitest's rule leaves alone a hook or test imported from another module,
+        and reads Vitest's globals.
+      - It doesn't know `suite` or `test.describe`, so it reports a test inside
+        one unless a `describe` holds both.
+      - Its `maxNumberOfTopLevelDescribes` stays unset, since many files test
+        several units.
+      - In jj-kit it reported 55 hooks and one test, in 36 files (run on
+        2026-12-27); a hook several blocks need became a named function each of
+        them registers.
+      - **Rejected: one outer `describe` around such a file,** which re-indents
+        the whole file and adds a level to every test's name.
+      - **Rejected: `vitest/valid-title`'s `mustMatch` for the tables,** which
+        takes one pattern for every `test` title, so a plain test would need
+        `$description` too.
   - `allowDefaultProject`, for loose files no `tsconfig.json` includes, passed
     to typescript-eslint's project service[^tseslint-project-service].
     - typescript-eslint 8.73.0 keeps one project service per process, built from
@@ -625,6 +644,8 @@ verified:
 - [#273], which padded loops, `if`, `switch` and `try` statements, wrapped
   declarations and `return`.
 - [#274], which asked each test for phase comments.
+- [#275], which asked each table for `$description`, and hooks inside a
+  `describe`.
 - [#300], which pads a statement Prettier wraps.
 - [#1], the roadmap.
 
@@ -687,5 +708,6 @@ verified:
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
 [#273]: https://github.com/jjloneman/jj-kit/issues/273
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
+[#275]: https://github.com/jjloneman/jj-kit/issues/275
 [#295]: https://github.com/jjloneman/jj-kit/pull/295
 [#300]: https://github.com/jjloneman/jj-kit/issues/300

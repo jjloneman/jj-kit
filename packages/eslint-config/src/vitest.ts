@@ -15,6 +15,9 @@ export function vitestConfig(files: readonly string[]): ConfigWithExtends {
     files: [...files],
     name: "jj-kit-eslint-config/vitest",
     rules: {
+      // `$description` in every table test's name, and one in every row.
+      "jj-kit/table-test-description": "error",
+
       // `// Given - …`, `// When - …` and `// Then - …` in every test.
       "jj-kit/test-phase-comments": "error",
 
@@ -27,6 +30,9 @@ export function vitestConfig(files: readonly string[]): ConfigWithExtends {
       // `vi.mock(import("./x.ts"), …)` types the factory's return against
       // the real module, which a string path can't; autofixable.
       "vitest/prefer-import-in-mock": "error",
+
+      // Every test and hook inside a `describe`.
+      "vitest/require-top-level-describe": "error",
 
       // Vitest's `expect(value, message)` takes a failure message second,
       // which the rule's Jest-shaped default of one argument rejects.

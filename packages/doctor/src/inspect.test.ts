@@ -38,10 +38,6 @@ const SCORECARD = [
     `@${NEW_SHA} # scorecard@0.2.0`,
 ].join("\n");
 
-afterEach(() => {
-  removeRepos();
-});
-
 /**
  * Builds a root manifest that dev-depends on one package.
  *
@@ -61,6 +57,8 @@ function dependsOn({
 }
 
 describe("inspect", () => {
+  afterEach(removeRepos);
+
   test("says every piece is missing where each could be used", () => {
     // Given - a repo that uses none
 

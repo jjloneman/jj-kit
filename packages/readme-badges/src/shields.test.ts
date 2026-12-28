@@ -65,11 +65,11 @@ describe("escapeStatic", () => {
 
 describe("isLastCommitBranch", () => {
   test.each([
-    { branch: "release/v1", isTaken: true },
-    { branch: "deploy@1", isTaken: true },
-    { branch: "vs+vc/a", isTaken: true },
-    { branch: "release/v1#2", isTaken: false },
-  ])("is $isTaken for $branch", ({ branch, isTaken }) => {
+    { branch: "release/v1", description: "a /", isTaken: true },
+    { branch: "deploy@1", description: "an @", isTaken: true },
+    { branch: "vs+vc/a", description: "a +", isTaken: true },
+    { branch: "release/v1#2", description: "a #", isTaken: false },
+  ])("is $isTaken for a branch with $description", ({ branch, isTaken }) => {
     // Given - a branch's name
 
     // When - it's checked

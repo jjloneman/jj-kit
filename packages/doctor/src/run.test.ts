@@ -29,10 +29,6 @@ const { version: VERSION } = JSON.parse(
 const DOCS =
   "https://github.com/jjloneman/jj-kit/blob/main/docs/references/consuming.md";
 
-afterEach(() => {
-  removeRepos();
-});
-
 /**
  * Runs the command on a repo, with fabricated tags.
  *
@@ -76,6 +72,8 @@ function run({
 }
 
 describe("runDoctor", () => {
+  afterEach(removeRepos);
+
   test("prints each group, with what to do about each piece", () => {
     // Given - a private repo with one piece of each state, and a wrong pin
     const root = makeRepo({

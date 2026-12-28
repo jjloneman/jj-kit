@@ -17,7 +17,7 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:50:41Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T19:16:50Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -30,6 +30,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T01:36:33Z" }
 ---
 
 # Architecture
@@ -137,8 +138,9 @@ graph LR
     on for TypeScript beside `perfectionist/sort-imports` ([#59]), turns
     `jj-kit/multi-key-item-spacing` on for every YAML file,
     `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML,
-    and `jj-kit/test-phase-comments` for the files its `vitest` option names
-    ([#274]).
+    and `jj-kit/table-test-description` ([#275]) and
+    `jj-kit/test-phase-comments` ([#274]) for the files its `vitest` option
+    names.
   - In the workspace, both packages' `exports` name their `src/`, and
     `publishConfig` swaps in `dist/` when pnpm packs them, so jj-kit lints with
     the source under review and no build.
@@ -282,6 +284,7 @@ graph TD
 [#170]: https://github.com/jjloneman/jj-kit/issues/170
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
+[#275]: https://github.com/jjloneman/jj-kit/issues/275
 [#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#280]: https://github.com/jjloneman/jj-kit/issues/280
 [#291]: https://github.com/jjloneman/jj-kit/issues/291

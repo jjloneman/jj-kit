@@ -46,6 +46,12 @@ const ODD_NAMES: readonly string[] = [
 let repo: Repo;
 let stderr: MockInstance<typeof process.stderr.write>;
 
+/** Restores the spies and removes the repo. */
+function closeRepo(): void {
+  vi.restoreAllMocks();
+  repo.remove();
+}
+
 /**
  * Collects what the hook logged.
  *
@@ -53,6 +59,12 @@ let stderr: MockInstance<typeof process.stderr.write>;
  */
 function logged(): string[] {
   return stderr.mock.calls.map(([chunk]) => String(chunk).trimEnd());
+}
+
+/** Creates a repo, and catches what the hook writes to stderr. */
+function openRepo(): void {
+  repo = createRepo();
+  stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
 }
 
 /**
@@ -155,17 +167,10 @@ export const printers = { x: { print: () => "" } };
   repo.git("commit", "--quiet", "--message=plugin");
 }
 
-beforeEach(() => {
-  repo = createRepo();
-  stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  repo.remove();
-});
-
 describe("runPreCommit", () => {
+  beforeEach(openRepo);
+  afterEach(closeRepo);
+
   test("passes with nothing staged", () => {
     // Given - a clean repo
 
@@ -1104,6 +1109,9 @@ describe("runPreCommit", () => {
 });
 
 describe("the second round", () => {
+  beforeEach(openRepo);
+  afterEach(closeRepo);
+
   /** How a file is staged, for a test that covers both. */
   const STAGINGS = [
     { description: "a fully staged file", isPartial: false },

@@ -51,15 +51,15 @@ const LONG_LINE: string = WRAPPED_LINES.join(" ");
 /** A scratch consumer whose config is the base, re-exported. */
 let scratch: Scratch;
 
-beforeAll(() => {
-  scratch = createScratch('export { default } from "{{src}}/index.ts";\n');
-});
-
-afterAll(() => {
-  scratch.remove();
-});
-
 describe("the base config", () => {
+  beforeAll(() => {
+    scratch = createScratch('export { default } from "{{src}}/index.ts";\n');
+  });
+
+  afterAll(() => {
+    scratch.remove();
+  });
+
   test.each([
     {
       description: "an extensionless git hook is formatted as shell",

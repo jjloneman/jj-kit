@@ -92,9 +92,12 @@ describe("PIECES", () => {
     expect(linked.filter((anchor) => !anchors.includes(anchor))).toEqual([]);
   });
 
-  test.each(["docs/references/consuming.md", "packages/doctor/README.md"])(
-    "names real pieces, rules and gates in the skip list %s shows",
-    (file) => {
+  test.each([
+    { description: "docs/references/consuming.md" },
+    { description: "packages/doctor/README.md" },
+  ])(
+    "names real pieces, rules and gates in the skip list $description shows",
+    ({ description: file }) => {
       // Given - each JSON example in the doc that holds a skip list
       const lists = [
         ...readFileSync(path.join(ROOT, file), "utf8").matchAll(

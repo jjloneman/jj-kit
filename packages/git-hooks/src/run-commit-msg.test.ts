@@ -32,14 +32,10 @@ const GOOD = "feat(api): ✨ add a route";
 
 let repo: Repo;
 
-beforeEach(() => {
-  repo = createRepo(false);
-  repo.git("config", "core.editor", "true");
-});
-
-afterEach(() => {
+/** Removes the repo. */
+function closeRepo(): void {
   repo.remove();
-});
+}
 
 /**
  * Reads the last commit's subject.
@@ -68,6 +64,12 @@ function makeConflict(): void {
   useHook();
 }
 
+/** Creates a repo whose commits open no editor. */
+function openRepo(): void {
+  repo = createRepo(false);
+  repo.git("config", "core.editor", "true");
+}
+
 /**
  * Stages a new version of a file.
  *
@@ -90,6 +92,9 @@ function useHook(): void {
 }
 
 describe("jj-kit-commit-msg as a git hook", () => {
+  beforeEach(openRepo);
+  afterEach(closeRepo);
+
   test("is executable, or git would skip it", () => {
     // Given - jj-kit's own hook
     const hook = path.join(JJ_KIT_HOOKS, "commit-msg");
@@ -267,6 +272,9 @@ describe("jj-kit-commit-msg as a git hook", () => {
 });
 
 describe("runCommitMsg", () => {
+  beforeEach(openRepo);
+  afterEach(closeRepo);
+
   let stderr: MockInstance<typeof process.stderr.write>;
 
   beforeEach(() => {
@@ -372,20 +380,21 @@ describe("runCommitMsg", () => {
     );
   });
 
-  test.each([{ argv: [] }, { argv: [""] }, { argv: ["a", "b"] }])(
-    "asks for one file when given $argv",
-    ({ argv }) => {
-      // Given - the wrong arguments
+  test.each([
+    { argv: [], description: "none" },
+    { argv: [""], description: "an empty name" },
+    { argv: ["a", "b"], description: "two" },
+  ])("asks for one file when given $description", ({ argv }) => {
+    // Given - the wrong arguments
 
-      // When - running the command
-      const code = runCommitMsg({ argv, cwd: repo.root, env: repo.env });
+    // When - running the command
+    const code = runCommitMsg({ argv, cwd: repo.root, env: repo.env });
 
-      // Then - it prints its usage
-      expect(code).toBe(2);
+    // Then - it prints its usage
+    expect(code).toBe(2);
 
-      expect(stderr).toHaveBeenCalledWith(
-        "jj-kit-commit-msg: usage: jj-kit-commit-msg <message file>\n"
-      );
-    }
-  );
+    expect(stderr).toHaveBeenCalledWith(
+      "jj-kit-commit-msg: usage: jj-kit-commit-msg <message file>\n"
+    );
+  });
 });

@@ -112,17 +112,17 @@ function writeScripts({
   repo.git("commit", "--quiet", "--message=scripts");
 }
 
-beforeEach(() => {
-  repo = createRepo();
-  stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-  repo.remove();
-});
-
 describe("runPrePush", () => {
+  beforeEach(() => {
+    repo = createRepo();
+    stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    repo.remove();
+  });
+
   test("typechecks without git's repo variables or config", async () => {
     // Given - scripts that pass
     writeScripts({});

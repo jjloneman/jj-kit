@@ -18,14 +18,6 @@ const PATIENCE_MS = 5000;
 /** The folder that holds the fake git. */
 let bin = "";
 
-beforeEach(() => {
-  bin = mkdtempSync(path.join(tmpdir(), "jj-kit-doctor-git-"));
-});
-
-afterEach(() => {
-  rmSync(bin, { force: true, recursive: true });
-});
-
 /**
  * Lists the tags with a fake `git` first on `PATH`.
  *
@@ -49,6 +41,14 @@ function fetchWith(script: string): ReturnType<typeof fetchTags> {
 }
 
 describe("fetchTags", () => {
+  beforeEach(() => {
+    bin = mkdtempSync(path.join(tmpdir(), "jj-kit-doctor-git-"));
+  });
+
+  afterEach(() => {
+    rmSync(bin, { force: true, recursive: true });
+  });
+
   test("reads each release git lists", () => {
     // Given - a git that lists one tag
 

@@ -59,10 +59,10 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   - It sets no `files` of its own, so it lints whatever you name, `.vue` or
     `.svelte` files included.
   - `header-comment-spacing`, `long-comment-block`, `max-regex-length`,
-    `no-dotted-jsdoc-param` and `test-phase-comments` read JavaScript only, and
-    `max-comment-length` JavaScript, YAML and JSONC: turned on for a file
-    another language plugin parses, such as Markdown, each stops ESLint with a
-    config error naming the rule.
+    `no-dotted-jsdoc-param`, `table-test-description` and `test-phase-comments`
+    read JavaScript only, and `max-comment-length` JavaScript, YAML and JSONC:
+    turned on for a file another language plugin parses, such as Markdown, each
+    stops ESLint with a config error naming the rule.
   - The YAML rules, `emoji-job-step-names`, `multi-key-item-spacing` and
     `pinned-uses`, read YAML, so `recommended` leaves them out; turn them on for
     your YAML, as [`jj-kit-eslint-config`](../eslint-config/README.md) does.
@@ -72,9 +72,11 @@ pnpm add --save-dev --save-exact @jjloneman/jj-kit-eslint-plugin
   - `lines-around-comment` needs `@stylistic/eslint-plugin` and the options you
     give it, so `recommended` leaves it out too; turn it on in place of
     stylistic's own, as `jj-kit-eslint-config` does.
-  - `test-phase-comments` is for test files, which only you can name, so
-    `recommended` leaves it out too; its
-    [page](docs/rules/test-phase-comments.md) shows how to turn it on.
+  - `table-test-description` and `test-phase-comments` are for test files, which
+    only you can name, so `recommended` leaves them out too; the
+    [`table-test-description`](docs/rules/table-test-description.md) and
+    [`test-phase-comments`](docs/rules/test-phase-comments.md) pages show how to
+    turn each on.
 
 ```ts
 import kitPlugin from "@jjloneman/jj-kit-eslint-plugin";
@@ -150,4 +152,5 @@ export default defineConfig(
 | [`no-blank-line-in-import-group`](docs/rules/no-blank-line-in-import-group.md) | A blank line inside an import group with no comment under it                   | No               | Yes     |
 | [`no-dotted-jsdoc-param`](docs/rules/no-dotted-jsdoc-param.md)                 | A dotted TSDoc `@param` name                                                   | Yes              | No      |
 | [`pinned-uses`](docs/rules/pinned-uses.md)                                     | A GitHub Actions `uses:` an upstream can move                                  | No               | No      |
+| [`table-test-description`](docs/rules/table-test-description.md)               | A table test not named by `$description`, or a row with none                   | No               | No      |
 | [`test-phase-comments`](docs/rules/test-phase-comments.md)                     | A test with no `// Given - …`, `// When - …` or `// Then - …` comment          | No               | Yes     |

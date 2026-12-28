@@ -84,8 +84,6 @@ const EXCLUDES = [
   "tested.ts",
 ];
 
-afterEach(removeRepos);
-
 /**
  * Runs Vitest with plain options, past the check, to see what it measures.
  *
@@ -138,25 +136,34 @@ function toSiblingGlob(dir: string): string {
 }
 
 describe("the check and Vitest agree", () => {
-  test.each(SOURCES)("on the source glob %s", (source) => {
-    // Given - what Vitest measures for it
-    const { measured, root } = measure({ sources: [source] });
+  afterEach(removeRepos);
 
-    // When - the check reads it
-    const problems = findProblems({
-      exclude: {},
-      root,
-      sources: [source],
-      tests: TESTS,
-    });
+  test.each(SOURCES.map((source) => ({ description: source })))(
+    "on the source glob $description",
+    ({ description: source }) => {
+      // Given - what Vitest measures for it
+      const { measured, root } = measure({ sources: [source] });
 
-    // Then - it complains exactly when nothing was measured
-    expect(problems.length === 0, measured.join()).toBe(measured.length > 0);
-  });
+      // When - the check reads it
+      const problems = findProblems({
+        exclude: {},
+        root,
+        sources: [source],
+        tests: TESTS,
+      });
 
-  test.each(["src/*.spec.ts", "src/*.test.ts", "src/*.ts"])(
-    "on the source glob %s, with projects",
-    (source) => {
+      // Then - it complains exactly when nothing was measured
+      expect(problems.length === 0, measured.join()).toBe(measured.length > 0);
+    }
+  );
+
+  test.each([
+    { description: "src/*.spec.ts" },
+    { description: "src/*.test.ts" },
+    { description: "src/*.ts" },
+  ])(
+    "on the source glob $description, with projects",
+    ({ description: source }) => {
       // Given - what Vitest measures when a project names the tests
       const { measured, root } = measure({
         hasProjects: true,
@@ -218,6 +225,8 @@ describe("the check and Vitest agree", () => {
 });
 
 describe("the check and Vitest agree, among src/**/*.ts,", () => {
+  afterEach(removeRepos);
+
   /** What Vitest measures with nothing left out. */
   let all: string[] = [];
 
@@ -225,28 +234,31 @@ describe("the check and Vitest agree, among src/**/*.ts,", () => {
     all = measure({ sources: ["src/**/*.ts"] }).measured;
   });
 
-  test.each(EXCLUDES)("on the exclude %s", (exclude) => {
-    // Given - what Vitest measures without it
-    const sources = ["src/**/*.ts"];
-    const { measured, root } = measure({ exclude: [exclude], sources });
+  test.each(EXCLUDES.map((exclude) => ({ description: exclude })))(
+    "on the exclude $description",
+    ({ description: exclude }) => {
+      // Given - what Vitest measures without it
+      const sources = ["src/**/*.ts"];
+      const { measured, root } = measure({ exclude: [exclude], sources });
 
-    // When - the check reads it
-    const problems = findProblems({
-      exclude: { [exclude]: "a reason" },
-      root,
-      sources,
-      tests: TESTS,
-    });
+      // When - the check reads it
+      const problems = findProblems({
+        exclude: { [exclude]: "a reason" },
+        root,
+        sources,
+        tests: TESTS,
+      });
 
-    // Then - it passes only one that takes files away, and never one that
-    // hides a folder's untested file without naming it
-    const isHalfHidden =
-      measured.includes("src/gen/tested.ts") &&
-      !measured.includes("src/gen/untested.ts") &&
-      !exclude.endsWith("untested.ts");
+      // Then - it passes only one that takes files away, and never one that
+      // hides a folder's untested file without naming it
+      const isHalfHidden =
+        measured.includes("src/gen/tested.ts") &&
+        !measured.includes("src/gen/untested.ts") &&
+        !exclude.endsWith("untested.ts");
 
-    expect(problems.length === 0, measured.join()).toBe(
-      measured.length < all.length && !isHalfHidden
-    );
-  });
+      expect(problems.length === 0, measured.join()).toBe(
+        measured.length < all.length && !isHalfHidden
+      );
+    }
+  );
 });

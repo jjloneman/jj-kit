@@ -14,18 +14,18 @@ vi.mock(import("./run.ts"), () => ({
 /** The arguments the bin reads, saved to restore after each test. */
 const SAVED_ARGV: string[] = process.argv;
 
-beforeEach(() => {
-  vi.resetModules();
-  process.argv = ["node", "bin", "--check"];
-});
-
-afterEach(() => {
-  process.argv = SAVED_ARGV;
-  process.exitCode = undefined;
-  vi.restoreAllMocks();
-});
-
 describe("jj-kit-readme-badges", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    process.argv = ["node", "bin", "--check"];
+  });
+
+  afterEach(() => {
+    process.argv = SAVED_ARGV;
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+  });
+
   test("runs the command with its arguments, prints its output and exits with its code", async () => {
     // Given - a mocked runner that prints and returns 1, and captured output
     const stdout = vi

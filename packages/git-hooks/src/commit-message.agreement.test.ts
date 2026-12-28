@@ -59,9 +59,13 @@ describe("the commit message check", () => {
     expect([...DEFAULT_TYPES]).toEqual([...table]);
   });
 
-  test.each([...new Set([...DEFAULT_TYPES.values()].flat()), ...OTHER_EMOJIS])(
-    "passes %s only as the changelog reads it",
-    (emoji) => {
+  test.each(
+    [...new Set([...DEFAULT_TYPES.values()].flat()), ...OTHER_EMOJIS].map(
+      (emoji) => ({ description: emoji })
+    )
+  )(
+    "passes $description only as the changelog reads it",
+    ({ description: emoji }) => {
       // Given - a repo whose one type takes the emoji
       const settings: CommitSettings = {
         scopes: undefined,
@@ -86,17 +90,22 @@ describe("the commit message check", () => {
     }
   );
 
-  test.each(UNREADABLE_EMOJIS)("takes no setting of '%s'", (emoji) => {
-    // Given - a string the changelog doesn't read as a gitmoji
-    const { gitmoji } = parseConventionalSubject(`feat(api): ${emoji} add it`);
+  test.each(UNREADABLE_EMOJIS.map((emoji) => ({ description: emoji })))(
+    "takes no setting of '$description'",
+    ({ description: emoji }) => {
+      // Given - a string the changelog doesn't read as a gitmoji
+      const { gitmoji } = parseConventionalSubject(
+        `feat(api): ${emoji} add it`
+      );
 
-    // When - checking whether a setting may hold it
-    const isAllowed = isGitmoji(emoji);
+      // When - checking whether a setting may hold it
+      const isAllowed = isGitmoji(emoji);
 
-    // Then - neither takes it
-    expect(gitmoji).toBeUndefined();
-    expect(isAllowed).toBe(false);
-  });
+      // Then - neither takes it
+      expect(gitmoji).toBeUndefined();
+      expect(isAllowed).toBe(false);
+    }
+  );
 
   test("passes the version PR's own titles", () => {
     // Given - the titles version-or-release writes by default

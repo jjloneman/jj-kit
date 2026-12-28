@@ -14,11 +14,9 @@ import {
 import { BadgeError } from "./errors.ts";
 import { composePath, findRoot, loadRoot } from "./repo.ts";
 
-afterEach(() => {
-  removeRepos();
-});
-
 describe("composePath", () => {
+  afterEach(removeRepos);
+
   test("composes a decomposed name that leads to the same folder", () => {
     // Given - a folder macOS keeps decomposed, found by either form
     const dir = makeRepo({ [`${DECOMPOSED}/a.md`]: "" });
@@ -108,6 +106,8 @@ describe("composePath", () => {
 });
 
 describe("findRoot", () => {
+  afterEach(removeRepos);
+
   test.each([
     {
       description: ".git as a folder",
@@ -147,6 +147,8 @@ describe("findRoot", () => {
 });
 
 describe("loadRoot", () => {
+  afterEach(removeRepos);
+
   test.each([
     {
       description: "a pnpm-workspace.yaml",

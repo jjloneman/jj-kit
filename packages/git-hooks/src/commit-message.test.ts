@@ -77,9 +77,13 @@ describe("checkSubject", () => {
 
   test.each(
     [...DEFAULT_TYPES].flatMap(([type, emojis]) =>
-      emojis.map((emoji) => ({ emoji, type }))
+      emojis.map((emoji) => ({
+        description: `${type} with ${emoji}`,
+        emoji,
+        type,
+      }))
     )
-  )("passes $type with $emoji", ({ emoji, type }) => {
+  )("passes $description", ({ emoji, type }) => {
     // Given - a subject with one of the type's own emojis
     const subject = `${type}(api): ${emoji} change a route`;
 
@@ -409,19 +413,49 @@ describe("checkBody", () => {
 
 describe("isGitSubject", () => {
   test.each([
-    "Merge branch 'main' into feature/x",
-    "Merge branches 'a' and 'b'",
-    "Merge commit '0a1b2c3'",
-    "Merge pull request #12 from ada/x",
-    "Merge remote-tracking branch 'origin/main'",
-    "Merge remote-tracking branches 'origin/a' and 'origin/b'",
-    "Merge tag 'v1.0.0'",
-    'Reapply "feat(api): ✨ add a route"',
-    'Revert "feat(api): ✨ add a route"',
-    "amend! feat(api): ✨ add a route",
-    "fixup! feat(api): ✨ add a route",
-    "squash! feat(api): ✨ add a route",
-  ])("is true for %s", (message) => {
+    {
+      description: "a merged branch",
+      message: "Merge branch 'main' into feature/x",
+    },
+    {
+      description: "two merged branches",
+      message: "Merge branches 'a' and 'b'",
+    },
+    { description: "a merged commit", message: "Merge commit '0a1b2c3'" },
+    {
+      description: "a merged pull request",
+      message: "Merge pull request #12 from ada/x",
+    },
+    {
+      description: "a merged remote branch",
+      message: "Merge remote-tracking branch 'origin/main'",
+    },
+    {
+      description: "two merged remote branches",
+      message: "Merge remote-tracking branches 'origin/a' and 'origin/b'",
+    },
+    { description: "a merged tag", message: "Merge tag 'v1.0.0'" },
+    {
+      description: "a reapplied commit",
+      message: 'Reapply "feat(api): ✨ add a route"',
+    },
+    {
+      description: "a reverted commit",
+      message: 'Revert "feat(api): ✨ add a route"',
+    },
+    {
+      description: "an amend! commit",
+      message: "amend! feat(api): ✨ add a route",
+    },
+    {
+      description: "a fixup! commit",
+      message: "fixup! feat(api): ✨ add a route",
+    },
+    {
+      description: "a squash! commit",
+      message: "squash! feat(api): ✨ add a route",
+    },
+  ])("is true for $description", ({ message }) => {
     // Given - a subject git writes
 
     // When - reading it
@@ -432,15 +466,30 @@ describe("isGitSubject", () => {
   });
 
   test.each([
-    "Merge branching logic into the api",
-    "Merge commits view into history",
-    "Merge tagging and release code",
-    "Merge the two routes",
-    "Revert the route",
-    "Squashed commit of the following:",
-    "feat(api): ✨ add a route",
-    "fixup the route",
-  ])("is false for %s", (message) => {
+    {
+      description: "prose about branching",
+      message: "Merge branching logic into the api",
+    },
+    {
+      description: "prose about commits",
+      message: "Merge commits view into history",
+    },
+    {
+      description: "prose about tagging",
+      message: "Merge tagging and release code",
+    },
+    { description: "prose about a merge", message: "Merge the two routes" },
+    { description: "prose about a revert", message: "Revert the route" },
+    {
+      description: "a squash merge",
+      message: "Squashed commit of the following:",
+    },
+    {
+      description: "a conventional subject",
+      message: "feat(api): ✨ add a route",
+    },
+    { description: "prose about a fixup", message: "fixup the route" },
+  ])("is false for $description", ({ message }) => {
     // Given - a subject a person writes, or a squash merge's
 
     // When - reading it

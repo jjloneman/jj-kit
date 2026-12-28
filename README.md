@@ -138,6 +138,9 @@ repo inherits
 - **`jj-kit/emoji-job-step-names`** wants every GitHub Actions job's and named
   step's `name` to open with an emoji; `jj-kit-eslint-config` turns it on for
   GitHub's YAML.
+- **`jj-kit/table-test-description`** wants every `test.each` and
+  `describe.each` title to hold `$description`, and each row a `description`;
+  `jj-kit-eslint-config`'s `vitest` option turns it on.
 - **`jj-kit/test-phase-comments`** wants a comment for each phase a test marks,
   such as `// Given - a failed entry`, and at least one in every test; `--fix`
   adds a blank line between two stacked ones, and `jj-kit-eslint-config`'s

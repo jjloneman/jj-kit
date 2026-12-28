@@ -81,16 +81,17 @@ description:
   `sort-imports`, `sort-exports` or `sort-modules` would move with the file's
   first statement, fixing it ahead of the sorter; the plugin's YAML rules,
   `pinned-uses`, `multi-key-item-spacing` and `emoji-job-step-names`,
-  `lines-around-comment`, `no-blank-line-in-import-group` and
-  `test-phase-comments` stay out of `recommended`; `test-phase-comments` reports
-  a test that marks none of its phases, a malformed phase and two stacked ones;
-  each rule's docs are their own `docs/rules/<rule>.md`, which its
-  `meta.docs.url` names; `max-regex-length` parses with
-  `@eslint-community/regexpp`, its one runtime dependency, at ESLint's own
-  range; `max-comment-length`, in `recommended`, reports a comment past column
-  80, line by line, in JavaScript, YAML and JSONC, unless no wrap could bring
-  its line there, it's a directive, or it's a YAML pin's tag, and fixes only a
-  one-line JavaScript comment that wraps without judgment.
+  `lines-around-comment`, `no-blank-line-in-import-group`,
+  `table-test-description` and `test-phase-comments` stay out of `recommended`;
+  `table-test-description` reports a table test not named by its rows'
+  `description`; `test-phase-comments` reports a test that marks none of its
+  phases, a malformed phase and two stacked ones; each rule's docs are their own
+  `docs/rules/<rule>.md`, which its `meta.docs.url` names; `max-regex-length`
+  parses with `@eslint-community/regexpp`, its one runtime dependency, at
+  ESLint's own range; `max-comment-length`, in `recommended`, reports a comment
+  past column 80, line by line, in JavaScript, YAML and JSONC, unless no wrap
+  could bring its line there, it's a directive, or it's a YAML pin's tag, and
+  fixes only a one-line JavaScript comment that wraps without judgment.
 - [How the monorepo is built](workspace-tooling.md) - A plain pnpm workspace
   with Changesets, and no monorepo framework such as Nx, Turborepo or Lerna;
   shared versions live in a pnpm catalog, packages depend on each other as
@@ -126,9 +127,10 @@ description:
   `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML, and
-  `jj-kit/test-phase-comments` for test files; jj-kit lints with its source and
-  the plugin's through workspace `exports` that `publishConfig` swaps for
-  `dist/`.
+  `jj-kit/table-test-description`, `jj-kit/test-phase-comments` and
+  `vitest/require-top-level-describe` for test files; jj-kit lints with its
+  source and the plugin's through workspace `exports` that `publishConfig` swaps
+  for `dist/`.
 - [What the shared Prettier config holds](prettier-config.md) -
   `jj-kit-prettier-config` ships the settings every copy shared, with its
   plugins as imported modules so pnpm consumers can load them,

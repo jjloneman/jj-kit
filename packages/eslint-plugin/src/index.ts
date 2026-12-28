@@ -13,6 +13,7 @@ import { MULTI_KEY_ITEM_SPACING } from "./multi-key-item-spacing.ts";
 import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.ts";
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
 import { PINNED_USES } from "./pinned-uses.ts";
+import { TABLE_TEST_DESCRIPTION } from "./table-test-description.ts";
 import { PHASE_PATTERN, TEST_PHASE_COMMENTS } from "./test-phase-comments.ts";
 
 /** The plugin's flat-config shape, with the members it always sets. */
@@ -78,6 +79,9 @@ export type KitRules = {
   /** Reports a GitHub Actions `uses:` not pinned by full SHA and tag. */
   "pinned-uses": KitRule;
 
+  /** Reports a table test not named by its rows' `description`. */
+  "table-test-description": KitRule;
+
   /** Reports a test with no Given, When or Then comment. */
   "test-phase-comments": KitRule;
 };
@@ -97,6 +101,7 @@ const RULES: KitRules = {
   "no-blank-line-in-import-group": NO_BLANK_LINE_IN_IMPORT_GROUP,
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
   "pinned-uses": PINNED_USES,
+  "table-test-description": TABLE_TEST_DESCRIPTION,
   "test-phase-comments": TEST_PHASE_COMMENTS,
 };
 
@@ -135,8 +140,8 @@ const PLUGIN: KitPlugin = {
  *   its `meta.docs.recommended` says otherwise, as each YAML rule's does:
  *   a repo extends this config for JavaScript and TypeScript, not YAML; so
  *   does `no-blank-line-in-import-group`'s, which needs perfectionist and the
- *   repo's own `sort-imports` options, and `test-phase-comments`', since only
- *   the repo knows which files are tests.
+ *   repo's own `sort-imports` options, and `table-test-description`'s and
+ *   `test-phase-comments`', since only the repo knows which files are tests.
  *
  * - No `files`, as in ESLint's own plugin docs and typescript-eslint's
  *   rules: the repo scopes it with `extends` beside its own `files`, which
@@ -170,6 +175,7 @@ export {
   NO_DOTTED_JSDOC_PARAM,
   PHASE_PATTERN,
   PINNED_USES,
+  TABLE_TEST_DESCRIPTION,
   TEST_PHASE_COMMENTS,
 };
 

@@ -32,11 +32,9 @@ const LABEL_PROBLEM =
 const LINK_PROBLEM =
   "a URL that starts with https:// and holds only letters, digits and -._~:/?@!$&'()*+,=#, with anything else percent-encoded";
 
-afterEach(() => {
-  removeRepos();
-});
-
 describe("checkCustom", () => {
+  afterEach(removeRepos);
+
   test("takes an empty list", () => {
     // Given - a list with no badges
 

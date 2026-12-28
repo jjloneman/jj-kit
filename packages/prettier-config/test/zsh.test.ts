@@ -16,24 +16,24 @@ const ZSH_SCRIPT_FORMATTED =
 /** A scratch consumer whose config parses its scripts and hooks as zsh. */
 let scratch: Scratch;
 
-beforeAll(() => {
-  scratch = createScratch(
-    [
-      'import { createZshConfig } from "{{src}}/zsh.ts";',
-      "",
-      "export default createZshConfig({",
-      '  files: [".githooks/*", "lib/*.zsh"],',
-      "});",
-      "",
-    ].join("\n")
-  );
-});
-
-afterAll(() => {
-  scratch.remove();
-});
-
 describe("createZshConfig", () => {
+  beforeAll(() => {
+    scratch = createScratch(
+      [
+        'import { createZshConfig } from "{{src}}/zsh.ts";',
+        "",
+        "export default createZshConfig({",
+        '  files: [".githooks/*", "lib/*.zsh"],',
+        "});",
+        "",
+      ].join("\n")
+    );
+  });
+
+  afterAll(() => {
+    scratch.remove();
+  });
+
   test.each([
     { description: "a listed script", filePath: "lib/split.zsh" },
     {

@@ -29,26 +29,26 @@ const CLEAN = "const x = 1;\nalert(x);\n";
 
 let repo: Repo;
 
-beforeEach(() => {
-  repo = createRepo();
+describe("jj-kit-pre-commit as a git hook", () => {
+  beforeEach(() => {
+    repo = createRepo();
 
-  repo.write({
-    filePath: ".githooks/pre-commit",
-    isExecutable: true,
-    text: `#!/bin/sh\nexec node "${PRE_COMMIT}"\n`,
+    repo.write({
+      filePath: ".githooks/pre-commit",
+      isExecutable: true,
+      text: `#!/bin/sh\nexec node "${PRE_COMMIT}"\n`,
+    });
+
+    repo.git("config", "core.hooksPath", ".githooks");
+    repo.write({ filePath: "a.js", text: "" });
+    repo.git("add", ".");
+    repo.git("commit", "--quiet", "--no-verify", "--message=base");
   });
 
-  repo.git("config", "core.hooksPath", ".githooks");
-  repo.write({ filePath: "a.js", text: "" });
-  repo.git("add", ".");
-  repo.git("commit", "--quiet", "--no-verify", "--message=base");
-});
+  afterEach(() => {
+    repo.remove();
+  });
 
-afterEach(() => {
-  repo.remove();
-});
-
-describe("jj-kit-pre-commit as a git hook", () => {
   test.each([
     { args: ["--all"], description: "git commit -a" },
     { args: ["--", "a.js"], description: "git commit -- <path>" },

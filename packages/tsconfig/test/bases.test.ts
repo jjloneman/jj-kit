@@ -104,6 +104,18 @@ const TSC_TIMEOUT: number = TEST_TIMEOUT - 10_000;
 let root = "";
 
 /**
+ * Creates a fresh project for a test, ESM like a consumer's, which reaches
+ * this package and Node's types by name through its own `node_modules`.
+ */
+function createProject(): void {
+  root = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-tsconfig-")));
+  mkdirSync(path.join(root, "src"));
+  writeFileSync(path.join(root, "package.json"), '{ "type": "module" }');
+  linkInto({ name: "@jjloneman/jj-kit-tsconfig", target: PACKAGE_DIR });
+  linkDependency("@types/node");
+}
+
+/**
  * Link a package from this package's own `node_modules` into the fixture's.
  *
  * @param name - the package's npm name, such as `@types/node`.
@@ -127,6 +139,11 @@ function linkInto({
   const link = path.join(root, "node_modules", name);
   mkdirSync(path.dirname(link), { recursive: true });
   symlinkSync(target, link, "dir");
+}
+
+/** Removes the scratch project. */
+function removeProject(): void {
+  rmSync(root, { force: true, recursive: true });
 }
 
 /**
@@ -224,21 +241,10 @@ function writeProject({
   }
 }
 
-// A fresh project per test, ESM like a consumer's, which reaches this package
-// and Node's types by name through its own `node_modules`.
-beforeEach(() => {
-  root = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-tsconfig-")));
-  mkdirSync(path.join(root, "src"));
-  writeFileSync(path.join(root, "package.json"), '{ "type": "module" }');
-  linkInto({ name: "@jjloneman/jj-kit-tsconfig", target: PACKAGE_DIR });
-  linkDependency("@types/node");
-}, TEST_TIMEOUT);
-
-afterEach(() => {
-  rmSync(root, { force: true, recursive: true });
-}, TEST_TIMEOUT);
-
 describe("each base", { timeout: TEST_TIMEOUT }, () => {
+  beforeEach(createProject, TEST_TIMEOUT);
+  afterEach(removeProject, TEST_TIMEOUT);
+
   /** The options every base inherits from `base.json`. */
   const SHARED: CompilerOptions = {
     erasableSyntaxOnly: true,
@@ -253,14 +259,14 @@ describe("each base", { timeout: TEST_TIMEOUT }, () => {
 
   test.each<{
     /** The base under test, such as `node.json`. */
-    base: string;
+    description: string;
 
     /** The options the base must resolve to, on top of `SHARED`. */
     options: CompilerOptions;
   }>([
-    { base: "base.json", options: {} },
+    { description: "base.json", options: {} },
     {
-      base: "node.json",
+      description: "node.json",
       options: {
         allowImportingTsExtensions: true,
         module: "nodenext",
@@ -269,7 +275,7 @@ describe("each base", { timeout: TEST_TIMEOUT }, () => {
       },
     },
     {
-      base: "bundler.json",
+      description: "bundler.json",
       options: {
         allowImportingTsExtensions: true,
         module: "esnext",
@@ -278,7 +284,7 @@ describe("each base", { timeout: TEST_TIMEOUT }, () => {
       },
     },
     {
-      base: "lib.json",
+      description: "lib.json",
       options: {
         declaration: true,
         isolatedDeclarations: true,
@@ -286,7 +292,7 @@ describe("each base", { timeout: TEST_TIMEOUT }, () => {
         types: ["node"],
       },
     },
-  ])("$base sets its options", ({ base, options }) => {
+  ])("$description sets its options", ({ description: base, options }) => {
     // Given - a project that extends the base alone
     writeProject({ bases: [base], files: { "index.ts": NODE_GLOBAL } });
 
@@ -304,6 +310,9 @@ describe("each base", { timeout: TEST_TIMEOUT }, () => {
 });
 
 describe("base.json", { timeout: TEST_TIMEOUT }, () => {
+  beforeEach(createProject, TEST_TIMEOUT);
+  afterEach(removeProject, TEST_TIMEOUT);
+
   test.each<Case>([
     {
       description: "accepts strict, fully typed code",
@@ -373,6 +382,9 @@ describe("base.json", { timeout: TEST_TIMEOUT }, () => {
 });
 
 describe("node.json", { timeout: TEST_TIMEOUT }, () => {
+  beforeEach(createProject, TEST_TIMEOUT);
+  afterEach(removeProject, TEST_TIMEOUT);
+
   test.each<Case>([
     {
       description: "accepts an import that names the .ts file",
@@ -413,6 +425,9 @@ describe("node.json", { timeout: TEST_TIMEOUT }, () => {
 });
 
 describe("bundler.json", { timeout: TEST_TIMEOUT }, () => {
+  beforeEach(createProject, TEST_TIMEOUT);
+  afterEach(removeProject, TEST_TIMEOUT);
+
   test.each<Case>([
     {
       description: "accepts an import with no extension",
@@ -468,6 +483,9 @@ describe("bundler.json", { timeout: TEST_TIMEOUT }, () => {
 });
 
 describe("lib.json", { timeout: TEST_TIMEOUT }, () => {
+  beforeEach(createProject, TEST_TIMEOUT);
+  afterEach(removeProject, TEST_TIMEOUT);
+
   test.each<Case>([
     {
       description: "flags an export with no return type",
@@ -510,12 +528,15 @@ describe("lib.json", { timeout: TEST_TIMEOUT }, () => {
 });
 
 describe("a CommonJS project", { timeout: TEST_TIMEOUT }, () => {
+  beforeEach(createProject, TEST_TIMEOUT);
+  afterEach(removeProject, TEST_TIMEOUT);
+
   test.each<{
     /** The base under test, such as `node.json`. */
-    base: string;
-  }>([{ base: "node.json" }, { base: "lib.json" }])(
-    "on $base, flags its value imports and exports",
-    ({ base }) => {
+    description: string;
+  }>([{ description: "node.json" }, { description: "lib.json" }])(
+    "on $description, flags its value imports and exports",
+    ({ description: base }) => {
       // Given - a package.json with no "type": "module"
       writeFileSync(path.join(root, "package.json"), "{}");
 
@@ -537,6 +558,9 @@ describe("a CommonJS project", { timeout: TEST_TIMEOUT }, () => {
 });
 
 describe("lib.json with node.json", { timeout: TEST_TIMEOUT }, () => {
+  beforeEach(createProject, TEST_TIMEOUT);
+  afterEach(removeProject, TEST_TIMEOUT);
+
   test.each<Case>([
     {
       description: "accepts an import that names the .ts file",

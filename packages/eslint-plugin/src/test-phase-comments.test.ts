@@ -114,6 +114,7 @@ RULE_TESTER.run("test-phase-comments", TEST_PHASE_COMMENTS, {
       `test.runIf(isCi).each([1])("runs", ${BARE_BODY});`,
       `test.extend({ a: 1 })("runs", ${BARE_BODY});`,
       `const dbTest = test.extend({ a: 1 }).override({ a: 2 }); dbTest("runs", ${BARE_BODY});`,
+      `const dbTest = test.scoped({ a: 1 }); dbTest("runs", ${BARE_BODY});`,
       `test.each\`a\n\${1}\`("runs", ${BARE_BODY});`,
       `const dbTest = test.extend({ a: 1 }); dbTest("runs", ${BARE_BODY});`,
       `const a = test.extend("a", 1).extend("b", 2); const b = a.extend({}); b.only("runs", ${BARE_BODY});`,

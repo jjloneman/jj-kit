@@ -54,6 +54,20 @@ function commitFile({
 }
 
 /**
+ * Creates a fresh repo for a test, with its own identity and no hooks or
+ * signing, so no test depends on the machine's git config or on the subject
+ * cache.
+ */
+function createRoot(): void {
+  root = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-changelog-")));
+  git("init", "--quiet", "--initial-branch", "main");
+  git("config", "user.email", "test@example.com");
+  git("config", "user.name", "Test");
+  git("config", "commit.gpgsign", "false");
+  git("config", "core.hooksPath", ".git/hooks");
+}
+
+/**
  * Run git in the scratch repo.
  *
  * @returns what git printed to stdout.
@@ -66,21 +80,11 @@ function git(...args: string[]): string {
   });
 }
 
-// A fresh repo per test, with its own identity and no hooks or signing, so
-// no test depends on the machine's git config or on the subject cache.
-beforeEach(() => {
-  root = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-changelog-")));
-  git("init", "--quiet", "--initial-branch", "main");
-  git("config", "user.email", "test@example.com");
-  git("config", "user.name", "Test");
-  git("config", "commit.gpgsign", "false");
-  git("config", "core.hooksPath", ".git/hooks");
-});
-
-afterEach(() => {
+/** Restores the spies and removes the scratch repo. */
+function removeRoot(): void {
   vi.restoreAllMocks();
   rmSync(root, { force: true, recursive: true });
-});
+}
 
 describe("default export", () => {
   test("holds both functions changesets calls", () => {
@@ -318,6 +322,9 @@ describe("getDependencyReleaseLine", () => {
 });
 
 describe("getReleaseLine", () => {
+  beforeEach(createRoot);
+  afterEach(removeRoot);
+
   test("reads the commit from the directory changesets runs in", () => {
     // Given - a changeset committed with a conventional subject, and the
     // process running from that repo
@@ -415,6 +422,9 @@ describe("parseConventionalSubject", () => {
 });
 
 describe("readCommitSubject", () => {
+  beforeEach(createRoot);
+  afterEach(removeRoot);
+
   test("reads a commit's subject line", () => {
     // Given - a commit with a body
     const hash = commitFile({

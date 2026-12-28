@@ -1173,8 +1173,8 @@ describe("header-comment-spacing beside perfectionist's sorters", () => {
 });
 
 describe("header-comment-spacing beside TypeScript's pragmas", () => {
-  test.each(PRAGMAS)(
-    "$comment: reports it only where TypeScript reads a pragma",
+  test.each(PRAGMAS.map((row) => ({ ...row, description: row.comment })))(
+    "$description: reports it only where TypeScript reads a pragma",
     ({ comment, overReport }) => {
       // Given - the comment right above a file's first import
       const code = `${comment}\nimport b from "b";\n`;

@@ -28,9 +28,9 @@ const TWO_PROJECTS = toConfig(`
 /** What the kit's reporter says of a run that measured nothing. */
 const MEASURED_NOTHING = "coverage measured no file";
 
-afterEach(removeRepos);
-
 describe("the gate, in the real Vitest", () => {
+  afterEach(removeRepos);
+
   test("passes a covered repo, and never runs a stray test", () => {
     // Given - a covered module, and a failing test in a data folder
     const root = makeRepo({

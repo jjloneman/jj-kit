@@ -235,17 +235,17 @@
     `actions-lib`.
 - **`pnpm test:coverage` adds the gate:** **100%** statements, branches,
   functions, and lines across `actions/*/src` and `packages/*/src`.
-- A branch nothing can reach is dead code to delete, not a line to exempt; no
-  coverage-ignore comments.
+- Delete a branch nothing can reach, never exempt it: no coverage-ignore
+  comments.
 - **Test data is fabricated.** Never copy a real repo's files into a test.
-- **`vi.mock` takes `import("<module>")`, not the module's path as a string**,
-  so the factory's return is typed against the real module.
-- **Shape:** `describe("<unit>")` → `test("<scenario>")`.
+- **`vi.mock` takes `import("<module>")`, not a string path**, so the factory is
+  typed against the real module.
+- **Shape:** `describe("<unit>")` → `test("<scenario>")`, hooks inside the
+  `describe` (`vitest/require-top-level-describe`).
   - `// Given - …`, `// When - …` and `// Then - …` comments, also `And`,
-    `Setup` and `Cleanup`, or joined, as `// When/Then - …`, with a blank line
-    above each unless it's first in its block (`jj-kit/test-phase-comments`);
-    one that runs to three lines is a block.
-  - Table tests name rows with `$description`.
+    `Setup` and `Cleanup`, or joined, as `// When/Then - …`, a blank line above
+    each unless first in its block (`jj-kit/test-phase-comments`).
+  - Table tests name rows with `$description` (`jj-kit/table-test-description`).
   - An ESLint rule's tests are a `RuleTester` table instead, whose rows ESLint
     names with `name` and whose cases carry no Given/When/Then.
 

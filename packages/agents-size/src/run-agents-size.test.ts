@@ -69,15 +69,15 @@ function writeBytes(name: string, size: number): void {
   writeFileSync(path.join(folder, name), "a".repeat(size));
 }
 
-beforeEach(() => {
-  folder = mkdtempSync(path.join(tmpdir(), "agents-size-"));
-});
-
-afterEach(() => {
-  rmSync(folder, { force: true, recursive: true });
-});
-
 describe("runAgentsSize", () => {
+  beforeEach(() => {
+    folder = mkdtempSync(path.join(tmpdir(), "agents-size-"));
+  });
+
+  afterEach(() => {
+    rmSync(folder, { force: true, recursive: true });
+  });
+
   test("passes AGENTS.md under the default budget", () => {
     // Given - an AGENTS.md one byte under 24 KiB
     writeBytes("AGENTS.md", DEFAULT_BUDGET_BYTES - 1);

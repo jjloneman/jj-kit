@@ -57,22 +57,27 @@ DISABLED_RULES=(file_limit)"
 
 # Tests that a missing file of the linter's own stops the run.
 test_missing_lint_file() {
+  local file_name
+
   describe "load_lint_file"
-  test_case "exits 2 when a rule file is missing"
 
-  # Given - a copy of the package without rules_banned.zsh
-  if ! reset_probe_root; then
-    return 0
-  fi
+  for file_name in function_spans rules_banned; do
+    test_case "exits 2 when ${file_name}.zsh is missing"
 
-  cp -R -- "${PACKAGE_DIR}/bin" "${PACKAGE_DIR}/lib" "${PROBE_ROOT}"
-  rm -f -- "${PROBE_ROOT}/lib/rules_banned.zsh"
+    # Given - a copy of the package without it
+    if ! reset_probe_root; then
+      return 0
+    fi
 
-  # When - running the copy
-  "${PROBE_ROOT}/bin/jj-kit-zsh-lint" --list-rules > /dev/null 2>&1
+    cp -R -- "${PACKAGE_DIR}/bin" "${PACKAGE_DIR}/lib" "${PROBE_ROOT}"
+    rm -f -- "${PROBE_ROOT}/lib/${file_name}.zsh"
 
-  # Then - the status is 2
-  expect_equal "status" "2" "$?"
+    # When - running the copy
+    "${PROBE_ROOT}/bin/jj-kit-zsh-lint" --list-rules > /dev/null 2>&1
+
+    # Then - the status is 2
+    expect_equal "status" "2" "$?"
+  done
 
   return 0
 }

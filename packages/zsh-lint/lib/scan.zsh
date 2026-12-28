@@ -13,6 +13,11 @@ fi
 
 source "${LINT_DIR}/report.zsh"
 
+# Without this one every function rule would pass, so its absence is an error.
+if ! source "${LINT_DIR}/function_spans.zsh"; then
+  return 1
+fi
+
 # The lines of the file being checked, one array per view.
 typeset -ga CODE_LINES COMMENT_LINES EXPAND_LINES SOURCE_LINES
 
@@ -22,73 +27,17 @@ typeset -ga TEXT_LINES
 # The file's statements, with continued lines joined.
 typeset -ga STATEMENT_LINES STATEMENT_TEXTS
 
-# The top-level functions of the file being checked.
-typeset -ga FUNCTION_ENDS FUNCTION_NAMES FUNCTION_STARTS
-
 # Lists what the last call to read_declared_names found on its line.
 typeset -ga DECLARED_NAMES
 
 typeset -g CURRENT_FILE=""
 typeset -g TRIMMED_LINE=""
 
-# The name find_opening_name last read, or nothing.
-typeset -g OPENING_NAME=""
-
 # How many parentheses are open before each line, and after the last one.
 typeset -ga PAREN_SUMS
 
 # The lowest sum after each line or any later one, from the last line back.
 typeset -ga PAREN_LOWS
-
-# Finds each top-level function's name and the lines it spans.
-#
-# - The `{` may be on the name's line or the next one that isn't blank.
-#
-# - Only an open function can close, so a plain `{ ...; }` block can't shift the
-#   spans, and a function may close on the line that opened it.
-#
-# - One still open where the next starts, such as one whose `}` is indented,
-#   ends there, so every later end still belongs to its own function.
-collect_functions() {
-  local -a ends=() names=() starts=()
-  local -i index=0 start=0
-  local code_line pending_name=""
-
-  for code_line in "${CODE_LINES[@]}"; do
-    index=$((index + 1))
-    find_opening_name "${code_line}"
-    trim_line "${code_line}"
-
-    if [[ -n ${OPENING_NAME} ]]; then
-      pending_name="${OPENING_NAME}"
-      start="${index}"
-      trim_line "${code_line#*\)}"
-    fi
-
-    if [[ -n ${pending_name} && ${TRIMMED_LINE} == "{"* ]]; then
-      if ((${#ends} < ${#names})); then
-        ends+=("$((start - 1))")
-      fi
-
-      names+=("${pending_name}")
-      starts+=("${start}")
-      pending_name=""
-
-      if [[ ${TRIMMED_LINE} == *"}"* ]]; then
-        ends+=("${index}")
-      fi
-    elif [[ ${#ends} -lt ${#names} && ${code_line} == "}"* ]]; then
-      ends+=("${index}")
-    elif [[ -n ${TRIMMED_LINE} ]]; then
-      pending_name=""
-    fi
-  done
-
-  typeset -ga FUNCTION_ENDS=("${ends[@]}") FUNCTION_NAMES=("${names[@]}")
-  typeset -ga FUNCTION_STARTS=("${starts[@]}")
-
-  return 0
-}
 
 # Joins continued lines and open parentheses into one statement each.
 #
@@ -144,31 +93,6 @@ collect_statements() {
   write_statement_view
 
   return "$?"
-}
-
-# Puts the name of the function a line of code starts in OPENING_NAME, or
-# nothing.
-#
-# - It sets a global because this runs for every line, where `$(...)` would fork
-#   each time.
-find_opening_name() {
-  local name="${1%%\(*}"
-
-  typeset -g OPENING_NAME=""
-
-  if [[ ${1} != [^[:space:]\(]*"()"* || ${1} != "${name}()"* ]]; then
-    return 0
-  fi
-
-  # `name=()` is an empty list, and quotes or `$` make a name this can't know.
-  if [[ ${name} == *[=\$\"\']* ]]; then
-    return 0
-  fi
-
-  trim_line "${name#function[[:space:]]}"
-  typeset -g OPENING_NAME="${TRIMMED_LINE}"
-
-  return 0
 }
 
 # Loads the file's views into arrays and files for the rules to read.

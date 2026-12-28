@@ -29,24 +29,18 @@
   action, and [Maintaining jj-kit](docs/references/maintaining.md#layout) the
   finer points.
 - `actions/<name>/` — one composite GitHub Action each, with its `action.yml`
-  and a private `package.json`, so Changesets versions, changelogs and tags it
-  (see [How the actions are versioned](docs/decisions/action-versions.md)):
-  `owner-approval/`, `pack-release/`, `pr-title/`, `require-changeset/`,
-  `setup/` and `version-or-release/`.
-  - `lib/` is code the TypeScript actions share, imported by relative path
-    (`../../lib/src/…`); it isn't an action.
+  and a private `package.json`, so Changesets versions, changelogs and tags it.
+  - `lib/` is code the TypeScript actions share, imported by relative path; it
+    isn't an action.
   - An action's own logic is zero-dependency TypeScript in its `src/`, which
     Node runs unbuilt, so it keeps `.ts` import specifiers.
 - `packages/<name>/` — one npm package each, with its own `package.json`,
-  `tsconfig.json` and, unless it ships JSON only, `tsdown.config.ts`:
-  `agents-size/`, `changesets-changelog/`, `doctor/`, `eslint-config/`,
-  `eslint-plugin/`, `git-hooks/`, `prettier-config/`, `readme-badges/`,
-  `tsconfig/`, `vitest-config/` and `zsh-lint/` (zsh only).
-  - **jj-kit dogfoods them from source:** the root's `.changeset/config.json`,
-    `eslint.config.ts`, `prettier.config.ts`, `vitest.config.ts`, `.githooks/`
-    and `tsconfig.json`s load the packages' source, with no build.
+  `tsconfig.json` and, unless it ships JSON only, `tsdown.config.ts`; `zsh-lint`
+  is zsh only.
+  - **jj-kit dogfoods them from source**: its root configs and `.githooks/` load
+    the packages' source, with no build.
   - **A built package that another kit package or a root config imports by name
-    points its `exports` at `src/`**, and `publishConfig` swaps in `dist/`, as
+    points its `exports` at `src/`**, as
     [Packages](docs/references/maintaining.md#packages) says.
   - **A new package, action or workflow adds its row to
     `packages/doctor/src/pieces.ts`.**
@@ -57,23 +51,17 @@
     `node.json`**, through a `workspace:*` dev dependency, except
     `jj-kit-tsconfig`'s own, which extends them by relative path.
 - `workflows/<name>/` — a private, code-less package per reusable workflow,
-  versioning `.github/workflows/<name>.yml`, which its `jj-kit.ships` claims:
-  `scorecard/`.
-- `docs/decisions/` and `docs/references/` — the repo's own OKF bundles (see
-  [Design decisions](#-design-decisions)).
-- `.changeset/` — pending changesets (see
-  [Versioning & releases](#-versioning--releases)).
+  versioning `.github/workflows/<name>.yml`, which its `jj-kit.ships` claims.
+- `docs/decisions/` and `docs/references/` — the repo's own OKF bundles.
+- `.changeset/` — pending changesets.
 - `renovate/` — the Renovate presets consumers extend, read from `main`,
   unversioned, so a PR changing them takes an empty changeset.
-- `.github/`, `.githooks/` and the root configs are listed in
-  [Layout](docs/references/maintaining.md#layout); `pnpm-workspace.yaml` holds
-  the `catalog` and the [moratorium](#-7-day-dependency-moratorium).
 
 ## 🎨 Code style
 
 - **`jj-kit-eslint-config` enforces most of this section**, and `pnpm lint:fix`
-  fixes what it can; its
-  [README](packages/eslint-config/README.md#-what-it-turns-on) lists what's on.
+  fixes what it can; [Code style](docs/references/maintaining.md#code-style)
+  says which lint rule enforces what.
 - **Strict TypeScript:** no `any`; exported functions declare their return type
   (`isolatedDeclarations` enforces it); `type` over `interface`; a module is
   imported once, its types marked inline, as `import { type A, b }`, and an
@@ -87,8 +75,7 @@
 - **Braces always**, even around a one-line `if` body.
 - **A loop, an `if`, a `switch`, a `try` and a statement that wraps get blank
   lines around them, and a `return` one above it**, such as a `const` or an
-  `expect(…)` that wraps (`@stylistic/padding-line-between-statements`);
-  one-line declarations and imports stay grouped.
+  `expect(…)` that wraps; one-line declarations and imports stay grouped.
 - **An unused name keeps a `_` prefix** rather than being dropped, such as
   `const [_file, args] = call`.
 - **Semantic names:** module constants are `SCREAMING_SNAKE_CASE`; boolean names
@@ -96,15 +83,11 @@
   `can`, …).
 - **Lexicographic ordering** of everything perfectionist's
   `recommended-alphabetical` preset sorts.
-- **80 columns** for code, comments and Markdown; `jj-kit/max-comment-length`
-  fails a longer comment, YAML's too, unless no wrap fits, and `pnpm lint:fix`
-  wraps only a simple one-line one.
+- **80 columns** for code, comments and Markdown; a comment, YAML's too, runs
+  past it only when no wrap fits.
 - **A regex that would run past 80 columns is built from named pieces**:
   doc-commented `String.raw` constants, joined in a `new RegExp(…)`, as
-  `no-dotted-jsdoc-param.ts`'s `DOTTED_PARAM` is, since Prettier never wraps a
-  regex or a string.
-  - `jj-kit/max-regex-length` enforces it; `pnpm lint:fix` splits a long
-    alternation into one `String.raw` piece per line, which you name.
+  `no-dotted-jsdoc-param.ts`'s `DOTTED_PARAM` is.
 - **Every README has a `## 📖 Table of contents`** right after its intro,
   linking each `##` and `###` heading with GitHub's exact anchor, such as
   `#-install` for `## 📦 Install`; `⚙️` carries an invisible U+FE0F into its
@@ -122,16 +105,14 @@
 - **Comments say only _why_.**
   - A comment of three lines or more is a `/* … */` block with a `*` on each
     line, never stacked `//` lines, and opens with one prose sentence, then `-`
-    bullets; `jj-kit/long-comment-block` enforces the block, and `pnpm lint:fix`
-    converts stacked lines.
+    bullets.
   - Once any bullet wraps, blank lines separate them all.
   - Put a blank line before a comment unless it's the first thing in its block.
   - A comment between two imports takes the same blank line above it and none
     below, even above a group's first import; an `eslint-disable-next-line`
     directive may go without.
   - A file's header comment takes a blank line below it before the first import,
-    re-export or declaration, or a perfectionist sorter moves it with that
-    statement; `jj-kit/header-comment-spacing` enforces it.
+    re-export or declaration.
 - **American English** in all prose.
 
 ### TSDoc conventions
@@ -141,36 +122,28 @@
 - **Every property of a named type gets its own doc comment**, on one line when
   it fits within 80 columns, `@example` included.
 - **A positional parameter gets an `@param` tag**, written `@param name - text`,
-  as is a `@typeParam`; `tsdoc/syntax` fails one without the hyphen.
+  as is a `@typeParam`.
 - **Document a destructured object parameter on its type literal's properties**,
-  never with a dotted `@param options.key`, since an editor shows a property's
-  comment at the call site; `jj-kit/no-dotted-jsdoc-param` enforces it.
+  never with a dotted `@param options.key`.
 - **A literal `{`, `}`, `<`, `>` or `@` in a doc comment, such as a scoped
   package name's, goes inside a code span or a fenced block**, an `@example`
-  included, since `tsdoc/syntax` reads a bare one as a tag; an inline tag such
-  as `{@link greet}` keeps its own braces.
+  included; an inline tag such as `{@link greet}` keeps its own braces.
 
 ### Key order
 
-- **JSON and YAML keys are alphabetized at every level**; `jsonc/sort-keys` and
-  `yml/sort-keys` enforce it, and `pnpm lint:fix` sorts them.
+- **JSON and YAML keys are alphabetized at every level.**
 - **`package.json` opens with `name`, `version` and `description`**, then the
   rest alphabetized; `exports`, `imports` and `typesVersions` keep their order
   at any depth, since the first match wins.
 - **In a YAML list, a blank line separates an item that's an object with more
   than one key from its neighbors**, such as a workflow step with `with:`;
   single-key items may sit together.
-  - `jj-kit/multi-key-item-spacing` enforces it, and `pnpm lint:fix` adds the
-    blank line, except right after a `|+` block scalar.
-- **GitHub YAML stays alphabetized too, except a few pinned keys**, in
-  `.github/**/*.{yml,yaml}`, `action.{yml,yaml}` and
-  `actions/*/action.{yml,yaml}`: identity and the conditions on whether it runs
-  first, the long block last, such as a workflow's `name`, `run-name`, `on`,
-  then the rest, then `jobs`.
-  - `pnpm lint:fix` applies the pins `jj-kit-eslint-config`'s
-    `src/github-yaml.ts` sets;
-    [How GitHub YAML keys are ordered](docs/decisions/github-yaml-order.md)
-    lists each with its reason.
+- **GitHub YAML stays alphabetized too, except a few pinned keys**, under
+  `.github/` and in each `action.{yml,yaml}`: identity and the conditions on
+  whether it runs first, the long block last, such as a workflow's `name`,
+  `run-name`, `on`, then the rest, then `jobs`; `pnpm lint:fix` applies them,
+  and [How GitHub YAML keys are ordered](docs/decisions/github-yaml-order.md)
+  lists each.
 
 ## ✍️ Commit conventions
 
@@ -226,9 +199,8 @@
 ## 🧪 Testing
 
 - **`pnpm test` runs every package's tests** as one Vitest workspace from the
-  root, but `zsh-lint`'s: `pnpm test:zsh`.
-  - It needs mikefarah's `yq` v4 and bash 4 or later on `PATH`, for the test
-    that runs `check-action-pins.sh`.
+  root, with [`yq` and bash 4](docs/references/maintaining.md#tests) on `PATH`,
+  but `zsh-lint`'s: `pnpm test:zsh`.
   - **A project is named after its package's `name`; its folder matches none,**
     as `pnpm test --project @jjloneman/jj-kit-prettier-config`; each folder
     under `actions/` is named after itself, except `actions/lib`, which is
@@ -241,11 +213,11 @@
 - **`vi.mock` takes `import("<module>")`, not a string path**, so the factory is
   typed against the real module.
 - **Shape:** `describe("<unit>")` → `test("<scenario>")`, hooks inside the
-  `describe` (`vitest/require-top-level-describe`).
+  `describe`.
   - `// Given - …`, `// When - …` and `// Then - …` comments, also `And`,
     `Setup` and `Cleanup`, or joined, as `// When/Then - …`, a blank line above
-    each unless first in its block (`jj-kit/test-phase-comments`).
-  - Table tests name rows with `$description` (`jj-kit/table-test-description`).
+    each unless first in its block.
+  - Table tests name rows with `$description`.
   - An ESLint rule's tests are a `RuleTester` table instead, whose rows ESLint
     names with `name` and whose cases carry no Given/When/Then.
 
@@ -254,10 +226,8 @@
 - **Run `pnpm check` before committing**, every gate CI requires except
   `🦋 Changeset`, `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`,
   `⏳ OKF drafts` and `check-action-pins.sh`; it edits files: read the diff.
-- **`pnpm install` points `core.hooksPath` at `.githooks/`**: `pre-commit` runs
-  `okf check --fix`, ESLint `--fix` and Prettier `--write` on the staged files
-  and stages the fixes, and `pre-push` typechecks the working tree (see
-  [Why git hooks ship as a package](docs/decisions/git-hooks-package.md)).
+- **`pnpm install` turns on the git hooks**: `pre-commit` fixes the staged files
+  and stages the fixes, and `pre-push` typechecks the working tree.
 - Don't use `--no-verify` without the owner's approval.
 - **ESLint's typed lint needs every `.ts` file inside a project**, through the
   nearest `tsconfig.json`: a new top-level folder of `.ts` files goes in the
@@ -269,25 +239,19 @@
 - **`ci.yml` runs on every PR and push to `main`**, on Node 26;
   [Architecture](docs/references/architecture.md) lists its jobs.
 - **On a PR it also runs `🦋 Changeset`**, the kit's own
-  [require-changeset](actions/require-changeset/action.yml) action, which fails
-  a PR that adds or edits no changeset, or one whose changeset's summary opens
-  with a label.
+  `actions/require-changeset`, which fails a PR that adds or edits no changeset,
+  or one whose changeset's summary opens with a label.
   - It skips the version PR (`changeset-release/main`) from this repo, opened by
     `github-actions[bot]`.
   - **A Renovate PR (`renovate/**` from this repo, by `jjloneman-renovate[bot]`)
     needs a changeset only when it ships a change**, bumping each package that
     ships; any other file in a versioned package needs one, an empty one
     included; a dev dependency or root bump passes without.
-  - Renovate's post-upgrade task writes it, as the owner's central Renovate
-    runner allows its command; if the two stop matching, such a PR fails
-    `🦋 Changeset` (see [Renovate](docs/references/maintaining.md#renovate)).
-  - [Why every PR adds a changeset](docs/decisions/changeset-every-pr.md) lists
-    what ships, and
-    [What the actions require of a consumer](docs/decisions/action-requirements.md)
-    what the check needs on a Renovate PR.
-- **jj-kit's workflows use its actions by `$/actions/<name>`**, which the runner
-  reads from the running commit with no checkout, so a PR's CI runs the actions
-  as that PR changes them.
+  - [Renovate](docs/references/maintaining.md#renovate) says what writes it, and
+    [Why every PR adds a changeset](docs/decisions/changeset-every-pr.md) lists
+    what ships.
+- **jj-kit's workflows use its actions by `$/actions/<name>`**, so a PR's CI
+  runs the actions as that PR changes them.
 - **Every third-party action in a workflow is pinned by the workflow lockfile**,
   `.github/workflows/actions.lock`, and its `uses:` is an exact tag, as
   `uses: <action>@vX.Y.Z`; a reusable workflow keeps a SHA pin.
@@ -300,10 +264,9 @@
   - A pin bump in an `action.yml` changes what that action ships, so it needs a
     changeset releasing it.
   - A pin bump also updates each doc that states the current pin, but not dated
-    statements or record sources, and a change to how `jj-kit/pinned-uses` or
-    `check-action-pins.sh` reads `uses:` adds its fixture to
-    `pinned-uses.agreement.test.ts`, as
-    [Action pins](docs/references/maintaining.md#action-pins) says.
+    statements or record sources, and a change to how a pin check reads `uses:`
+    adds a fixture, as [Action pins](docs/references/maintaining.md#action-pins)
+    says.
 - **Every job's and every named step's `name` opens with an emoji**, and each
   step of the kit's own actions is named; `jj-kit/emoji-job-step-names` enforces
   the emoji, a fully-qualified one, so `☁` needs U+FE0F after it, as `☁️`.
@@ -348,26 +311,22 @@
   flow.
 - **Each package is versioned on its own**, with no `fixed` or `linked` groups,
   and follows SemVer.
-- **Every PR adds or edits a changeset**, and CI fails one that doesn't; the
-  version PR, and a Renovate PR that ships nothing, are exempt.
+- **Every PR adds or edits a changeset**, but for the exemptions [CI](#-ci)
+  lists.
   - A PR that changes what a package ships runs `pnpm changeset`, naming each
     package it bumps, the bump, and the summary for its `CHANGELOG.md`, with no
     gitmoji or label.
   - A PR that only touches tooling, tests, CI, or docs runs
     `pnpm changeset --empty`, which records no release.
   - **Name every package you want released.** A dependent kit package is bumped
-    on its own only when the new version falls outside its range;
-    `updateInternalDependencies: patch` only updates that range in one already
-    being released.
+    on its own only when the new version falls outside its range.
 - **Changelog lines come from `@jjloneman/jj-kit-changesets-changelog`**, loaded
   from source, so its source stays erasable syntax with `.ts` specifiers,
   importing only Node built-ins (see
   [How changelog lines are built](docs/decisions/changelog-format.md)).
 - **The release job installs only the root's `dependencies`**, so
   `@changesets/cli` and anything `.changeset/config.json` loads, with what it
-  imports and its peers, stay in the root's `dependencies`, and
-  `.changeset/config.json` keeps `"format": false`; `🚀 Release install` checks
-  it on every PR.
+  imports and its peers, stay there, and that config keeps `"format": false`.
 - **Empty changesets never release**, and never block a publish (see
   [Why empty changesets don't block a publish](docs/decisions/publish-past-empty-changesets.md)).
 - **The version PR's squash commit takes the shape
@@ -384,14 +343,12 @@
   owner's own word in chat; none push to `changeset-release/main`.
 - **Never hand-run a version bump or `git tag`**; the version PR owns both, and
   `🔖 Versions` fails any other PR that changes a `version`.
-- `CHANGELOG.md` is in `.prettierignore`, since changesets writes it.
 
 ## 📚 Design decisions
 
 - **Why the kit works the way it does is recorded in two OKF v0.3 bundles:**
   [docs/decisions/](docs/decisions/index.md), one file per decision, and
-  [docs/references/](docs/references/index.md), reference material; each lists
-  its records in its `index.md`.
+  [docs/references/](docs/references/index.md), reference material.
 - **A record's `tags` are a YAML block list**, one `- tag` per line, sorted
   alphabetically, naming the 5 to 10 subjects that matter most, each from its
   bundle's tag vocabulary in `index.md`.

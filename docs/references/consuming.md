@@ -18,7 +18,7 @@ tags:
   - setup-action
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T00:59:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:00:36Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -38,6 +38,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
   - { by: "human:jjloneman", at: "2026-12-28T00:30:19Z" }
   - { by: "human:jjloneman", at: "2026-12-28T01:36:33Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T14:47:32Z" }
 ---
 
 # Consuming the kit
@@ -370,6 +371,15 @@ verified:
     [page](../../packages/eslint-plugin/docs/rules/table-test-description.md)
     shows how to name a table; to upgrade first and rewrite later, turn either
     rule off the same way.
+
+- **A `.replace` that changes only the first match may be reported when
+  upgrading to 0.7.0**, by `jj-kit/no-first-only-replace`, with no autofix.
+  - It reads only patterns such as `"\n"` or `"&"`; in jj-kit that was none of
+    68 calls with a string pattern (run on 2026-12-28).
+  - Use `replaceAll`, or, where only the first is meant, turn the rule off on
+    that line and say why; the rule's
+    [page](../../packages/eslint-plugin/docs/rules/no-first-only-replace.md)
+    lists every pattern.
 
 ### jj-kit-eslint-plugin
 

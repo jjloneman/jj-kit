@@ -142,12 +142,17 @@ describe("the skip list", () => {
     { description: "in use", version: "0.2.0" },
     { description: "outdated", version: "0.1.0" },
   ])("fails a skip of a piece that's $description", ({ version }) => {
-    // Given - a repo that uses a piece its list skips
+    // Given - a repo that uses a piece its list skips, and has no hook files
+    const skip = {
+      ...skipAll("why"),
+      "hooks/commit-msg": "why",
+      "hooks/pre-commit": "why",
+    };
 
     // When - it's judged
     const failures = failuresOf({
       dependencies: { "@jjloneman/jj-kit-git-hooks": version },
-      kit: { skip: skipAll("why") },
+      kit: { skip },
     });
 
     // Then - only that skip fails
@@ -201,11 +206,11 @@ describe("the skip list", () => {
 
     // Then - each is unknown, and only the short name gets a suggestion
     expect(failures).toEqual([
-      `${LIST} lists "tsconfig", which isn't a piece, ignore rule or gate this version knows; ` +
+      `${LIST} lists "tsconfig", which isn't a piece, ignore rule, gate or hook this version knows; ` +
         'did you mean "@jjloneman/jj-kit-tsconfig"?',
       ...["Setup", "constructor", "__proto__"].map(
         (name) =>
-          `${LIST} lists "${name}", which isn't a piece, ignore rule or gate this version knows`
+          `${LIST} lists "${name}", which isn't a piece, ignore rule, gate or hook this version knows`
       ),
     ]);
   });

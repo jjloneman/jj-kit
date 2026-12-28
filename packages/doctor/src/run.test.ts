@@ -29,6 +29,12 @@ const { version: VERSION } = JSON.parse(
 const DOCS =
   "https://github.com/jjloneman/jj-kit/blob/main/docs/references/consuming.md";
 
+/** Skips of the hooks a repo with no `typecheck` script is asked for. */
+const SKIPPED_HOOKS = {
+  "hooks/commit-msg": "lefthook runs it",
+  "hooks/pre-commit": "lefthook runs it",
+};
+
 /**
  * Runs the command on a repo, with fabricated tags.
  *
@@ -165,6 +171,8 @@ Ignore rules: 7 in place, 2 not applicable
 Check script: 1 to fix, 1 in place, 5 not applicable
   check/format  the check script isn't seen to run prettier
     add && pnpm run format to package.json's check script
+
+Git hooks: 3 not applicable
 
 Note: Each step is only the first; its link has the rest, such as what to delete.
 
@@ -349,6 +357,8 @@ Ignore rules: 6 in place, 3 not applicable
 
 Check script: 7 not applicable
 
+Git hooks: 3 not applicable
+
 Fails --check
   @jjloneman/jj-kit-git-hooks is missing; set it up, or list it in package.json's jj-kit.skip with a reason
   @jjloneman/jj-kit-prettier-config is missing; set it up, or list it in package.json's jj-kit.skip with a reason
@@ -401,6 +411,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
         "jj-kit": {
           skip: {
             "*.log": "sample logs",
+            ...SKIPPED_HOOKS,
             "pr-title": "no CI yet",
             setup: "no CI yet",
           },
@@ -442,7 +453,13 @@ Note: Each step is only the first; its link has the rest, such as what to delete
           "@jjloneman/jj-kit-git-hooks": "0.2.0",
           "@jjloneman/jj-kit-prettier-config": "0.2.0",
         },
-        "jj-kit": { skip: { "pr-title": "no CI yet", setup: "no CI yet" } },
+        "jj-kit": {
+          skip: {
+            ...SKIPPED_HOOKS,
+            "pr-title": "no CI yet",
+            setup: "no CI yet",
+          },
+        },
       }),
     });
 
@@ -459,6 +476,47 @@ Note: Each step is only the first; its link has the rest, such as what to delete
     expect(check.stdout).toContain("  the ignore rules can't be checked: ");
   });
 
+  test("lists each git hook to fix, with its steps, and what's skipped", () => {
+    // Given - a private repo whose hooks package is older than commit-msg
+    const root = makeRepo({
+      "package.json": JSON.stringify({
+        devDependencies: {
+          "@jjloneman/jj-kit-git-hooks": "0.4.0",
+          "@jjloneman/jj-kit-prettier-config": "0.2.0",
+        },
+        "jj-kit": {
+          skip: {
+            "hooks/pre-commit": "lefthook runs it",
+            "pr-title": "no CI yet",
+            setup: "no CI yet",
+          },
+        },
+        scripts: { check: "prettier --check ." },
+      }),
+    });
+
+    // When - it's reported on and checked
+    const plain = run({ argv: ["--private"], cwd: root });
+    const check = run({ argv: ["--check", "--private"], cwd: root });
+
+    // Then - only the check fails, and both print the hook's steps
+    expect([plain.code, check.code]).toEqual([0, 1]);
+
+    const section = String.raw`Git hooks: 1 to fix, 1 skipped, 1 not applicable; take each step from the repo's root
+  hooks/commit-msg  .githooks/commit-msg is missing, and jj-kit-commit-msg needs @jjloneman/jj-kit-git-hooks 0.5.0 or later
+    set @jjloneman/jj-kit-git-hooks to 0.5.0 or later in package.json, then install it
+    mkdir -p .githooks && printf '#!/bin/sh\nexec pnpm exec jj-kit-commit-msg "$@"\n' > .githooks/commit-msg && chmod +x .githooks/commit-msg
+  hooks/pre-commit  skipped: lefthook runs it
+`;
+
+    expect(plain.stdout).toContain(section);
+    expect(check.stdout).toContain(section);
+
+    expect(check.stdout).toContain(`Fails --check
+  hooks/commit-msg: .githooks/commit-msg is missing, and jj-kit-commit-msg needs @jjloneman/jj-kit-git-hooks 0.5.0 or later; take its steps, or list hooks/commit-msg in package.json's jj-kit.skip with a reason
+`);
+  });
+
   test("prints what fails as JSON, with or without the check", () => {
     // Given - a private repo that skips a piece with no reason
     const root = makeRepo({
@@ -467,7 +525,9 @@ Note: Each step is only the first; its link has the rest, such as what to delete
           "@jjloneman/jj-kit-git-hooks": "0.2.0",
           "@jjloneman/jj-kit-prettier-config": "0.2.0",
         },
-        "jj-kit": { skip: { "pr-title": "no CI yet", setup: "" } },
+        "jj-kit": {
+          skip: { ...SKIPPED_HOOKS, "pr-title": "no CI yet", setup: "" },
+        },
         scripts: { check: "prettier --check ." },
       }),
     });

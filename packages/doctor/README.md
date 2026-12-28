@@ -25,11 +25,12 @@
 - It only reads: it changes no file of the repo's, and its one network call
   lists jj-kit's public git tags.
 - It also says whether the repo's `check` script runs each kit tool the repo
-  uses, such as `eslint`, or `vitest` with coverage.
+  uses, such as `eslint`, or `vitest` with coverage, and whether a repo that
+  uses the kit's git hooks has a file for each, such as `.githooks/commit-msg`.
 - With `--check` it fails when a piece the repo could use is missing, an ignore
-  rule needs something or the `check` script isn't seen to run a tool, unless
-  the repo lists it as left out on purpose, for a repo's own `check` script and
-  CI.
+  rule needs something, the `check` script isn't seen to run a tool or a git
+  hook's file is missing, unless the repo lists it as left out on purpose, for a
+  repo's own `check` script and CI.
 
 ## 📖 Table of contents
 
@@ -44,6 +45,9 @@
 - [🚦 Check script](#-check-script)
   - [The gates](#the-gates)
   - [How the script is read](#how-the-script-is-read)
+- [🪝 Git hooks](#-git-hooks)
+  - [The hooks](#the-hooks)
+  - [How a hook is judged](#how-a-hook-is-judged)
 - [✅ --check](#---check)
   - [The skip list](#the-skip-list)
   - [What fails](#what-fails)
@@ -63,9 +67,9 @@
 - **`--private`** marks the pieces that work in public repos only as not
   applicable; without it, they're marked "public repos only".
 - **`--json`** prints the report as JSON.
-- **`--check`** exits 1 when a piece is missing, an ignore rule needs something
-  or the `check` script isn't seen to run a gate, as [--check](#---check) says;
-  it makes no network call.
+- **`--check`** exits 1 when a piece is missing, an ignore rule needs something,
+  the `check` script isn't seen to run a gate or a git hook's file is missing,
+  as [--check](#---check) says; it makes no network call.
 - **A repo whose `pnpm-workspace.yaml` sets `minimumReleaseAge`** refuses a kit
   release for its first days, this command's included, until it
   [excludes `@jjloneman/*`](https://github.com/jjloneman/jj-kit/blob/main/docs/references/consuming.md#dependency-moratorium).
@@ -129,9 +133,10 @@
   - Without `git` or a network it says so after at most 10 seconds, and reports
     the rest.
   - `--check` skips this lookup.
-- **Of a piece's setup, only whether the `check` script runs it**, as
-  [Check script](#-check-script) says; not its config, nor GitHub settings, nor
-  the kit's Renovate presets, which may live in another repo's config.
+- **Of a piece's setup, only whether the `check` script runs it and whether its
+  git hooks have their files**, as [Check script](#-check-script) and
+  [Git hooks](#-git-hooks) say; not its config, nor GitHub settings, nor the
+  kit's Renovate presets, which may live in another repo's config.
 
 ## 🙈 Ignore rules
 
@@ -292,6 +297,56 @@
 - **It counts a tool that runs but checks nothing**, such as `eslint --version`.
 - **It doesn't see a gate in a `pre` or `post` script.**
 
+## 🪝 Git hooks
+
+- **A part of the report's own says whether the repo has a file for each git
+  hook** `@jjloneman/jj-kit-git-hooks` ships a command for, lists each one that
+  needs something or is skipped, and counts the rest:
+
+  ```text
+  Git hooks: 1 to fix, 1 skipped, 1 in place; take each step from the repo's root
+    hooks/commit-msg  .githooks/commit-msg is missing
+      mkdir -p .githooks && printf '#!/bin/sh\nexec pnpm exec jj-kit-commit-msg "$@"\n' > .githooks/commit-msg && chmod +x .githooks/commit-msg
+    hooks/pre-push    skipped: CI typechecks each push
+  ```
+
+### The hooks
+
+| Hook               | In place when git can run | The kit's command   |
+| ------------------ | ------------------------- | ------------------- |
+| `hooks/pre-commit` | `.githooks/pre-commit`    | `jj-kit-pre-commit` |
+| `hooks/commit-msg` | `.githooks/commit-msg`    | `jj-kit-commit-msg` |
+| `hooks/pre-push`   | `.githooks/pre-push`      | `jj-kit-pre-push`   |
+
+- **A repo that doesn't use the package has no hooks to fix**: the package is
+  already missing, or skipped with its own reason.
+- **`hooks/pre-push` is asked for only when the root `package.json` has a
+  `typecheck` script**, since that's what its command runs.
+- **`jj-kit-commit-msg` needs 0.5.0 or later of the package**, so on an older
+  one the first step is to raise it, also for a file that already names the
+  command.
+  - Only a version written out in full, such as `0.4.0` or `^0.4.0`, can count
+    as too old; any other form, such as `latest`, `workspace:*` or `0.4.x`,
+    counts as new enough.
+- **The step leaves ESLint out of `.githooks/pre-commit`**, with `--no-eslint`,
+  in a repo whose root `package.json` doesn't depend on `eslint`.
+- **Both go by the root `package.json`, not a workspace member's**, since a hook
+  runs at the root: with the package only in a member, the first step is to add
+  it to the root.
+
+### How a hook is judged
+
+- **Any file you may execute counts, whatever it runs**, so a hand-written hook
+  passes; the one exception is a command the package is too old for.
+  - One that doesn't name the kit's command is listed under "may replace" on the
+    package's row, as a file the package may take the place of.
+- **A file git would skip doesn't count**: one that isn't executable, a folder,
+  or a link that leads nowhere.
+- **It looks in `.githooks/` only**, in the working folder: skip each hook that
+  runs from somewhere else, such as lefthook, with that as its reason.
+  - It doesn't check that `core.hooksPath` points there, which is a setting of
+    each clone's, nor that git tracks the file.
+
 ## ✅ --check
 
 - **`jj-kit-doctor --check` prints the report and exits 1 when anything fails
@@ -323,7 +378,7 @@
   - A repo that groups its npm updates gets that bump inside the group's PR,
     which a new piece then holds back; a Renovate rule of its own for
     `@jjloneman/jj-kit-doctor` keeps it apart.
-  - A new default ignore rule or gate does the same as a new piece.
+  - A new default ignore rule, gate or git hook does the same as a new piece.
 
 - **It needs `git`**, to ask what the repo ignores and tracks.
 - **It looks up no versions**, so the same commit always gives the same result,
@@ -336,17 +391,18 @@
 
 ### The skip list
 
-- **A repo lists each piece, ignore rule and gate it leaves out on purpose in
-  its root `package.json`**, under `jj-kit.skip`, by the name the report prints,
-  with the reason:
+- **A repo lists each piece, ignore rule, gate and git hook it leaves out on
+  purpose in its root `package.json`**, under `jj-kit.skip`, by the name the
+  report prints, with the reason:
 
   ```json
   {
     "jj-kit": {
       "skip": {
         ".vscode/settings.json": "this fork shares its settings",
-        "@jjloneman/jj-kit-git-hooks": "this repo uses lefthook",
+        "@jjloneman/jj-kit-tsconfig": "this repo extends a framework's config",
         "check/lint": "scripts/lint.zsh runs it",
+        "hooks/pre-push": "CI typechecks each push",
         "scorecard": "nothing to score yet"
       }
     }
@@ -359,9 +415,11 @@
   tracked, or both.
 - **A skipped gate passes too**, whether `check` doesn't run it or runs it where
   the command can't see.
+- **A skipped git hook passes too**, whether the repo has no such hook or runs
+  it from another folder.
 - **Only the root's list is read**, so a repo with no root `package.json` has
-  none: it passes the check once it uses each piece, keeps each rule and runs
-  each gate that applies to it.
+  none: it passes the check once it uses each piece, keeps each rule, runs each
+  gate and has each hook that applies to it.
 - **A private repo passes `--private`** for the pieces that work in public repos
   only, never a skip.
 
@@ -373,12 +431,15 @@
 - **Git not answering about the ignore rules** in a git repo.
 - **A gate the `check` script isn't seen to run**, when the repo uses its piece
   and doesn't skip the gate.
+- **A git hook with no file, one git would skip, or one that names a command the
+  package is too old for**, when the repo uses the hooks package and doesn't
+  skip the hook.
 - **A skip with no reason:** a value that isn't text, or is empty or only
   whitespace.
 - **A skip that doesn't apply**, so the list stays true:
-  - of a piece the repo uses, an ignore rule with nothing to fix, or a gate
-    `check` already runs;
-  - of a piece, rule or gate that's already not applicable, such as
+  - of a piece the repo uses, an ignore rule with nothing to fix, a gate `check`
+    already runs, or a git hook the repo already has;
+  - of a piece, rule, gate or hook that's already not applicable, such as
     `@jjloneman/jj-kit-tsconfig` in a repo with no TypeScript;
   - of a name this version doesn't know, such as a typo or a package's short
     name.
@@ -391,20 +452,30 @@
 
 ## 🤖 --json
 
-- **The shape**, with one piece, one ignore rule and one gate shown:
+- **The shape**, with one piece, one ignore rule, one gate and one git hook
+  shown:
 
   ```json
   {
     "doctor": { "latest": "0.1.0", "version": "0.1.0" },
     "failures": [
       ".vscode/settings.json is not ignored; take its steps, or list it in package.json's jj-kit.skip with a reason",
-      "check/lint: the check script isn't seen to run eslint; add && pnpm run lint to package.json's check script, or list check/lint in package.json's jj-kit.skip with a reason"
+      "check/lint: the check script isn't seen to run eslint; add && pnpm run lint to package.json's check script, or list check/lint in package.json's jj-kit.skip with a reason",
+      "hooks/commit-msg: .githooks/commit-msg isn't executable, so git skips it; take its steps, or list hooks/commit-msg in package.json's jj-kit.skip with a reason"
     ],
     "gates": [
       {
         "name": "check/lint",
         "next": ["add && pnpm run lint to package.json's check script"],
         "reason": "the check script isn't seen to run eslint",
+        "state": "to-fix"
+      }
+    ],
+    "hooks": [
+      {
+        "name": "hooks/commit-msg",
+        "next": ["chmod +x .githooks/commit-msg"],
+        "reason": ".githooks/commit-msg isn't executable, so git skips it",
         "state": "to-fix"
       }
     ],
@@ -454,6 +525,8 @@
   `outdated`, `missing`, `in-use`, `skipped` or `not-applicable`.
 - `gates` has one entry for each gate, whose `state` is `to-fix`, `skipped`,
   `in-place` or `not-applicable`; `next` is what to change.
+- `hooks` has one entry for each git hook, with the same states; `next` is its
+  steps in order.
 - `ignores` has one entry for each default rule, whose `state` is `to-fix`,
   `skipped`, `in-place`, `not-applicable` or `unknown`; `next` is its steps in
   order, and `tracked` the tracked files that match it.
@@ -469,11 +542,11 @@
 
 ## 🔢 Exit codes
 
-| Code | Means                                                                                                                                                                                 |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0    | The report was printed: whatever it found without `--check`, and with nothing failing under it                                                                                        |
-| 1    | Under `--check` only: a piece is missing, an ignore rule needs something or can't be checked, `check` isn't seen to run a gate, or a skip is wrong, as [What fails](#what-fails) says |
-| 2    | A bad argument, no repo here, a `package.json` or `pnpm-workspace.yaml` that can't be read, jj-kit itself, which runs its pieces from source, or a crash                              |
+| Code | Means                                                                                                                                                                                                             |
+| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | The report was printed: whatever it found without `--check`, and with nothing failing under it                                                                                                                    |
+| 1    | Under `--check` only: a piece is missing, an ignore rule needs something or can't be checked, `check` isn't seen to run a gate, a git hook needs something, or a skip is wrong, as [What fails](#what-fails) says |
+| 2    | A bad argument, no repo here, a `package.json` or `pnpm-workspace.yaml` that can't be read, jj-kit itself, which runs its pieces from source, or a crash                                                          |
 
 ## 🧩 API
 

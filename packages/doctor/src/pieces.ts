@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 
 import { messageOf } from "./errors.ts";
+import { HOOKS, HOOKS_PACKAGE } from "./hooks.ts";
 import { findFiles, readText, type Repo, toSettings } from "./repo.ts";
 
 /** One thing the kit ships, and how to judge it in a repo. */
@@ -119,13 +120,11 @@ export const PIECES: readonly Piece[] = [
     anchor: "jj-kit-git-hooks",
     findReason: () => undefined,
     findReplaceable: (repo) =>
-      findUnlinked({
-        marker: "jj-kit-pre-",
-        patterns: [".githooks/{pre-commit,pre-push}"],
-        repo,
-      }),
+      HOOKS.flatMap(({ command, file }) =>
+        findUnlinked({ marker: command, patterns: [file], repo })
+      ),
     kind: "package",
-    name: "@jjloneman/jj-kit-git-hooks",
+    name: HOOKS_PACKAGE,
     peers: ["prettier"],
   },
   {

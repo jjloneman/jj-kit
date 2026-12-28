@@ -13,6 +13,9 @@ export type Dependency = {
   /** Whether it's a dev dependency, which a production install leaves out. */
   isDev: boolean;
 
+  /** Whether the root `package.json` has it, not a workspace member's. */
+  isRoot: boolean;
+
   /** The range as written, or the catalog's when it names one. */
   spec: string;
 };
@@ -345,6 +348,7 @@ function listDependencies({
           {
             file: isCatalog ? WORKSPACE_FILE : file,
             isDev: field === "devDependencies",
+            isRoot: file === "package.json",
             spec: alias?.spec ?? spec,
           },
         ];

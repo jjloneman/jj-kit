@@ -18,7 +18,7 @@ tags:
   - setup-action
   - workflow-lockfile
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:00:36Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T15:04:54Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -39,6 +39,8 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-28T00:30:19Z" }
   - { by: "human:jjloneman", at: "2026-12-28T01:36:33Z" }
   - { by: "human:jjloneman", at: "2026-12-28T14:47:32Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T15:00:41Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T16:14:13Z" }
 ---
 
 # Consuming the kit
@@ -197,8 +199,10 @@ verified:
   it finds.
 - **To keep the repo from drifting, run `jj-kit-doctor --check` in its `check`
   script**, which exits 1 when a piece the repo could use is missing, a default
-  ignore rule needs something (as of 2026-12-25, [#283] and [#285]), or that
-  script isn't seen to run a kit tool the repo uses (as of 2026-12-27, [#296]):
+  ignore rule needs something (as of 2026-12-25, [#283] and [#285]), that script
+  isn't seen to run a kit tool the repo uses (as of 2026-12-27, [#296]), or a
+  repo that uses the kit's git hooks lacks a hook's file (as of 2026-12-28,
+  [#311]):
 
   ```sh
   pnpm add --save-dev --save-exact @jjloneman/jj-kit-doctor
@@ -246,16 +250,28 @@ verified:
   - Skip a gate that runs where the doctor can't see, such as inside a script
     file, with that as the reason.
 
-- **List each piece, ignore rule or gate the repo leaves out on purpose in its
-  root `package.json`**, by the name the report prints, with the reason:
+- **Give each git hook the report lists its file**, such as
+  `.githooks/commit-msg`, by the step it prints (as of 2026-12-28, [#311]).
+  - The doctor README's [table](../../packages/doctor/README.md#the-hooks) has
+    each hook, and
+    [How a hook is judged](../../packages/doctor/README.md#how-a-hook-is-judged)
+    what counts as one: any executable file, so a hand-written hook passes,
+    unless it names a command the package is too old for.
+  - Skip a hook that runs from another folder, such as lefthook's, with that as
+    the reason.
+
+- **List each piece, ignore rule, gate or git hook the repo leaves out on
+  purpose in its root `package.json`**, by the name the report prints, with the
+  reason:
 
   ```json
   {
     "jj-kit": {
       "skip": {
         ".vscode/settings.json": "this fork shares its settings",
-        "@jjloneman/jj-kit-git-hooks": "this repo uses lefthook",
+        "@jjloneman/jj-kit-tsconfig": "this repo extends a framework's config",
         "check/lint": "scripts/lint.zsh runs it",
+        "hooks/pre-push": "CI typechecks each push",
         "scorecard": "nothing to score yet"
       }
     }
@@ -264,8 +280,8 @@ verified:
 
   - A skip with no reason fails the check, and so does one that no longer
     applies: of a piece the repo now uses, of an ignore rule with nothing to
-    fix, of a gate `check` already runs, of any that's already not applicable,
-    or of a name the doctor doesn't know.
+    fix, of a gate `check` already runs, of a git hook the repo already has, of
+    any that's already not applicable, or of a name the doctor doesn't know.
 
 - Its [README](../../packages/doctor/README.md) has each state, what it checks,
   what fails the check, the JSON's shape and the exit codes.
@@ -1216,3 +1232,4 @@ verified:
 [#283]: https://github.com/jjloneman/jj-kit/issues/283
 [#285]: https://github.com/jjloneman/jj-kit/issues/285
 [#296]: https://github.com/jjloneman/jj-kit/issues/296
+[#311]: https://github.com/jjloneman/jj-kit/issues/311

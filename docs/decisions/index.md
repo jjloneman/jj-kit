@@ -159,10 +159,11 @@ description:
   its next step; it reads the latest versions from jj-kit's git tags at run
   time, asks git which default ignore rules the repo lacks and which matching
   files it tracks, reads whether the repo's `check` script runs each kit tool it
-  uses, takes a `--private` flag, and exits 0 whatever it finds, unless
-  `--check` is passed, which exits 1 when a piece is missing, an ignore rule
-  needs something or a tool isn't seen to run, and the repo's `jj-kit.skip` list
-  doesn't leave it out with a reason.
+  uses and whether each of the kit's git hooks has its file, takes a `--private`
+  flag, and exits 0 whatever it finds, unless `--check` is passed, which exits 1
+  when a piece is missing, an ignore rule needs something, a tool isn't seen to
+  run or a hook has no file, and the repo's `jj-kit.skip` list doesn't leave it
+  out with a reason.
 - [Why a kit of packages and actions](why-a-kit.md) - Shared tooling ships as
   published `@jjloneman/jj-kit-*` npm packages plus composite GitHub Actions
   that each repo depends on and pins; not a template repo, whose copies drift,

@@ -7,29 +7,31 @@ description:
   its next step; it reads the latest versions from jj-kit's git tags at run
   time, asks git which default ignore rules the repo lacks and which matching
   files it tracks, reads whether the repo's `check` script runs each kit tool it
-  uses, takes a `--private` flag, and exits 0 whatever it finds, unless
-  `--check` is passed, which exits 1 when a piece is missing, an ignore rule
-  needs something or a tool isn't seen to run, and the repo's `jj-kit.skip` list
-  doesn't leave it out with a reason."
+  uses and whether each of the kit's git hooks has its file, takes a `--private`
+  flag, and exits 0 whatever it finds, unless `--check` is passed, which exits 1
+  when a piece is missing, an ignore rule needs something, a tool isn't seen to
+  run or a hook has no file, and the repo's `jj-kit.skip` list doesn't leave it
+  out with a reason."
 tags:
-  - actions
   - check-script
   - ci
   - consumers
   - drift
+  - git-hooks
   - git-tags
   - gitignore
   - jj-kit-doctor
   - pinning
   - renovate
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:47:25Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T14:40:56Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
   - { by: "human:jjloneman", at: "2026-12-27T08:42:04Z" }
   - { by: "human:jjloneman", at: "2026-12-27T14:23:22Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T15:00:41Z" }
 ---
 
 # Why a command reports what a repo uses from the kit
@@ -84,7 +86,8 @@ verified:
   - **Rejected: a second command or bin,** since the report and the check read
     the same facts.
   - **Left out at first, then settled on 2026-12-27: checking how well a piece
-    is set up too,** as the bullets on the `check` script below say.
+    is set up too,** as the bullets on the `check` script and the git hooks
+    below say.
 - **Only a missing piece fails, never an outdated one.**
   - **Rejected: failing on outdated,** which would fail every repo's check the
     moment any piece releases, until its bump merges, and would need the
@@ -282,10 +285,10 @@ verified:
 - **The step for a tracked settings file says to back it up first**:
   `git rm --cached` keeps the local copy, but checking out a commit that still
   tracks the file and coming back deletes it (checked by a run).
-- **As of 2026-12-27, it makes one kind of setup check: whether the repo's
-  `check` script runs each kit tool the repo uses** ([#296]), since a repo could
-  install the Vitest config, run plain `vitest` in `check`, and never fail on
-  coverage while the report called the piece in use.
+- **As of 2026-12-27, it checks whether the repo's `check` script runs each kit
+  tool the repo uses** ([#296]), the first of its two kinds of setup check,
+  since a repo could install the Vitest config, run plain `vitest` in `check`,
+  and never fail on coverage while the report called the piece in use.
   - There are six gates, which the owner picked: `check/lint`,
     `check/typecheck`, `check/coverage`, `check/format`, `check/agents-size` and
     `check/badges`, by one rule: a repo that uses a kit tool runs it in `check`.
@@ -348,6 +351,59 @@ verified:
   - **Rejected: always giving the gate's own command,** which never names a
     watcher, but is wrong for a repo whose script has its own options, such as
     `tsc -p app`.
+- **As of 2026-12-28, it also checks that a repo using `jj-kit-git-hooks` has a
+  file for each of the package's hooks** ([#311]): `.githooks/pre-commit`,
+  `.githooks/commit-msg` and `.githooks/pre-push`.
+  - [#279] added the `jj-kit-commit-msg` command, which checks each commit's
+    message, but a repo already on the package gets nothing from it until it
+    adds the file that runs it, and nothing said so. None of the owner's nine
+    repos on the package had that file (checked by a run on 2026-12-28).
+  - All three are covered, not only `commit-msg`, since any of them can be
+    forgotten the same way.
+  - `pre-push` is asked for only where the root `package.json` has a `typecheck`
+    script, which is what its command runs.
+- **A missing hook file fails `--check`**, which the owner picked, and a repo
+  that wants none lists the hook in `jj-kit.skip`, by its name, such as
+  `"hooks/pre-push": "CI typechecks each push"`.
+  - **Rejected: only listing it, with the check still passing.** No repo's check
+    would ever fail over a hook it doesn't want, and none would need a skip. But
+    `--check` runs inside a longer `check` script, and nobody reads the report
+    of a check that passes, so the gap could stay for good (assumed, not
+    checked).
+  - **Rejected: names that open with `check/`, as a gate's do.** One kind of
+    name would be less to learn. But those say what the `check` script runs, and
+    git runs a hook; a test holds that no hook shares a name with a piece, a
+    rule or a gate.
+- **Any executable file counts as the hook, whatever it runs**, except one that
+  names a command the package is too old for, as below. One that doesn't name
+  the kit's command is printed as "may replace" on the package's row.
+  - **Rejected: failing on a hand-written hook.** It would catch a repo that
+    keeps an old copy of its own beside the package. But a hook can run the
+    kit's command through a script of the repo's own, which this command doesn't
+    read, so a hook that's set up right would fail, as with a config file below.
+  - A file git would skip fails as a missing one does: one that isn't
+    executable, a folder, or a link that leads nowhere.
+- **On a package too old for `jj-kit-commit-msg`, the hook still fails, and its
+  first step is to raise the package to 0.5.0**, the first version with the
+  command; with the file alone, every commit would stop on a command that isn't
+  there.
+  - A file that already names the command fails the same way there, executable
+    or not, since it would stop every commit too.
+  - The version is the root `package.json`'s, not a workspace member's, as is
+    whether the pre-commit step passes `--no-eslint`: a hook runs at the root,
+    where `pnpm exec` doesn't find a member's command and `jj-kit-pre-commit`
+    doesn't find a member's ESLint (checked by a run on 2026-12-28).
+  - With the package only in a member, the first step for a missing file is to
+    add it to the root.
+  - Only a version written out in full, such as `0.4.0` or `^0.4.0`, can count
+    as too old; any other form, such as `latest`, `workspace:*` or `0.4.x`,
+    counts as new enough.
+  - **Rejected: calling the hook not applicable until the package is new
+    enough.** Such a repo would pass for now. But the report only counts what
+    isn't applicable and never names it, so the repo wouldn't hear of the hook,
+    and would first fail on a later update of the hooks package, not of this
+    one. All nine of the owner's repos on the package were below 0.5.0 (checked
+    by a run on 2026-12-28).
 - **Every other setup check is left out:**
   - **Rejected: a lint rule turned off with no comment,** which the owner gave
     to ESLint, as [#312]: it already reads those comments, and marks the line.
@@ -360,9 +416,10 @@ verified:
   - **Rejected: a `vitest` run with `--project` or a reporter flag,** which can
     leave coverage incomplete: no repo of the owner's does it (as of
     2026-12-27).
-  - **Rejected: whether the git hooks are wired,** since `core.hooksPath`
-    belongs to each clone, so one commit could pass on one machine and fail in
-    CI.
+  - **Rejected: whether git is pointed at `.githooks/`,** since
+    `core.hooksPath`, the git setting that does it, belongs to each clone, so
+    one commit could pass on one machine and fail in CI. The hook files
+    themselves are the repo's, so those are checked, as above.
   - **Rejected: whether `.changeset/config.json` names the kit's changelog
     package,** since the report already prints a changelog script of the repo's
     own as "may replace".
@@ -399,21 +456,28 @@ verified:
   installed under its old name, which needs no version to tell. What fails is
   the same either way, which a test holds.
 - A new default ignore rule does the same, in each repo that lacks it, and so
-  does a new gate, in each repo whose `check` isn't seen to run it.
+  does a new gate, in each repo whose `check` isn't seen to run it, and a new
+  git hook, in each repo with no file for it.
 - A test fails when a kit package ships a command that is neither a gate's nor
-  listed with a reason, so a new tool's gate can't be forgotten.
+  listed with a reason, so a new tool's gate can't be forgotten, and another
+  when `jj-kit-git-hooks` ships a command that isn't a hook's.
+- A repo that installs `jj-kit-git-hooks` but keeps its hooks in another folder
+  skips each hook, since only `.githooks/` is looked in.
+- It doesn't ask whether git tracks a hook's file, so one that was never
+  committed passes on the machine that has it and fails in CI.
 - It counts a tool that runs but checks nothing, such as `eslint --version` or
   coverage with its thresholds lowered, and one in a script named like one of
   pnpm's own commands, such as `audit`, though `pnpm audit` runs pnpm's.
 - It doesn't see a gate in a `pre` or `post` script.
 - A repo with no root `package.json` has no skip list, and can't hold a dev
   dependency there, so it runs the check through `pnpm dlx` and passes once it
-  uses each piece, keeps each ignore rule and runs each gate that applies.
+  uses each piece, keeps each ignore rule, runs each gate and has each hook that
+  applies.
 - A job that runs `--check` needs a `git` that trusts the folder.
 - A build with `tsc` alone isn't asked for `dist/`, since where it writes
   depends on its config.
-- `"skipped"`, `failures`, `gates`, `ignores` and `ignoresKnown` are new to a
-  reader of `--json`.
+- `"skipped"`, `failures`, `gates`, `hooks`, `ignores` and `ignoresKnown` are
+  new to a reader of `--json`.
 - `IGNORE_RULES` in `ignore-rules.ts` is plain data, so the starter command
   ([#282]) can write the same rules into a new repo.
 - It can't see the kit's Renovate presets, which may live in another repo's
@@ -433,18 +497,22 @@ verified:
 
 - [#233], which adds the command.
 - [#234], the roadmap.
+- [#279], which adds the `jj-kit-commit-msg` command.
 - [#282], the starter command.
 - [#283], which adds `--check` and the skip list.
 - [#285], which adds the default ignore rules.
 - [#293], which adds the zsh linter and its gate.
 - [#296], which adds the gates.
+- [#311], which adds the git hooks.
 - [#312], the lint rule for a rule turned off with no comment.
 
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
 [#234]: https://github.com/jjloneman/jj-kit/issues/234
+[#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#282]: https://github.com/jjloneman/jj-kit/issues/282
 [#283]: https://github.com/jjloneman/jj-kit/issues/283
 [#285]: https://github.com/jjloneman/jj-kit/issues/285
 [#293]: https://github.com/jjloneman/jj-kit/issues/293
 [#296]: https://github.com/jjloneman/jj-kit/issues/296
+[#311]: https://github.com/jjloneman/jj-kit/issues/311
 [#312]: https://github.com/jjloneman/jj-kit/issues/312

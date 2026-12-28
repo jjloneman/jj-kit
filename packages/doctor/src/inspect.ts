@@ -1,6 +1,7 @@
 import type { ReleasedVersions, TagsResult } from "./tags.ts";
 
 import { type GateReport, reportGates } from "./gates.ts";
+import { type HookReport, reportHooks } from "./hooks.ts";
 import {
   type IgnoreReport,
   type IgnoresResult,
@@ -56,6 +57,9 @@ export type Report = {
   /** One report for each gate the `check` script may have to run. */
   gates: GateReport[];
 
+  /** One report for each git hook the kit has a command for. */
+  hooks: HookReport[];
+
   /** One report for each default ignore rule. */
   ignores: IgnoreReport[];
 
@@ -101,8 +105,8 @@ const AGE_EXCLUSIONS = ["*", "@jjloneman/*", "@jjloneman/jj-kit-*"];
 const PEER_VERSION = /(?<!^)@.*$/u;
 
 /**
- * Judges every piece of the kit in a repo, every default ignore rule, and
- * whether the `check` script runs each gate.
+ * Judges every piece of the kit in a repo, every default ignore rule, whether
+ * the `check` script runs each gate, and whether each git hook has a file.
  *
  * @param options - The repo, what git says about it, the kit's releases and
  *   whether it's private.
@@ -123,6 +127,7 @@ export function inspect({
 
   const ignoreReports = reportIgnores({ ignores, skips: skips.reasons });
   const gates = reportGates({ pieces, repo, skips: skips.reasons });
+  const hooks = reportHooks({ repo, skips: skips.reasons });
   const { minimumReleaseAge, minimumReleaseAgeExclude } = repo.workspace;
   const notes: string[] = [];
 
@@ -172,6 +177,7 @@ export function inspect({
       ...listFailures({
         gates,
         hasManifest: repo.hasManifest,
+        hooks,
         ignores: ignoreReports,
         pieces,
         reasons: skips.reasons,
@@ -181,6 +187,7 @@ export function inspect({
         : []),
     ],
     gates,
+    hooks,
     ignores: ignoreReports,
     ignoresKnown: !("unknown" in ignores),
     latestKnown: released !== undefined,

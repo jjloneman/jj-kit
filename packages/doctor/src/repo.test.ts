@@ -61,7 +61,10 @@ describe("loadRepo", () => {
   test("reads each workspace package, through catalogs and an alias", () => {
     // Given - a workspace with one package left out
     const root = makeRepo({
-      "package.json": `\uFEFF${JSON.stringify({ name: "acme" })}`,
+      "package.json": `\uFEFF${JSON.stringify({
+        dependencies: { [NAME]: "catalog:" },
+        name: "acme",
+      })}`,
       "packages/a/package.json": dependsOn("catalog:"),
       "packages/b/package.json": dependsOn("catalog:old"),
       "packages/c/package.json": dependsOn("catalog:none"),
@@ -80,13 +83,21 @@ describe("loadRepo", () => {
     // When - it's read
     const { dependencies, isWorkspace, name } = loadRepo(root);
 
-    // Then - each range names the file that holds it
+    // Then - each range names the file that holds it, the root's own first
+    const inCatalog = { file: "pnpm-workspace.yaml", isDev: true };
+
     expect({ found: dependencies.get(NAME), isWorkspace, name }).toEqual({
       found: [
-        { file: "pnpm-workspace.yaml", isDev: true, spec: "0.2.0" },
-        { file: "pnpm-workspace.yaml", isDev: true, spec: "0.1.0" },
-        { file: "pnpm-workspace.yaml", isDev: true, spec: "catalog:" },
-        { file: "packages/d/package.json", isDev: false, spec: "0.1.0" },
+        { ...inCatalog, isDev: false, isRoot: true, spec: "0.2.0" },
+        { ...inCatalog, isRoot: false, spec: "0.2.0" },
+        { ...inCatalog, isRoot: false, spec: "0.1.0" },
+        { ...inCatalog, isRoot: false, spec: "catalog:" },
+        {
+          file: "packages/d/package.json",
+          isDev: false,
+          isRoot: false,
+          spec: "0.1.0",
+        },
       ],
       isWorkspace: true,
       name: "acme",
@@ -108,7 +119,12 @@ describe("loadRepo", () => {
 
     // Then - the package is found, though it's no workspace to pnpm
     expect(dependencies.get(NAME)).toEqual([
-      { file: "packages/a/package.json", isDev: true, spec: "0.1.0" },
+      {
+        file: "packages/a/package.json",
+        isDev: true,
+        isRoot: false,
+        spec: "0.1.0",
+      },
     ]);
 
     expect(isWorkspace).toBe(false);

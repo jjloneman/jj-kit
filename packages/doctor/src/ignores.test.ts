@@ -1472,8 +1472,8 @@ describe("the skip list", () => {
     {
       description: "suggests the slash a folder's rule ends in",
       failures: [
-        `${LIST} lists "dist", which isn't a piece, ignore rule or ` +
-          `gate this version knows; did you mean "dist/"?`,
+        `${LIST} lists "dist", which isn't a piece, ignore rule, gate ` +
+          `or hook this version knows; did you mean "dist/"?`,
       ],
       ignore: FULL_IGNORE,
       skip: { dist: "why" },

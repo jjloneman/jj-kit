@@ -21,8 +21,8 @@ sources:
   - id: shellcheck-sc1071
     resource: https://github.com/koalaman/shellcheck/wiki/SC1071
     title: ShellCheck, SC1071
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T14:14:00Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:20:18Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
@@ -88,6 +88,26 @@ verified:
   - **Rejected: wider patterns for both.** The one review round over them found
     checked code they reported, such as `{ cd a; } || exit 1`, and forms they
     still missed.
+- **Six rules cover mistakes that code review kept finding in another zsh
+  repo**, added by [#294]. Each claim here about zsh or git was probed on
+  2026-12-28, on zsh 5.9.
+  - **`exit_trap_covers_signals` asks for `HUP`, `INT` and `TERM` traps, not
+    `QUIT`**, since zsh always ignores `QUIT`. The owner settled that on
+    2026-12-25.
+    - **Rejected: asking for a `QUIT` trap too.** It would clean up only after a
+      subshell that sets its own trap, and cost a line in every script with
+      cleanup.
+  - **`no_nested_substitution` reports every `${$(cmd)}`**, though an assignment
+    keeps the command's status, since an argument, a `[[ ]]` test and a `case`
+    lose it.
+    - It passes one with flags, as `${(f)"$(cmd)"}`, the usual way to split
+      lines.
+  - **`no_negated_pipeline` reports every `! a | b`**, even where any failure
+    means the same thing, since a pattern can't tell a search from other work.
+  - **A rule that proves too noisy is dropped and left to review, not
+    weakened**, as [#294] says.
+  - **Rejected: leaving all six to review**, which found these mistakes late,
+    and more than once.
 - **It runs on macOS only**, and exits 2 elsewhere: its rules are written for
   macOS's awk and grep, and others could give other findings.
   - **Rejected: `"os": ["darwin"]` in its `package.json`**, since a repo that
@@ -111,8 +131,10 @@ verified:
 ## Links
 
 - [#293]
+- [#294]
 
 [^shellcheck-sc1071]:
     [ShellCheck, SC1071](https://github.com/koalaman/shellcheck/wiki/SC1071)
 
 [#293]: https://github.com/jjloneman/jj-kit/issues/293
+[#294]: https://github.com/jjloneman/jj-kit/issues/294

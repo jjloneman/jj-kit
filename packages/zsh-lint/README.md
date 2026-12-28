@@ -178,50 +178,65 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
 
 ## 📏 Rules
 
-| Rule                     | What it asks for                                                                                   |
-| ------------------------ | -------------------------------------------------------------------------------------------------- |
-| `bash_only_forms`        | No commands, variables or expansions only Bash has                                                 |
-| `blank_around_multiline` | A blank line around each `if`, `for`, `while`, `until` and `case` block                            |
-| `blank_before_comment`   | A blank line before a comment, unless it's first in its block                                      |
-| `blank_before_return`    | A blank line before `return`, unless it's first in its block                                       |
-| `comment_width`          | No comment past `LINE_WIDTH_LIMIT`                                                                 |
-| `doc_comment`            | A comment right above every function                                                               |
-| `entry_header`           | The header's parts at the top of the files whose class needs them                                  |
-| `every_branch_is_if`     | `if` rather than `&&` or <code>&#124;&#124;</code>, which a coverage tracer can't see inside       |
-| `exemption`              | Exemptions that name a real file, real rules and an issue                                          |
-| `file_limit`             | No more than `FILE_LINE_LIMIT` lines a file                                                        |
-| `function_limit`         | No more than `FUNCTION_LINE_LIMIT` lines a function                                                |
-| `helper_sources_nothing` | No `source` in a file root runs                                                                    |
-| `line_width`             | No line past `LINE_WIDTH_LIMIT`, but for the ones `comment_width` reports                          |
-| `mktemp_has_template`    | A template for `mktemp`, since macOS's ignores `TMPDIR` without one                                |
-| `no_argzero_in_function` | No `${0}` in a function, where it's the function's name                                            |
-| `no_assign_on_declare`   | No `local x=$(cmd)`, whose status is always 0                                                      |
-| `no_backticks`           | `$(...)` rather than backticks                                                                     |
-| `no_bare_emulate_l`      | No `emulate -L` without options, which turns off `no_unset`                                        |
-| `no_bare_variable`       | Braces on every variable, as `${name}`                                                             |
-| `no_dollar_hash`         | `${#}` rather than `$#`                                                                            |
-| `no_echo`                | `print -r --` rather than `echo`                                                                   |
-| `no_function_keyword`    | `name() {` rather than `function name`                                                             |
-| `no_glob_repeat_hash`    | No `#` after a bracket class, which needs `extended_glob`                                          |
-| `no_grep_q_in_pipeline`  | No `grep -q` in a pipeline, which `pipe_fail` reports as a failure                                 |
-| `no_regex_match`         | A pattern with `==` rather than `=~`                                                               |
-| `no_short_forms`         | `then` and `do` rather than zsh's short forms                                                      |
-| `no_single_bracket`      | `[[ ]]` or `(( ))` rather than `[ ]`                                                               |
-| `no_special_names`       | No variable named after one zsh treats specially, such as `path`, but for `export` and `local IFS` |
-| `no_vague_names`         | No name in `VAGUE_NAMES`                                                                           |
-| `read_uses_r`            | `read -r`, as plain `read` drops backslashes                                                       |
-| `setopt_names_exist`     | Only real option names after `setopt`, since a wrong one doesn't stop a script                     |
-| `shebang`                | The shebang and execute bit the file's class needs                                                 |
-| `sorted_case_branches`   | `case` branches in order, with the catch-all last                                                  |
-| `sorted_constants`       | Neighboring `typeset -gr` constants in order                                                       |
-| `sorted_functions`       | Functions in order, with `main` last                                                               |
-| `sorted_source_lines`    | Neighboring `source` lines in order                                                                |
-| `unchecked_cd`           | A check on each `cd` that starts a statement                                                       |
-| `unclassified_file`      | A class for every zsh file                                                                         |
-| `zsh_syntax`             | A file `zsh -n` accepts                                                                            |
+| Rule                       | What it asks for                                                                                   |
+| -------------------------- | -------------------------------------------------------------------------------------------------- |
+| `bash_only_forms`          | No commands, variables or expansions only Bash has                                                 |
+| `blank_around_multiline`   | A blank line around each `if`, `for`, `while`, `until` and `case` block                            |
+| `blank_before_comment`     | A blank line before a comment, unless it's first in its block                                      |
+| `blank_before_return`      | A blank line before `return`, unless it's first in its block                                       |
+| `comment_width`            | No comment past `LINE_WIDTH_LIMIT`                                                                 |
+| `doc_comment`              | A comment right above every function                                                               |
+| `entry_header`             | The header's parts at the top of the files whose class needs them                                  |
+| `every_branch_is_if`       | `if` rather than `&&` or <code>&#124;&#124;</code>, which a coverage tracer can't see inside       |
+| `exemption`                | Exemptions that name a real file, real rules and an issue                                          |
+| `exit_trap_covers_signals` | `HUP`, `INT` and `TERM` traps that exit beside an `EXIT` trap, which `INT` and `TERM` skip         |
+| `file_limit`               | No more than `FILE_LINE_LIMIT` lines a file                                                        |
+| `function_limit`           | No more than `FUNCTION_LINE_LIMIT` lines a function                                                |
+| `git_paths_use_z`          | `-z` where git prints file names, since it quotes unusual ones without it                          |
+| `helper_sources_nothing`   | No `source` in a file root runs                                                                    |
+| `line_width`               | No line past `LINE_WIDTH_LIMIT`, but for the ones `comment_width` reports                          |
+| `mktemp_has_template`      | A template for `mktemp`, since macOS's ignores `TMPDIR` without one                                |
+| `mktemp_is_checked`        | A check on the status of each `mktemp -d`, since a failure leaves the path empty                   |
+| `no_argzero_in_function`   | No `${0}` in a function, where it's the function's name                                            |
+| `no_assign_on_declare`     | No `local x=$(cmd)`, whose status is always 0                                                      |
+| `no_backticks`             | `$(...)` rather than backticks                                                                     |
+| `no_bare_emulate_l`        | No `emulate -L` without options, which turns off `no_unset`                                        |
+| `no_bare_variable`         | Braces on every variable, as `${name}`                                                             |
+| `no_dollar_hash`           | `${#}` rather than `$#`                                                                            |
+| `no_echo`                  | `print -r --` rather than `echo`                                                                   |
+| `no_function_keyword`      | `name() {` rather than `function name`                                                             |
+| `no_glob_repeat_hash`      | No `#` after a bracket class, which needs `extended_glob`                                          |
+| `no_grep_q_in_pipeline`    | No `grep -q` in a pipeline, which `pipe_fail` reports as a failure                                 |
+| `no_negated_pipeline`      | No `!` before a pipeline, as `pipe_fail` makes a failed first command read as no match             |
+| `no_nested_substitution`   | No `${$(cmd)}`, which loses the status anywhere but in an assignment; assign the output first      |
+| `no_prompt_data`           | No variable or command in `print -P`, which reads a `%` in its output as a prompt escape           |
+| `no_regex_match`           | A pattern with `==` rather than `=~`                                                               |
+| `no_short_forms`           | `then` and `do` rather than zsh's short forms                                                      |
+| `no_single_bracket`        | `[[ ]]` or `(( ))` rather than `[ ]`                                                               |
+| `no_special_names`         | No variable named after one zsh treats specially, such as `path`, but for `export` and `local IFS` |
+| `no_vague_names`           | No name in `VAGUE_NAMES`                                                                           |
+| `read_uses_r`              | `read -r`, as plain `read` drops backslashes                                                       |
+| `setopt_names_exist`       | Only real option names after `setopt`, since a wrong one doesn't stop a script                     |
+| `shebang`                  | The shebang and execute bit the file's class needs                                                 |
+| `sorted_case_branches`     | `case` branches in order, with the catch-all last                                                  |
+| `sorted_constants`         | Neighboring `typeset -gr` constants in order                                                       |
+| `sorted_functions`         | Functions in order, with `main` last                                                               |
+| `sorted_source_lines`      | Neighboring `source` lines in order                                                                |
+| `unchecked_cd`             | A check on each `cd` that starts a statement                                                       |
+| `unclassified_file`        | A class for every zsh file                                                                         |
+| `zsh_syntax`               | A file `zsh -n` accepts                                                                            |
 
 - **`no_special_names` never reports** `LANG`, `LC_*`, `TERM`, `TERMINFO` or
   `TERMINFO_DIRS`, since `local LC_ALL=C` is how a function sets its own locale.
+- **`exit_trap_covers_signals` takes an ignored signal too**, as `trap '' HUP`,
+  and an action that calls one of the file's own functions that exits. A plain
+  one is `trap 'exit 130' INT`, with 129 for `HUP` and 143 for `TERM`.
+- **`mktemp_is_checked` accepts** an `if ! folder="$(mktemp -d …)"`, a `||`, or
+  a next command that reads the status or tests the variable.
+- **`no_nested_substitution` passes one with flags**, as `${(f)"$(cmd)"}`, which
+  is how zsh splits lines.
+- **To color a value**, print it with `print -r --`, and expand only the color,
+  as `"${(%):-%F{red\}}"`.
 - **An `# Order:` comment** right above a function, constant, branch or `source`
   line says why it's out of order, and the sorting rules accept it.
 
@@ -278,6 +293,22 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
   runs.** After one, it reports a `mktemp` that ends its line or substitution,
   even one that's only an argument, and misses one that a redirect or another
   command follows, as in `sudo mktemp -d > file`.
+- **`exit_trap_covers_signals` reads one file at a time, in no order**, so it
+  reports an `EXIT` trap whose signal traps are in a file this one sources, or
+  only set a flag the script stops on, and misses signal traps that a later
+  `trap - INT` removes.
+- **`git_paths_use_z` reads only `ls-files`, `diff` and `grep`**, and misses a
+  command run through a function of the repo's own. It also reports one whose
+  `-z` is in a variable, whose output goes to `/dev/null`, or that starts a line
+  of an array.
+- **The rules on `git`, `print -P` and `mktemp -d` miss a command in a
+  heredoc**, and `mktemp_is_checked` misses one on a line of its own inside
+  `$( … )`.
+- **`no_prompt_data` can't tell a safe value**, so it reports a count, as
+  `${#files}`, and one whose `%` is doubled, as `${name//\%/%%}`.
+- **`no_negated_pipeline` can't tell a search from other work**, so it reports
+  `if ! a | b` where any failure means the same thing, as with two `tar`
+  commands; keep the pipeline's status in a variable and test that.
 - **A shift in zsh's old `$[ … ]` arithmetic, such as `$[1 << 2]`, hides the
   rest of the file from most rules**; write `$((1 << 2))`. So can a single quote
   among other text in an expansion's own quotes, as in `"${name//"it's"/}"`.

@@ -1,0 +1,1 @@
+title="$(print -P "${name}")"

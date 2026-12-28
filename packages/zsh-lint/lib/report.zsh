@@ -71,7 +71,8 @@ report() {
   return 0
 }
 
-# Reports each `line:text` match, mapping a statement back to its first line.
+# Reports each `line:text` match, mapping a statement or a command line back
+# to its first line.
 report_matches() {
   if ((${#} != 4)); then
     print -r -- "report_matches needs a rule, view, message and matches" >&2
@@ -90,6 +91,8 @@ report_matches() {
 
     if [[ ${2} == statement* ]]; then
       line_number="${STATEMENT_LINES[line_number]}"
+    elif [[ ${2} == command ]]; then
+      line_number="${COMMAND_LINES[line_number]}"
     fi
 
     report "${line_number}" "${1}" "${3}"

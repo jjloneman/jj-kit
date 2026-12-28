@@ -91,7 +91,10 @@ description:
   ESLint's own range; `max-comment-length`, in `recommended`, reports a comment
   past column 80, line by line, in JavaScript, YAML and JSONC, unless no wrap
   could bring its line there, it's a directive, or it's a YAML pin's tag, and
-  fixes only a one-line JavaScript comment that wraps without judgment.
+  fixes only a one-line JavaScript comment that wraps without judgment;
+  `no-first-only-replace`, in `recommended`, reports a `.replace` that changes
+  only the first match of the string patterns CodeQL's
+  `js/incomplete-sanitization` reports, and suggests `replaceAll`.
 - [How the monorepo is built](workspace-tooling.md) - A plain pnpm workspace
   with Changesets, and no monorepo framework such as Nx, Turborepo or Lerna;
   shared versions live in a pnpm catalog, packages depend on each other as
@@ -122,9 +125,9 @@ description:
   shared plus the owner's later rules, `package.json` in `name`, `version`,
   `description` order, `jj-kit/header-comment-spacing`,
   `jj-kit/lines-around-comment`, `jj-kit/long-comment-block`,
-  `jj-kit/max-comment-length`, `jj-kit/max-regex-length` and
-  `jj-kit/no-blank-line-in-import-group` for TypeScript,
-  `jj-kit/max-comment-length` for YAML and JSONC too,
+  `jj-kit/max-comment-length`, `jj-kit/max-regex-length`,
+  `jj-kit/no-blank-line-in-import-group` and `jj-kit/no-first-only-replace` for
+  TypeScript, `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML, and
   `jj-kit/table-test-description`, `jj-kit/test-phase-comments` and

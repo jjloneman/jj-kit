@@ -6,9 +6,9 @@ description:
   shared plus the owner's later rules, `package.json` in `name`, `version`,
   `description` order, `jj-kit/header-comment-spacing`,
   `jj-kit/lines-around-comment`, `jj-kit/long-comment-block`,
-  `jj-kit/max-comment-length`, `jj-kit/max-regex-length` and
-  `jj-kit/no-blank-line-in-import-group` for TypeScript,
-  `jj-kit/max-comment-length` for YAML and JSONC too,
+  `jj-kit/max-comment-length`, `jj-kit/max-regex-length`,
+  `jj-kit/no-blank-line-in-import-group` and `jj-kit/no-first-only-replace` for
+  TypeScript, `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML, and
   `jj-kit/table-test-description`, `jj-kit/test-phase-comments` and
@@ -49,13 +49,14 @@ sources:
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T00:38:35Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:00:36Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
   - { by: "human:jjloneman", at: "2026-12-25T17:48:12Z" }
   - { by: "human:jjloneman", at: "2026-12-28T01:36:33Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T14:47:32Z" }
 ---
 
 # What the shared ESLint config holds
@@ -404,6 +405,11 @@ verified:
       dependency for a few lines, when AGENTS.md can document the shape.
     - **Rejected: a regex-composition library,** a runtime dependency for what
       `String.raw` and `join` already do.
+  - **A `.replace` with a string pattern doesn't miss matches**, through
+    `jj-kit-eslint-plugin`'s `jj-kit/no-first-only-replace`, on through the
+    plugin's `recommended` ([#256]);
+    [How the ESLint plugin is shaped](eslint-plugin.md) records which calls it
+    reports and the rules rejected for it.
   - **A comment ends within 80 columns**, through `jj-kit-eslint-plugin`'s
     `jj-kit/max-comment-length`, on through the plugin's `recommended` ([#134],
     chosen in its run, which the owner delegated), since Prettier never wraps a
@@ -641,6 +647,7 @@ verified:
 - [#82], which registered the plugins for every file.
 - [#91], which set import options per glob.
 - [#123], which let a comment open a value or a list.
+- [#256], which turned on the rule for a `.replace` that misses matches.
 - [#273], which padded loops, `if`, `switch` and `try` statements, wrapped
   declarations and `return`.
 - [#274], which asked each test for phase comments.
@@ -706,6 +713,7 @@ verified:
 [#186]: https://github.com/jjloneman/jj-kit/issues/186
 [#216]: https://github.com/jjloneman/jj-kit/issues/216
 [#217]: https://github.com/jjloneman/jj-kit/issues/217
+[#256]: https://github.com/jjloneman/jj-kit/issues/256
 [#273]: https://github.com/jjloneman/jj-kit/issues/273
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
 [#275]: https://github.com/jjloneman/jj-kit/issues/275

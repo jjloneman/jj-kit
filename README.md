@@ -109,6 +109,9 @@ repo inherits
 - **`jj-kit/no-dotted-jsdoc-param`** reports a TSDoc `@param options.key`, since
   no editor tooltip reads a dotted param; the doc belongs on the property in the
   type literal.
+- **`jj-kit/no-first-only-replace`** reports a `.replace` that changes only the
+  first match of a mark nearly always meant everywhere, such as
+  `text.replace("\n", "\r\n")`, and suggests `replaceAll`.
 - **`jj-kit/header-comment-spacing`** wants a blank line between a file's header
   comment, such as a block or a `// @ts-check` pragma, and its first import,
   re-export or declaration, which perfectionist's `sort-imports`, `sort-exports`

@@ -310,6 +310,9 @@ const GITHUB_YAML: Linter.Config = {
     judgment;
   - a regex that ends within 80 columns, through `jj-kit/max-regex-length`,
     whose fix splits a long alternation into one `String.raw` piece per line;
+  - `replaceAll` where `.replace` would change only the first line break, quote,
+    `&` or other such mark, through `jj-kit/no-first-only-replace`, which has no
+    fix, only a suggestion;
   - imports sorted, with a blank line between groups, where a comment inside a
     group takes the blank line above it like any other, through
     `perfectionist/sort-imports`' `newlinesInside: "ignore"`, and any other

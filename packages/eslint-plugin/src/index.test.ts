@@ -13,6 +13,7 @@ import KIT_PLUGIN, {
   MULTI_KEY_ITEM_SPACING,
   NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
+  NO_FIRST_ONLY_REPLACE,
   PINNED_USES,
   TABLE_TEST_DESCRIPTION,
   TEST_PHASE_COMMENTS,
@@ -172,6 +173,21 @@ describe("jj-kit-eslint-plugin", () => {
 
     // Then - they're one object
     expect(MAX_REGEX_LENGTH).toBe(KIT_PLUGIN.rules["max-regex-length"]);
+  });
+
+  test("exports no-first-only-replace by name, on in recommended", () => {
+    // Given - the named export and the plugin's recommended config
+
+    // When - it's compared with the plugin's rule and recommended is read
+    const { rules } = KIT_PLUGIN.configs.recommended;
+
+    // Then - it's the plugin's object, reads JavaScript only, and is on
+    expect(NO_FIRST_ONLY_REPLACE).toBe(
+      KIT_PLUGIN.rules["no-first-only-replace"]
+    );
+
+    expect(NO_FIRST_ONLY_REPLACE.meta.languages).toEqual(["js/js"]);
+    expect(rules).toHaveProperty("jj-kit/no-first-only-replace", "error");
   });
 
   test("exports pinned-uses by name as the same object", () => {

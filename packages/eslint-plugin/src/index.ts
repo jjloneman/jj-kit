@@ -12,6 +12,7 @@ import { MAX_REGEX_LENGTH } from "./max-regex-length.ts";
 import { MULTI_KEY_ITEM_SPACING } from "./multi-key-item-spacing.ts";
 import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.ts";
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
+import { NO_FIRST_ONLY_REPLACE } from "./no-first-only-replace.ts";
 import { PINNED_USES } from "./pinned-uses.ts";
 import { TABLE_TEST_DESCRIPTION } from "./table-test-description.ts";
 import { PHASE_PATTERN, TEST_PHASE_COMMENTS } from "./test-phase-comments.ts";
@@ -76,6 +77,9 @@ export type KitRules = {
   /** Reports a dotted TSDoc `@param options.key`. */
   "no-dotted-jsdoc-param": KitRule;
 
+  /** Reports a `.replace` that changes only the first of what it escapes. */
+  "no-first-only-replace": KitRule;
+
   /** Reports a GitHub Actions `uses:` not pinned by full SHA and tag. */
   "pinned-uses": KitRule;
 
@@ -100,6 +104,7 @@ const RULES: KitRules = {
   "multi-key-item-spacing": MULTI_KEY_ITEM_SPACING,
   "no-blank-line-in-import-group": NO_BLANK_LINE_IN_IMPORT_GROUP,
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
+  "no-first-only-replace": NO_FIRST_ONLY_REPLACE,
   "pinned-uses": PINNED_USES,
   "table-test-description": TABLE_TEST_DESCRIPTION,
   "test-phase-comments": TEST_PHASE_COMMENTS,
@@ -173,6 +178,7 @@ export {
   MULTI_KEY_ITEM_SPACING,
   NO_BLANK_LINE_IN_IMPORT_GROUP,
   NO_DOTTED_JSDOC_PARAM,
+  NO_FIRST_ONLY_REPLACE,
   PHASE_PATTERN,
   PINNED_USES,
   TABLE_TEST_DESCRIPTION,

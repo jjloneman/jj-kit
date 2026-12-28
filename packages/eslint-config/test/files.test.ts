@@ -184,6 +184,33 @@ describe("createConfig's Vitest", { timeout: TIMEOUT }, () => {
     ]);
   });
 
+  test("asks for replaceAll in a test file, as CodeQL does", async () => {
+    // Given - a test file with a newline replaced once, then everywhere
+    const files = {
+      "src/a.test.ts": source(
+        'import { describe, expect, test } from "vitest";',
+        "",
+        'describe("x", () => {',
+        '  test("reads it", () => {',
+        "    // Then - the endings change",
+        String.raw`    expect("a\nb".replace("\n", "\r\n")).toBe("a\r\nb");`,
+        String.raw`    expect("a\nb".replaceAll("\n", "\r\n")).toBe("a\r\nb");`,
+        "  });",
+        "});"
+      ),
+    };
+
+    // When - it's linted with vitest on
+    const reports = await reportsOf({
+      files,
+      options: { vitest: true },
+      ruleId: "jj-kit/no-first-only-replace",
+    });
+
+    // Then - only the call that changes the first one is reported
+    expect(reports).toStrictEqual(["src/a.test.ts:6"]);
+  });
+
   test("lints *.test.tsx with vitest and tsx on", async () => {
     // Given - a `.tsx` test file that uses `it`
     const files = {

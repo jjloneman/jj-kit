@@ -200,24 +200,11 @@ export function findTestFunction({
 }
 
 /**
- * Reads through TypeScript's casts, `satisfies` and `!` to the value they
- * change only the type of.
- *
- * @param node - the expression.
- * @returns the value inside, or the expression itself.
- */
-export function unwrapType(node: Node): Node {
-  return TYPE_WRAPPERS.has(node.type)
-    ? unwrapType((node as unknown as TypeWrapper).expression)
-    : node;
-}
-
-/**
  * Finds the variable an identifier names, from its own scope outward.
  *
  * @returns the variable, or `undefined` for a global.
  */
-function findVariable({
+export function findVariable({
   identifier,
   sourceCode,
 }: {
@@ -241,6 +228,19 @@ function findVariable({
   }
 
   return undefined;
+}
+
+/**
+ * Reads through TypeScript's casts, `satisfies` and `!` to the value they
+ * change only the type of.
+ *
+ * @param node - the expression.
+ * @returns the value inside, or the expression itself.
+ */
+export function unwrapType(node: Node): Node {
+  return TYPE_WRAPPERS.has(node.type)
+    ? unwrapType((node as unknown as TypeWrapper).expression)
+    : node;
 }
 
 /**

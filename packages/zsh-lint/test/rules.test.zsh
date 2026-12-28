@@ -42,7 +42,8 @@ list_readme_names() {
   return 0
 }
 
-# Lints a fixture tree with its own config, or else the shared one.
+# Lints a fixture tree with its own config, or else the shared one, and checks
+# that zsh printed no warning about a variable's scope.
 run_fixture_lint() {
   if ((${#} != 1)); then
     print -r -- "run_fixture_lint needs a tree" >&2
@@ -55,6 +56,9 @@ run_fixture_lint() {
   else
     run_lint --config "${FIXTURE_CONFIG}" --root "${1}"
   fi
+
+  expect_missing "global" "created globally in function" "${LINT_OUTPUT}"
+  expect_missing "scope" "set in enclosing scope" "${LINT_OUTPUT}"
 
   return 0
 }

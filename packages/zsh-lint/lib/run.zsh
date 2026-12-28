@@ -84,6 +84,10 @@ lint_file() {
     return 2
   fi
 
+  if ! collect_commands; then
+    return 2
+  fi
+
   set_file_class "${1}"
   run_rules rule_
 

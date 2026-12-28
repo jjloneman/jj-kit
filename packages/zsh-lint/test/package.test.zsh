@@ -55,6 +55,34 @@ DISABLED_RULES=(file_limit)"
   return 0
 }
 
+# Tests that a command search that fails is an error, not a pass.
+test_missing_command_search() {
+  local lint_output
+
+  describe "find_commands"
+  test_case "exits 2 when its awk program can't run"
+
+  # Given - a copy of the package without it, and a clean file
+  if ! reset_probe_root; then
+    return 0
+  fi
+
+  cp -R -- "${PACKAGE_DIR}/bin" "${PACKAGE_DIR}/lib" "${PROBE_ROOT}"
+  rm -f -- "${PROBE_ROOT}/lib/find_commands.awk"
+  write_probe_file repo/lib/mod.zsh "typeset -g READY=1"
+  write_probe_file repo/zsh-lint.config.zsh "SOURCED_FILES=(lib/*)"
+
+  # When - linting the file with the copy
+  lint_output="$("${PROBE_ROOT}/bin/jj-kit-zsh-lint" --no-git \
+    --root "${PROBE_ROOT}/repo" 2>&1)"
+
+  # Then - the status is 2, and the error names what it looked for
+  expect_equal "status" "2" "$?"
+  expect_contains "error" "could not look for mktemp" "${lint_output}"
+
+  return 0
+}
+
 # Tests that a missing file of the linter's own stops the run.
 test_missing_lint_file() {
   local file_name
@@ -235,6 +263,7 @@ unpack_package() {
 # Runs every test and reports the totals.
 main() {
   test_large_file
+  test_missing_command_search
   test_missing_lint_file
   test_other_systems
   test_packed_package

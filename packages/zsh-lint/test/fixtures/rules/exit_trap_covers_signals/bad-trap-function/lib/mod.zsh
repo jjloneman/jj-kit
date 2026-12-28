@@ -1,0 +1,4 @@
+# Cleans up.
+TRAPEXIT() {
+  cleanup
+}

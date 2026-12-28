@@ -19,7 +19,7 @@ tags:
   - shell
   - type-stripping
   - worktrees
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T20:23:19Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
@@ -31,6 +31,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
+  - { by: "human:jjloneman", at: "2026-12-28T00:30:19Z" }
 ---
 
 # Why git hooks ship as a package

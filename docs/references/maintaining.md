@@ -3,8 +3,9 @@ type: Reference
 title: "Maintaining jj-kit"
 description:
   "The procedures and details behind AGENTS.md's rules for working on jj-kit
-  itself, from the layout's finer points, package exports, action pins, the
-  `main` ruleset, dependencies, releases and the OKF records."
+  itself, from the layout's finer points, what enforces the code style, package
+  exports, action pins, the `main` ruleset, dependencies, releases and the OKF
+  records."
 tags:
   - actions
   - agent-docs
@@ -16,8 +17,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:50:41Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:08:18Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -56,13 +57,16 @@ verified:
     network or history and needs no required check added to the ruleset.
   - When it fails, keep the new rule to one line in AGENTS.md and move its
     procedure or reasoning here or into a record.
+    - Keep in AGENTS.md what an agent needs before it knows to look here: the
+      rule itself, each exception to it, and anything only the owner may do.
 - [Architecture](architecture.md) describes each package and action; this page
   adds what it leaves out.
 - Update this page in the same PR as a change to what it describes.
 
 ## Layout
 
-- **`actions/`:**
+- **`actions/`** (see
+  [How the actions are versioned](../decisions/action-versions.md)):
   - `version-or-release`'s one file of its own is `resolve-changesets-cli.sh`,
     its check that the Changesets CLI resolves, which `ci.yml` runs too.
   - `lib/` holds code the four TypeScript actions share, such as annotations,
@@ -137,13 +141,18 @@ verified:
   `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`;
   Renovate reads both from `main`, unversioned, so a change reaches every
   consumer at once.
-- **`.githooks/`:** each hook ends in one `exec node` line that runs
+- **`.githooks/`**, which `pnpm install` points `core.hooksPath` at (see
+  [Why git hooks ship as a package](../decisions/git-hooks-package.md)):
+  `pre-commit` runs `okf check --fix`, ESLint `--fix` and Prettier `--write` on
+  the staged files; each hook ends in one `exec node` line that runs
   `jj-kit-git-hooks`' command from `packages/git-hooks/src/`, found beside the
   hook, or at the repo root for a copy of the hook elsewhere.
 - **The root `package.json`** lists the scopes a commit or a PR title may use,
   in `jj-kit.commits.scopes`: add each new package's, action's or workflow's
   name, or `commit-message.agreement.test.ts` fails.
-- **Root configs:**
+- **Root configs**, of which those that use a kit package load its source:
+  - `.changeset/config.json` loads `jj-kit-changesets-changelog` from its `src/`
+    by relative path;
   - `eslint.config.ts` is a `createConfig` call on `jj-kit-eslint-config`, which
     also stamps a hash of `jj-kit-eslint-plugin`'s `src/` on its version, so a
     rule edit invalidates `.eslintcache`;
@@ -163,6 +172,41 @@ verified:
   - `renovate.json5` holds only what jj-kit's Renovate updates need beyond the
     owner's central Renovate runner's shared defaults (see
     [Renovate](#renovate)).
+
+## Code style
+
+- **[`jj-kit-eslint-config`'s README](../../packages/eslint-config/README.md#-what-it-turns-on)
+  lists what lint turns on**; this list says which rule enforces each part of
+  AGENTS.md's code style, with its reason and what `pnpm lint:fix` does about
+  it:
+  - **Blank lines around blocks:** `@stylistic/padding-line-between-statements`.
+  - **Comments past 80 columns:** `jj-kit/max-comment-length`, YAML's too,
+    unless no wrap fits; the fix wraps only a simple one-line one.
+  - **Regexes past 80 columns:** `jj-kit/max-regex-length`, since Prettier never
+    wraps a regex or a string; the fix splits a long alternation into one
+    `String.raw` piece per line, which you name.
+  - **Comments of three lines or more:** `jj-kit/long-comment-block` enforces
+    the block, and the fix converts stacked `//` lines.
+  - **A file's header comment:** `jj-kit/header-comment-spacing`, since a
+    perfectionist sorter would otherwise move the header with the first
+    statement.
+  - **Object parameters:** `jj-kit/no-dotted-jsdoc-param`, since an editor shows
+    a property's comment at the call site.
+  - **Doc comment syntax:** `tsdoc/syntax`, which fails a `@param` or
+    `@typeParam` without its hyphen, and reads a bare `{`, `}`, `<`, `>` or `@`
+    as a tag.
+  - **Key order:** `jsonc/sort-keys` and `yml/sort-keys`; the fix sorts them,
+    with the pins `jj-kit-eslint-config`'s `src/github-yaml.ts` sets for
+    GitHub's YAML.
+  - **Blank lines in YAML lists:** `jj-kit/multi-key-item-spacing`; the fix adds
+    the blank line, except right after a `|+` block scalar.
+  - **Test shape:** `vitest/require-top-level-describe`,
+    `jj-kit/test-phase-comments` and `jj-kit/table-test-description`.
+
+## Tests
+
+- **`pnpm test` needs mikefarah's `yq` v4 and bash 4 or later on `PATH`**, for
+  the test that runs `check-action-pins.sh`.
 
 ## Packages
 
@@ -234,6 +278,8 @@ verified:
 - **`pinned-uses.agreement.test.ts`, in `jj-kit-eslint-plugin`, runs both checks
   over one set of `uses:` forms**, offline, through a fake `gh`; each fixture
   names what both say, or where they're meant to differ and why.
+  - A change to how `jj-kit/pinned-uses` or `check-action-pins.sh` reads `uses:`
+    adds its fixture there.
   - It also runs the Renovate preset's managers over the kit fixtures: each one
     the rule passes matches exactly one manager, and each one it refuses matches
     none, but the gaps its `KNOWN_PRESET_GAPS` names.
@@ -331,6 +377,8 @@ verified:
   changeset for each package or action `🦋 Changeset` would ask for, into
   Renovate's own commit (see
   [How a shipping Renovate PR gets its changeset](../decisions/renovate-changeset.md)).
+  - [What the actions require of a consumer](../decisions/action-requirements.md)
+    says what the check needs on a Renovate PR.
   - The npm group usually ships something, since `jj-kit-eslint-config`'s
     runtime dependencies come from the catalog.
   - The runner's `allowedCommands` has allowed the command since 2026-12-23, and
@@ -452,7 +500,7 @@ verified:
         reuses that merge commit, so a PR it fails for a version `main` has
         since moved needs a push or `main` merged in.
   - Squash-merging it bumps each package's `package.json` and writes its
-    `CHANGELOG.md`.
+    `CHANGELOG.md`, which `.prettierignore` lists, since changesets writes it.
   - Its squash commit keeps the PR title as its subject, with one `- release`
     bullet per package or action it releases, one `Refs:` line per issue whose
     changesets it ships, and GitHub's `Co-authored-by: github-actions[bot]` as

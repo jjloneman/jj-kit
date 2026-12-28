@@ -325,6 +325,9 @@
 - **`jj-kit-commit-msg` needs 0.5.0 or later of the package**, so on an older
   one the first step is to raise it, also for a file that already names the
   command.
+  - Only a version written out in full, such as `0.4.0` or `^0.4.0`, can count
+    as too old; any other form, such as `latest`, `workspace:*` or `0.4.x`,
+    counts as new enough.
 - **The step leaves ESLint out of `.githooks/pre-commit`**, with `--no-eslint`,
   in a repo whose root `package.json` doesn't depend on `eslint`.
 - **Both go by the root `package.json`, not a workspace member's**, since a hook

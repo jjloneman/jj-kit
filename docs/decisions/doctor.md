@@ -24,7 +24,7 @@ tags:
   - pinning
   - renovate
 status: draft
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T14:10:28Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T14:40:56Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
@@ -394,6 +394,9 @@ verified:
     doesn't find a member's ESLint (checked by a run on 2026-12-28).
   - With the package only in a member, the first step for a missing file is to
     add it to the root.
+  - Only a version written out in full, such as `0.4.0` or `^0.4.0`, can count
+    as too old; any other form, such as `latest`, `workspace:*` or `0.4.x`,
+    counts as new enough.
   - **Rejected: calling the hook not applicable until the package is new
     enough.** Such a repo would pass for now. But the report only counts what
     isn't applicable and never names it, so the repo wouldn't hear of the hook,

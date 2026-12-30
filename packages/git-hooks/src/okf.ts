@@ -139,13 +139,19 @@ export function fixRecords({
       (indexPath) => !staged.has(indexPath)
     );
 
-    const readAll = (): Map<string, Buffer> =>
-      new Map(
+    /**
+     * Reads every record and index in the tree.
+     *
+     * @returns each one's bytes, by its path.
+     */
+    function readAll(): Map<string, Buffer> {
+      return new Map(
         [...paths, ...indexes].map((filePath) => [
           filePath,
           readFileSync(path.join(tree.root, filePath)),
         ])
       );
+    }
 
     const before = readAll();
     const report = runOkf({ okf, tree });

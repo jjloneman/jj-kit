@@ -58,13 +58,20 @@ export function createStagedTree({
   /** The repo root. */
   root: string;
 }): StagedTree {
-  const readPath = (...args: string[]): string =>
-    path.resolve(
+  /**
+   * Asks git for one of its paths.
+   *
+   * @param args - `git rev-parse`'s arguments.
+   * @returns the path, absolute.
+   */
+  function readPath(...args: string[]): string {
+    return path.resolve(
       root,
       git({ args: ["rev-parse", ...args], cwd: root, env })
         .toString("utf8")
         .replace(/\n$/u, "")
     );
+  }
 
   const gitDir = readPath("--absolute-git-dir");
   const indexPath = readPath("--git-path", "index");
@@ -75,9 +82,10 @@ export function createStagedTree({
   const treeRoot = path.join(folder, "tree");
   const indexCopy = path.join(folder, "index");
 
-  const remove = (): void => {
+  /** Removes the tree and its index. */
+  function remove(): void {
     rmSync(folder, { force: true, recursive: true });
-  };
+  }
 
   const treeEnv: NodeJS.ProcessEnv = {
     ...withGitConfig(env),

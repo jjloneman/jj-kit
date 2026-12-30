@@ -55,12 +55,10 @@ describe("readDependencies", () => {
   test("throws when pnpm lists no packages", () => {
     // Given - a listing that isn't a list.
 
-    // When - it's read.
-    const read = (): unknown =>
-      readDependencies({ listing: "{}", readManifest: () => "{}" });
-
-    // Then - it says so.
-    expect(read).toThrow("pnpm listed no packages.");
+    // When/Then - reading it says so.
+    expect(() =>
+      readDependencies({ listing: "{}", readManifest: () => "{}" })
+    ).toThrow("pnpm listed no packages.");
   });
 
   test.each([
@@ -71,11 +69,9 @@ describe("readDependencies", () => {
     // Given - a listing with one malformed entry.
     const listing = JSON.stringify([entry]);
 
-    // When - it's read.
-    const read = (): unknown =>
-      readDependencies({ listing, readManifest: () => "{}" });
-
-    // Then - it says so.
-    expect(read).toThrow("pnpm listed a package without a path.");
+    // When/Then - reading it says so.
+    expect(() =>
+      readDependencies({ listing, readManifest: () => "{}" })
+    ).toThrow("pnpm listed a package without a path.");
   });
 });

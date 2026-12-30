@@ -227,7 +227,8 @@ export default defineConfig(
     a parser of their own; a repo that lints them writes its own `sort-modules`
     object.
   - Only a `function main` declaration sorts last; a `const main = () => …`
-    arrow sorts as a variable, which `sort-modules` leaves in place.
+    arrow, which `func-style` reports in TypeScript, sorts as a variable, which
+    `sort-modules` leaves in place.
 
 - **A repo that wires `jsonc/sort-keys` itself** spreads `packageJsonOrder`
   after the severity, since its own options replace the kit's rather than adding
@@ -288,6 +289,12 @@ const GITHUB_YAML: Linter.Config = {
     `no-nested-ternary`, `object-shorthand` and `prefer-named-capture-group`;
   - booleans named as questions, `isEmpty` or `hasKey`, and module constants in
     `SCREAMING_SNAKE_CASE`, with destructured bindings exempt;
+  - a named function as a `function` declaration, through `func-style`, unless
+    its variable has a written type, as `const onEvent: Handler = …` does;
+  - one object over two or more parameters, through
+    [`jj-kit/prefer-object-param`](../eslint-plugin/docs/rules/prefer-object-param.md),
+    unless something else fixes the function's signature, as `rows.sort(byName)`
+    does;
   - an unused name kept with a `_` prefix, and numbers allowed in template
     strings;
   - a blank line before a comment, unless it's first in its block or opens a

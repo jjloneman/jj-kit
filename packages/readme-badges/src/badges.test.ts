@@ -284,8 +284,15 @@ describe("buildRow", () => {
     // When - its row is built
     const row = buildRow({ context, set: "package" });
 
-    const linkOf = (label: string): string | undefined =>
-      row.find((badge) => badge.label === label)?.link;
+    /**
+     * Finds a badge's link.
+     *
+     * @param label - the badge's label.
+     * @returns the link, or `undefined` with no such badge.
+     */
+    function linkOf(label: string): string | undefined {
+      return row.find((badge) => badge.label === label)?.link;
+    }
 
     // Then - they sort by label, and link to the root
     expect({
@@ -1005,14 +1012,20 @@ describe("buildRow", () => {
     // When - its row is built
     const row = buildRow({ context, set: "package" });
 
-    const find = (label: string): BadgeUrls => {
+    /**
+     * Finds a badge's link and the URL its image reads.
+     *
+     * @param label - the badge's label.
+     * @returns both URLs.
+     */
+    function find(label: string): BadgeUrls {
       const badge = row.find((entry) => entry.label === label);
 
       return {
         link: badge?.link,
         source: new URL(badge?.image ?? "").searchParams.get("url"),
       };
-    };
+    }
 
     // Then - the URL shields.io fetches, once it decodes url=, is encoded
     // once, as each link is

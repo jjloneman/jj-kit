@@ -330,8 +330,9 @@ export function typescriptConfigs({
          *   constant keeps the `isX` form, and the module-level exemption
          *   repeats `const` and `global` to outrank the constant entry.
          *
-         * - A module-level function is a `function` declaration, which this
-         *   rule doesn't reach, rather than an arrow bound to a constant.
+         * - A module-level function is a `function` declaration, as
+         *   `func-style` below asks, which this rule doesn't reach; an arrow
+         *   bound to a typed constant is named as any other constant.
          */
         "@typescript-eslint/naming-convention": [
           "error",
@@ -405,6 +406,19 @@ export function typescriptConfigs({
         // A brace-less guard reads fine until a second statement is added to
         // it, at which point that one runs unconditionally.
         curly: ["error", "all"],
+
+        /*
+         * A named function is a `function` declaration; no fix.
+         *
+         * - A variable with a written type may hold an arrow, as
+         *   `const onEvent: Handler = …`, since the type gives the arrow its
+         *   parameters, and a `let` that's assigned again can't be a
+         *   declaration at all.
+         *
+         * - It leaves alone an arrow that reads `this`, which a declaration
+         *   would rebind.
+         */
+        "func-style": ["error", "declaration", { allowTypeAnnotation: true }],
 
         /*
          * A blank line before a comment, unless it's the first thing in its

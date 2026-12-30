@@ -115,10 +115,7 @@ describe("parseReleasePlan", () => {
   ])("rejects $description", ({ text }) => {
     // Given - a file that isn't a release plan of the expected shape.
 
-    // When - it's parsed.
-    const parse = (): unknown => parseReleasePlan(text);
-
-    // Then - it throws rather than guess.
-    expect(parse).toThrow("changeset status wrote no");
+    // When/Then - parsing it throws rather than guess.
+    expect(() => parseReleasePlan(text)).toThrow("changeset status wrote no");
   });
 });

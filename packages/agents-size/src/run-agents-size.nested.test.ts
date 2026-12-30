@@ -113,11 +113,17 @@ function run({
 
 /**
  * Writes a file of a given size into the scratch folder, making its folders.
- *
- * @param name - its path, relative to the scratch folder.
- * @param size - its size in bytes.
  */
-function writeBytes(name: string, size: number): void {
+function writeBytes({
+  name,
+  size,
+}: {
+  /** Its path, relative to the scratch folder. */
+  name: string;
+
+  /** Its size in bytes. */
+  size: number;
+}): void {
   mkdirSync(path.dirname(path.join(folder, name)), { recursive: true });
   writeFileSync(path.join(folder, name), "a".repeat(size));
 }
@@ -134,7 +140,7 @@ describe("runAgentsSize --nested", () => {
 
   test("passes a repo with no nested files, naming the top", () => {
     // Given - a repo whose only AGENTS.md is at its top
-    writeBytes("AGENTS.md", 100);
+    writeBytes({ name: "AGENTS.md", size: 100 });
 
     // When - it runs
     const result = run();
@@ -153,10 +159,10 @@ describe("runAgentsSize --nested", () => {
 
   test("passes nested files under the combined budget, naming the largest", () => {
     // Given - three files in one chain, 180 bytes, and a smaller sibling
-    writeBytes("AGENTS.md", 100);
-    writeBytes("a/AGENTS.md", 50);
-    writeBytes("a/b/AGENTS.md", 30);
-    writeBytes("c/AGENTS.md", 10);
+    writeBytes({ name: "AGENTS.md", size: 100 });
+    writeBytes({ name: "a/AGENTS.md", size: 50 });
+    writeBytes({ name: "a/b/AGENTS.md", size: 30 });
+    writeBytes({ name: "c/AGENTS.md", size: 10 });
 
     // When - it runs with a 200-byte combined budget
     const result = run({ argv: ["--combined-budget", "200"] });
@@ -175,8 +181,12 @@ describe("runAgentsSize --nested", () => {
 
   test("fails a chain that reaches the default combined budget", () => {
     // Given - a top file and a nested one that add up to exactly 32 KiB
-    writeBytes("AGENTS.md", DEFAULT_COMBINED_BUDGET_BYTES / 2);
-    writeBytes("a/AGENTS.md", DEFAULT_COMBINED_BUDGET_BYTES / 2);
+    writeBytes({ name: "AGENTS.md", size: DEFAULT_COMBINED_BUDGET_BYTES / 2 });
+
+    writeBytes({
+      name: "a/AGENTS.md",
+      size: DEFAULT_COMBINED_BUDGET_BYTES / 2,
+    });
 
     // When - it runs with the default budgets
     const result = run();
@@ -197,8 +207,8 @@ describe("runAgentsSize --nested", () => {
 
   test("adds up a chain across folders that hold no file", () => {
     // Given - a top file and one three folders down, with none between
-    writeBytes("AGENTS.md", 100);
-    writeBytes("a/b/c/AGENTS.md", 100);
+    writeBytes({ name: "AGENTS.md", size: 100 });
+    writeBytes({ name: "a/b/c/AGENTS.md", size: 100 });
 
     // When - it runs with a 200-byte combined budget
     const result = run({ argv: ["--combined-budget", "200"] });
@@ -215,10 +225,10 @@ describe("runAgentsSize --nested", () => {
 
   test("fails only the shallowest file of a chain that's over", () => {
     // Given - a large file with a small one below it, and a large sibling
-    writeBytes("AGENTS.md", 10);
-    writeBytes("a/AGENTS.md", 200);
-    writeBytes("a/b/AGENTS.md", 5);
-    writeBytes("c/AGENTS.md", 195);
+    writeBytes({ name: "AGENTS.md", size: 10 });
+    writeBytes({ name: "a/AGENTS.md", size: 200 });
+    writeBytes({ name: "a/b/AGENTS.md", size: 5 });
+    writeBytes({ name: "c/AGENTS.md", size: 195 });
 
     // When - it runs with a 200-byte combined budget
     const result = run({ argv: ["--combined-budget", "200"] });
@@ -244,8 +254,8 @@ describe("runAgentsSize --nested", () => {
 
   test("holds the top file alone to the combined budget", () => {
     // Given - a top file under its own budget but over the combined one
-    writeBytes("AGENTS.md", 150);
-    writeBytes("a/AGENTS.md", 1);
+    writeBytes({ name: "AGENTS.md", size: 150 });
+    writeBytes({ name: "a/AGENTS.md", size: 1 });
 
     // When - it runs with a combined budget below the file's own
     const result = run({
@@ -266,7 +276,7 @@ describe("runAgentsSize --nested", () => {
 
   test("fails a top file over both budgets once", () => {
     // Given - a top file over its own budget and the combined one
-    writeBytes("AGENTS.md", 300);
+    writeBytes({ name: "AGENTS.md", size: 300 });
 
     // When - it runs with budgets below its size
     const result = run({
@@ -287,8 +297,8 @@ describe("runAgentsSize --nested", () => {
 
   test("still checks the nested files when the top fails its own budget", () => {
     // Given - a top file over its own budget, and a nested chain over too
-    writeBytes("AGENTS.md", 150);
-    writeBytes("a/AGENTS.md", 100);
+    writeBytes({ name: "AGENTS.md", size: 150 });
+    writeBytes({ name: "a/AGENTS.md", size: 100 });
 
     // When - it runs with a combined budget above the top file
     const result = run({
@@ -310,18 +320,18 @@ describe("runAgentsSize --nested", () => {
 
   test("skips ignored files, nested repos and deleted files", () => {
     // Given - large files that are ignored, in a nested repo, or deleted
-    writeBytes("AGENTS.md", 10);
+    writeBytes({ name: "AGENTS.md", size: 10 });
     writeFileSync(path.join(folder, ".gitignore"), "ignored/\n");
-    writeBytes("ignored/AGENTS.md", 500);
-    writeBytes("inner/AGENTS.md", 500);
+    writeBytes({ name: "ignored/AGENTS.md", size: 500 });
+    writeBytes({ name: "inner/AGENTS.md", size: 500 });
 
     execFileSync("git", ["init", "-q"], {
       cwd: path.join(folder, "inner"),
       env: GIT_ENV,
     });
 
-    writeBytes("gone/AGENTS.md", 500);
-    writeBytes("folder/AGENTS.md/kept.txt", 500);
+    writeBytes({ name: "gone/AGENTS.md", size: 500 });
+    writeBytes({ name: "folder/AGENTS.md/kept.txt", size: 500 });
     git("add", "gone/AGENTS.md");
     git("commit", "-qm", "add a file to delete");
     rmSync(path.join(folder, "gone"), { recursive: true });
@@ -343,8 +353,8 @@ describe("runAgentsSize --nested", () => {
 
   test("skips a tracked file replaced by a folder", () => {
     // Given - a committed nested file, then a folder in its place
-    writeBytes("AGENTS.md", 10);
-    writeBytes("a/AGENTS.md", 500);
+    writeBytes({ name: "AGENTS.md", size: 10 });
+    writeBytes({ name: "a/AGENTS.md", size: 500 });
     git("add", "a/AGENTS.md");
     git("commit", "-qm", "add a nested file");
     rmSync(path.join(folder, "a", "AGENTS.md"));
@@ -361,8 +371,8 @@ describe("runAgentsSize --nested", () => {
     "fails a nested file it can't read",
     () => {
       // Given - a nested AGENTS.md no one may read
-      writeBytes("AGENTS.md", 10);
-      writeBytes("a/AGENTS.md", 5);
+      writeBytes({ name: "AGENTS.md", size: 10 });
+      writeBytes({ name: "a/AGENTS.md", size: 5 });
       chmodSync(path.join(folder, "a", "AGENTS.md"), 0o000);
 
       // When - it runs
@@ -383,8 +393,8 @@ describe("runAgentsSize --nested", () => {
     // Given - a nested chain over the budget, and the top named absolutely
     const top = path.join(folder, "AGENTS.md");
 
-    writeBytes("AGENTS.md", 100);
-    writeBytes("a/AGENTS.md", 100);
+    writeBytes({ name: "AGENTS.md", size: 100 });
+    writeBytes({ name: "a/AGENTS.md", size: 100 });
 
     // When - it runs on the absolute path
     const result = run({ argv: ["--combined-budget", "200", top] });
@@ -401,8 +411,8 @@ describe("runAgentsSize --nested", () => {
 
   test("annotates a chain's failure on the nested file under GitHub Actions", () => {
     // Given - a nested chain over the budget
-    writeBytes("AGENTS.md", 100);
-    writeBytes("a/AGENTS.md", 100);
+    writeBytes({ name: "AGENTS.md", size: 100 });
+    writeBytes({ name: "a/AGENTS.md", size: 100 });
 
     // When - it runs under GitHub Actions
     const result = run({
@@ -432,7 +442,7 @@ describe("runAgentsSize --nested", () => {
     },
   ])("fails a top file below its repo's top$description", ({ env }) => {
     // Given - the top file given in a subfolder of the repo
-    writeBytes("sub/AGENTS.md", 10);
+    writeBytes({ name: "sub/AGENTS.md", size: 10 });
 
     // When - it runs on it
     const result = run({ argv: ["sub/AGENTS.md"], env });
@@ -454,8 +464,8 @@ describe("runAgentsSize --nested", () => {
       const bare = path.join(folder, "dots.git");
 
       execFileSync("git", ["init", "-q", "--bare", bare], { env: GIT_ENV });
-      writeBytes("home/AGENTS.md", 100);
-      writeBytes("home/a/AGENTS.md", 100);
+      writeBytes({ name: "home/AGENTS.md", size: 100 });
+      writeBytes({ name: "home/a/AGENTS.md", size: 100 });
 
       // When - it runs with git pointed at them by its variables
       const result = run({
@@ -480,8 +490,8 @@ describe("runAgentsSize --nested", () => {
 
   test("lists nested files with GIT_LITERAL_PATHSPECS set", () => {
     // Given - a nested chain over the budget
-    writeBytes("AGENTS.md", 100);
-    writeBytes("a/AGENTS.md", 100);
+    writeBytes({ name: "AGENTS.md", size: 100 });
+    writeBytes({ name: "a/AGENTS.md", size: 100 });
 
     // When - it runs with git told to read pathspecs literally
     const result = run({
@@ -502,7 +512,7 @@ describe("runAgentsSize --nested", () => {
   test("fails outside a git repo with git's message", () => {
     // Given - an AGENTS.md in a folder with no repo
     rmSync(path.join(folder, ".git"), { recursive: true });
-    writeBytes("AGENTS.md", 10);
+    writeBytes({ name: "AGENTS.md", size: 10 });
 
     // When - it runs, with no repo above the scratch folder either
     const result = run({
@@ -523,7 +533,7 @@ describe("runAgentsSize --nested", () => {
 
   test("fails when git isn't on PATH", () => {
     // Given - an AGENTS.md, and a PATH holding no git
-    writeBytes("AGENTS.md", 10);
+    writeBytes({ name: "AGENTS.md", size: 10 });
 
     // When - it runs with that PATH
     const result = run({ env: { PATH: folder } });

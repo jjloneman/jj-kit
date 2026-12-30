@@ -93,8 +93,23 @@ function writeScripts({
   /** The exit code `pnpm typecheck` ends with. */
   typecheckExit?: number;
 }): void {
-  const record = ({ exit, name }: { exit: number; name: string }): string =>
-    `node -e "require('fs').writeFileSync('${name}.ran', [process.env.GIT_DIR, process.env.GIT_CONFIG_PARAMETERS].join()); process.exit(${String(exit)})"`;
+  /**
+   * Builds a script that records that it ran, and its git environment.
+   *
+   * @returns the script.
+   */
+  function record({
+    exit,
+    name,
+  }: {
+    /** The exit code it ends with. */
+    exit: number;
+
+    /** The script's name, which its file is named after. */
+    name: string;
+  }): string {
+    return `node -e "require('fs').writeFileSync('${name}.ran', [process.env.GIT_DIR, process.env.GIT_CONFIG_PARAMETERS].join()); process.exit(${String(exit)})"`;
+  }
 
   repo.write({
     filePath: "package.json",

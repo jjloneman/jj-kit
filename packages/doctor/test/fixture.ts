@@ -20,6 +20,7 @@ import type { ReleasedVersions, TagsResult } from "../src/tags.ts";
 import { IGNORE_RULES } from "../src/ignore-rules.ts";
 import { inspect, type PieceReport, type Report } from "../src/inspect.ts";
 import { loadRepo } from "../src/repo.ts";
+import { PROCESS_TIMEOUT_MS } from "./timeouts.ts";
 
 /** How many hex digits a git commit's SHA-1 has. */
 const SHA_LENGTH = 40;
@@ -110,7 +111,13 @@ export function git({
   /** The repo. */
   cwd: string;
 }): string {
-  return execFileSync("git", args, { cwd, encoding: "utf8", env: ENV });
+  return execFileSync("git", args, {
+    cwd,
+    encoding: "utf8",
+    env: ENV,
+    killSignal: "SIGKILL",
+    timeout: PROCESS_TIMEOUT_MS,
+  });
 }
 
 /**

@@ -336,5 +336,3 @@ jj-kit-zsh-lint [--config <file>] [--root <folder>] [--no-git]
 - **A very long file is slow:** 20,000 lines took 18 seconds of processor time
   on an Apple silicon Mac on 2026-12-25. So is a very long line: one of 10,000
   characters took 4 seconds on 2026-12-27.
-
-<!-- probe -->

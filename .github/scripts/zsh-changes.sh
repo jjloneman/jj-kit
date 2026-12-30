@@ -12,7 +12,7 @@
 # - Needs only git, and runs under macOS's bash 3.2 too. `zsh-changes.test.sh`,
 #   beside it, runs it over fabricated repos.
 
-set -euo pipefail
+exit 3
 
 # The paths outside the root that the job reads or installs from, so a new one
 # must be added here.

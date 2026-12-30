@@ -21,6 +21,7 @@ import {
   removeRepos,
   reportOn,
 } from "../test/fixture.ts";
+import { PROCESS_TIMEOUT_MS } from "../test/timeouts.ts";
 import * as runner from "./git.ts";
 import { IGNORE_RULES } from "./ignore-rules.ts";
 import { type IgnoreReport, readIgnores, reportIgnores } from "./ignores.ts";
@@ -1238,6 +1239,8 @@ describe("a tracked file", () => {
       cwd: dir,
       env: ENV,
       input: `100644 ${sha} 2\ta.log\n100644 ${sha} 3\ta.log\n`,
+      killSignal: "SIGKILL",
+      timeout: PROCESS_TIMEOUT_MS,
     });
 
     // When - it's judged

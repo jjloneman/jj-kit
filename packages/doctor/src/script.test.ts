@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, test } from "vitest";
 
+import { PROCESS_TIMEOUT_MS } from "../test/timeouts.ts";
 import { readScript, splitChain } from "./script.ts";
 
 /** The exit code the stand-in gate fails with. */
@@ -89,10 +90,18 @@ describe("readScript", () => {
   test("never counts a gate whose failure the shell lets through", () => {
     // Given - each shape's exit code from the shell, with a gate that fails
     const codes = SHAPES.map((shape) => {
-      const { status } = spawnSync("sh", [
-        "-c",
-        `GATE() { return ${String(GATE_FAILED)}; }; x() { :; }\n${shape}`,
-      ]);
+      const { error, status } = spawnSync(
+        "sh",
+        [
+          "-c",
+          `GATE() { return ${String(GATE_FAILED)}; }; x() { :; }\n${shape}`,
+        ],
+        { killSignal: "SIGKILL", timeout: PROCESS_TIMEOUT_MS }
+      );
+
+      if (error !== undefined) {
+        throw error;
+      }
 
       return { shape, status };
     });

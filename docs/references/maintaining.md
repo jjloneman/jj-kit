@@ -17,8 +17,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T14:31:28Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:30:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -137,7 +137,12 @@ verified:
     publishes or tags on merge, run by `ci.yml`'s `🔖 Versions`;
   - `scripts/check-versions.test.sh` runs it over fabricated git repos, run by
     `🧪 Tests` after Vitest and by `pnpm check` after `test:coverage`; both need
-    git, `jq` and mikefarah's `yq` v4, and run under macOS's bash 3.2.
+    git, `jq` and mikefarah's `yq` v4, and run under macOS's bash 3.2;
+  - `scripts/zsh-changes.sh` says whether a change can affect `🐚 Zsh`, run by
+    `ci.yml`'s `🔍 Zsh changes`; a new file or folder those tests read must be
+    added to its list of paths;
+  - `scripts/zsh-changes.test.sh` runs it over a fabricated git repo, right
+    after `check-versions.test.sh` in both places.
 - **`renovate/`:** `actions.json` is the Renovate preset that updates consumers'
   action pins, extended as `github>jjloneman/jj-kit//renovate/actions`, and
   `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`;

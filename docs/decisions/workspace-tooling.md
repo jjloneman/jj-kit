@@ -21,8 +21,8 @@ sources:
   - id: pnpm-catalogs
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T15:26:29Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:30:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -79,13 +79,14 @@ verified:
   `pnpm check` runs lint, format, typecheck, tests with coverage,
   `check-versions.test.sh`, the package checks and `okf check`; only
   `🦋 Changeset`, `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`,
-  `⏳ OKF drafts` and `🧹 Lint & format`'s `check-action-pins.sh` are left to
-  CI.
+  `🔍 Zsh changes`, `⏳ OKF drafts` and `🧹 Lint & format`'s
+  `check-action-pins.sh` are left to CI.
   - As of 2026-12-16 it also runs `pnpm okf:callers`, since [#112].
   - As of 2026-12-11 it also runs `pnpm agents:size` right after the format,
     which fails once `AGENTS.md` reaches its 24 KiB budget, since [#140].
   - As of 2026-12-25 it also runs `pnpm test:zsh`, `jj-kit-zsh-lint`'s tests,
     which it skips with a message off macOS, since [#293].
+  - As of 2026-12-30 it also runs `zsh-changes.test.sh`, since [#331].
 
 ## Why
 
@@ -124,3 +125,4 @@ verified:
 [#140]: https://github.com/jjloneman/jj-kit/issues/140
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
 [#293]: https://github.com/jjloneman/jj-kit/issues/293
+[#331]: https://github.com/jjloneman/jj-kit/issues/331

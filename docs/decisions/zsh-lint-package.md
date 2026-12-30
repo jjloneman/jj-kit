@@ -21,8 +21,11 @@ sources:
   - id: shellcheck-sc1071
     resource: https://github.com/koalaman/shellcheck/wiki/SC1071
     title: ShellCheck, SC1071
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:20:18Z" }
+  - id: skipped-required
+    resource: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks
+    title: GitHub Docs, troubleshooting required status checks
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:38:09Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
@@ -116,11 +119,63 @@ verified:
 - **`🐚 Zsh`, a required `ci.yml` job, tests it on `macos-26`**, named rather
   than `macos-latest`, so a new image can't change a required check without a
   PR.
-  - The ruleset has no bypass, so an outage of GitHub's macOS runners would
-    block every merge until it ends, as an outage of its Linux runners already
-    does.
+  - The ruleset has no bypass, so while GitHub has no macOS runner free, a PR
+    that needs the job can't merge.
   - **Rejected: leaving the job out of the ruleset**, which would let a PR that
     breaks the linter merge.
+- **`🐚 Zsh` asks for a macOS runner only when a change can affect it**, since
+  [#331]. As of 2026-12-30, from `ci.yml` and `.github/scripts/zsh-changes.sh`.
+  - From 2026-12-27 to 2026-12-28 no macOS runner was free for three pushes to
+    `main` and PRs [#321], [#330] and [#333], and each time the job was
+    cancelled after 15 minutes with no step run. Only one of those pushes
+    changed the linter.
+  - **A Linux job, `🔍 Zsh changes`, compares the changed files with the paths
+    the job reads or installs from:** `packages/zsh-lint/`, `actions/setup/`,
+    `ci.yml`, `actions.lock`, its own script and every file at the repo's root
+    but its Markdown.
+    - A doubtful path counts, so a change to the lockfile or the root
+      `package.json`, as in [#321], still needs the runner. Of the 60 commits on
+      `main` up to [#333], 28 would have run the job and 32 skipped it.
+    - A new input outside those paths must be added to the list, or a change to
+      it skips the job. A listed path that's gone, such as after a rename, fails
+      `🔍 Zsh changes` instead.
+    - The other packages' `package.json` files don't count, though the job's
+      install reads them: the Linux jobs run the same install, and a new
+      dependency changes the lockfile. An install script that failed on macOS
+      alone would go unseen until the next change that counts.
+  - **A skipped `🐚 Zsh` counts as passing**[^skipped-required], as
+    `🦋 Changeset` and `🔖 Versions` do on the version PR.
+  - **Only an answer of "not affected" skips it.** When `🔍 Zsh changes` fails,
+    `🐚 Zsh` still runs, since GitHub may not block a merge on a job skipped
+    because the one it needs failed[^skipped-required].
+    - `🔍 Zsh changes` is a required check too, so its own failure also blocks.
+  - **Pushes to `main` follow the same rule**, compared with the commit `main`
+    was at before: with none of those paths changed, the job would read just
+    what it read at the last commit that ran it, but for the other packages'
+    `package.json` files.
+    - A `macos-26` image or a Node 26 release that breaks the tests therefore
+      shows up on the next change that affects the job, not on the next push.
+    - A push that skips the job shows green even when the last push that needed
+      it failed or got no runner, so a red `🐚 Zsh` on `main` needs a rerun or a
+      fix, not a wait for the next push.
+    - **Rejected: always running it on `main`.** It would catch such a break
+      sooner, but leave `main` red whenever no runner is free, over changes that
+      can't affect it.
+  - **Rejected: leaving it as it was and rerunning by hand.** It needs no new
+    job, but [#333] was cancelled five times, 15 minutes each.
+  - **Rejected: a workflow of its own with a `paths` filter**, GitHub's setting
+    that starts a workflow only when certain files change. It would need no
+    extra job, but a required check whose workflow never starts stays pending,
+    so every other PR would wait forever[^skipped-required].
+  - **Rejected: checking the paths inside `🐚 Zsh`.** One job fewer, but it
+    would already need the macOS runner to answer.
+  - **Rejected: a step in a Linux job that already runs**, such as
+    `🔒 Actions lockfile`. It would save a required check, but one red check
+    would then mean two things.
+  - The extra Linux job runs on every PR, a cost
+    [Why every PR adds a changeset](changeset-every-pr.md) rejects for
+    `🦋 Changeset`. There it would have saved only an install; here it saves a
+    wait for a scarce runner, and installs nothing itself.
 
 ## Why
 
@@ -133,9 +188,19 @@ verified:
 
 - [#293]
 - [#294]
+- [#331]
 
 [^shellcheck-sc1071]:
     [ShellCheck, SC1071](https://github.com/koalaman/shellcheck/wiki/SC1071)
 
+[^skipped-required]:
+    GitHub Docs, troubleshooting required status checks: how a job skipped by a
+    condition, one skipped after a failed `needs` job, and a workflow skipped by
+    path filtering each count.
+
 [#293]: https://github.com/jjloneman/jj-kit/issues/293
 [#294]: https://github.com/jjloneman/jj-kit/issues/294
+[#321]: https://github.com/jjloneman/jj-kit/pull/321
+[#330]: https://github.com/jjloneman/jj-kit/pull/330
+[#331]: https://github.com/jjloneman/jj-kit/issues/331
+[#333]: https://github.com/jjloneman/jj-kit/pull/333

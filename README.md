@@ -611,13 +611,14 @@ pnpm check
 ```
 
 - **`pnpm check` runs every gate CI requires except `🦋 Changeset`,
-  `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`, `⏳ OKF drafts`
-  and `🧹 Lint & format`'s `check-action-pins.sh`:**
+  `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`, `🔍 Zsh changes`,
+  `⏳ OKF drafts` and `🧹 Lint & format`'s `check-action-pins.sh`:**
   - it fixes lint and formatting;
   - then checks `AGENTS.md`'s size with `pnpm agents:size`;
   - then runs the typecheck, the tests with coverage, `check-versions.test.sh`,
-    the zsh linter's tests with `pnpm test:zsh`, which only macOS runs, the
-    package checks, and the OKF checks, `pnpm okf:callers` and `pnpm okf:check`.
+    `zsh-changes.test.sh`, the zsh linter's tests with `pnpm test:zsh`, which
+    only macOS runs, the package checks, and the OKF checks, `pnpm okf:callers`
+    and `pnpm okf:check`.
 - **Every PR adds or edits a changeset**, and CI's `🦋 Changeset` job fails a PR
   without one:
   - `pnpm changeset` for a change a package ships;

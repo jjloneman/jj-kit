@@ -16,8 +16,8 @@ tags:
   - reusable-workflows
   - version-pr
   - workspace
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T19:16:50Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:30:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -169,7 +169,8 @@ graph LR
   - `🧹 Lint & format`, which also checks that the OKF callers are current;
   - `🔷 Typecheck`;
   - `🧪 Tests`, with a 100% coverage gate over `actions/*/src` and
-    `packages/*/src`, then `check-versions.test.sh` over fabricated input;
+    `packages/*/src`, then `check-versions.test.sh` and `zsh-changes.test.sh`
+    over fabricated input;
   - `📦 Package`, which builds each package and checks it with publint and attw;
   - `🚀 Release install`, which installs only the root's `dependencies`, as the
     release job does, and runs `changeset version` on a fabricated changeset;
@@ -180,8 +181,11 @@ graph LR
     changes what a workspace package publishes or tags on merge, through
     `.github/scripts/check-versions.sh` (see
     [Why a PR can't change a published version](../decisions/version-change-check.md));
+  - `🔍 Zsh changes`, which says whether anything that can affect `🐚 Zsh`
+    changed, through `.github/scripts/zsh-changes.sh`;
   - `🐚 Zsh`, on macOS, which runs `jj-kit-zsh-lint`'s own tests, a lint of
-    itself included.
+    itself included, and is skipped when `🔍 Zsh changes` finds nothing (see
+    [Why the zsh linter ships as a zsh package](../decisions/zsh-lint-package.md)).
 - Three callers `okf init` writes run okf-tools' reusable workflows, by SHA (see
   [Why decisions and references are two OKF bundles](../decisions/okf-bundles.md)):
   - `okf-check-caller.yml`, on every PR and every push to `main`, runs

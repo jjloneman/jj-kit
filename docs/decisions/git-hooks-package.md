@@ -19,8 +19,8 @@ tags:
   - shell
   - type-stripping
   - worktrees
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-27T20:23:19Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T21:19:58Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-11-30T22:59:28Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -102,6 +102,23 @@ verified:
   with argument arrays, never a shell string.
   - Staged files come from `git diff --cached --raw -z`, which never quotes a
     path, and every git call that takes paths runs with `--literal-pathspecs`.
+  - **A command reads its input from a temp file, not a pipe**, and one with no
+    input gets `/dev/null` ([#325]). On 2026-12-27 a `commit-msg` hook in a test
+    hung for five hours: git was waiting for the end of its input, and the hook
+    still held the pipe open.
+    - The cause isn't known. On 2026-12-30, over 109,000 calls of the same
+      command through a pipe, in plain Node processes and in Vitest workers, on
+      Node 26.15.1 at a load average of up to 140, didn't hang once. A file's
+      end needs nothing closed, so that wait can't happen, whichever of Node,
+      libuv or macOS was at fault.
+    - The file is removed before the command starts.
+    - When the temp folder can't be written, such as on a full disk, the input
+      goes through a pipe as before, since the hook still has to put the index
+      back then.
+    - **Rejected: a time limit on each command that takes an input,** which
+      would end a hang with a message. The commit would still fail, and a limit
+      short enough to help could stop ESLint or Prettier while it's only slow,
+      as on a busy machine.
 - **ESLint's fix and Prettier run a second time, over the files ESLint linted
   and Prettier then changed** ([#300], the owner's pick on 2026-12-25), since
   ESLint pads a statement only once Prettier has wrapped it, and Prettier folds
@@ -397,6 +414,7 @@ verified:
 - [#279], which adds `jj-kit-commit-msg`.
 - [#300], which adds the second round.
 - [#305], which has each worktree run its own hooks.
+- [#325], which gives each command its input as a file.
 
 [#2]: https://github.com/jjloneman/jj-kit/issues/2
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -410,3 +428,4 @@ verified:
 [#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#300]: https://github.com/jjloneman/jj-kit/issues/300
 [#305]: https://github.com/jjloneman/jj-kit/issues/305
+[#325]: https://github.com/jjloneman/jj-kit/issues/325

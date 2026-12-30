@@ -14,6 +14,7 @@ import { NO_BLANK_LINE_IN_IMPORT_GROUP } from "./no-blank-line-in-import-group.t
 import { NO_DOTTED_JSDOC_PARAM } from "./no-dotted-jsdoc-param.ts";
 import { NO_FIRST_ONLY_REPLACE } from "./no-first-only-replace.ts";
 import { PINNED_USES } from "./pinned-uses.ts";
+import { PREFER_OBJECT_PARAM } from "./prefer-object-param.ts";
 import { TABLE_TEST_DESCRIPTION } from "./table-test-description.ts";
 import { PHASE_PATTERN, TEST_PHASE_COMMENTS } from "./test-phase-comments.ts";
 
@@ -83,6 +84,9 @@ export type KitRules = {
   /** Reports a GitHub Actions `uses:` not pinned by full SHA and tag. */
   "pinned-uses": KitRule;
 
+  /** Reports a named function with two or more parameters. */
+  "prefer-object-param": KitRule;
+
   /** Reports a table test not named by its rows' `description`. */
   "table-test-description": KitRule;
 
@@ -106,6 +110,7 @@ const RULES: KitRules = {
   "no-dotted-jsdoc-param": NO_DOTTED_JSDOC_PARAM,
   "no-first-only-replace": NO_FIRST_ONLY_REPLACE,
   "pinned-uses": PINNED_USES,
+  "prefer-object-param": PREFER_OBJECT_PARAM,
   "table-test-description": TABLE_TEST_DESCRIPTION,
   "test-phase-comments": TEST_PHASE_COMMENTS,
 };
@@ -181,6 +186,7 @@ export {
   NO_FIRST_ONLY_REPLACE,
   PHASE_PATTERN,
   PINNED_USES,
+  PREFER_OBJECT_PARAM,
   TABLE_TEST_DESCRIPTION,
   TEST_PHASE_COMMENTS,
 };

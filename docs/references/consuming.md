@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T15:04:54Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:25:44Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -396,6 +396,26 @@ verified:
     that line and say why; the rule's
     [page](../../packages/eslint-plugin/docs/rules/no-first-only-replace.md)
     lists every pattern.
+
+- **Expect named arrows and functions with several parameters to be reported
+  when upgrading to 0.7.0**, with no autofix for either:
+  - `func-style` reports an arrow or a function expression bound to a variable,
+    as `const parse = () => …`; in jj-kit that was 42, 34 of them in tests (run
+    on 2026-12-30);
+    - write a `function` declaration, or, in a test, pass the arrow straight to
+      `expect(…)`;
+    - a declaration forgets that a check above it ruled out `undefined`, so bind
+      the checked value to a new `const` first;
+    - give a `let` that's assigned again a type, as
+      `let stop: () => void = () => undefined`;
+  - `jj-kit/prefer-object-param` reports a named function with two or more
+    parameters; in jj-kit that was 3 (run on 2026-12-30);
+    - where a framework or another file fixes the signature, bind the function
+      to a `const` with that type; the rule's
+      [page](../../packages/eslint-plugin/docs/rules/prefer-object-param.md)
+      shows how;
+  - to upgrade first and rewrite later, turn either rule off, as above for
+    `jj-kit/max-comment-length`.
 
 ### jj-kit-eslint-plugin
 

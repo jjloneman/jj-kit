@@ -15,6 +15,7 @@ import KIT_PLUGIN, {
   NO_DOTTED_JSDOC_PARAM,
   NO_FIRST_ONLY_REPLACE,
   PINNED_USES,
+  PREFER_OBJECT_PARAM,
   TABLE_TEST_DESCRIPTION,
   TEST_PHASE_COMMENTS,
 } from "./index.ts";
@@ -188,6 +189,18 @@ describe("jj-kit-eslint-plugin", () => {
 
     expect(NO_FIRST_ONLY_REPLACE.meta.languages).toEqual(["js/js"]);
     expect(rules).toHaveProperty("jj-kit/no-first-only-replace", "error");
+  });
+
+  test("exports prefer-object-param by name, on in recommended", () => {
+    // Given - the named export and the plugin's recommended config
+
+    // When - it's compared with the plugin's rule and recommended is read
+    const { rules } = KIT_PLUGIN.configs.recommended;
+
+    // Then - it's the plugin's object, reads JavaScript only, and is on
+    expect(PREFER_OBJECT_PARAM).toBe(KIT_PLUGIN.rules["prefer-object-param"]);
+    expect(PREFER_OBJECT_PARAM.meta.languages).toEqual(["js/js"]);
+    expect(rules).toHaveProperty("jj-kit/prefer-object-param", "error");
   });
 
   test("exports pinned-uses by name as the same object", () => {

@@ -7,8 +7,9 @@ description:
   `description` order, `jj-kit/header-comment-spacing`,
   `jj-kit/lines-around-comment`, `jj-kit/long-comment-block`,
   `jj-kit/max-comment-length`, `jj-kit/max-regex-length`,
-  `jj-kit/no-blank-line-in-import-group` and `jj-kit/no-first-only-replace` for
-  TypeScript, `jj-kit/max-comment-length` for YAML and JSONC too,
+  `jj-kit/no-blank-line-in-import-group`, `jj-kit/no-first-only-replace`,
+  `jj-kit/prefer-object-param` and core `func-style` for TypeScript,
+  `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML, and
   `jj-kit/table-test-description`, `jj-kit/test-phase-comments` and
@@ -48,8 +49,8 @@ sources:
   - id: tseslint-type-side-effects
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:00:36Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:25:44Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
   - { by: "human:jjloneman", at: "2026-12-25T08:31:34Z" }
@@ -410,6 +411,26 @@ verified:
     plugin's `recommended` ([#256]);
     [How the ESLint plugin is shaped](eslint-plugin.md) records which calls it
     reports and the rules rejected for it.
+  - **A named function is a `function` declaration**, through ESLint's own
+    `func-style` ([#277]), as AGENTS.md's code style states; an arrow stays for
+    a callback.
+    - **It passes an arrow bound to a variable with a written type**
+      (`allowTypeAnnotation`), as `const onEvent: Handler = …`, since the type
+      gives the arrow its parameters, which a declaration would have to repeat.
+      - **Rejected: reporting those too,** which would leave one shape for every
+        named function. A `let` that's assigned again, as
+        `let stop: () => void = () => undefined`, can't be a declaration at all,
+        and okf-tools has 15 typed arrows (counted on 2026-12-30).
+    - **Rejected: `allowArrowFunctions`,** the rule's option that passes every
+      arrow, so nobody would have code to change. All 42 reports in jj-kit were
+      arrows, so the rule would have caught none of them (run on 2026-12-30).
+    - A declaration is hoisted, so TypeScript drops what a check above it ruled
+      out; one of the 42 needed the checked value bound to a new `const`.
+  - **A named function takes one object over several parameters**, through
+    `jj-kit-eslint-plugin`'s `jj-kit/prefer-object-param`, on through the
+    plugin's `recommended` ([#277]);
+    [How the ESLint plugin is shaped](eslint-plugin.md) records which functions
+    it reports and the rules rejected for it.
   - **A comment ends within 80 columns**, through `jj-kit-eslint-plugin`'s
     `jj-kit/max-comment-length`, on through the plugin's `recommended` ([#134],
     chosen in its run, which the owner delegated), since Prettier never wraps a
@@ -653,6 +674,7 @@ verified:
 - [#274], which asked each test for phase comments.
 - [#275], which asked each table for `$description`, and hooks inside a
   `describe`.
+- [#277], which asked for `function` declarations and one object parameter.
 - [#300], which pads a statement Prettier wraps.
 - [#1], the roadmap.
 
@@ -717,5 +739,6 @@ verified:
 [#273]: https://github.com/jjloneman/jj-kit/issues/273
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
 [#275]: https://github.com/jjloneman/jj-kit/issues/275
+[#277]: https://github.com/jjloneman/jj-kit/issues/277
 [#295]: https://github.com/jjloneman/jj-kit/pull/295
 [#300]: https://github.com/jjloneman/jj-kit/issues/300

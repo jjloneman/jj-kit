@@ -30,7 +30,9 @@ description:
   fixes only a one-line JavaScript comment that wraps without judgment;
   `no-first-only-replace`, in `recommended`, reports a `.replace` that changes
   only the first match of the string patterns CodeQL's
-  `js/incomplete-sanitization` reports, and suggests `replaceAll`."
+  `js/incomplete-sanitization` reports, and suggests `replaceAll`;
+  `prefer-object-param`, in `recommended`, reports a named function with two or
+  more parameters, unless something else fixes its signature."
 tags:
   - comments
   - eslint
@@ -82,8 +84,8 @@ sources:
   - id: yaml-chomping
     resource: https://yaml.org/spec/1.2.2/#8112-block-chomping-indicator
     title: YAML 1.2.2, Block Chomping Indicator
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T13:49:30Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:46:46Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T04:07:04Z" }
   - { by: "human:jjloneman", at: "2026-12-25T09:28:55Z" }
@@ -611,6 +613,40 @@ verified:
     code a selector matches, which would need no new code. It can't suggest a
     change or see the loop, and a repo that sets it for its own bans would
     replace the kit's list.
+- **`prefer-object-param` reports a named function with two or more parameters**
+  ([#277]), so a call names each value, as AGENTS.md's code style states.
+  - **A named function** is a `function` declaration, a default export, or a
+    function bound to a variable with no written type. A `this` parameter isn't
+    counted, since no caller passes it; an optional or a rest one is.
+  - **It leaves alone a signature the author can't change:**
+    - an inline callback, and a function handed over by name to a call, a
+      variable or plain field, not an `accessor`, declared with a type, a
+      template's tag, a JSX prop or a member, as `rows.sort(byName)` does;
+      - A search of the owner's checkouts on 2026-12-30 found 136 declarations
+        with several parameters. The 10 that were passed by name and never
+        called were all comparators, replacers or other callbacks.
+      - One that's called too is still left alone, since the receiver fixes how
+        it's called.
+      - It follows a name's uses in its own file only, so a function another
+        file or a framework calls is reported, and so is one assigned to a typed
+        variable after its declaration; a `const` with a written type passes.
+    - a function whose return type is a predicate, as `value is Row`, since
+      TypeScript's predicate names a parameter, never an object's key;
+    - an overloaded function, whose signatures would all have to change
+      together.
+  - **A class's methods and constructor don't count,** nor an object's methods:
+    a base class, an interface or a library often fixes them, and the syntax
+    alone doesn't say so.
+  - It has no fix, since every call would have to change with it, some in other
+    files.
+  - **Rejected: ESLint's own `no-restricted-syntax`**, a rule that bans whatever
+    code a selector matches, which [#277] first proposed and needs no new code.
+    A repo that sets it for its own bans would replace the kit's list, since
+    ESLint doesn't merge a rule's options, and a selector can't see that a
+    comparator is passed by name.
+  - **Rejected: ESLint's own `max-params`**, an existing rule that caps how many
+    parameters a function takes. It counts callbacks too, whose signature the
+    caller fixes: 39 of them in jj-kit (run on 2026-12-30).
 - **`long-comment-block` wants a comment of three lines or more to be a starred
   `/* … */` block, not stacked `//` lines**, as AGENTS.md's code style states
   ([#62], decided in its run, which the owner delegated).
@@ -1215,7 +1251,8 @@ verified:
   `pinned-uses` on for GitHub's YAML, and `table-test-description` and
   `test-phase-comments` on for the files its `vitest` option names.
 - A repo already on `recommended` gets `header-comment-spacing`'s new reports,
-  which `--fix` clears, and any from `no-first-only-replace`, changed by hand.
+  which `--fix` clears, and any from `no-first-only-replace` and
+  `prefer-object-param`, changed by hand.
 
 ## Links
 
@@ -1242,6 +1279,7 @@ verified:
 - [#256], which added `no-first-only-replace`.
 - [#274], which added `test-phase-comments`.
 - [#275], which added `table-test-description`.
+- [#277], which added `prefer-object-param`.
 - [#1], the roadmap.
 
 [^eslint-plugin-meta]:
@@ -1340,5 +1378,6 @@ verified:
 [#256]: https://github.com/jjloneman/jj-kit/issues/256
 [#274]: https://github.com/jjloneman/jj-kit/issues/274
 [#275]: https://github.com/jjloneman/jj-kit/issues/275
+[#277]: https://github.com/jjloneman/jj-kit/issues/277
 [#319]: https://github.com/jjloneman/jj-kit/issues/319
 [#328]: https://github.com/jjloneman/jj-kit/issues/328

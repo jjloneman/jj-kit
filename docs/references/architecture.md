@@ -16,7 +16,7 @@ tags:
   - reusable-workflows
   - version-pr
   - workspace
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:30:21Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
@@ -31,6 +31,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
   - { by: "human:jjloneman", at: "2026-12-28T01:36:33Z" }
+  - { by: "human:jjloneman", at: "2026-12-30T20:24:14Z" }
 ---
 
 # Architecture

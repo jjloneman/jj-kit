@@ -24,12 +24,13 @@ sources:
   - id: skipped-required
     resource: https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks
     title: GitHub Docs, troubleshooting required status checks
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:38:09Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
   - { by: "human:jjloneman", at: "2026-12-28T15:38:00Z" }
+  - { by: "human:jjloneman", at: "2026-12-30T20:24:14Z" }
 ---
 
 # Why the zsh linter ships as a zsh package

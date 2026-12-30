@@ -49,7 +49,7 @@ sources:
   - id: tseslint-type-side-effects
     resource: https://typescript-eslint.io/rules/no-import-type-side-effects
     title: typescript-eslint docs, no-import-type-side-effects
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:25:44Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T01:59:26Z" }
@@ -58,6 +58,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-25T17:48:12Z" }
   - { by: "human:jjloneman", at: "2026-12-28T01:36:33Z" }
   - { by: "human:jjloneman", at: "2026-12-28T14:47:32Z" }
+  - { by: "human:jjloneman", at: "2026-12-30T20:24:24Z" }
 ---
 
 # What the shared ESLint config holds

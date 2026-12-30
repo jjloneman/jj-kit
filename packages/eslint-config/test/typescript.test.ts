@@ -833,6 +833,97 @@ describe("createConfig's TypeScript", { timeout: TIMEOUT }, () => {
     );
   });
 
+  test("asks a named function for one object, not a comparator", async () => {
+    // Given - two parameters, one object, and comparators inline and by name
+    const files = {
+      "src/params.ts": source(
+        "export function resize(width: number, height: number): number {",
+        "  return width * height;",
+        "}",
+        "",
+        "export function scale({ by, size }: { by: number; size: number }): number {",
+        "  return by * size;",
+        "}",
+        "",
+        "function descending(a: number, b: number): number {",
+        "  return b - a;",
+        "}",
+        "",
+        "export const ROWS = [2, 1].sort(descending).sort((a, b) => a - b);"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({
+      files,
+      ruleId: "jj-kit/prefer-object-param",
+    });
+
+    // Then - only the two parameters are reported
+    expect(reports).toStrictEqual(["src/params.ts:1"]);
+  });
+
+  test("asks for function declarations, unless the variable is typed", async () => {
+    // Given - an arrow bound to a constant, a typed one, a typed `let`, a
+    // callback and a declaration
+    const files = {
+      "src/style.ts": source(
+        "export const DOUBLE = (value: number): number => value * 2;",
+        "",
+        "export const HALVE: (value: number) => number = (value) => value / 2;",
+        "",
+        "export let stop: () => void = () => undefined;",
+        "",
+        "export function start(): number[] {",
+        "  stop = () => undefined;",
+        "",
+        "  return [1].map((value) => HALVE(value));",
+        "}"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await reportsOf({ files, ruleId: "func-style" });
+
+    // Then - only the untyped arrow is reported
+    expect(reports).toStrictEqual(["src/style.ts:1"]);
+  });
+
+  test("reports an arrow's parameters only where func-style does", async () => {
+    // Given - each way a two-parameter arrow is bound to a variable, one a line
+    const files = {
+      "src/pairs.ts": source(
+        "type Pair = (a: number, b: number) => number;",
+        "export const A = (a: number, b: number): number => a + b;",
+        "export const B = ((a: number, b: number): number => a + b);",
+        "export let c = (a: number, b: number): number => a + b;",
+        "export const D = function (a: number, b: number): number { return a + b; };",
+        "export const E: Pair = (a, b) => a + b;",
+        "export const F = ((a, b) => a + b) satisfies Pair;",
+        "export const G = ((a, b) => a + b) as Pair;",
+        "export const H = <Pair>((a, b) => a + b);",
+        "export const I = ((a: number, b: number): number => a + b)!;"
+      ),
+    };
+
+    // When - it's linted
+    const reports = await lintProject({ files });
+
+    // Then - both rules report the same lines, so neither asks for a type the
+    // other refuses
+    expect(
+      reports
+        .filter(({ ruleId }) => ruleId === "jj-kit/prefer-object-param")
+        .map(({ line }) => line)
+    ).toStrictEqual([2, 3, 4, 5]);
+
+    expect(
+      reports
+        .filter(({ ruleId }) => ruleId === "func-style")
+        .map(({ line }) => line)
+    ).toStrictEqual([2, 3, 4, 5]);
+  });
+
   test("stops on a file no tsconfig.json includes", async () => {
     // Given - a `.ts` file outside the tsconfig's `src/`
     const files = { "loose.ts": source("export const ONE = 1;") };

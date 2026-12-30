@@ -518,10 +518,9 @@ describe("the writer's parseYaml", () => {
     writeChangeset(["renovate/x"]);
     vi.mocked(execFileSync).mockReturnValue(output);
 
-    // When - the analysis parses a file.
-    const parse = (): unknown => passedParseYaml()("a: 1\n");
-
-    // Then - it throws.
-    expect(parse).toThrow("A YAML file the analysis reads isn't one document.");
+    // When/Then - the analysis parsing a file throws.
+    expect(() => passedParseYaml()("a: 1\n")).toThrow(
+      "A YAML file the analysis reads isn't one document."
+    );
   });
 });

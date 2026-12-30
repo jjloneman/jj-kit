@@ -285,13 +285,20 @@ function findMembers({
     toSettings(workspaces).packages,
   ].flatMap((list) => toStrings(list));
 
-  const toManifests = (globs: string[]): string[] =>
-    findFiles({
+  /**
+   * Finds the manifests of the packages some globs match.
+   *
+   * @param globs - the globs, each with or without its `!`.
+   * @returns the manifests' paths.
+   */
+  function toManifests(globs: string[]): string[] {
+    return findFiles({
       dir,
       patterns: globs.map((glob) =>
         path.posix.join(glob.replace(/^!/u, ""), "package.json")
       ),
     });
+  }
 
   const left = new Set(
     toManifests(patterns.filter((glob) => glob.startsWith("!")))

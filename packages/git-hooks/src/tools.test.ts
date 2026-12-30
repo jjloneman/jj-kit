@@ -200,12 +200,11 @@ describe("resolveToolBin", () => {
     // the read even for root, unlike a file mode
     const root = path.join(scratch, "x".repeat(LONG_NAME_LENGTH));
 
-    // When - ESLint's command is resolved
-    const resolve = (): string | undefined =>
-      resolveToolBin({ name: "eslint", root });
-
-    // Then - the read error is thrown, not hidden as "not installed"
-    expect(resolve).toThrow(/ENAMETOOLONG/u);
+    // When/Then - resolving ESLint's command throws the read error, not hidden
+    // as "not installed"
+    expect(() => resolveToolBin({ name: "eslint", root })).toThrow(
+      /ENAMETOOLONG/u
+    );
   });
 
   test("names the manifest when it isn't valid JSON", () => {
@@ -215,12 +214,8 @@ describe("resolveToolBin", () => {
     mkdirSync(folder, { recursive: true });
     writeFileSync(path.join(folder, "package.json"), '{"bin":');
 
-    // When - ESLint's command is resolved
-    const resolve = (): string | undefined =>
-      resolveToolBin({ name: "eslint", root: scratch });
-
-    // Then - the error names the file
-    expect(resolve).toThrow(
+    // When/Then - resolving ESLint's command throws, naming the file
+    expect(() => resolveToolBin({ name: "eslint", root: scratch })).toThrow(
       `${folder}/package.json isn't valid JSON: SyntaxError`
     );
   });

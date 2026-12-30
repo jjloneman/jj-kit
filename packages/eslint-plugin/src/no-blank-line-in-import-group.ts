@@ -220,13 +220,21 @@ function reportBlankRuns({
 
   let runStart: null | number = null;
 
-  /*
-   * A line inside a block comment, after its first, is the comment's text, so
-   * an empty one there is never a blank line to delete.
+  /**
+   * Tells whether a line is blank.
+   *
+   * - A line inside a block comment, after its first, is the comment's text,
+   *   so an empty one there is never a blank line to delete.
+   *
+   * @param line - the line's number.
+   * @returns whether it is.
    */
-  const isBlank = (line: number): boolean =>
-    sourceCode.lines[line - 1]?.trim() === "" &&
-    !comments.some(({ end, start }) => line > start.line && line <= end.line);
+  function isBlank(line: number): boolean {
+    return (
+      sourceCode.lines[line - 1]?.trim() === "" &&
+      !comments.some(({ end, start }) => line > start.line && line <= end.line)
+    );
+  }
 
   for (let line = leftEnd + 1; line <= rightStart; line += 1) {
     if (line < rightStart && isBlank(line)) {

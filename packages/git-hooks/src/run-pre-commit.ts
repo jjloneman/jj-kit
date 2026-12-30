@@ -175,8 +175,14 @@ function addIndexes({
     )
   );
 
-  const isHeldBack = ({ path: filePath }: StagedFile): boolean =>
-    heldBack.has(filePath);
+  /**
+   * Tells whether a file is held back.
+   *
+   * @returns whether it is.
+   */
+  function isHeldBack({ path: filePath }: StagedFile): boolean {
+    return heldBack.has(filePath);
+  }
 
   const full = [...staged.full, ...added.full];
   const partial = [...staged.partial, ...added.partial];

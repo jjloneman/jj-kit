@@ -126,28 +126,39 @@ const ENV: NodeJS.ProcessEnv = {
 export function createRepo(isToolsLinked = true): Repo {
   const root = realpathSync(mkdtempSync(path.join(tmpdir(), "jj-kit-hooks-")));
 
-  const git = (...args: string[]): string =>
-    execFileSync("git", ["--literal-pathspecs", ...args], {
+  /**
+   * Runs git in the repo.
+   *
+   * @param args - git's arguments.
+   * @returns what it prints.
+   */
+  function git(...args: string[]): string {
+    return execFileSync("git", ["--literal-pathspecs", ...args], {
       cwd: root,
       encoding: "utf8",
       env: ENV,
       stdio: ["pipe", "pipe", "pipe"],
     });
+  }
 
-  const write = ({
-    filePath,
-    isExecutable = false,
-    text,
-  }: WrittenFile): void => {
+  /** Writes a file, making its folders. */
+  function write({ filePath, isExecutable = false, text }: WrittenFile): void {
     const absolutePath = path.join(root, filePath);
 
     mkdirSync(path.dirname(absolutePath), { recursive: true });
     writeFileSync(absolutePath, text);
     chmodSync(absolutePath, isExecutable ? 0o755 : 0o644);
-  };
+  }
 
-  const stagedEntry = (filePath: string): string =>
-    git("ls-files", "--stage", "--", filePath);
+  /**
+   * Reads a file's entry in the index.
+   *
+   * @param filePath - its path, relative to the root.
+   * @returns the entry, or an empty string when it has none.
+   */
+  function stagedEntry(filePath: string): string {
+    return git("ls-files", "--stage", "--", filePath);
+  }
 
   git("init", "--quiet", "--initial-branch=main");
   write({ filePath: "eslint.config.mjs", text: ESLINT_CONFIG });

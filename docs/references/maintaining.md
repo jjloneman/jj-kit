@@ -17,8 +17,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:30:21Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T20:40:59Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -43,6 +43,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-28T13:58:13Z" }
   - { by: "human:jjloneman", at: "2026-12-28T15:00:41Z" }
   - { by: "human:jjloneman", at: "2026-12-30T20:24:14Z" }
+  - { by: "human:jjloneman", at: "2026-12-30T20:24:24Z" }
 ---
 
 # Maintaining jj-kit
@@ -198,8 +199,12 @@ verified:
   - **A file's header comment:** `jj-kit/header-comment-spacing`, since a
     perfectionist sorter would otherwise move the header with the first
     statement.
-  - **Object parameters:** `jj-kit/no-dotted-jsdoc-param`, since an editor shows
-    a property's comment at the call site.
+  - **Function parameters:** `jj-kit/prefer-object-param` asks for one object,
+    leaving a callback's signature and a class's methods alone;
+    `jj-kit/no-dotted-jsdoc-param` puts its docs on its properties, since an
+    editor shows a property's comment at the call site.
+  - **Named functions:** `func-style`, which also passes an arrow bound to a
+    variable with a written type.
   - **Doc comment syntax:** `tsdoc/syntax`, which fails a `@param` or
     `@typeParam` without its hyphen, and reads a bare `{`, `}`, `<`, `>` or `@`
     as a tag.

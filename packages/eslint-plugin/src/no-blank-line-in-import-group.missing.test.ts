@@ -6,9 +6,14 @@ import { describe, expect, test, vi } from "vitest";
  */
 vi.mock(import("node:module"), () => ({
   createRequire: () => {
-    const missing = (id: string): never => {
+    /**
+     * Throws as Node does for a module that isn't installed.
+     *
+     * @param id - the module.
+     */
+    function missing(id: string): never {
       throw new Error(`Cannot find module '${id}'`);
-    };
+    }
 
     return Object.assign(missing, {
       cache: {},

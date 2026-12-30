@@ -94,7 +94,9 @@ description:
   fixes only a one-line JavaScript comment that wraps without judgment;
   `no-first-only-replace`, in `recommended`, reports a `.replace` that changes
   only the first match of the string patterns CodeQL's
-  `js/incomplete-sanitization` reports, and suggests `replaceAll`.
+  `js/incomplete-sanitization` reports, and suggests `replaceAll`;
+  `prefer-object-param`, in `recommended`, reports a named function with two or
+  more parameters, unless something else fixes its signature.
 - [How the monorepo is built](workspace-tooling.md) - A plain pnpm workspace
   with Changesets, and no monorepo framework such as Nx, Turborepo or Lerna;
   shared versions live in a pnpm catalog, packages depend on each other as
@@ -126,8 +128,9 @@ description:
   `description` order, `jj-kit/header-comment-spacing`,
   `jj-kit/lines-around-comment`, `jj-kit/long-comment-block`,
   `jj-kit/max-comment-length`, `jj-kit/max-regex-length`,
-  `jj-kit/no-blank-line-in-import-group` and `jj-kit/no-first-only-replace` for
-  TypeScript, `jj-kit/max-comment-length` for YAML and JSONC too,
+  `jj-kit/no-blank-line-in-import-group`, `jj-kit/no-first-only-replace`,
+  `jj-kit/prefer-object-param` and core `func-style` for TypeScript,
+  `jj-kit/max-comment-length` for YAML and JSONC too,
   `jj-kit/multi-key-item-spacing` for every YAML file, and
   `jj-kit/emoji-job-step-names` and `jj-kit/pinned-uses` for GitHub's YAML, and
   `jj-kit/table-test-description`, `jj-kit/test-phase-comments` and

@@ -73,11 +73,8 @@ describe("parseCatFileBatch", () => {
   ])("throws on $description", ({ error, output }) => {
     // Given - output that isn't a whole object.
 
-    // When - it's parsed.
-    const parse = (): unknown => parseCatFileBatch(output);
-
-    // Then - it throws rather than guess.
-    expect(parse).toThrow(error);
+    // When/Then - parsing it throws rather than guess.
+    expect(() => parseCatFileBatch(output)).toThrow(error);
   });
 });
 
@@ -142,12 +139,10 @@ describe("parsePackList", () => {
   ])("throws on $description", ({ output }) => {
     // Given - output of the wrong shape.
 
-    // When - it's parsed.
-    const parse = (): unknown =>
-      parsePackList({ folder: "packages/a", output });
-
-    // Then - it throws, naming the folder.
-    expect(parse).toThrow("pnpm pack in packages/a printed no file list.");
+    // When/Then - parsing it throws, naming the folder.
+    expect(() => parsePackList({ folder: "packages/a", output })).toThrow(
+      "pnpm pack in packages/a printed no file list."
+    );
   });
 });
 
@@ -164,11 +159,8 @@ describe("packFiles", () => {
       });
     });
 
-    // When - a folder is packed.
-    const pack = (): unknown => packFiles("actions/a");
-
-    // Then - pnpm's own error is in the message.
-    expect(pack).toThrow(
+    // When/Then - packing a folder throws with pnpm's own error.
+    expect(() => packFiles("actions/a")).toThrow(
       "pnpm pack failed in actions/a: Command failed: pnpm pack\n" +
         '{"error":{"code":"ERR_PNPM_NO_IMPORTER_MANIFEST_FOUND"}} (a ' +
         "Renovate PR's check needs pnpm 10.26 or later)"
@@ -181,11 +173,9 @@ describe("packFiles", () => {
       throw new Error("Unknown option: 'dry-run'");
     });
 
-    // When - a folder is packed.
-    const pack = (): unknown => packFiles("actions/a");
-
-    // Then - it throws with pnpm's own message first, then the floor.
-    expect(pack).toThrow(
+    // When/Then - packing a folder throws with pnpm's own message first, then
+    // the floor.
+    expect(() => packFiles("actions/a")).toThrow(
       "pnpm pack failed in actions/a: Unknown option: 'dry-run' (a Renovate " +
         "PR's check needs pnpm 10.26 or later)"
     );
@@ -261,11 +251,9 @@ describe("readRevisions", () => {
     // Given - a head with a source file and a submodule, neither batched.
     fakeGit();
 
-    // When - one is read.
     const { after } = readRevisions({ after: "HEAD", before: "base" });
-    const read = (): unknown => after.read(file);
 
-    // Then - it throws rather than answer that the file is absent.
-    expect(read).toThrow(`${file} wasn't read from HEAD;`);
+    // When/Then - reading one throws rather than answer that it's absent.
+    expect(() => after.read(file)).toThrow(`${file} wasn't read from HEAD;`);
   });
 });

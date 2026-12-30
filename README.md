@@ -74,9 +74,10 @@ repo inherits
 [![jj-kit-eslint-config on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-eslint-config?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-eslint-config)
 
 - A typed, flat ESLint config, which jj-kit's own `eslint.config.ts` calls:
-  - strict typed TypeScript, with booleans named as questions and blank lines
-    around comments, loops, `if`, `switch` and `try` statements, and statements
-    that wrap;
+  - strict typed TypeScript, with booleans named as questions, named functions
+    as `function` declarations that take one object over several parameters, and
+    blank lines around comments, loops, `if`, `switch` and `try` statements, and
+    statements that wrap;
   - sorted JSON and YAML keys, a blank line around each multi-key YAML list
     item, and `package.json` opening with `name`, `version` and `description`;
   - GitHub's YAML alphabetized, with identity and conditions first, the long
@@ -141,6 +142,9 @@ repo inherits
 - **`jj-kit/emoji-job-step-names`** wants every GitHub Actions job's and named
   step's `name` to open with an emoji; `jj-kit-eslint-config` turns it on for
   GitHub's YAML.
+- **`jj-kit/prefer-object-param`** reports a named function with two or more
+  parameters, which reads better taking one object; it leaves alone a callback,
+  inline or passed by name, and a function with a written type.
 - **`jj-kit/table-test-description`** wants every `test.each` and
   `describe.each` title to hold `$description`, and each row a `description`;
   `jj-kit-eslint-config`'s `vitest` option turns it on.

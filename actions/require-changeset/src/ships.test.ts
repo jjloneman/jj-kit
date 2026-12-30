@@ -980,16 +980,15 @@ describe("analyzeRenovateChange", () => {
       },
     };
 
-    // When - the workflow changes
-    const compare = (): RenovateChange =>
+    // When/Then - analyzing the workflow's change fails, not skips, since only
+    // a workspace package can claim
+    expect(() =>
       analyze({
         base,
         change: { ".github/workflows/x.yml": "y" },
         changedFiles: [".github/workflows/x.yml"],
-      });
-
-    // Then - only a workspace package can claim, so it fails, not skips
-    expect(compare).toThrow(
+      })
+    ).toThrow(
       "package.json's jj-kit.ships lists files, but only a workspace " +
         "package's manifest can claim one."
     );
@@ -1005,20 +1004,17 @@ describe("analyzeRenovateChange", () => {
         file === "apps/web/package.json" ? undefined : tree.read(file),
     };
 
-    // When - a claimed file's change is analyzed
-    const compare = (): RenovateChange =>
+    // When/Then - analyzing a claimed file's change throws rather than miss a
+    // claim
+    expect(() =>
       analyzeRenovateChange({
         after,
         before: tree,
         changedFiles: [CLAIMED],
         packFiles: fakePack({}),
         parseYaml: JSON.parse,
-      });
-
-    // Then - it throws rather than miss a claim
-    expect(compare).toThrow(
-      "apps/web/package.json is in the workspace but can't be read."
-    );
+      })
+    ).toThrow("apps/web/package.json is in the workspace but can't be read.");
   });
 
   test("reads only the workspace's own manifests when the PR changes none", () => {
@@ -1158,14 +1154,13 @@ describe("analyzeRenovateChange", () => {
   ])("throws on $description", ({ change, error }) => {
     // Given - a tree with a malformed or missing file.
 
-    // When - a manifest change is analyzed.
-    const compare = (): RenovateChange =>
+    // When/Then - analyzing a manifest change throws rather than answer that
+    // nothing ships.
+    expect(() =>
       analyze({
         change,
         changedFiles: ["packages/a/package.json", "pnpm-workspace.yaml"],
-      });
-
-    // Then - it throws rather than answer that nothing ships.
-    expect(compare).toThrow(error);
+      })
+    ).toThrow(error);
   });
 });

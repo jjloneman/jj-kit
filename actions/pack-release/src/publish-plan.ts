@@ -96,7 +96,15 @@ export function splitPublishPlan({
     entries: all.map(({ entry }) => entry),
   });
 
-  const isHeld = (entry: PublishEntry): boolean => heldNames.has(entry.name);
+  /**
+   * Tells whether an entry is held back.
+   *
+   * @param entry - the entry.
+   * @returns whether it is.
+   */
+  function isHeld(entry: PublishEntry): boolean {
+    return heldNames.has(entry.name);
+  }
 
   const entries = all
     .map(({ entry }) => entry)

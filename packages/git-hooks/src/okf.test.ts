@@ -294,16 +294,16 @@ describe("the okf step", () => {
     const status = preCommit();
 
     // Then - the staged record passes Prettier's own check
-    const check = (): string =>
+    expect(status).toBe(0);
+    expect(repo.read("docs/a.md")).toBe(repo.staged("docs/a.md"));
+
+    expect(() =>
       execFileSync(
         process.execPath,
         ["node_modules/prettier/bin/prettier.cjs", "--check", "docs/a.md"],
         { cwd: repo.root, encoding: "utf8", env: repo.env, stdio: "pipe" }
-      );
-
-    expect(status).toBe(0);
-    expect(repo.read("docs/a.md")).toBe(repo.staged("docs/a.md"));
-    expect(check).not.toThrow();
+      )
+    ).not.toThrow();
   });
 
   test("fixes only the staged copy of a partially staged record", () => {

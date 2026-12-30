@@ -59,13 +59,17 @@ function run({
   return { code, stderr, stdout };
 }
 
-/**
- * Writes a file of a given size into the scratch folder.
- *
- * @param name - its path, relative to the scratch folder.
- * @param size - its size in bytes.
- */
-function writeBytes(name: string, size: number): void {
+/** Writes a file of a given size into the scratch folder. */
+function writeBytes({
+  name,
+  size,
+}: {
+  /** Its path, relative to the scratch folder. */
+  name: string;
+
+  /** Its size in bytes. */
+  size: number;
+}): void {
   writeFileSync(path.join(folder, name), "a".repeat(size));
 }
 
@@ -80,7 +84,7 @@ describe("runAgentsSize", () => {
 
   test("passes AGENTS.md under the default budget", () => {
     // Given - an AGENTS.md one byte under 24 KiB
-    writeBytes("AGENTS.md", DEFAULT_BUDGET_BYTES - 1);
+    writeBytes({ name: "AGENTS.md", size: DEFAULT_BUDGET_BYTES - 1 });
 
     // When - it runs with no arguments
     const result = run();
@@ -98,7 +102,7 @@ describe("runAgentsSize", () => {
     { description: "over the budget", size: DEFAULT_BUDGET_BYTES + 10 },
   ])("fails AGENTS.md $description", ({ size }) => {
     // Given - an AGENTS.md at or over 24 KiB
-    writeBytes("AGENTS.md", size);
+    writeBytes({ name: "AGENTS.md", size });
 
     // When - it runs with no arguments
     const result = run();
@@ -131,7 +135,7 @@ describe("runAgentsSize", () => {
     { argv: ["--budget=100"], description: "an equals sign", size: 99 },
   ])("takes --budget with $description", ({ argv, size }) => {
     // Given - a file one byte under a budget of 100
-    writeBytes("AGENTS.md", size);
+    writeBytes({ name: "AGENTS.md", size });
 
     // When - it runs with that budget
     const result = run({ argv });
@@ -145,7 +149,7 @@ describe("runAgentsSize", () => {
   test("checks the file given, naming it as given", () => {
     // Given - a nested file with a space in its path, over a small budget
     mkdirSync(path.join(folder, "my docs"));
-    writeBytes("my docs/AGENTS.md", 20);
+    writeBytes({ name: "my docs/AGENTS.md", size: 20 });
 
     // When - it runs on that path
     const result = run({ argv: ["--budget", "10", "my docs/AGENTS.md"] });
@@ -162,7 +166,7 @@ describe("runAgentsSize", () => {
     // Given - a file named by its absolute path, not a relative one
     const file = path.join(folder, "CLAUDE.md");
 
-    writeBytes("CLAUDE.md", 5);
+    writeBytes({ name: "CLAUDE.md", size: 5 });
 
     // When - it runs on its absolute path
     const result = run({ argv: [file] });
@@ -205,7 +209,7 @@ describe("runAgentsSize", () => {
 
   test.skipIf(process.getuid?.() === 0)("fails a file it can't read", () => {
     // Given - an AGENTS.md no one may read
-    writeBytes("AGENTS.md", 5);
+    writeBytes({ name: "AGENTS.md", size: 5 });
     chmodSync(path.join(folder, "AGENTS.md"), 0o000);
 
     // When - it runs
@@ -225,7 +229,7 @@ describe("runAgentsSize", () => {
     // Given - a file over its budget whose path holds every escaped character
     const name = "a%b:c,d.md";
 
-    writeBytes(name, 20);
+    writeBytes({ name, size: 20 });
 
     // When - it runs under GitHub Actions
     const result = run({
@@ -260,7 +264,7 @@ describe("runAgentsSize", () => {
 
   test("passes under GitHub Actions on stdout, unannotated", () => {
     // Given - a small AGENTS.md
-    writeBytes("AGENTS.md", 1);
+    writeBytes({ name: "AGENTS.md", size: 1 });
 
     // When - it runs under GitHub Actions
     const result = run({ env: { GITHUB_ACTIONS: "true" } });
@@ -390,7 +394,7 @@ describe("runAgentsSize", () => {
 
   test("takes a path that starts with a hyphen after --", () => {
     // Given - a file whose name starts with a hyphen
-    writeBytes("-AGENTS.md", 3);
+    writeBytes({ name: "-AGENTS.md", size: 3 });
 
     // When - it runs on it after --
     const result = run({ argv: ["--", "-AGENTS.md"] });

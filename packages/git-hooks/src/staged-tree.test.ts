@@ -98,15 +98,14 @@ describe("createStagedTree", () => {
 
     vi.stubEnv("TMPDIR", temp);
 
-    // When - the tree is made
-    const create = (): unknown =>
+    // When/Then - making the tree throws, with nothing left behind
+    expect(() =>
       createStagedTree({
         env: { ...repo.env, GIT_INDEX_FILE: path.join(repo.root, "broken") },
         root: repo.root,
-      });
+      })
+    ).toThrow("ls-files");
 
-    // Then - it throws, with nothing left behind
-    expect(create).toThrow("ls-files");
     expect(readdirSync(temp)).toEqual([".keep"]);
   });
 });

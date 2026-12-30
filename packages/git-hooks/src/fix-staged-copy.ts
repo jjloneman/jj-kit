@@ -97,8 +97,16 @@ export function fixStagedCopy({
       : withFix({ original, text });
   }
 
-  // The path follows `=`, since `--` doesn't cover a flag's value.
-  const lint = ({
+  // Kept under its own name, since a function declaration forgets that the
+  // check above ruled `undefined` out.
+  const command = eslint;
+
+  /**
+   * Runs ESLint on a text as though it were the staged file's.
+   *
+   * @returns what it reported.
+   */
+  function lint({
     isFixing,
     text,
   }: {
@@ -107,18 +115,21 @@ export function fixStagedCopy({
 
     /** The text to lint. */
     text: Buffer;
-  }): EslintRun =>
-    runEslint({
+  }): EslintRun {
+    return runEslint({
       args: [
         "--stdin",
+
+        // The path follows `=`, since `--` doesn't cover a flag's value.
         `--stdin-filename=${file.path}`,
         ...(isFixing ? ["--fix-dry-run"] : []),
       ],
       env,
-      eslint,
+      eslint: command,
       input: text,
       root,
     });
+  }
 
   let messages: readonly EslintMessage[] = [];
   let text = input;

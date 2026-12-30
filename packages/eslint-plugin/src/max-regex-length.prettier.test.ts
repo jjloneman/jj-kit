@@ -671,13 +671,17 @@ function joinStatement({
   const { ast } = parser.getSourceCode();
   let range: [number, number] = [index, index];
 
-  /**
-   * Walks the tree, keeping the innermost statement around the piece.
-   *
-   * @param node - the node to walk.
-   * @param parentType - its parent's type.
-   */
-  function walk(node: unknown, parentType: string): void {
+  /** Walks the tree, keeping the innermost statement around the piece. */
+  function walk({
+    node,
+    parentType,
+  }: {
+    /** The node to walk. */
+    node: unknown;
+
+    /** Its parent's type. */
+    parentType: string;
+  }): void {
     if (typeof node !== "object" || node === null || !("type" in node)) {
       return;
     }
@@ -701,12 +705,12 @@ function joinStatement({
       }
 
       for (const child of Array.isArray(value) ? value : [value]) {
-        walk(child, type);
+        walk({ node: child, parentType: type });
       }
     }
   }
 
-  walk(ast, "");
+  walk({ node: ast, parentType: "" });
 
   const [start, end] = range;
 

@@ -96,18 +96,16 @@ describe("runChangesetJson", () => {
       throw new Error("ENOENT");
     });
 
-    // When - it runs.
-    const run = (): unknown =>
+    // When/Then - running it throws the read's error, and the folder is gone.
+    expect(() =>
       runChangesetJson({
         args: ["publish-plan"],
         env: { RUNNER_TEMP: "/runner/temp" },
         fileName: "plan.json",
         prefix: "plan-",
         read: (written) => written,
-      });
-
-    // Then - the read's error comes through, and the folder is gone.
-    expect(run).toThrow("ENOENT");
+      })
+    ).toThrow("ENOENT");
 
     expect(rmSync).toHaveBeenCalledWith("/runner/temp/plan-abc", {
       force: true,
@@ -153,18 +151,16 @@ describe("runChangesetJson, when the command can't start", () => {
       throw new Error("spawnSync pnpm ENOENT");
     });
 
-    // When - it runs.
-    const run = (): unknown =>
+    // When/Then - running it throws the spawn error, and the folder is gone.
+    expect(() =>
       runChangesetJson({
         args: ["publish-plan"],
         env: { RUNNER_TEMP: "/runner/temp" },
         fileName: "plan.json",
         prefix: "plan-",
         read: (written) => written,
-      });
-
-    // Then - the spawn error comes through, and the folder is gone.
-    expect(run).toThrow("spawnSync pnpm ENOENT");
+      })
+    ).toThrow("spawnSync pnpm ENOENT");
 
     expect(rmSync).toHaveBeenCalledWith("/runner/temp/plan-abc", {
       force: true,
@@ -248,13 +244,10 @@ describe("checkChangesetsCli", () => {
     // Given - a new enough `@changesets/cli`.
     fakeChangeset({ version });
 
-    // When - it's checked.
-    const check = (): void => {
+    // When/Then - checking it passes.
+    expect(() => {
       checkChangesetsCli();
-    };
-
-    // Then - it passes.
-    expect(check).not.toThrow();
+    }).not.toThrow();
   });
 
   test.each([
@@ -269,13 +262,10 @@ describe("checkChangesetsCli", () => {
     // Given - an older or unreadable `@changesets/cli`.
     fakeChangeset({ version });
 
-    // When - it's checked.
-    const check = (): void => {
+    // When/Then - checking it throws, naming what it found.
+    expect(() => {
       checkChangesetsCli();
-    };
-
-    // Then - it throws, naming what it found.
-    expect(check).toThrow(
+    }).toThrow(
       `The kit's actions need @changesets/cli 3 or later, but found ${found}.`
     );
   });

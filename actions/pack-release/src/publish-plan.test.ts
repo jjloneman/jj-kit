@@ -2,8 +2,14 @@ import { describe, expect, test, vi } from "vitest";
 
 import { splitPublishPlan } from "./publish-plan.ts";
 
-/** A workspace whose packages depend on none of each other. */
-const NO_DEPENDENCIES = (): ReadonlyMap<string, readonly string[]> => new Map();
+/**
+ * Stands in for a workspace whose packages depend on none of each other.
+ *
+ * @returns no dependencies.
+ */
+function noDependencies(): ReadonlyMap<string, readonly string[]> {
+  return new Map();
+}
 
 describe("splitPublishPlan", () => {
   test("keeps the entries in order, and their fields in the plan", () => {
@@ -28,7 +34,7 @@ describe("splitPublishPlan", () => {
     });
 
     // When - it's split.
-    const plan = splitPublishPlan({ dependenciesOf: NO_DEPENDENCIES, text });
+    const plan = splitPublishPlan({ dependenciesOf: noDependencies, text });
 
     // Then - nothing is held, and the plan keeps Changesets' fields.
     expect(plan.entries).toStrictEqual([
@@ -55,7 +61,7 @@ describe("splitPublishPlan", () => {
     });
 
     // When - it's split.
-    const plan = splitPublishPlan({ dependenciesOf: NO_DEPENDENCIES, text });
+    const plan = splitPublishPlan({ dependenciesOf: noDependencies, text });
 
     // Then - both 0.0.0 entries are held, and the kept plan has the tag alone.
     expect(plan.entries).toStrictEqual([
@@ -117,7 +123,7 @@ describe("splitPublishPlan", () => {
 
   test("never reads the workspace when nothing is at 0.0.0", () => {
     // Given - a plan of one released package.
-    const dependenciesOf = vi.fn(NO_DEPENDENCIES);
+    const dependenciesOf = vi.fn(noDependencies);
 
     const text = JSON.stringify({
       plan: [[{ kind: "publish", name: "@acme/a", version: "1.0.0" }]],
@@ -136,7 +142,7 @@ describe("splitPublishPlan", () => {
     const text = JSON.stringify({ plan: [], version: 1 });
 
     // When - it's split.
-    const plan = splitPublishPlan({ dependenciesOf: NO_DEPENDENCIES, text });
+    const plan = splitPublishPlan({ dependenciesOf: noDependencies, text });
 
     // Then - there are no entries.
     expect(plan).toStrictEqual({
@@ -154,12 +160,10 @@ describe("splitPublishPlan", () => {
     // Given - a plan that isn't format 1.
     const text = JSON.stringify(value);
 
-    // When - it's split.
-    const parse = (): unknown =>
-      splitPublishPlan({ dependenciesOf: NO_DEPENDENCIES, text });
-
-    // Then - it names the format it reads.
-    expect(parse).toThrow(
+    // When/Then - splitting it throws, naming the format it reads.
+    expect(() =>
+      splitPublishPlan({ dependenciesOf: noDependencies, text })
+    ).toThrow(
       "The publish plan isn't format 1, the only one the actions read."
     );
   });
@@ -168,12 +172,10 @@ describe("splitPublishPlan", () => {
     // Given - a plan that isn't a list.
     const text = JSON.stringify({ plan: {}, version: 1 });
 
-    // When - it's split.
-    const parse = (): unknown =>
-      splitPublishPlan({ dependenciesOf: NO_DEPENDENCIES, text });
-
-    // Then - it says so.
-    expect(parse).toThrow("The publish plan has no list of chunks.");
+    // When/Then - splitting it says so.
+    expect(() =>
+      splitPublishPlan({ dependenciesOf: noDependencies, text })
+    ).toThrow("The publish plan has no list of chunks.");
   });
 
   test("throws on a chunk that isn't a list", () => {
@@ -183,12 +185,10 @@ describe("splitPublishPlan", () => {
       version: 1,
     });
 
-    // When - it's split.
-    const parse = (): unknown =>
-      splitPublishPlan({ dependenciesOf: NO_DEPENDENCIES, text });
-
-    // Then - it says so.
-    expect(parse).toThrow("The publish plan has a chunk that isn't a list.");
+    // When/Then - splitting it says so.
+    expect(() =>
+      splitPublishPlan({ dependenciesOf: noDependencies, text })
+    ).toThrow("The publish plan has a chunk that isn't a list.");
   });
 
   test.each([
@@ -212,12 +212,10 @@ describe("splitPublishPlan", () => {
     // Given - one malformed entry.
     const text = JSON.stringify({ plan: [[value]], version: 1 });
 
-    // When - it's split.
-    const parse = (): unknown =>
-      splitPublishPlan({ dependenciesOf: NO_DEPENDENCIES, text });
-
-    // Then - it says what an entry needs.
-    expect(parse).toThrow(
+    // When/Then - splitting it says what an entry needs.
+    expect(() =>
+      splitPublishPlan({ dependenciesOf: noDependencies, text })
+    ).toThrow(
       "The publish plan has an entry without a known kind, a name and a " +
         "version."
     );

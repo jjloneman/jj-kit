@@ -138,11 +138,8 @@ describe("readChangesetConfig", () => {
   ])("rejects $description", ({ error, text }) => {
     // Given - a setting of the wrong type.
 
-    // When - it's read.
-    const read = (): unknown => readChangesetConfig(text);
-
-    // Then - it throws rather than guess.
-    expect(read).toThrow(error);
+    // When/Then - reading it throws rather than guess.
+    expect(() => readChangesetConfig(text)).toThrow(error);
   });
 });
 

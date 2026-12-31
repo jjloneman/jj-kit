@@ -114,7 +114,7 @@ describe("runDoctor", () => {
     expect(stdout).toBe(
       `jj-kit-doctor ${VERSION} (${NEWER_DOCTOR} is out, and may know more pieces)
 
-${path.basename(root)}: 2 outdated, 2 missing, 4 in use, 1 skipped, 8 not applicable
+${path.basename(root)}: 2 outdated, 3 missing, 4 in use, 1 skipped, 8 not applicable
 
 Outdated
   @jjloneman/jj-kit-prettier-config       0.1.0 -> 0.2.0
@@ -127,6 +127,9 @@ Outdated
     ${DOCS}#setup
 
 Missing
+  @jjloneman/jj-kit-agents-conventions    0.2.0
+    pnpm add --save-dev --save-exact @jjloneman/jj-kit-agents-conventions@0.2.0
+    ${DOCS}#jj-kit-agents-conventions
   @jjloneman/jj-kit-agents-size           0.2.0
     pnpm add --save-dev --save-exact @jjloneman/jj-kit-agents-size@0.2.0
     ${DOCS}#jj-kit-agents-size
@@ -168,7 +171,7 @@ Not applicable
 
 Ignore rules: 7 in place, 2 not applicable
 
-Check script: 1 to fix, 1 in place, 5 not applicable
+Check script: 1 to fix, 1 in place, 6 not applicable
   check/format  the check script isn't seen to run prettier
     add && pnpm run format to package.json's check script
 
@@ -298,7 +301,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
   });
 
   test("fails the check on a missing piece, without looking up versions", () => {
-    // Given - a private repo that lacks four pieces and skips two of them
+    // Given - a private repo that lacks five pieces and skips two of them
     const root = makeRepo({
       "package.json": JSON.stringify({
         "jj-kit": { skip: { "pr-title": "no CI yet", setup: "no CI yet" } },
@@ -337,9 +340,12 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
     expect(stdout.replace(/Not applicable\n.*?\n\n/su, "")).toBe(
       `jj-kit-doctor ${VERSION}
 
-${path.basename(root)}: 0 outdated, 2 missing, 0 in use, 2 skipped, 13 not applicable
+${path.basename(root)}: 0 outdated, 3 missing, 0 in use, 2 skipped, 13 not applicable
 
 Missing
+  @jjloneman/jj-kit-agents-conventions    version unknown
+    pnpm add --save-dev --save-exact @jjloneman/jj-kit-agents-conventions
+    ${DOCS}#jj-kit-agents-conventions
   @jjloneman/jj-kit-git-hooks             version unknown
     pnpm add --save-dev --save-exact @jjloneman/jj-kit-git-hooks prettier
     ${DOCS}#jj-kit-git-hooks
@@ -355,11 +361,12 @@ Skipped
 
 Ignore rules: 6 in place, 3 not applicable
 
-Check script: 7 not applicable
+Check script: 8 not applicable
 
 Git hooks: 3 not applicable
 
 Fails --check
+  @jjloneman/jj-kit-agents-conventions is missing; set it up, or list it in package.json's jj-kit.skip with a reason
   @jjloneman/jj-kit-git-hooks is missing; set it up, or list it in package.json's jj-kit.skip with a reason
   @jjloneman/jj-kit-prettier-config is missing; set it up, or list it in package.json's jj-kit.skip with a reason
 
@@ -371,13 +378,14 @@ Note: Each step is only the first; its link has the rest, such as what to delete
   });
 
   test("passes the check once every missing piece is skipped, and the plain command never fails", () => {
-    // Given - a private repo that lacks four pieces, and one that skips them
+    // Given - a private repo that lacks five pieces, and one that skips them
     const bare = makeRepo({ "package.json": "{}" });
 
     const skipping = makeRepo({
       "package.json": JSON.stringify({
         "jj-kit": {
           skip: {
+            "@jjloneman/jj-kit-agents-conventions": "why",
             "@jjloneman/jj-kit-git-hooks": "why",
             "@jjloneman/jj-kit-prettier-config": "why",
             "pr-title": "why",
@@ -410,6 +418,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
         },
         "jj-kit": {
           skip: {
+            "@jjloneman/jj-kit-agents-conventions": "no agents yet",
             "*.log": "sample logs",
             ...SKIPPED_HOOKS,
             "pr-title": "no CI yet",
@@ -455,6 +464,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
         },
         "jj-kit": {
           skip: {
+            "@jjloneman/jj-kit-agents-conventions": "no agents yet",
             ...SKIPPED_HOOKS,
             "pr-title": "no CI yet",
             setup: "no CI yet",
@@ -486,6 +496,7 @@ Note: Each step is only the first; its link has the rest, such as what to delete
         },
         "jj-kit": {
           skip: {
+            "@jjloneman/jj-kit-agents-conventions": "no agents yet",
             "hooks/pre-commit": "lefthook runs it",
             "pr-title": "no CI yet",
             setup: "no CI yet",
@@ -526,7 +537,12 @@ Note: Each step is only the first; its link has the rest, such as what to delete
           "@jjloneman/jj-kit-prettier-config": "0.2.0",
         },
         "jj-kit": {
-          skip: { ...SKIPPED_HOOKS, "pr-title": "no CI yet", setup: "" },
+          skip: {
+            "@jjloneman/jj-kit-agents-conventions": "no agents yet",
+            ...SKIPPED_HOOKS,
+            "pr-title": "no CI yet",
+            setup: "",
+          },
         },
         scripts: { check: "prettier --check ." },
       }),

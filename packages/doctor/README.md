@@ -255,15 +255,16 @@
 
 ### The gates
 
-| Gate                | Asked for when the repo uses        | In place when `check` runs |
-| ------------------- | ----------------------------------- | -------------------------- |
-| `check/lint`        | `@jjloneman/jj-kit-eslint-config`   | `eslint`                   |
-| `check/typecheck`   | `@jjloneman/jj-kit-tsconfig`        | `tsc`                      |
-| `check/coverage`    | `@jjloneman/jj-kit-vitest-config`   | `vitest --coverage`        |
-| `check/format`      | `@jjloneman/jj-kit-prettier-config` | `prettier`                 |
-| `check/agents-size` | `@jjloneman/jj-kit-agents-size`     | `jj-kit-agents-size`       |
-| `check/badges`      | `@jjloneman/jj-kit-readme-badges`   | `jj-kit-readme-badges`     |
-| `check/zsh-lint`    | `@jjloneman/jj-kit-zsh-lint`        | `jj-kit-zsh-lint`          |
+| Gate                       | Asked for when the repo uses           | In place when `check` runs  |
+| -------------------------- | -------------------------------------- | --------------------------- |
+| `check/lint`               | `@jjloneman/jj-kit-eslint-config`      | `eslint`                    |
+| `check/typecheck`          | `@jjloneman/jj-kit-tsconfig`           | `tsc`                       |
+| `check/coverage`           | `@jjloneman/jj-kit-vitest-config`      | `vitest --coverage`         |
+| `check/format`             | `@jjloneman/jj-kit-prettier-config`    | `prettier`                  |
+| `check/agents-conventions` | `@jjloneman/jj-kit-agents-conventions` | `jj-kit-agents-conventions` |
+| `check/agents-size`        | `@jjloneman/jj-kit-agents-size`        | `jj-kit-agents-size`        |
+| `check/badges`             | `@jjloneman/jj-kit-readme-badges`      | `jj-kit-readme-badges`      |
+| `check/zsh-lint`           | `@jjloneman/jj-kit-zsh-lint`           | `jj-kit-zsh-lint`           |
 
 - **A piece the repo lacks has no gate**: it's already missing, or skipped with
   its own reason.

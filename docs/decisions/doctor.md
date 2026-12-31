@@ -23,8 +23,8 @@ tags:
   - jj-kit-doctor
   - pinning
   - renovate
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-28T14:40:56Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
@@ -50,6 +50,10 @@ verified:
   its state, its next step and a link to its setup.
   - **Rejected: setup instructions copied into each repo's AGENTS.md,** which
     drift in every repo and use up its size budget.
+    - As of 2026-12-31, the shared conventions do go into each repo's AGENTS.md
+      ([#281]): every check compares them, so they can't drift, and an agent
+      needs them in every task, where it needs a setup step once (see
+      [Why the shared conventions ship as a package](agents-conventions.md)).
   - **Rejected: a skill or an `llms.txt` holding every piece's setup,** a second
     copy of the setup guide that can't see what the repo already has.
   - **Rejected: only a shorter setup guide,** which still can't say what's
@@ -296,6 +300,8 @@ verified:
     ([#293]), by that same rule.
     - A `check` that runs it only on macOS, behind a test of `uname`, can't be
       followed, so such a repo skips the gate.
+  - An eighth, `check/agents-conventions`, came with `jj-kit-agents-conventions`
+    on 2026-12-31 ([#281]), by that rule too.
   - Each belongs to a piece, and is asked for only where the repo uses that
     piece, since a piece it lacks is already missing or skipped.
   - **Rejected: only lint, typecheck and coverage,** the three the issue names,
@@ -498,6 +504,7 @@ verified:
 - [#233], which adds the command.
 - [#234], the roadmap.
 - [#279], which adds the `jj-kit-commit-msg` command.
+- [#281], which adds the shared conventions and their gate.
 - [#282], the starter command.
 - [#283], which adds `--check` and the skip list.
 - [#285], which adds the default ignore rules.
@@ -509,6 +516,7 @@ verified:
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
 [#234]: https://github.com/jjloneman/jj-kit/issues/234
 [#279]: https://github.com/jjloneman/jj-kit/issues/279
+[#281]: https://github.com/jjloneman/jj-kit/issues/281
 [#282]: https://github.com/jjloneman/jj-kit/issues/282
 [#283]: https://github.com/jjloneman/jj-kit/issues/283
 [#285]: https://github.com/jjloneman/jj-kit/issues/285

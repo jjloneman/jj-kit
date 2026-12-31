@@ -22,10 +22,12 @@ const NOT_GATES: Record<string, string> = {
 
 /** Scripts whose `check` runs every gate, each through a script of its own. */
 const FULL_SCRIPTS = {
+  "agents:conventions": "jj-kit-agents-conventions",
   "agents:size": "jj-kit-agents-size",
   badges: "jj-kit-readme-badges README.md",
   check:
-    "pnpm lint:fix && pnpm format && pnpm badges && pnpm agents:size && " +
+    "pnpm lint:fix && pnpm format && pnpm badges && " +
+    "pnpm agents:conventions && pnpm agents:size && " +
     "pnpm lint:zsh && pnpm typecheck && pnpm test:coverage",
   format: "prettier --write .",
   "format:check": "prettier --check .",

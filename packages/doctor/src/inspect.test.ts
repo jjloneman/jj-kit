@@ -90,6 +90,7 @@ describe("inspect", () => {
       pieces.map(({ name, next, reason, state }) => [name, state, reason, next])
     ).toEqual(
       [
+        ["@jjloneman/jj-kit-agents-conventions", "no package.json"],
         ["@jjloneman/jj-kit-agents-size", "no package.json"],
         ["@jjloneman/jj-kit-changesets-changelog", "no package.json"],
         ["@jjloneman/jj-kit-eslint-config", "no package.json"],

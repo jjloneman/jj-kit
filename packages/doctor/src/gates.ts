@@ -97,6 +97,13 @@ export const GATES: readonly Gate[] = [
     runs: "prettier",
   },
   {
+    command: "jj-kit-agents-conventions",
+    isRunBy: ([program]) => program === "jj-kit-agents-conventions",
+    name: "check/agents-conventions",
+    piece: "@jjloneman/jj-kit-agents-conventions",
+    runs: "jj-kit-agents-conventions",
+  },
+  {
     command: "jj-kit-agents-size",
     isRunBy: ([program]) => program === "jj-kit-agents-size",
     name: "check/agents-size",

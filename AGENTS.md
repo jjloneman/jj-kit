@@ -16,8 +16,10 @@
 - **A public pnpm-workspace monorepo** of npm packages under
   `@jjloneman/jj-kit-*`, each versioned on its own, plus composite GitHub
   Actions.
-- **It's public**, so nothing here names or links a private repo: not code,
-  docs, commits, issues or PRs; write "a personal project" instead.
+- **The [shared conventions](#shared-conventions) at this file's end hold here
+  too**, and what's above them is jj-kit's own; to change one, edit
+  `packages/agents-conventions/src/conventions.ts`, then run
+  `pnpm agents:conventions`.
 - **Until each package or action ships, the root runs on files copied from
   okf-tools.** Each copied file opens with a header naming the issue that
   replaces it: keep that header when editing one, and give any new copy the
@@ -68,8 +70,6 @@
   import of types alone is `import type`.
 - **A `catch` binding is `unknown`**: narrow it with `instanceof` and `typeof`,
   never cast it.
-- **Function parameters**: one positional parameter is fine; with two or more,
-  take a single object with sorted keys.
 - **Named functions are `function` declarations**; arrows are for callbacks and
   closures.
 - **Braces always**, even around a one-line `if` body.
@@ -113,7 +113,6 @@
     directive may go without.
   - A file's header comment takes a blank line below it before the first import,
     re-export or declaration.
-- **American English** in all prose.
 
 ### TSDoc conventions
 
@@ -147,11 +146,9 @@
 
 ## ✍️ Commit conventions
 
-- **[Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
-  with a gitmoji after the colon**: `<type>(<scope>): <gitmoji> <subject>`.
-- **The subject is imperative and fully lowercase** after the prefix, names and
-  acronyms included.
-- **A body, when needed, is `-` bullets**, not prose.
+- **Each type of
+  [Conventional Commits v1.0.0](https://www.conventionalcommits.org/en/v1.0.0/)
+  takes a gitmoji from this table:**
 
 | Type       | Gitmoji | Use for                              |
 | ---------- | ------- | ------------------------------------ |
@@ -174,27 +171,22 @@
 - **The `commit-msg` hook and `🏷️ PR title` check all this.**
 - **Dependency bumps:** `chore(deps): ⬆️ bump <package> from <x> to <y>`, or
   `chore(deps-dev): ⬆️ …` for dev dependencies.
-- **Branches** are `<prefix>/gh-<n>-<slug>`, such as `chore/gh-12-agent-docs`:
-  the prefix is `feature/`, `bugfix/`, `release/`, or `chore/` for everything
-  else; `<n>` is the issue, and the slug is kebab-case.
+- **In a branch's name**, `<n>` is the issue, never the PR, and the slug is
+  kebab-case.
 - **PRs are squash-merged**, so the PR title, the issue's, becomes the commit.
 - **`main` is protected** by
   [.github/rulesets/main.json](.github/rulesets/main.json): a squash-merged PR,
   resolved review threads and every CI job passing, with no force pushes or
   deletion; reapply it after any edit, as [CI](#-ci) says.
 
-## 🏷️ Labels and the AI banner
+## 🏷️ Labels
 
-- **Issues and PRs are assigned to `jjloneman`** and labeled by kind, spelling
-  the emoji-prefixed labels exactly:
+- **Issues and PRs are labeled by kind**, spelling the emoji-prefixed labels
+  exactly:
   - `✨ feature`, `🐞 bug`, `📝 documentation`, `📦 dependencies`, `🔧 tooling`,
     `🤖 ci`;
   - `🚀 release` is the version PR's, added by `release.yml`;
   - `🗺️ tracking` is for the roadmap and other tracking issues.
-- **Bugs use 🐞**, in labels and headings; a `fix` commit keeps 🔧.
-- **AI-written text on GitHub opens with a disclaimer banner**:
-  `> **🤖 Disclaimer**: This description was generated with AI. (**Model**: _<model name and version>_)`;
-  a comment says "comment" in place of "description".
 
 ## 🧪 Testing
 
@@ -207,9 +199,6 @@
     `actions-lib`.
 - **`pnpm test:coverage` adds the gate:** **100%** statements, branches,
   functions, and lines across `actions/*/src` and `packages/*/src`.
-- Delete a branch nothing can reach, never exempt it: no coverage-ignore
-  comments.
-- **Test data is fabricated.** Never copy a real repo's files into a test.
 - **`vi.mock` takes `import("<module>")`, not a string path**, so the factory is
   typed against the real module.
 - **Shape:** `describe("<unit>")` → `test("<scenario>")`, hooks inside the
@@ -229,7 +218,6 @@
   read the diff.
 - **`pnpm install` turns on the git hooks**: `pre-commit` fixes the staged files
   and stages the fixes, and `pre-push` typechecks the working tree.
-- Don't use `--no-verify` without the owner's approval.
 - **ESLint's typed lint needs every `.ts` file inside a project**, through the
   nearest `tsconfig.json`: a new top-level folder of `.ts` files goes in the
   root `tsconfig.json`'s `include`, unless each package in it has its own
@@ -382,5 +370,76 @@
 
 - **Confirm with the owner before deleting anything the current task didn't
   create:** files; branches; issues; remote state.
+
+<!-- jj-kit-conventions:start -->
+
+## Shared conventions
+
+- `jj-kit-agents-conventions` writes this block, so don't edit it here. A rule
+  outside it wins where the two conflict, and lint or a git hook may enforce
+  more.
+
+### Code
+
+- **Weigh each change against the whole codebase**, without adding an
+  abstraction, factory or barrel that a single call site doesn't justify.
+- **Split a file or function that does several jobs** along a seam, and flag a
+  file a change grows past about 600 lines.
+- **Keep a pure core:** logic doesn't call a platform API directly, and no
+  module reads files or throws at import time.
+- **Names say what a thing holds or does:** no `data`, `tmp`, `obj` or `utils`.
+- **Two or more parameters take one object with sorted keys**, or keyword
+  arguments where the language has them.
+- **A number whose meaning isn't plain is a named constant** whose comment says
+  where it comes from.
+- **Derive types and name object types** rather than repeating or inlining them.
+- **Never swallow an error:** handle it, or let it reach the caller with its
+  reason.
+- **American English** in prose, with units as words ("a 5-second default").
+
+### Comments
+
+- **Comment only why**, never what the code does, the current task, a PR or a
+  caller.
+- **Mark a deliberate oddity where it is**, so nobody "fixes" it later.
+- **A doc comment on every function, type and constant.**
+
+### Testing
+
+- **One scenario per test**, named for what happens, not for the function it
+  calls.
+- **Mark each phase that carries meaning**, such as `// Given - a revoked key`,
+  `// When - checking it` and `// Then - it's refused`.
+- **Fabricated data only:** never real records, accounts or another repo's
+  files, and never the network.
+- **Prefer a temp folder and passed-in dependencies** to mocking the file
+  system.
+- **Prove a new test can fail** by breaking the code once.
+- **Delete a branch nothing can reach** rather than exempting it from coverage.
+
+### Commits
+
+- **`<type>(<scope>): <gitmoji> <subject>`**, a Conventional Commit with a
+  gitmoji after the colon.
+- **The subject is imperative and fully lowercase**, names and acronyms
+  included, and a body is `-` bullets.
+- **Never pass `--no-verify`** without the owner's approval.
+
+### Issues and PRs
+
+- **Every change of yours has an issue**, whose title the PR takes, and which
+  the PR body closes with `Closes #<n>`.
+- **Branches are `<prefix>/gh-<n>-<slug>`**, with `feature/`, `bugfix/`,
+  `release/`, or `chore/` for everything else.
+- **Assign the repo's owner, and give the issue and its PR the same label.**
+  Bugs use 🐞, never 🐛.
+- **Say in the PR how the change was verified**, and what wasn't run.
+- **AI-written text on GitHub opens with this line**, with "comment" for
+  "description" in a comment:
+  `> **🤖 Disclaimer**: This description was generated with AI. (**Model**: _<model name and version>_)`
+- **In a public repo, never name or link a private one:** write "a personal
+  project".
+
+<!-- jj-kit-conventions:end -->
 
 [#234]: https://github.com/jjloneman/jj-kit/issues/234

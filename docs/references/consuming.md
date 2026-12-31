@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:25:44Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T12:06:51Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -65,6 +65,7 @@ verified:
 - **As of 2026-12-25,** `jj-kit-vitest-config` is built too.
 - **As of 2026-12-25,** `jj-kit-zsh-lint` is built too.
 - **As of 2026-12-27,** the `pr-title` action is built too.
+- **As of 2026-12-31,** `jj-kit-agents-conventions` is built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -121,6 +122,77 @@ verified:
   other publishers.
 
 ## Packages
+
+### jj-kit-agents-conventions
+
+- **Install it**, then name its command in two scripts:
+
+  ```json
+  {
+    "scripts": {
+      "agents:conventions": "jj-kit-agents-conventions",
+      "agents:conventions:check": "jj-kit-agents-conventions --check"
+    }
+  }
+  ```
+
+- **Run `pnpm agents:conventions` once.** It adds the shared conventions to
+  `AGENTS.md`, at its end, between two marker comments, and leaves the rest of
+  the file as it was; the block may then be moved, markers and all.
+  - `AGENTS.md` must exist: in a repo with none, make one first, with at least a
+    title.
+- **Delete each rule of the repo's own that the block repeats**, which also
+  makes room for it: it takes about 3 KB of the file's 24 KiB.
+- **Run the writer in the repo's combined check**, after the formatter and
+  before `agents:size`, and the check in CI:
+
+  ```yaml
+  - run: pnpm format:check
+  - run: pnpm agents:conventions:check
+  - run: pnpm agents:size
+  ```
+
+- **Switch off a rule the repo does another way** with a comment on a line of
+  its own, outside the block, best right above the repo's own rule:
+
+  ```md
+  <!-- jj-kit-conventions:off issues/branches: branches follow the ticket here -->
+
+  - **Branches are named after the ticket**, such as `T-12-fix-login`.
+  ```
+
+  - The reason is required, and the comment may wrap anywhere.
+  - A section's name alone, such as `off testing: <reason>`, switches off all of
+    it; `jj-kit-agents-conventions --list` prints every name.
+
+- **Let Renovate rewrite the block when it bumps the package** by extending the
+  kit's preset, since the check fails until the block matches the new version:
+
+  ```json
+  { "extends": ["github>jjloneman/jj-kit//renovate/agents-conventions"] }
+  ```
+
+  - It gives the package a PR of its own, installs the new version with no
+    install scripts, runs its command and commits only `AGENTS.md`.
+  - **A repo that groups npm updates itself leaves the package out of its
+    group**, with `"!@jjloneman/jj-kit-agents-conventions"` in that rule's
+    `matchPackageNames`: Renovate reads a repo's own rules after a preset's, so
+    the group would win.
+  - **It runs a new release's code on the runner before anyone reviews it.**
+  - It's for a pnpm repo whose `AGENTS.md` is at the root, on a self-hosted
+    Renovate whose admin config's `allowedCommands` match both commands, such as
+    `"^pnpm install --frozen-lockfile --ignore-scripts$"` and
+    `"^node_modules/\\.bin/jj-kit-agents-conventions$"`; opt in only once they
+    do, since Renovate marks a command it may not run as an artifact error.
+  - Its task replaces the repo's own root `postUpgradeTasks` for this one
+    update, so a repo whose root task writes a changeset copies the rule into
+    its own config, with that command added, and the changeset's path in
+    `fileFilters`, or Renovate drops the file.
+  - Without the preset, run `pnpm agents:conventions` on each bump's branch by
+    hand.
+
+- Its [README](../../packages/agents-conventions/README.md) has the comments'
+  exact form and the exit codes.
 
 ### jj-kit-agents-size
 

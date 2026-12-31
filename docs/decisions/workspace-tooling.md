@@ -21,7 +21,7 @@ sources:
   - id: pnpm-catalogs
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
@@ -30,6 +30,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
   - { by: "human:jjloneman", at: "2026-12-30T20:24:14Z" }
+  - { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
 ---
 
 # How the monorepo is built

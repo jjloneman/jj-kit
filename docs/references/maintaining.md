@@ -17,7 +17,7 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
@@ -45,6 +45,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-30T20:24:14Z" }
   - { by: "human:jjloneman", at: "2026-12-30T20:24:24Z" }
   - { by: "human:jjloneman", at: "2026-12-31T06:09:51Z" }
+  - { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
 ---
 
 # Maintaining jj-kit

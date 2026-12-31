@@ -23,8 +23,9 @@ sources:
   - id: codex-agents-md
     resource: https://github.com/openai/codex/blob/52c2762786b45d64fad34cde2c0611208e4af008/codex-rs/core/src/agents_md.rs
     title: Codex, how it finds and loads AGENTS.md files
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T12:28:39Z" }
+verified: { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
 ---
 
 # Why the shared conventions ship as a package

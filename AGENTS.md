@@ -225,7 +225,8 @@
 
 - **Run `pnpm check` before committing**, every gate CI requires except
   `🦋 Changeset`, `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`,
-  `⏳ OKF drafts` and `check-action-pins.sh`; it edits files: read the diff.
+  `🔍 Zsh changes`, `⏳ OKF drafts` and `check-action-pins.sh`; it edits files:
+  read the diff.
 - **`pnpm install` turns on the git hooks**: `pre-commit` fixes the staged files
   and stages the fixes, and `pre-push` typechecks the working tree.
 - Don't use `--no-verify` without the owner's approval.

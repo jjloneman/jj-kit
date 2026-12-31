@@ -200,9 +200,10 @@ jobs:
       - uses: $/actions/setup
       - run: pnpm test:coverage
 
-      # The script `🔖 Versions` runs, over fabricated input; Vitest's projects
-      # are the packages and actions alone.
+      # The scripts `🔖 Versions` and `🔍 Zsh changes` run, over fabricated
+      # input; Vitest's projects are the packages and actions alone.
       - run: bash .github/scripts/check-versions.test.sh
+      - run: bash .github/scripts/zsh-changes.test.sh
 
   typecheck:
     name: 🔷 Typecheck
@@ -262,8 +263,17 @@ jobs:
   #
   # - The image is named, not `macos-latest`, so a new macOS can't change what a
   #   required check finds without a PR.
+  #
+  # - GitHub often has no macOS runner free, so the job is skipped, which
+  #   counts as passing, when `🔍 Zsh changes` finds nothing that affects it.
+  #
+  # - Only an explicit `false` skips it. Without `!cancelled()`, a failed
+  #   `🔍 Zsh changes` would skip it too, which may not block a merge.
   zsh:
     name: 🐚 Zsh
+    needs: zsh-changes
+    if: >-
+      ${{ !cancelled() && needs.zsh-changes.outputs.affected != 'false' }}
     permissions:
       contents: read
     runs-on: macos-26
@@ -282,3 +292,44 @@ jobs:
           /usr/bin/grep --version
 
       - run: pnpm test:zsh
+
+  # Says whether a PR or push changes anything that can affect `🐚 Zsh`; see
+  # docs/decisions/zsh-lint-package.md.
+  zsh-changes:
+    name: 🔍 Zsh changes
+    outputs:
+      affected: ${{ steps.compare.outputs.affected }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      # The full history, so a push's previous commit is there to compare with.
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # A PR is compared with its merge commit's first parent, the base tip, as
+      # in `🔖 Versions`; a push with the commit `main` was at before it.
+      #
+      # - The script lists the paths that count. When it fails, so does this
+      #   job, which leaves `🐚 Zsh` to run.
+      - name: 🔍 Look for changes that affect the zsh linter's tests
+        id: compare
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          base=$BEFORE
+
+          if [[ $GITHUB_EVENT_NAME == pull_request ]]; then
+            if ! git rev-parse --quiet --verify 'HEAD^2' > /dev/null; then
+              echo "::error::HEAD isn't the PR's merge commit, so there's no" \
+                "base to compare with."
+              exit 1
+            fi
+
+            base='HEAD^1'
+          fi
+
+          affected=$(bash .github/scripts/zsh-changes.sh "$base" HEAD)
+          echo "affected=$affected" | tee -a "$GITHUB_OUTPUT"

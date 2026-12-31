@@ -30,9 +30,6 @@ const KIT_OPEN = new RegExp(
   "gu"
 );
 
-/** Each whole comment on a line. */
-const WHOLE_COMMENTS = /<!--.*?-->/gu;
-
 /** Each run of whitespace, line breaks included. */
 const WHITESPACE = /\s+/gu;
 
@@ -85,7 +82,7 @@ export function findKitComments(text: string): KitComment[] {
       continue;
     }
 
-    if (before.replace(WHOLE_COMMENTS, "").trim() !== "") {
+    if (!hasOnlyComments(before)) {
       throw new ConventionsError(
         `has <!-- ${body} --> after other text on line ${line}; move it to ` +
           `a line of its own`
@@ -117,4 +114,26 @@ function fillsCodeSpan({
   const backticks = before.split("`").length - 1;
 
   return before.endsWith("`") && after.startsWith("`") && backticks % 2 === 1;
+}
+
+/**
+ * Says whether a stretch of a line holds nothing but whole comments.
+ *
+ * @param text - The stretch.
+ * @returns Whether only whitespace is left beside them.
+ */
+function hasOnlyComments(text: string): boolean {
+  let rest = text.trimStart();
+
+  while (rest.startsWith(COMMENT_OPEN)) {
+    const close = rest.indexOf(COMMENT_CLOSE, COMMENT_OPEN.length);
+
+    if (close === -1) {
+      return false;
+    }
+
+    rest = rest.slice(close + COMMENT_CLOSE.length).trimStart();
+  }
+
+  return rest === "";
 }

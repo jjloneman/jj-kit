@@ -89,6 +89,7 @@ describe("findKitComments", () => {
     { description: "a comment and text", text: `<!-- x --> b ${COMMENT}\n` },
     { description: "text and a comment", text: `- b <!-- x --> ${COMMENT}\n` },
     { description: "an arrow", text: `- a --> ${COMMENT}\n` },
+    { description: "an open comment", text: `<!-- x ${COMMENT}\n` },
   ])("refuses a comment after $description", ({ text }) => {
     // When/Then - it would otherwise be missed with nothing said
     expect(() => findKitComments(text)).toThrow(

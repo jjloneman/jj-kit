@@ -159,7 +159,9 @@ describe("runAgentsConventions", () => {
       wanted: '"- **Comment only why**, never what',
     },
     {
-      change: (text: string) => text.replace(/### Issues.*(?=<!--)/su, ""),
+      change: (text: string) =>
+        text.slice(0, text.indexOf("### Issues")) +
+        text.slice(text.lastIndexOf("<!--")),
       description: "an old block that ends sooner",
       now: '""',
       wanted: '"### Issues and PRs"',

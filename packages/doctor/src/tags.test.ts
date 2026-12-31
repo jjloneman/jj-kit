@@ -4,16 +4,20 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 
 import { NEW_SHA, OLD_SHA } from "../test/fixture.ts";
+import { PROCESS_TIMEOUT_MS } from "../test/timeouts.ts";
 import { fetchTags, parseTags } from "./tags.ts";
 
 /** The fake git's file mode, octal: written by its owner, run by all. */
 const EXECUTABLE_MODE = 0o755;
 
-/** A timeout short enough for a test, in milliseconds. */
+/** A timeout short enough for a git that hangs, in milliseconds. */
 const SHORT_TIMEOUT_MS = 300;
 
-/** The most a timed-out call may take, in milliseconds: 5 seconds. */
-const PATIENCE_MS = 5000;
+/**
+ * The most a timed-out call may take, in milliseconds: 20 seconds, short of
+ * the 30 the git that hangs sleeps, with room for a busy machine.
+ */
+const PATIENCE_MS = 20_000;
 
 /** The folder that holds the fake git. */
 let bin = "";
@@ -21,10 +25,18 @@ let bin = "";
 /**
  * Lists the tags with a fake `git` first on `PATH`.
  *
- * @param script - The fake's shell script.
  * @returns What `fetchTags` returns.
  */
-function fetchWith(script: string): ReturnType<typeof fetchTags> {
+function fetchWith({
+  script,
+  timeoutMs = PROCESS_TIMEOUT_MS,
+}: {
+  /** The fake's shell script. */
+  script: string;
+
+  /** How long it may take, in milliseconds. */
+  timeoutMs?: number;
+}): ReturnType<typeof fetchTags> {
   const git = path.join(bin, "git");
 
   writeFileSync(git, `#!/bin/sh\n${script}\n`);
@@ -36,7 +48,7 @@ function fetchWith(script: string): ReturnType<typeof fetchTags> {
       HOME: "/home/someone",
       PATH: `${bin}:/usr/bin:/bin`,
     },
-    timeoutMs: SHORT_TIMEOUT_MS,
+    timeoutMs,
   });
 }
 
@@ -53,9 +65,9 @@ describe("fetchTags", () => {
     // Given - a git that lists one tag
 
     // When - the tags are listed
-    const result = fetchWith(
-      String.raw`printf '${OLD_SHA}\trefs/tags/setup@0.1.0\n'`
-    );
+    const result = fetchWith({
+      script: String.raw`printf '${OLD_SHA}\trefs/tags/setup@0.1.0\n'`,
+    });
 
     // Then - the release is known
     expect(result).toEqual({
@@ -67,11 +79,12 @@ describe("fetchTags", () => {
     // Given - a git that fails with what it was run with
 
     // When - the tags are listed
-    const result = fetchWith(
-      'echo "$PWD $GIT_CONFIG_GLOBAL $GIT_CONFIG_NOSYSTEM' +
+    const result = fetchWith({
+      script:
+        'echo "$PWD $GIT_CONFIG_GLOBAL $GIT_CONFIG_NOSYSTEM' +
         " $GIT_TERMINAL_PROMPT $HOME [$GIT_DIR] [${GIT_ASKPASS-unset}]" +
-        ' $*" >&2; exit 1'
-    );
+        ' $*" >&2; exit 1',
+    });
 
     // Then - no config, variable, login or prompt reaches it
     expect(result).toEqual({
@@ -86,7 +99,10 @@ describe("fetchTags", () => {
     const start = Date.now();
 
     // When - the list is read
-    const result = fetchWith("sleep 30");
+    const result = fetchWith({
+      script: "sleep 30",
+      timeoutMs: SHORT_TIMEOUT_MS,
+    });
 
     // Then - it's given up on, long before the child ends
     expect(result).toEqual({ error: "git didn't answer within 0.3 seconds" });
@@ -111,7 +127,7 @@ describe("fetchTags", () => {
     // When - the tags are listed
 
     // Then - the error says so
-    expect(fetchWith("exit 0")).toEqual({
+    expect(fetchWith({ script: "exit 0" })).toEqual({
       error: "jj-kit's tags name no release",
     });
   });

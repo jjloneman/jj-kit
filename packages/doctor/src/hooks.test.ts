@@ -10,6 +10,7 @@ import path from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 
 import { makeRepo, pick, RELEASED, removeRepos } from "../test/fixture.ts";
+import { PROCESS_TIMEOUT_MS } from "../test/timeouts.ts";
 import { GATES } from "./gates.ts";
 import { type HookReport, HOOKS, HOOKS_PACKAGE } from "./hooks.ts";
 import { IGNORE_RULES } from "./ignore-rules.ts";
@@ -256,7 +257,11 @@ describe("the hooks", () => {
 
     // When - each step runs
     for (const step of inspectAt(dir).hooks.flatMap(({ next }) => next)) {
-      execFileSync("/bin/sh", ["-c", step], { cwd: dir });
+      execFileSync("/bin/sh", ["-c", step], {
+        cwd: dir,
+        killSignal: "SIGKILL",
+        timeout: PROCESS_TIMEOUT_MS,
+      });
     }
 
     // Then - nothing is left to fix or replace

@@ -1,4 +1,13 @@
 import { spawnSync } from "node:child_process";
+import {
+  closeSync,
+  mkdtempSync,
+  openSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 
 /** What a finished child process left behind. */
 export type Finished = {
@@ -156,6 +165,10 @@ export function log({
  * Runs a command to completion from an argument array, never through a
  * shell; stderr goes to the hook's own unless ignored or piped.
  *
+ * - Its stdin is a file or `/dev/null`, whose end the command always sees,
+ *   where a pipe's end waits on Node closing it, which once hung a hook. It's
+ *   a pipe only when the temp folder can't be written.
+ *
  * - Output has no size cap, since the 1 MiB default truncates a large
  *   file's contents.
  *
@@ -194,13 +207,25 @@ export function runCommand({
   /** Whether its stderr is dropped, shown or returned. */
   stderr?: "ignore" | "inherit" | "pipe";
 }): Finished {
-  const result = spawnSync(command, args, {
-    cwd,
-    env,
-    input: input ?? "",
-    maxBuffer: Infinity,
-    stdio: ["pipe", isStdoutInherited ? "inherit" : "pipe", stderr],
-  });
+  const inputFile = input === undefined ? undefined : openInput(input);
+  const stdin = input === undefined ? "ignore" : (inputFile ?? "pipe");
+  let result;
+
+  try {
+    result = spawnSync(command, args, {
+      cwd,
+      env,
+
+      // Node writes this only to a pipe, and ignores it otherwise.
+      input,
+      maxBuffer: Infinity,
+      stdio: [stdin, isStdoutInherited ? "inherit" : "pipe", stderr],
+    });
+  } finally {
+    if (inputFile !== undefined) {
+      closeSync(inputFile);
+    }
+  }
 
   if (result.error !== undefined) {
     throw new Error(`couldn't run ${command}: ${result.error.message}`);
@@ -248,4 +273,35 @@ export function zipLines({
   const lines = output.toString("utf8").trim().split("\n");
 
   return keys.map((key, index) => [key, lines[index] ?? ""]);
+}
+
+/**
+ * Writes a command's input to a temp file and opens it, removing the file
+ * before the command starts, so stopping the hook while it runs leaves no
+ * copy behind.
+ *
+ * @param input - what the command reads on its stdin.
+ * @returns the file's descriptor, or nothing when the temp folder can't be
+ *   written, such as on a full disk, where putting the index back must still
+ *   work.
+ */
+function openInput(input: Buffer | string): number | undefined {
+  let descriptor: number | undefined;
+
+  try {
+    const folder = mkdtempSync(path.join(tmpdir(), "jj-kit-stdin-"));
+    const file = path.join(folder, "input");
+
+    try {
+      writeFileSync(file, input);
+
+      descriptor = openSync(file, "r");
+    } finally {
+      rmSync(folder, { force: true, recursive: true });
+    }
+  } catch {
+    // A file that opened but can't be removed is still used, and so closed.
+  }
+
+  return descriptor;
 }

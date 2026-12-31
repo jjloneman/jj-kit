@@ -32,10 +32,10 @@ jobs:
     secrets:
       OKF_SIGN_OFF_CLIENT_ID: ${{ secrets.OKF_SIGN_OFF_CLIENT_ID }}
       OKF_SIGN_OFF_PRIVATE_KEY: ${{ secrets.OKF_SIGN_OFF_PRIVATE_KEY }}
-    uses: jjloneman/okf-tools/.github/workflows/okf-sign-off.yml@aa27707158652e285ccb7c68f256a7517aa7120b # v0.9.0
+    uses: jjloneman/okf-tools/.github/workflows/okf-sign-off.yml@b1e7c8ff2158c424b6455f012839be58bfb0534a # v0.9.1
     with:
       checkbox: true
       commands: true
       environment: okf-sign-off
       manual: true
-      okf-version: 0.9.0
+      okf-version: 0.9.1

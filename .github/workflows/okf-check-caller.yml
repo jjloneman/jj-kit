@@ -25,7 +25,7 @@ jobs:
       contents: read
       pull-requests: write
       statuses: write
-    uses: jjloneman/okf-tools/.github/workflows/okf-check.yml@aa27707158652e285ccb7c68f256a7517aa7120b # v0.9.0
+    uses: jjloneman/okf-tools/.github/workflows/okf-check.yml@b1e7c8ff2158c424b6455f012839be58bfb0534a # v0.9.1
     with:
       changed: false
       node-version: "26"

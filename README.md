@@ -36,6 +36,7 @@ repo inherits
   - [jj-kit-tsconfig](#jj-kit-tsconfig)
   - [jj-kit-vitest-config](#jj-kit-vitest-config)
   - [jj-kit-git-hooks](#jj-kit-git-hooks)
+  - [jj-kit-agents-conventions](#jj-kit-agents-conventions)
   - [jj-kit-agents-size](#jj-kit-agents-size)
   - [jj-kit-readme-badges](#jj-kit-readme-badges)
   - [jj-kit-doctor](#jj-kit-doctor)
@@ -243,6 +244,28 @@ repo inherits
 - `jj-kit-pre-push` runs `pnpm typecheck`, and `pnpm test` too with `--test`.
 - Its [README](packages/git-hooks/README.md) has the setup, how each kind of
   staged file is handled, and the known limits.
+
+### [jj-kit-agents-conventions](packages/agents-conventions)
+
+[![jj-kit-agents-conventions on npm](https://img.shields.io/npm/v/@jjloneman/jj-kit-agents-conventions?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/jj-kit-agents-conventions)
+
+- The `jj-kit-agents-conventions` command, which writes the conventions all my
+  repos share into `AGENTS.md`, between two marker comments, so agents read the
+  same rules everywhere; with `--check` it fails when they're missing or out of
+  date:
+
+  ```json
+  { "scripts": { "agents:conventions": "jj-kit-agents-conventions" } }
+  ```
+
+- A repo switches off a rule with a comment that gives the reason, such as
+  `<!-- jj-kit-conventions:off issues/branches: branches follow the ticket -->`,
+  and writes its own.
+- An opt-in Renovate preset,
+  `github>jjloneman/jj-kit//renovate/agents-conventions`, rewrites them in the
+  PR that bumps the package.
+- Its [README](packages/agents-conventions/README.md) has the setup, the
+  comments' form and the exit codes.
 
 ### [jj-kit-agents-size](packages/agents-size)
 
@@ -618,7 +641,8 @@ pnpm check
   `🔖 Versions`, `🚀 Release install`, `🔒 Actions lockfile`, `🔍 Zsh changes`,
   `⏳ OKF drafts` and `🧹 Lint & format`'s `check-action-pins.sh`:**
   - it fixes lint and formatting;
-  - then checks `AGENTS.md`'s size with `pnpm agents:size`;
+  - then writes the shared conventions into `AGENTS.md` with
+    `pnpm agents:conventions`, and checks its size with `pnpm agents:size`;
   - then runs the typecheck, the tests with coverage, `check-versions.test.sh`,
     `zsh-changes.test.sh`, the zsh linter's tests with `pnpm test:zsh`, which
     only macOS runs, the package checks, and the OKF checks, `pnpm okf:callers`

@@ -88,6 +88,10 @@ jobs:
       # docs/decisions/readme-badges.md.
       - run: pnpm badges:check
 
+      # AGENTS.md must hold the shared conventions as the package has them; see
+      # docs/decisions/agents-conventions.md.
+      - run: pnpm agents:conventions:check
+
       # After the format check, so it measures AGENTS.md as Prettier wraps it.
       - run: pnpm agents:size
 

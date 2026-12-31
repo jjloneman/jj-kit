@@ -65,6 +65,14 @@ const TYPESCRIPT = "typescript@6.0.x";
 /** Every piece the kit ships, by kind and then name. */
 export const PIECES: readonly Piece[] = [
   {
+    anchor: "jj-kit-agents-conventions",
+
+    // With no AGENTS.md too, which is where a repo's agents miss them most.
+    findReason: () => undefined,
+    kind: "package",
+    name: "@jjloneman/jj-kit-agents-conventions",
+  },
+  {
     anchor: "jj-kit-agents-size",
     findReason: (repo) =>
       has({ file: "AGENTS.md", repo }) ? undefined : "no AGENTS.md",

@@ -18,7 +18,7 @@ tags:
   - rulesets
   - version-pr
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T20:40:59Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -45,6 +45,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-30T20:24:14Z" }
   - { by: "human:jjloneman", at: "2026-12-30T20:24:24Z" }
   - { by: "human:jjloneman", at: "2026-12-31T06:09:51Z" }
+  - { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
 ---
 
 # Maintaining jj-kit
@@ -67,6 +68,26 @@ verified:
 - [Architecture](architecture.md) describes each package and action; this page
   adds what it leaves out.
 - Update this page in the same PR as a change to what it describes.
+
+## The shared conventions
+
+- **`packages/agents-conventions/src/conventions.ts` holds their text**, which
+  `jj-kit-agents-conventions` writes into every consumer's `AGENTS.md`, jj-kit's
+  own included (see
+  [Why the shared conventions ship as a package](../decisions/agents-conventions.md)).
+- **To change one:** edit it there, wrapped as Prettier would wrap it, run
+  `pnpm agents:conventions`, and add a changeset.
+  - A test formats the block with Prettier and fails on a line it would move,
+    and another caps the block at 4,096 bytes, since each byte comes out of
+    every repo's own room.
+- **The bump:** a reworded rule is a patch, and a new rule or section a minor.
+  - Renaming or removing one is breaking, since an `off` comment that names it
+    then fails; under 0.x that's a minor whose summary says which name to
+    change.
+- **`pnpm check` writes the block** right before `pnpm agents:size`, and
+  `ci.yml`'s `🧹 Lint & format` checks it with `pnpm agents:conventions:check`.
+- **jj-kit keeps its own table of commit types** above the block, since two
+  tests read it and each repo may change its types under `jj-kit.commits`.
 
 ## Layout
 
@@ -100,6 +121,9 @@ verified:
     isn't its folder's, whose `.yml` file is missing or has a `.yaml` twin, that
     doesn't claim the file, or that shares its name with an action or package.
 - **`packages/`, how each package tests itself:**
+  - `agents-conventions` writes its block into fabricated files in a temp
+    folder, formats it with Prettier, and holds the Renovate preset to its
+    command;
   - `agents-size` measures fabricated files in a temp folder;
   - `doctor` reports on fabricated repos in a temp folder, with a fabricated tag
     list or a fake `git`, so no test uses the network;
@@ -123,9 +147,10 @@ verified:
   - `lib.json` brings `isolatedDeclarations`, which enforces the declared return
     types AGENTS.md's Code style asks for; no ESLint rule does.
   - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
-    the actions', `agents-size`'s, `changesets-changelog`'s, `doctor`'s,
-    `git-hooks`', `prettier-config`'s, `readme-badges`' and `vitest-config`'s
-    source unbuilt, and the root's `.ts` configs load from source too.
+    the actions', `agents-conventions`', `agents-size`'s,
+    `changesets-changelog`'s, `doctor`'s, `git-hooks`', `prettier-config`'s,
+    `readme-badges`' and `vitest-config`'s source unbuilt, and the root's `.ts`
+    configs load from source too.
 - **`.github/`:**
   - `workflows/` holds `ci.yml`, `owner-approval.yml`, `pr-title.yml`,
     `release.yml`, `scorecard.yml`, the reusable workflow consumers call,
@@ -148,9 +173,10 @@ verified:
     after `check-versions.test.sh` in both places.
 - **`renovate/`:** `actions.json` is the Renovate preset that updates consumers'
   action pins, extended as `github>jjloneman/jj-kit//renovate/actions`, and
-  `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`;
-  Renovate reads both from `main`, unversioned, so a change reaches every
-  consumer at once.
+  `actions-lockfile.json` is the opt-in one that then reruns `gh actions-lock`,
+  and `agents-conventions.json` the opt-in one that rewrites `AGENTS.md`'s
+  shared block; Renovate reads all three from `main`, unversioned, so a change
+  reaches every consumer at once.
 - **`.githooks/`**, which `pnpm install` points `core.hooksPath` at (see
   [Why git hooks ship as a package](../decisions/git-hooks-package.md)):
   `pre-commit` runs `okf check --fix`, ESLint `--fix` and Prettier `--write` on

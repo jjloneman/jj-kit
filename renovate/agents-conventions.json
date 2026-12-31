@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Rewrite the shared conventions in AGENTS.md after a bump of @jjloneman/jj-kit-agents-conventions, whose --check fails until they match the new version. For a pnpm repo with its AGENTS.md at the root. Needs a self-hosted runner that allows both commands.",
+  "packageRules": [
+    {
+      "description": "Give the package a PR of its own, unless a group rule of the repo's own takes it in, install the new version with no install scripts, and commit only AGENTS.md. The command is called by its path, since pnpm exec could install anything missing with scripts on. This task replaces a repo's own root postUpgradeTasks for this one update.",
+      "groupName": null,
+      "matchManagers": ["npm"],
+      "matchPackageNames": ["@jjloneman/jj-kit-agents-conventions"],
+      "postUpgradeTasks": {
+        "commands": [
+          "pnpm install --frozen-lockfile --ignore-scripts",
+          "node_modules/.bin/jj-kit-agents-conventions"
+        ],
+        "executionMode": "branch",
+        "fileFilters": ["AGENTS.md"],
+        "installTools": { "node": {}, "pnpm": {} }
+      }
+    }
+  ]
+}

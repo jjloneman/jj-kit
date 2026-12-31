@@ -41,6 +41,7 @@
       "scopes": [
         "actions-lib",
         "agents",
+        "agents-conventions",
         "agents-size",
         "changesets-changelog",
         "ci",
@@ -76,12 +77,14 @@
     "url": "git+https://github.com/jjloneman/jj-kit.git"
   },
   "scripts": {
+    "agents:conventions": "node packages/agents-conventions/src/cli.ts",
+    "agents:conventions:check": "node packages/agents-conventions/src/cli.ts --check",
     "agents:size": "node packages/agents-size/src/cli.ts",
     "badges": "node packages/readme-badges/src/bin.ts README.md packages/*/README.md",
     "badges:check": "node packages/readme-badges/src/bin.ts --check README.md packages/*/README.md",
     "build": "pnpm -r --if-present build",
     "changeset": "changeset",
-    "check": "rm -f .eslintcache && pnpm lint --fix && pnpm format && pnpm lint --fix && pnpm format && pnpm badges && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && bash .github/scripts/zsh-changes.test.sh && pnpm test:zsh && pnpm lint:package && pnpm okf:callers && pnpm okf:check",
+    "check": "rm -f .eslintcache && pnpm lint --fix && pnpm format && pnpm lint --fix && pnpm format && pnpm badges && pnpm agents:conventions && pnpm agents:size && pnpm typecheck && pnpm test:coverage && bash .github/scripts/check-versions.test.sh && bash .github/scripts/zsh-changes.test.sh && pnpm test:zsh && pnpm lint:package && pnpm okf:callers && pnpm okf:check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --cache --cache-strategy content",

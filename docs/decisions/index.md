@@ -220,6 +220,12 @@ description:
   `id-token: write` to open the version PR or publish the packed tarballs,
   installing only the root's `dependencies`; neither restores the pnpm store
   cache.
+- [Why the shared conventions ship as a package](agents-conventions.md) - The
+  conventions all the owner's repos share ship as `jj-kit-agents-conventions`, a
+  command that writes about 3 KB of rules into each repo's AGENTS.md between
+  marker comments and, with `--check`, fails when they're missing or out of
+  date; a repo switches off a rule with a comment that gives a reason, and an
+  opt-in Renovate preset rewrites the block on each version bump.
 - [Why the version PR waits for the owner's approval](version-pr-owner-approval.md) -
   The version PR can't merge until the owner approves its head commit with a
   review, checked by a required job in its own workflow that reruns on each
@@ -345,6 +351,8 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `imports`: How imports are sorted, grouped and spaced.
 - `javascript`: JavaScript files, such as `.mjs` scripts, and how the kit lints
   them.
+- `jj-kit-agents-conventions`: The `@jjloneman/jj-kit-agents-conventions`
+  package.
 - `jj-kit-agents-size`: The `@jjloneman/jj-kit-agents-size` package.
 - `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
   package.

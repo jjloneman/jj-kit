@@ -17,7 +17,7 @@ tags:
   - version-pr
   - workspace
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:30:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -32,6 +32,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
   - { by: "human:jjloneman", at: "2026-12-28T01:36:33Z" }
   - { by: "human:jjloneman", at: "2026-12-30T20:24:14Z" }
+  - { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
 ---
 
 # Architecture
@@ -50,6 +51,7 @@ verified:
 - **As of 2026-12-25,** `jj-kit-vitest-config` ([#280]) is built too.
 - **As of 2026-12-25,** `jj-kit-zsh-lint` ([#293]) is built too.
 - **As of 2026-12-27,** the `pr-title` action ([#279]) is built too.
+- **As of 2026-12-31,** `jj-kit-agents-conventions` ([#281]) is built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
@@ -83,6 +85,9 @@ verified:
   pins, read from `main` with no version of its own.
 - `renovate/actions-lockfile.json`: an opt-in preset, read the same way, that
   regenerates a consumer's workflow lockfile after a kit pin bump.
+- `renovate/agents-conventions.json`: an opt-in preset, read the same way, that
+  rewrites the shared conventions in a consumer's `AGENTS.md` after a bump of
+  `jj-kit-agents-conventions`.
 - `docs/decisions/` and `docs/references/`: the two OKF bundles.
 - `.changeset/`: pending changesets and the Changesets config.
 - `.github/`: `workflows/ci.yml`, `workflows/owner-approval.yml`,
@@ -105,19 +110,20 @@ verified:
 
 ## Packages
 
-| Package                       | What it ships                                                               | Issue         |
-| ----------------------------- | --------------------------------------------------------------------------- | ------------- |
-| `jj-kit-agents-size`          | The `jj-kit-agents-size` command, which fails AGENTS.md at its byte budget  | [#170]        |
-| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope       | [#4]          |
-| `jj-kit-doctor`               | The `jj-kit-doctor` command, which reports what a repo uses from the kit    | [#233]        |
-| `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                      | [#10]         |
-| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`          | [#9]          |
-| `jj-kit-git-hooks`            | The `jj-kit-commit-msg`, `jj-kit-pre-commit` and `jj-kit-pre-push` commands | [#11], [#279] |
-| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                       | [#7]          |
-| `jj-kit-readme-badges`        | The `jj-kit-readme-badges` command, which writes each README's badge row    | [#160]        |
-| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs   | [#8]          |
-| `jj-kit-vitest-config`        | A typed `createConfig(options)` for Vitest, with the 100% coverage gate     | [#280]        |
-| `jj-kit-zsh-lint`             | The `jj-kit-zsh-lint` command, which checks a repo's zsh on macOS           | [#293]        |
+| Package                       | What it ships                                                                         | Issue         |
+| ----------------------------- | ------------------------------------------------------------------------------------- | ------------- |
+| `jj-kit-agents-conventions`   | The `jj-kit-agents-conventions` command, which writes the shared rules into AGENTS.md | [#281]        |
+| `jj-kit-agents-size`          | The `jj-kit-agents-size` command, which fails AGENTS.md at its byte budget            | [#170]        |
+| `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope                 | [#4]          |
+| `jj-kit-doctor`               | The `jj-kit-doctor` command, which reports what a repo uses from the kit              | [#233]        |
+| `jj-kit-eslint-config`        | A typed `createConfig(options)` for flat-config ESLint                                | [#10]         |
+| `jj-kit-eslint-plugin`        | The kit's own ESLint rules, such as `jj-kit/no-dotted-jsdoc-param`                    | [#9]          |
+| `jj-kit-git-hooks`            | The `jj-kit-commit-msg`, `jj-kit-pre-commit` and `jj-kit-pre-push` commands           | [#11], [#279] |
+| `jj-kit-prettier-config`      | A base Prettier config, and a variant for zsh scripts                                 | [#7]          |
+| `jj-kit-readme-badges`        | The `jj-kit-readme-badges` command, which writes each README's badge row              | [#160]        |
+| `jj-kit-tsconfig`             | `base.json`, `node.json`, `bundler.json` and `lib.json`, by how code runs             | [#8]          |
+| `jj-kit-vitest-config`        | A typed `createConfig(options)` for Vitest, with the 100% coverage gate               | [#280]        |
+| `jj-kit-zsh-lint`             | The `jj-kit-zsh-lint` command, which checks a repo's zsh on macOS                     | [#293]        |
 
 - Every package is ESM-only, declares `engines.node: ">=26"`, and builds into
   `dist/` with tsdown, except `jj-kit-tsconfig`, which ships JSON only, and
@@ -292,5 +298,6 @@ graph TD
 [#275]: https://github.com/jjloneman/jj-kit/issues/275
 [#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#280]: https://github.com/jjloneman/jj-kit/issues/280
+[#281]: https://github.com/jjloneman/jj-kit/issues/281
 [#291]: https://github.com/jjloneman/jj-kit/issues/291
 [#293]: https://github.com/jjloneman/jj-kit/issues/293

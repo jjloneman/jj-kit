@@ -22,7 +22,7 @@ sources:
     resource: https://pnpm.io/catalogs
     title: pnpm, catalogs
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-30T19:30:21Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-14T19:57:20Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -30,6 +30,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T08:42:16Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
   - { by: "human:jjloneman", at: "2026-12-30T20:24:14Z" }
+  - { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
 ---
 
 # How the monorepo is built
@@ -88,6 +89,9 @@ verified:
   - As of 2026-12-25 it also runs `pnpm test:zsh`, `jj-kit-zsh-lint`'s tests,
     which it skips with a message off macOS, since [#293].
   - As of 2026-12-30 it also runs `zsh-changes.test.sh`, since [#331].
+  - As of 2026-12-31 it also runs `pnpm agents:conventions` right before
+    `pnpm agents:size`, which writes the shared conventions into `AGENTS.md`,
+    since [#281].
 
 ## Why
 
@@ -125,5 +129,6 @@ verified:
 [#112]: https://github.com/jjloneman/jj-kit/issues/112
 [#140]: https://github.com/jjloneman/jj-kit/issues/140
 [#162]: https://github.com/jjloneman/jj-kit/issues/162
+[#281]: https://github.com/jjloneman/jj-kit/issues/281
 [#293]: https://github.com/jjloneman/jj-kit/issues/293
 [#331]: https://github.com/jjloneman/jj-kit/issues/331

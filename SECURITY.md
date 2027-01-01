@@ -5,7 +5,8 @@
 
 ## 🎯 What it covers
 
-- The published `@jjloneman/jj-kit-*` npm packages, from `packages/`.
+- The published npm packages from `packages/`: `@jjloneman/jj-kit-*` and
+  `@jjloneman/create-jj-kit`.
 - The composite GitHub Actions in `actions/`, used as
   `jjloneman/jj-kit/actions/<name>@<sha>`, pinned to a `<name>@<version>` tag's
   commit, and any reusable workflow the kit offers, called the same way as

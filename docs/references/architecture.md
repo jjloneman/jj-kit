@@ -16,8 +16,8 @@ tags:
   - reusable-workflows
   - version-pr
   - workspace
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:28:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -52,14 +52,16 @@ verified:
 - **As of 2026-12-25,** `jj-kit-zsh-lint` ([#293]) is built too.
 - **As of 2026-12-27,** the `pr-title` action ([#279]) is built too.
 - **As of 2026-12-31,** `jj-kit-agents-conventions` ([#281]) is built too.
+- **As of 2027-01-01,** `create-jj-kit` ([#282]) is built too.
 - Each package and action issue updates this page in the same PR.
 - Why it's built this way is in the [decisions bundle](../decisions/index.md).
 
 ## Layout
 
-- `packages/<name>/`: one npm package each, `@jjloneman/jj-kit-<name>`, with its
-  own `package.json`, `tsconfig.json` and `CHANGELOG.md`, and a
-  `tsdown.config.ts` unless it ships JSON only, as `jj-kit-tsconfig` does.
+- `packages/<name>/`: one npm package each, `@jjloneman/jj-kit-<name>`, but for
+  `packages/create/`, which is `@jjloneman/create-jj-kit`, with its own
+  `package.json`, `tsconfig.json` and `CHANGELOG.md`, and a `tsdown.config.ts`
+  unless it ships JSON only, as `jj-kit-tsconfig` does.
   - `jj-kit-zsh-lint` is zsh alone, so it has neither config: its command is in
     `bin/`, the files that loads in `lib/`, and its tests in `test/`.
 - `actions/<name>/`: one composite GitHub Action each, referenced as
@@ -112,6 +114,7 @@ verified:
 
 | Package                       | What it ships                                                                         | Issue         |
 | ----------------------------- | ------------------------------------------------------------------------------------- | ------------- |
+| `create-jj-kit`               | The `pnpm create @jjloneman/jj-kit` command, which starts a repo with the whole kit   | [#282]        |
 | `jj-kit-agents-conventions`   | The `jj-kit-agents-conventions` command, which writes the shared rules into AGENTS.md | [#281]        |
 | `jj-kit-agents-size`          | The `jj-kit-agents-size` command, which fails AGENTS.md at its byte budget            | [#170]        |
 | `jj-kit-changesets-changelog` | A Changesets changelog formatter with each commit's gitmoji and scope                 | [#4]          |
@@ -299,5 +302,6 @@ graph TD
 [#279]: https://github.com/jjloneman/jj-kit/issues/279
 [#280]: https://github.com/jjloneman/jj-kit/issues/280
 [#281]: https://github.com/jjloneman/jj-kit/issues/281
+[#282]: https://github.com/jjloneman/jj-kit/issues/282
 [#291]: https://github.com/jjloneman/jj-kit/issues/291
 [#293]: https://github.com/jjloneman/jj-kit/issues/293

@@ -22,7 +22,8 @@ repo inherits
 - **The problem:** every one of my repos used to copy the same ESLint, Prettier,
   TypeScript, git hook, changelog and CI setup, and the copies drifted.
 - **jj-kit is the one home for all of it:** each piece ships as an npm package
-  under `@jjloneman/jj-kit-*` or as a composite GitHub Action.
+  under `@jjloneman/jj-kit-*` or as a composite GitHub Action, and
+  `@jjloneman/create-jj-kit` starts a repo with them.
 - **Each piece is versioned on its own**, so a fix lands once and Renovate
   carries it everywhere.
 
@@ -41,6 +42,7 @@ repo inherits
   - [jj-kit-readme-badges](#jj-kit-readme-badges)
   - [jj-kit-doctor](#jj-kit-doctor)
   - [jj-kit-zsh-lint](#jj-kit-zsh-lint)
+  - [create-jj-kit](#create-jj-kit)
 - [🎬 Actions](#-actions)
   - [require-changeset](#require-changeset)
   - [pack-release](#pack-release)
@@ -346,6 +348,23 @@ repo inherits
   old code until an issue removes it, and loads a repo's own rules.
 - Its [README](packages/zsh-lint/README.md) has the setup, every rule and
   setting, and the exit codes.
+
+### [create-jj-kit](packages/create)
+
+[![create-jj-kit on npm](https://img.shields.io/npm/v/@jjloneman/create-jj-kit?logo=npm&logoColor=white)](https://www.npmjs.com/package/@jjloneman/create-jj-kit)
+
+- The `pnpm create` command that starts a new repo with the whole kit in place,
+  so its `pnpm check` passes before the first commit:
+
+  ```sh
+  pnpm create @jjloneman/jj-kit my-repo
+  ```
+
+- It asks whether the repo is public, holds code and is published to npm;
+  `--github` also commits it, pushes it and sets it up on GitHub.
+- If a run fails, the same command picks up where it stopped.
+- Its [README](packages/create/README.md) has the options, what it writes and
+  what it does on GitHub.
 
 ## 🎬 Actions
 

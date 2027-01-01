@@ -14,8 +14,8 @@ tags:
   - drift
   - packages
   - renovate
-status: stable
-generated: { by: "claude-code/claude-opus-5-5", at: "2026-11-30T23:25:55Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:54:54Z" }
 verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 ---
 
@@ -39,6 +39,13 @@ verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
     instead, since that job loads it ([#31]).
   - **Rejected: a template repo.** Its copies drift the day they're made, which
     is the problem the kit exists to solve.
+    - As of 2027-01-01, a command does start new repos ([#282]), which isn't the
+      same: what it writes loads the kit's packages and actions rather than
+      copying them, and the repo's own check then fails when a piece goes
+      missing. [How a command starts a new repo with the whole kit](create.md)
+      lists the few files nothing compares afterwards.
+    - The command is `@jjloneman/create-jj-kit`, the one package outside the
+      `jj-kit-*` names, and no repo installs it.
   - **Rejected: a central runner that lints every repo.** Repos would stop being
     self-contained, and couldn't run their own checks locally.
 - **CI steps ship as composite GitHub Actions** in `actions/<name>`, which a
@@ -84,6 +91,7 @@ verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 - [#24], which adds the Renovate preset for the actions' pins.
 - [#31], which makes the changelog formatter a root dependency under
   `install: root`.
+- [#282], which adds the command that starts a repo.
 
 [#1]: https://github.com/jjloneman/jj-kit/issues/1
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -94,3 +102,4 @@ verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
 [#24]: https://github.com/jjloneman/jj-kit/issues/24
 [#31]: https://github.com/jjloneman/jj-kit/issues/31
 [#45]: https://github.com/jjloneman/jj-kit/issues/45
+[#282]: https://github.com/jjloneman/jj-kit/issues/282

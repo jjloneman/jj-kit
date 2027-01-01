@@ -7,10 +7,10 @@ description:
   one group for every npm patch and minor update but okf-tools', in-range-only
   updates for four runtime dependencies that follow another package's range,
   okf-tools' workflow pins left to `okf init`, which Renovate runs on okf-tools'
-  own PR, `typescript` held under 6.1, a custom manager for the `yaml` CLI
-  version the changeset writer runs, and the post-upgrade task that writes a
-  shipping PR's changeset; `ci.yml` passes the runner's App login to
-  `require-changeset`."
+  own PR, `typescript` held under 6.1, custom managers for the `yaml` CLI
+  version the changeset writer runs and for what `create-jj-kit` starts a repo
+  on, and the post-upgrade task that writes a shipping PR's changeset; `ci.yml`
+  passes the runner's App login to `require-changeset`."
 tags:
   - approvals
   - catalog
@@ -50,8 +50,8 @@ sources:
   - id: scorecard-dependency-update-tool
     resource: https://github.com/ossf/scorecard/blob/main/checks/raw/dependency_update_tool.go
     title: OpenSSF Scorecard, the Dependency-Update-Tool check
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-25T10:19:27Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:34:51Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-13T19:00:22Z" }
   - { by: "human:jjloneman", at: "2026-12-16T16:16:00Z" }
@@ -254,6 +254,14 @@ verified:
   group matches it, so each bump is a PR of its own that releases
   `require-changeset` (see
   [How a shipping Renovate PR gets its changeset](renovate-changeset.md)).
+- **Two more custom managers keep what `create-jj-kit` starts a repo on
+  current**, as of 2027-01-01 ([#282]): the npm versions and the action pins in
+  `packages/create/src/tool-versions.ts`.
+  - The npm ones join the npm patch and minor group, since a test fails while
+    they differ from jj-kit's own. A major's two updates should share one
+    branch, since Renovate names it after the package and its new major by
+    default; that's assumed, not checked.
+  - The action pins get a PR of their own, which no test holds to jj-kit's.
 - **A commit the owner adds to a Renovate branch stops Renovate updating it**
   until it merges, so an edit to that changeset, such as a major's bump, goes on
   last and the PR merges before the next run.
@@ -287,6 +295,7 @@ verified:
 - [#252], which has Renovate run `okf init`.
 - [#280], which adds `picomatch` and `tinyglobby` to the dependencies held to a
   range.
+- [#282], which adds the managers for `create-jj-kit`'s versions.
 
 [^github-unattributed-approval]:
     The setting "has no effect if the ruleset requires zero approvals"; GitHub
@@ -333,3 +342,4 @@ verified:
 [#268]: https://github.com/jjloneman/jj-kit/issues/268
 [#271]: https://github.com/jjloneman/jj-kit/issues/271
 [#280]: https://github.com/jjloneman/jj-kit/issues/280
+[#282]: https://github.com/jjloneman/jj-kit/issues/282

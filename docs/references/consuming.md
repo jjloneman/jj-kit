@@ -17,8 +17,8 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T12:06:51Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:54:54Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-16T01:11:25Z" }
@@ -47,9 +47,16 @@ verified:
 
 # Consuming the kit
 
-- **Start with `pnpm dlx @jjloneman/jj-kit-doctor`**, run in the repo: it lists
-  what the repo already uses from the kit, what's outdated or missing, and which
-  section below sets each piece up (see [jj-kit-doctor](#jj-kit-doctor)).
+- **For a new repo, run `pnpm create @jjloneman/jj-kit <name>`**, which sets up
+  each piece below that fits the repo (see [create-jj-kit](#create-jj-kit)),
+  except these three, left to add by hand where they're wanted:
+  - `jj-kit-zsh-lint`, for a repo with zsh scripts;
+  - the Renovate presets;
+  - the workflow lockfile.
+- **In a repo that's already there, start with
+  `pnpm dlx @jjloneman/jj-kit-doctor`**, run in the repo: it lists what the repo
+  already uses from the kit, what's outdated or missing, and which section below
+  sets each piece up (see [jj-kit-doctor](#jj-kit-doctor)).
 - **As of 2026-11-28,** `jj-kit-changesets-changelog`, `jj-kit-eslint-config`,
   `jj-kit-eslint-plugin`, `jj-kit-git-hooks`, `jj-kit-prettier-config`,
   `jj-kit-tsconfig` and the `pack-release`, `require-changeset`, `setup` and
@@ -67,6 +74,7 @@ verified:
 - **As of 2026-12-25,** `jj-kit-zsh-lint` is built too.
 - **As of 2026-12-27,** the `pr-title` action is built too.
 - **As of 2026-12-31,** `jj-kit-agents-conventions` is built too.
+- **As of 2027-01-01,** `create-jj-kit` is built too.
 - Each section below is filled in by the PR that ships it.
 - For a reader in another repo: what to install, what to write, and what to
   delete.
@@ -123,6 +131,24 @@ verified:
   other publishers.
 
 ## Packages
+
+### create-jj-kit
+
+- **It starts a new repo**, and isn't installed in one:
+
+  ```sh
+  pnpm create @jjloneman/jj-kit <name>
+  ```
+
+- It asks whether the repo is public, holds code and is published to npm, or
+  takes each as a flag, such as `--private --code --no-npm`.
+- `--github` also commits it, pushes it and sets it up on GitHub.
+- **If a run fails, run the same command again**: it picks up where it stopped.
+- **A release-age floor in the user's own pnpm settings excludes
+  `@jjloneman/*`** too, as [the moratorium](#dependency-moratorium) does for a
+  repo, or pnpm picks an older release of the command.
+- Its [README](../../packages/create/README.md) has the options and what it
+  writes.
 
 ### jj-kit-agents-conventions
 

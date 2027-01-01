@@ -3,7 +3,6 @@ import path from "node:path";
 import { afterEach, describe, expect, test } from "vitest";
 
 import type { Report } from "./inspect.ts";
-import type { TagsResult } from "./tags.ts";
 
 import {
   ENV,
@@ -17,8 +16,11 @@ import {
   removeRepos,
   workflow,
 } from "../test/fixture.ts";
+import { IGNORE_RULES } from "./ignore-rules.ts";
 import * as library from "./index.ts";
 import { runDoctor } from "./run.ts";
+import { fetchTags, type TagsResult } from "./tags.ts";
+import { sortVersions } from "./version.ts";
 
 /** This package's own version. */
 const { version: VERSION } = JSON.parse(
@@ -114,7 +116,7 @@ describe("runDoctor", () => {
     expect(stdout).toBe(
       `jj-kit-doctor ${VERSION} (${NEWER_DOCTOR} is out, and may know more pieces)
 
-${path.basename(root)}: 2 outdated, 3 missing, 4 in use, 1 skipped, 8 not applicable
+${path.basename(root)}: 2 outdated, 3 missing, 4 in use, 1 skipped, 9 not applicable
 
 Outdated
   @jjloneman/jj-kit-prettier-config       0.1.0 -> 0.2.0
@@ -152,6 +154,8 @@ Skipped
     ${DOCS}#jj-kit-git-hooks
 
 Not applicable
+  @jjloneman/create-jj-kit                starts a new repo, so an existing one never needs it
+    ${DOCS}#create-jj-kit
   @jjloneman/jj-kit-changesets-changelog  needs Changesets: no .changeset/config.json
     ${DOCS}#jj-kit-changesets-changelog
   @jjloneman/jj-kit-readme-badges         works in public repos only
@@ -340,7 +344,7 @@ Note: Renovate updates the kit's action and workflow pins only through the kit's
     expect(stdout.replace(/Not applicable\n.*?\n\n/su, "")).toBe(
       `jj-kit-doctor ${VERSION}
 
-${path.basename(root)}: 0 outdated, 3 missing, 0 in use, 2 skipped, 13 not applicable
+${path.basename(root)}: 0 outdated, 3 missing, 0 in use, 2 skipped, 14 not applicable
 
 Missing
   @jjloneman/jj-kit-agents-conventions    version unknown
@@ -645,12 +649,17 @@ Note: Each step is only the first; its link has the rest, such as what to delete
 });
 
 describe("index", () => {
-  test("exports the command", () => {
+  test("exports the command, and the data create-jj-kit reads", () => {
     // Given - the library
 
     // When - its exports are listed
 
-    // Then - the command's function is the only one
-    expect({ ...library }).toEqual({ runDoctor });
+    // Then - there are no others
+    expect({ ...library }).toEqual({
+      fetchTags,
+      IGNORE_RULES,
+      runDoctor,
+      sortVersions,
+    });
   });
 });

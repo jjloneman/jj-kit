@@ -14,8 +14,8 @@
   copying.
   - See [README.md](README.md) and the roadmap, [#234].
 - **A public pnpm-workspace monorepo** of npm packages under
-  `@jjloneman/jj-kit-*`, each versioned on its own, plus composite GitHub
-  Actions.
+  `@jjloneman/jj-kit-*`, and `@jjloneman/create-jj-kit`, each versioned on its
+  own, plus composite GitHub Actions.
 - **The [shared conventions](#shared-conventions) at this file's end hold here
   too**, and what's above them is jj-kit's own; to change one, edit
   `packages/agents-conventions/src/conventions.ts`, then run

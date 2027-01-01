@@ -553,3 +553,7 @@
 
 - `runDoctor({ argv, cwd, env, stderr, stdout })` runs the command and returns
   its exit code, with the types of its report beside it.
+- `fetchTags({ env })` reads every release of the kit's from its git tags, or
+  says why it can't, and `sortVersions(versions)` sorts some from oldest to
+  newest.
+- `IGNORE_RULES` is the list of default ignore rules the command checks for.

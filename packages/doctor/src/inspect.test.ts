@@ -68,7 +68,7 @@ describe("inspect", () => {
     // Then - only the plugin, which the config brings, isn't missing
     expect(
       pieces.filter(({ state }) => state !== "missing").map(({ name }) => name)
-    ).toEqual(["@jjloneman/jj-kit-eslint-plugin"]);
+    ).toEqual(["@jjloneman/create-jj-kit", "@jjloneman/jj-kit-eslint-plugin"]);
 
     expect(problems).toEqual([]);
 
@@ -90,6 +90,7 @@ describe("inspect", () => {
       pieces.map(({ name, next, reason, state }) => [name, state, reason, next])
     ).toEqual(
       [
+        ["@jjloneman/create-jj-kit", "no package.json"],
         ["@jjloneman/jj-kit-agents-conventions", "no package.json"],
         ["@jjloneman/jj-kit-agents-size", "no package.json"],
         ["@jjloneman/jj-kit-changesets-changelog", "no package.json"],
@@ -128,6 +129,10 @@ describe("inspect", () => {
         )
         .map(({ name, reason }) => [name, reason])
     ).toEqual([
+      [
+        "@jjloneman/create-jj-kit",
+        "starts a new repo, so an existing one never needs it",
+      ],
       ["@jjloneman/jj-kit-agents-size", "no AGENTS.md"],
       [
         "@jjloneman/jj-kit-changesets-changelog",

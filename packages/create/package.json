@@ -1,0 +1,76 @@
+{
+  "name": "@jjloneman/create-jj-kit",
+  "version": "0.0.0",
+  "description": "🌱 The pnpm create @jjloneman/jj-kit command, which starts a new repo with the whole kit in place.",
+  "author": {
+    "name": "JJ Loneman",
+    "url": "https://github.com/jjloneman"
+  },
+  "bin": {
+    "create-jj-kit": "dist/bin.js"
+  },
+  "bugs": {
+    "url": "https://github.com/jjloneman/jj-kit/issues"
+  },
+  "dependencies": {
+    "@jjloneman/jj-kit-doctor": "workspace:*"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "catalog:",
+    "@jjloneman/jj-kit-eslint-config": "workspace:*",
+    "@jjloneman/jj-kit-tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "eslint": "catalog:",
+    "prettier": "catalog:",
+    "publint": "catalog:",
+    "tsdown": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:",
+    "yaml": "catalog:"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "exports": {
+    ".": "./dist/index.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "CHANGELOG.md",
+    "dist",
+    "src",
+    "!src/**/*.test.ts"
+  ],
+  "homepage": "https://github.com/jjloneman/jj-kit/tree/main/packages/create#readme",
+  "jj-kit": {
+    "badges": {
+      "coverage": 100,
+      "okf": "docs/decisions/create.md",
+      "pnpm": true
+    }
+  },
+  "keywords": [
+    "create",
+    "jj-kit",
+    "scaffold",
+    "starter"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "repository": {
+    "directory": "packages/create",
+    "type": "git",
+    "url": "git+https://github.com/jjloneman/jj-kit.git"
+  },
+  "scripts": {
+    "build": "tsdown",
+    "lint:package": "pnpm build && publint && attw --pack --profile esm-only",
+    "typecheck": "tsc"
+  },
+  "sideEffects": false,
+  "type": "module",
+  "types": "./dist/index.d.ts"
+}

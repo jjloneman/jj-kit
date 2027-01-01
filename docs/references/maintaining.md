@@ -17,8 +17,8 @@ tags:
   - releases
   - rulesets
   - version-pr
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:28:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-15T21:07:26Z" }
@@ -125,6 +125,15 @@ verified:
     folder, formats it with Prettier, and holds the Renovate preset to its
     command;
   - `agents-size` measures fabricated files in a temp folder;
+  - `create` makes each kind of repo in a temp folder and runs its own
+    `pnpm check`, with each of the kit's packages linked from source, each other
+    one from jj-kit's own install, and GitHub stood in for in memory, so no test
+    uses the network;
+    - `test/install.ts` links a package only from jj-kit's own install, so a new
+      tool a written repo needs is a dev dependency of the root or of `create`
+      too.
+    - `tool-versions.ts` must match the versions jj-kit runs, so bump the two
+      together.
   - `doctor` reports on fabricated repos in a temp folder, with a fabricated tag
     list or a fake `git`, so no test uses the network;
   - `eslint-config` lints fabricated files in a temp folder with its own
@@ -148,9 +157,9 @@ verified:
     types AGENTS.md's Code style asks for; no ESLint rule does.
   - `node.json` brings `nodenext` and `.ts` import specifiers, since Node runs
     the actions', `agents-conventions`', `agents-size`'s,
-    `changesets-changelog`'s, `doctor`'s, `git-hooks`', `prettier-config`'s,
-    `readme-badges`' and `vitest-config`'s source unbuilt, and the root's `.ts`
-    configs load from source too.
+    `changesets-changelog`'s, `create`'s, `doctor`'s, `git-hooks`',
+    `prettier-config`'s, `readme-badges`' and `vitest-config`'s source unbuilt,
+    and the root's `.ts` configs load from source too.
 - **`.github/`:**
   - `workflows/` holds `ci.yml`, `owner-approval.yml`, `pr-title.yml`,
     `release.yml`, `scorecard.yml`, the reusable workflow consumers call,
@@ -412,8 +421,10 @@ verified:
     - It releases a `require-changeset` patch, through the changeset the
       post-upgrade task below writes, since `writer.ts` ships in the action (see
       [How a shipping Renovate PR gets its changeset](../decisions/renovate-changeset.md)).
-    - `jj-kit-doctor` pins `yaml` too, in its own `package.json`, which the npm
-      PR bumps instead, so the two versions can differ.
+    - The catalog pins `yaml` too, for `jj-kit-doctor`, which the npm PR bumps
+      instead, so the two versions can differ.
+  - `create-jj-kit`'s versions, in `packages/create/src/tool-versions.ts`, move
+    in the npm PR with jj-kit's own; its two action pins get a PR of their own.
 - **A PR that ships something gets its changeset from Renovate itself**: a
   post-upgrade task in `renovate.json5` runs
   `actions/require-changeset/src/write-changeset.ts`, which writes a patch

@@ -9,6 +9,12 @@ description:
 
 # Decisions
 
+- [How a command starts a new repo with the whole kit](create.md) -
+  `pnpm create @jjloneman/jj-kit` writes a new repo with every kit piece that
+  fits it, on the versions jj-kit itself runs, and with `--github` also commits
+  it, pushes it and sets it up on GitHub; a run that fails is finished by
+  running the same command again, since each step looks at what's really there
+  first.
 - [How a record's tags are laid out](tags-layout.md) - A record's `tags` are a
   YAML block list, one `- tag` per line, sorted alphabetically, naming the 5 to
   10 specific subjects that matter most, each from the bundle's tag vocabulary;
@@ -48,10 +54,10 @@ description:
   group for every npm patch and minor update but okf-tools', in-range-only
   updates for four runtime dependencies that follow another package's range,
   okf-tools' workflow pins left to `okf init`, which Renovate runs on okf-tools'
-  own PR, `typescript` held under 6.1, a custom manager for the `yaml` CLI
-  version the changeset writer runs, and the post-upgrade task that writes a
-  shipping PR's changeset; `ci.yml` passes the runner's App login to
-  `require-changeset`.
+  own PR, `typescript` held under 6.1, custom managers for the `yaml` CLI
+  version the changeset writer runs and for what `create-jj-kit` starts a repo
+  on, and the post-upgrade task that writes a shipping PR's changeset; `ci.yml`
+  passes the runner's App login to `require-changeset`.
 - [How Markdown is wrapped](markdown-wrap.md) - Prettier wraps Markdown at 80
   columns, frontmatter included, through a `proseWrap` override in
   `jj-kit-prettier-config`, for Markdown files only, that leaves changesets and
@@ -356,6 +362,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
 - `jj-kit-agents-size`: The `@jjloneman/jj-kit-agents-size` package.
 - `jj-kit-changesets-changelog`: The `@jjloneman/jj-kit-changesets-changelog`
   package.
+- `jj-kit-create`: The `@jjloneman/create-jj-kit` package.
 - `jj-kit-doctor`: The `@jjloneman/jj-kit-doctor` package.
 - `jj-kit-eslint-config`: The `@jjloneman/jj-kit-eslint-config` package.
 - `jj-kit-eslint-plugin`: The `@jjloneman/jj-kit-eslint-plugin` package.
@@ -394,6 +401,7 @@ verified: { by: "human:jjloneman", at: "2026-11-25T13:00:00Z" }
   job level.
 - `rulesets`: The branch rules that protect `main`.
 - `runners`: The GitHub Actions runners a job runs on.
+- `scaffolding`: Starting a new repo from a command or a template.
 - `scorecard`: OpenSSF Scorecard, its checks and its published score.
 - `security-policy`: `SECURITY.md` and how a vulnerability is reported.
 - `semver`: Semantic versioning and what counts as breaking.

@@ -11,8 +11,8 @@ tags:
   - npm-scope
   - packages
   - renovate
-status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
+status: draft
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:28:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T10:57:33Z" }
@@ -46,6 +46,15 @@ verified:
   - `jj-kit-vitest-config`, as of 2026-12-25 ([#280]);
   - `jj-kit-zsh-lint`, as of 2026-12-25 ([#293]);
   - `jj-kit-agents-conventions`, as of 2026-12-31 ([#281]).
+- **One package breaks the pattern: `@jjloneman/create-jj-kit`**, as of
+  2027-01-01 ([#282]), in `packages/create/`, whose command is `create-jj-kit`.
+  - `pnpm create @jjloneman/jj-kit` runs the package of that name and no other:
+    pnpm puts `create-` in front of the name it's given, and has no option to
+    run a different one. A run of pnpm 12.30.1 against a stand-in registry,
+    which printed each package it asked for, showed both.
+  - **Rejected: `@jjloneman/jj-kit-create`,** which would keep every package
+    under one prefix. `pnpm create` can't reach it, so starting a repo would
+    take `pnpm dlx @jjloneman/jj-kit-create`, which is harder to remember.
 - **`jj-kit-git-hooks`' commands take the prefix too:** `jj-kit-commit-msg`,
   `jj-kit-pre-commit` and `jj-kit-pre-push`; so do `jj-kit-agents-conventions`',
   `jj-kit-agents-size`'s, `jj-kit-readme-badges`', `jj-kit-doctor`'s and
@@ -79,6 +88,8 @@ verified:
 
 - The owner's other `@jjloneman` packages, such as okf-tools, share the scope
   but not the prefix, so a prefix rule picks out only the kit.
+- A rule for the `@jjloneman/jj-kit-` prefix misses `create-jj-kit`, which no
+  repo installs, so none needs it updated.
 - The kit's actions aren't npm packages, so their Renovate updates carry the
   package name `jjloneman/jj-kit` instead, and a rule for every kit update names
   both ([#24]).
@@ -92,6 +103,7 @@ verified:
 - [#233], which adds `jj-kit-doctor`.
 - [#280], which adds `jj-kit-vitest-config`.
 - [#281], which adds `jj-kit-agents-conventions`.
+- [#282], which adds `create-jj-kit`.
 
 [#1]: https://github.com/jjloneman/jj-kit/issues/1
 [#3]: https://github.com/jjloneman/jj-kit/issues/3
@@ -102,4 +114,5 @@ verified:
 [#233]: https://github.com/jjloneman/jj-kit/issues/233
 [#280]: https://github.com/jjloneman/jj-kit/issues/280
 [#281]: https://github.com/jjloneman/jj-kit/issues/281
+[#282]: https://github.com/jjloneman/jj-kit/issues/282
 [#293]: https://github.com/jjloneman/jj-kit/issues/293

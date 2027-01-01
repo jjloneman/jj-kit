@@ -23,6 +23,7 @@ catalog:
   # takes from this catalog; bump the two together.
   typescript-eslint: 8.76.0
   vitest: 5.1.2
+  yaml: 2.9.1
 
 # Supply-chain floor: refuse to install any version younger than 7 days, giving
 # the registry time to yank a compromised release before it reaches our

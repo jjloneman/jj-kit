@@ -11,7 +11,7 @@ tags:
   - npm-scope
   - packages
   - renovate
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:28:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
@@ -20,6 +20,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T15:26:24Z" }
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
   - { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
+  - { by: "human:jjloneman", at: "2027-01-02T04:01:38Z" }
 ---
 
 # How the repo and its packages are named

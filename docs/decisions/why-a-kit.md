@@ -14,9 +14,11 @@ tags:
   - drift
   - packages
   - renovate
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:54:54Z" }
-verified: { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
+verified:
+  - { by: "human:jjloneman", at: "2026-12-01T00:04:14Z" }
+  - { by: "human:jjloneman", at: "2027-01-02T04:01:38Z" }
 ---
 
 # Why a kit of packages and actions

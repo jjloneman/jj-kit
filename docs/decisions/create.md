@@ -17,8 +17,9 @@ tags:
   - rulesets
   - scaffolding
   - testing
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:54:54Z" }
+verified: { by: "human:jjloneman", at: "2027-01-02T04:01:38Z" }
 ---
 
 # How a command starts a new repo with the whole kit

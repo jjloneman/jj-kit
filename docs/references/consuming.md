@@ -17,7 +17,7 @@ tags:
   - reusable-workflows
   - setup-action
   - workflow-lockfile
-status: draft
+status: stable
 generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:54:54Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
@@ -43,6 +43,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-28T16:14:13Z" }
   - { by: "human:jjloneman", at: "2026-12-30T20:24:24Z" }
   - { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
+  - { by: "human:jjloneman", at: "2027-01-02T04:01:38Z" }
 ---
 
 # Consuming the kit

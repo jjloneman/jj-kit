@@ -1,5 +1,12 @@
 # @jjloneman/jj-kit-git-hooks
 
+## 0.5.1
+
+### Patch Changes
+
+- 🔧 **git-hooks:** Each command the hooks run now reads its input from a temp file, or `/dev/null` when it has none, rather than a pipe, so a commit or push can't hang on a command waiting for the end of its input, as `jj-kit-commit-msg` once did. When the temp folder can't be written, the input still goes through a pipe. (cd68fc7)
+- 🔧 **git-hooks:** The README's `prepare` line now has each git worktree run its own hooks, those the Claude desktop app makes included, which ran the main checkout's. Replace the old line in your `package.json`, then run `pnpm run prepare` once in each worktree that's already installed. (aae76c4)
+
 ## 0.5.0
 
 ### Minor Changes

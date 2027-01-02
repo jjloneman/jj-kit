@@ -1,6 +1,6 @@
 {
   "name": "pr-title",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "🏷️ A composite GitHub Action that fails a pull request whose title does not follow the commit convention, since a squash merge makes the title the commit.",
   "author": {
     "name": "JJ Loneman",

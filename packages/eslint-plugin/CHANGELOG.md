@@ -1,5 +1,13 @@
 # @jjloneman/jj-kit-eslint-plugin
 
+## 0.7.0
+
+### Minor Changes
+
+- ✨ **eslint-config:** Add `jj-kit/prefer-object-param`, on in the plugin's `recommended` and so in the config for TypeScript, which reports a named function with two or more parameters, so it takes one object instead. It leaves alone a signature something else fixes: a callback, inline or passed by name as `rows.sort(byName)` does, a function with a written type, an overload and a type predicate; methods and constructors don't count. The config also turns on ESLint's `func-style`, so a named function is a `function` declaration rather than an arrow bound to a variable, unless that variable has a written type. Neither has a fix. (c087559)
+- ✨ **eslint-config:** Add `jj-kit/no-first-only-replace`, on in the plugin's `recommended` and so in the config for TypeScript, which reports a `.replace` that changes only the first match of a string nearly always meant everywhere, such as `text.replace("\n", "\r\n")`. It reads the patterns CodeQL's `js/incomplete-sanitization` does, plus `"\r\n"`, and suggests `replaceAll` rather than fixing, since that changes what the code does. Where only the first match is meant, turn it off on that line and say why. (3aba415)
+- ✨ **eslint-plugin:** Add `jj-kit/table-test-description`, which reports a `test.each` or `describe.each` title with no `$description`, a table of plain values named by `%s` included, and a row written in place with no `description`. The config's `vitest` option turns it on, along with `vitest/require-top-level-describe`, which reports a test or a hook outside any `describe`. Neither has a fix: name each row, and move each hook into the `describe` blocks that need it, or turn either rule off. `jj-kit/test-phase-comments` now also reads a test made by `test.scoped`. (709ffa4)
+
 ## 0.6.0
 
 ### Minor Changes

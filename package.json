@@ -45,6 +45,7 @@
         "agents-size",
         "changesets-changelog",
         "ci",
+        "create",
         "decisions",
         "doctor",
         "eslint",

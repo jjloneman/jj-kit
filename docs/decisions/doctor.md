@@ -24,7 +24,7 @@ tags:
   - pinning
   - renovate
 status: stable
-generated: { by: "claude-code/claude-opus-5-6", at: "2026-12-31T11:49:13Z" }
+generated: { by: "claude-code/claude-opus-5-6", at: "2027-01-01T18:28:29Z" }
 verified:
   - { by: "human:jjloneman", at: "2026-12-15T20:01:01Z" }
   - { by: "human:jjloneman", at: "2026-12-25T07:14:32Z" }
@@ -33,6 +33,7 @@ verified:
   - { by: "human:jjloneman", at: "2026-12-27T16:26:39Z" }
   - { by: "human:jjloneman", at: "2026-12-28T15:00:41Z" }
   - { by: "human:jjloneman", at: "2026-12-31T13:36:10Z" }
+  - { by: "human:jjloneman", at: "2027-01-02T04:01:38Z" }
 ---
 
 # Why a command reports what a repo uses from the kit
@@ -485,8 +486,12 @@ verified:
   depends on its config.
 - `"skipped"`, `failures`, `gates`, `hooks`, `ignores` and `ignoresKnown` are
   new to a reader of `--json`.
-- `IGNORE_RULES` in `ignore-rules.ts` is plain data, so the starter command
-  ([#282]) can write the same rules into a new repo.
+- `create-jj-kit` ([#282]) writes the rules in `IGNORE_RULES` into a new repo,
+  and reads the kit's releases through `fetchTags`, so both are exported, as of
+  2027-01-01.
+  - The report lists `create-jj-kit` itself as not applicable in every repo,
+    since it only starts new ones (see
+    [How a command starts a new repo with the whole kit](create.md)).
 - It can't see the kit's Renovate presets, which may live in another repo's
   config, so a note points at their setup.
 - A heading renamed in the setup guide breaks the link an older version prints,

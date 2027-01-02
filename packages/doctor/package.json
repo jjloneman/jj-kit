@@ -13,7 +13,7 @@
     "url": "https://github.com/jjloneman/jj-kit/issues"
   },
   "dependencies": {
-    "yaml": "2.9.1"
+    "yaml": "catalog:"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "catalog:",
@@ -31,7 +31,7 @@
     "node": ">=26"
   },
   "exports": {
-    ".": "./dist/index.js",
+    ".": "./src/index.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -56,7 +56,15 @@
   "license": "MIT",
   "publishConfig": {
     "access": "public",
-    "provenance": true
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./package.json": "./package.json"
+    },
+    "provenance": true,
+    "types": "./dist/index.d.ts"
   },
   "repository": {
     "directory": "packages/doctor",
@@ -65,10 +73,9 @@
   },
   "scripts": {
     "build": "tsdown",
-    "lint:package": "pnpm build && publint && attw --pack --profile esm-only",
+    "lint:package": "pnpm build && publint && pnpm pack --out node_modules/.pack/package.tgz && attw --profile esm-only node_modules/.pack/package.tgz",
     "typecheck": "tsc"
   },
   "sideEffects": false,
-  "type": "module",
-  "types": "./dist/index.d.ts"
+  "type": "module"
 }

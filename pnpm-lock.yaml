@@ -231,6 +231,9 @@ catalogs:
     vitest:
       specifier: 5.1.2
       version: 5.1.2
+    yaml:
+      specifier: 2.9.1
+      version: 2.9.1
 
 overrides:
   eslint-plugin-tsdoc>@typescript-eslint/utils: 8.76.0
@@ -460,10 +463,50 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
+  packages/create:
+    dependencies:
+      '@jjloneman/jj-kit-doctor':
+        specifier: workspace:*
+        version: link:../doctor
+    devDependencies:
+      '@arethetypeswrong/cli':
+        specifier: 'catalog:'
+        version: 0.18.6
+      '@jjloneman/jj-kit-eslint-config':
+        specifier: workspace:*
+        version: link:../eslint-config
+      '@jjloneman/jj-kit-tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      eslint:
+        specifier: 'catalog:'
+        version: 10.17.0(jiti@2.7.0)(supports-color@7.2.0)
+      prettier:
+        specifier: 'catalog:'
+        version: 3.10.3
+      publint:
+        specifier: 'catalog:'
+        version: 0.3.25
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.10(@arethetypeswrong/core@0.18.5)(publint@0.3.25)(typescript@6.0.3)
+      typescript:
+        specifier: 'catalog:'
+        version: 6.0.3
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.3.8(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+      yaml:
+        specifier: 'catalog:'
+        version: 2.9.1
+
   packages/doctor:
     dependencies:
       yaml:
-        specifier: 2.9.1
+        specifier: 'catalog:'
         version: 2.9.1
     devDependencies:
       '@arethetypeswrong/cli':

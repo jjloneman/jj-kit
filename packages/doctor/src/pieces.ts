@@ -65,6 +65,12 @@ const TYPESCRIPT = "typescript@6.0.x";
 /** Every piece the kit ships, by kind and then name. */
 export const PIECES: readonly Piece[] = [
   {
+    anchor: "create-jj-kit",
+    findReason: () => "starts a new repo, so an existing one never needs it",
+    kind: "package",
+    name: "@jjloneman/create-jj-kit",
+  },
+  {
     anchor: "jj-kit-agents-conventions",
 
     // With no AGENTS.md too, which is where a repo's agents miss them most.

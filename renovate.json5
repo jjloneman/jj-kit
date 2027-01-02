@@ -29,6 +29,31 @@
       ],
       versioningTemplate: "npm",
     },
+
+    /*
+     * The versions `create-jj-kit` starts a new repo on, one `name: "x.y.z"`
+     * line each, which no built-in manager reads; see
+     * docs/decisions/create.md.
+     */
+    {
+      customType: "regex",
+      datasourceTemplate: "npm",
+      managerFilePatterns: ["/^packages/create/src/tool-versions\\.ts$/"],
+      matchStrings: [
+        '\\n {2}"?(?<depName>[^\\s":]+)"?: "(?<currentValue>\\d+\\.\\d+\\.\\d+)",',
+      ],
+      versioningTemplate: "npm",
+    },
+
+    // The actions its workflows run, each pinned by its commit and its tag.
+    {
+      customType: "regex",
+      datasourceTemplate: "github-tags",
+      managerFilePatterns: ["/^packages/create/src/tool-versions\\.ts$/"],
+      matchStrings: [
+        '"(?<depName>actions/[^"]+)": \\{\\s+sha: "(?<currentDigest>[a-f0-9]{40})",\\s+tag: "(?<currentValue>v\\d+\\.\\d+\\.\\d+)",',
+      ],
+    },
   ],
 
   // jj-kit's labels carry an emoji; `labels` replaces the default list.
@@ -51,6 +76,20 @@
       groupName: "📦 npm patch and minor",
       groupSlug: "npm-patch-and-minor",
       matchManagers: ["npm"],
+      matchUpdateTypes: ["minor", "patch"],
+      semanticCommitScope: "deps",
+    },
+
+    /*
+     * The same PR takes `create-jj-kit`'s copies of those versions, since its
+     * test fails while the two differ. A major needs no rule, since Renovate
+     * names its branch after the package by default.
+     */
+    {
+      groupName: "📦 npm patch and minor",
+      groupSlug: "npm-patch-and-minor",
+      matchDatasources: ["npm"],
+      matchFileNames: ["packages/create/src/tool-versions.ts"],
       matchUpdateTypes: ["minor", "patch"],
       semanticCommitScope: "deps",
     },

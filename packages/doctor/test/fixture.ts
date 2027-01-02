@@ -41,6 +41,7 @@ export const NEWER_DOCTOR = "999.0.0";
 
 /** The pieces the tests release at 0.1.0 and 0.2.0, the doctor once more. */
 const RELEASED_NAMES = [
+  "@jjloneman/create-jj-kit",
   "@jjloneman/jj-kit-agents-conventions",
   "@jjloneman/jj-kit-agents-size",
   "@jjloneman/jj-kit-changesets-changelog",

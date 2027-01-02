@@ -1,5 +1,13 @@
 # @jjloneman/jj-kit-doctor
 
+## 0.3.0
+
+### Minor Changes
+
+- ✨ **agents-conventions:** Report `@jjloneman/jj-kit-agents-conventions`, and check that `check` runs it, as the gate `check/agents-conventions`. `--check` now fails in any repo with a `package.json` until it installs the package, or lists it in `jj-kit.skip` with a reason. (3833b7e)
+- ✨ **create:** List `@jjloneman/create-jj-kit`, always as not applicable, since it only starts new repos. The library now also exports `fetchTags`, which reads the kit's releases, `IGNORE_RULES`, the default ignore rules, and `sortVersions`. (b339bf7)
+- ✨ **doctor:** Check that a repo using `@jjloneman/jj-kit-git-hooks` has an executable `.githooks/pre-commit`, `.githooks/commit-msg` and, with a `typecheck` script, `.githooks/pre-push`. `--check` now fails on a missing one until the repo adds the file by the step the report prints, or lists the hook in `jj-kit.skip` with a reason, as `hooks/commit-msg`. `--json` gains `hooks`, and a hand-written `commit-msg` is now listed as a file the package may replace. (f4a6de8)
+
 ## 0.2.0
 
 ### Minor Changes

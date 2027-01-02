@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/jj-kit-agents-conventions",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "🤝 The jj-kit-agents-conventions command, which writes the shared conventions into AGENTS.md and checks they're current.",
   "author": {
     "name": "JJ Loneman",

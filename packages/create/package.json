@@ -1,6 +1,6 @@
 {
   "name": "@jjloneman/create-jj-kit",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "🌱 The pnpm create @jjloneman/jj-kit command, which starts a new repo with the whole kit in place.",
   "author": {
     "name": "JJ Loneman",

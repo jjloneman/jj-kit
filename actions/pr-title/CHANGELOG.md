@@ -1,5 +1,12 @@
 # pr-title
 
+## 0.1.1
+
+### Patch Changes
+
+- Updated dependencies [cd68fc7, aae76c4]
+  - @jjloneman/jj-kit-git-hooks@0.5.1
+
 ## 0.1.0
 
 ### Minor Changes
